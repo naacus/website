@@ -13,11 +13,11 @@
 |---|---|
 | Design kit | Done: logo-anchored palette (globe blue, sunburst, leaf green, ring indigo), Inter + Source Serif 4, `src/components/ui/` (Button, Section, Container, Eyebrow, Card, IconTile, SectionHeading), `/design-system` reference page, Design Kit artifact. |
 | Homepage | Rebuilt on the kit in the approved order: Hero → Convention 2027 → Mission → Why Join → Benefits → Ministries → Testimonials → Contact. Gallery, Events, Newsletter and contact form are behind flags (off). |
-| Convention 2027 | One canonical record (`src/data/convention2027.js`): dates, Baltimore, schedule, update email, `registrationUrl: null`. Shown as a homepage teaser and as the featured card on `/events`. **No dedicated page.** The hero's "Convention 2027" button only scrolls to the teaser. |
+| Convention 2027 | One canonical record (`src/data/convention2027.js`): dates, Philadelphia, schedule, update email, `registrationUrl: null`. Shown as a homepage teaser and as the featured card on `/events`. **No dedicated page.** The hero's "Convention 2027" button only scrolls to the teaser. |
 | Convention 2025 | Has its own page (`/2025`, accomplishments) and a venue map (`/convention-map`): the patterns to reuse for 2027. |
 | Inner pages | Still on the old layouts (emoji icons, mixed spacing, old cards): About, Membership, Events, Ministries, Resources, Volunteer, Donation, FAQ, Contact, Newsletters, Leadership. |
 
-**Timing:** the convention opens **July 27, 2027**, about 7 months from now. Registration, hotel and programme pages must be ready before registration opens, not before the event.
+**Timing:** the convention opens **July 29, 2027**, about 7 months from now. Registration, hotel and programme pages must be ready before registration opens, not before the event.
 
 ## 2. Goals and success measures
 
@@ -35,8 +35,8 @@ The order stays as approved in August; the work is depth, emphasis and conversio
 
 | # | Section | Change | Needs |
 |---|---|---|---|
-| 1 | **Hero** | Add a slim **convention announcement bar** above the header ("NAACUS & ACCCRUS National Convention · Baltimore · July 27–Aug 1, 2027 → Learn more"), dismissible, driven by `convention2027`. Make the hero's Convention button link to `/2027` (it scrolls today). Use optimised, responsive hero images (WebP, `srcset`) for LCP. | Approved hero photos and rights |
-| 2 | **Convention 2027 feature** | Promote from teaser to a **featured event band** in deep globe blue with sunburst accents: title, dates, city, a live countdown (days to July 27), the two-part schedule, the flyer, and CTAs "View convention details" (→ `/2027`) + "Get updates" (mailto now, form later). When registration opens, the primary CTA becomes "Register" automatically from `registrationUrl`. | Nothing to start; registration URL later |
+| 1 | **Hero** | Add a slim **convention announcement bar** above the header ("NAACUS & ACCCRUS National Convention · Philadelphia · July 29–Aug 1, 2027 → Learn more"), dismissible, driven by `convention2027`. Make the hero's Convention button link to `/2027` (it scrolls today). Use optimised, responsive hero images (WebP, `srcset`) for LCP. | Approved hero photos and rights |
+| 2 | **Convention 2027 feature** | Promote from teaser to a **featured event band** in deep globe blue with sunburst accents: title, dates, city, a live countdown (days to July 29), the two-part schedule, the flyer, and CTAs "View convention details" (→ `/2027`) + "Get updates" (mailto now, form later). When registration opens, the primary CTA becomes "Register" automatically from `registrationUrl`. | Nothing to start; registration URL later |
 | 3 | Mission | Keep. Add the motto "Together with Christ" with the seal as a quiet visual. | — |
 | 4 | Why Join | Keep the band. Replace the long paragraph with three short value statements. | Owner wording |
 | 5 | Membership benefits | Reduce from six cards + link chips to four cards + one "All resources" link; move quick links to Resources. | — |
@@ -57,7 +57,7 @@ One page that becomes the convention's home through the event. All facts come fr
 
 | Block | Content | Flag / readiness |
 |---|---|---|
-| **Event hero** | Title, "NAACUS & ACCCRUS", dates, Baltimore, countdown, primary CTA (Get updates → Register), flyer. Deep globe blue with the sunburst ray motif from the kit cover. | Ready |
+| **Event hero** | Title, "NAACUS & ACCCRUS", dates, Philadelphia, countdown, primary CTA (Get updates → Register), flyer. Deep globe blue with the sunburst ray motif from the kit cover. | Ready |
 | Key facts strip | When · Where · Who it's for · Language(s) · Format (in person) | Ready except audience/language wording |
 | **Schedule** | Two parts today (Jul 27–29 ACCCRUS Clergy & Religious Gathering; Jul 29–Aug 1 National Convention). Later expands to a day-by-day programme with tabs per day. | Day-by-day: `showConvention2027Programme` |
 | Theme & purpose | Convention theme, scripture, why attend | *Owner input*: theme |
@@ -68,7 +68,7 @@ One page that becomes the convention's home through the event. All facts come fr
 | Sponsors & exhibitors | Logo wall + "Become a sponsor" (PDF / email) | `showConvention2027Sponsors` |
 | Volunteer | Link to `/volunteer` with convention roles | Ready (link) |
 | FAQ | Convention-specific questions (reuse FAQ component) | *Owner input* |
-| Contact | baltimore2027@naacus.org | Ready |
+| Contact | info@naacus.org | Ready |
 | Past convention | Link to `/2025` highlights as proof | Ready |
 
 ### 4.2 Data model changes (`src/data/convention2027.js`)
