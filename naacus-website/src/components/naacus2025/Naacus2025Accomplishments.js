@@ -16,7 +16,6 @@ import {
   Clock24Regular,
 } from '@fluentui/react-icons';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
-import { handleNavigation } from '../../services/navigationService';
 
 const useStyles = makeStyles({
   accomplishments: {
@@ -322,12 +321,10 @@ function Naacus2025Accomplishments() {
   // Get conference events from data service
   const events = getNaacus2025Events();
 
-  const scrollToNewsletter = () => {
-    handleNavigation({ 
-      path: '/', 
-      sectionId: 'newsletter', 
-      navigate 
-    });
+  // The homepage newsletter section is off until a signup service exists;
+  // the convention page carries the updates email instead.
+  const goToConventionUpdates = () => {
+    navigate('/2027');
   };
 
   return (
@@ -386,7 +383,7 @@ function Naacus2025Accomplishments() {
 
           <Button 
             className={styles.ctaButton}
-            onClick={scrollToNewsletter}
+            onClick={goToConventionUpdates}
           >
             {t('naacus2025.ctaButton')}
           </Button>
