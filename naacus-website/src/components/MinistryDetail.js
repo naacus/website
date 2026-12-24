@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { makeStyles, shorthands, Text } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, shorthands, Text } from '@fluentui/react-components';
 import {
   ArrowRight20Regular,
   ChevronRight16Regular,
@@ -262,8 +262,10 @@ function MinistryDetail() {
     if (!ministry) return undefined;
     dataService.getTestimonials().then((items) => {
       if (!active || !Array.isArray(items)) return;
-      const key = ministryKey(ministry);
-      setTestimony(items.find((item) => item?.text?.toLowerCase().includes(key)) || null);
+      const key = ministryKey(ministry).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // Whole-name match: "men's ministry" must not match inside "women's ministry".
+      const pattern = new RegExp(`(^|[^a-z])${key}([^a-z]|$)`, 'i');
+      setTestimony(items.find((item) => pattern.test(item?.text || '')) || null);
     }).catch(() => {});
     return () => { active = false; };
   }, [ministry]);
@@ -406,7 +408,7 @@ function MinistryDetail() {
           )}
 
           <Card className={`on-dark ${styles.promo}`}>
-            <span className={`${styles.asideLabel} ${styles.promoLabel}`}>{t('conference2027.featuredEyebrow')}</span>
+            <span className={mergeClasses(styles.asideLabel, styles.promoLabel)}>{t('conference2027.featuredEyebrow')}</span>
             <Text as="h2" className={`kit-label kit-serif ${styles.promoTitle}`}>{t('ministryDetail.promoTitle')}</Text>
             <Text className={styles.promoText}>
               {formatConventionDateRange(convention2027.startDate, convention2027.endDate, locale)}

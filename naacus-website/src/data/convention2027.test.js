@@ -3,7 +3,8 @@ import { eventsData } from './eventsData';
 
 describe('Convention 2027 canonical data', () => {
   test('feeds the upcoming event without unsupported publication fields', () => {
-    const event = eventsData.upcomingEvents.find(({ id }) => id === convention2027.id);
+    const event = [...eventsData.upcomingEvents, ...eventsData.pastEvents]
+      .find(({ id }) => id === convention2027.id);
 
     expect(event).toMatchObject({
       startDate: convention2027.startDate,

@@ -13,19 +13,25 @@ const browserCandidates = [
   process.env['PROGRAMFILES(X86)'] && `${process.env['PROGRAMFILES(X86)']}/Google/Chrome/Application/chrome.exe`,
 ].filter(Boolean);
 
-const browserPath = browserCandidates.find((candidate) => fs.existsSync(candidate));
+// Fall back to Puppeteer's bundled Chromium when no system browser is installed.
+const bundledChromium = () => {
+  try {
+    const candidate = require('puppeteer').executablePath();
+    return candidate && fs.existsSync(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+};
+
+const browserPath = browserCandidates.find((candidate) => fs.existsSync(candidate)) || bundledChromium();
 
 if (!browserPath) {
-  console.error('A modern Chrome or Chromium installation is required to prerender the production build.');
-  process.exit(1);
+  console.warn('No Chrome/Chromium found; react-snap will use its own bundled browser.');
 }
 
 const reactSnapPath = require.resolve('react-snap/run.js');
 const result = spawnSync(process.execPath, [reactSnapPath], {
-  env: {
-    ...process.env,
-    PUPPETEER_EXECUTABLE_PATH: browserPath,
-  },
+  env: browserPath ? { ...process.env, PUPPETEER_EXECUTABLE_PATH: browserPath } : process.env,
   stdio: 'inherit',
 });
 

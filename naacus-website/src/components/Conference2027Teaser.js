@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { makeStyles, shorthands, Text } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, shorthands, Text } from '@fluentui/react-components';
 import { ArrowRight20Regular, Mail20Regular } from '@fluentui/react-icons';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { colors, fonts } from '../config/theme';
@@ -147,8 +147,8 @@ function Conference2027Teaser() {
               <span className={styles.factValue}>{t('conference2027.whereValue')}</span>
             </li>
             {showCountdown && (
-              <li className={`${styles.fact} ${styles.factDark}`}>
-                <span className={`${styles.factLabel} ${styles.factLabelDark}`}>{t('conference2027.countdownLabel')}</span>
+              <li className={mergeClasses(styles.fact, styles.factDark)}>
+                <span className={mergeClasses(styles.factLabel, styles.factLabelDark)}>{t('conference2027.countdownLabel')}</span>
                 <span className={styles.factDays}>{t('conference2027.countdownDays', { count: days })}</span>
               </li>
             )}

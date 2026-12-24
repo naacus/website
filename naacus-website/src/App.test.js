@@ -2,6 +2,30 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
 import './i18nForTests'; // Import mock i18n configuration for tests
 
+// Pin the clock before the convention so the countdown badge is always rendered.
+const RealDate = Date;
+const FIXED_NOW = new RealDate(2026, 11, 24, 12, 0, 0).getTime();
+
+beforeAll(() => {
+  global.Date = class extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) {
+        super(FIXED_NOW);
+      } else {
+        super(...args);
+      }
+    }
+
+    static now() {
+      return FIXED_NOW;
+    }
+  };
+});
+
+afterAll(() => {
+  global.Date = RealDate;
+});
+
 test('renders the approved homepage introduction in order', async () => {
   render(<App />);
 

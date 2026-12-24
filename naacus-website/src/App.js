@@ -67,7 +67,14 @@ function AppContent() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
 
+  // Start each new page at the top (in-page #anchors keep their own scrolling).
   useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    // Redirect-only alias: let the destination record the page view.
+    if (location.pathname === '/convention-2027') return;
     const isKnownRoute = Boolean(routeMetaKeys[location.pathname]) || /^\/ministries\//.test(location.pathname);
     const isNotFoundRoute = location.pathname === '/404.html' || !isKnownRoute;
     const isMinistryDetail = /^\/ministries\//.test(location.pathname);

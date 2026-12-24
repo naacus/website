@@ -254,13 +254,20 @@ const allEvents = allEventsSource.map((event) => ({
   date: formatDateRange(event.startDate, event.endDate),
 }));
 
+// Date-only end dates last the whole day; explicit times end when stated.
+const eventEndsAt = (value) => {
+  const end = toLocalDate(value);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) end.setHours(23, 59, 59, 999);
+  return end;
+};
+
 export const eventsData = (() => {
   const pastEvents = allEvents
-    .filter((event) => toLocalDate(event.endDate).setHours(23, 59, 59) < now)
+    .filter((event) => eventEndsAt(event.endDate) < now)
     .sort(sortByStartDesc);
 
   const upcomingEvents = allEvents
-    .filter((event) => toLocalDate(event.endDate).setHours(23, 59, 59) >= now)
+    .filter((event) => eventEndsAt(event.endDate) >= now)
     .sort(sortByStartAsc);
 
   return { pastEvents, upcomingEvents };

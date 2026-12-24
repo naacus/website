@@ -32,7 +32,17 @@ export const initializeGoogleAnalytics = () => {
  * @param {string} eventName - GA4 event name
  * @param {object} eventData - Event parameters
  */
+const hasAnalyticsConsent = () => {
+  try {
+    return window.localStorage.getItem('cookieConsent') === 'accepted';
+  } catch {
+    return false;
+  }
+};
+
 export const sendToGoogleAnalytics = (eventName, eventData = {}) => {
+  // Respect the cookie banner: custom events only after analytics consent.
+  if (!hasAnalyticsConsent()) return;
   if (!hasGtag()) {
     if (process.env.NODE_ENV === 'development') {
       console.warn('⚠️ GA event skipped (gtag not available):', eventName, eventData);

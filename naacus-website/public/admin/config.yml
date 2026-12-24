@@ -578,34 +578,19 @@ collections:
               - label: Subtitle
                 name: subtitle
                 widget: string
-              - label: Membership Teaser
-                name: membershipTeaser
-                widget: string
-              - label: Benefit1
-                name: benefit1
-                widget: string
-              - label: Benefit2
-                name: benefit2
-                widget: string
-              - label: Benefit3
-                name: benefit3
-                widget: string
           - label: Hero Buttons
             name: heroButtons
             widget: object
             collapsed: true
             fields:
-              - label: Join Community
-                name: joinCommunity
+              - label: Become a Member
+                name: becomeMember
                 widget: string
-              - label: Learn Mission
-                name: learnMission
+              - label: Explore Our Ministries
+                name: exploreMinistries
                 widget: string
-              - label: View Calendar
-                name: viewCalendar
-                widget: string
-              - label: Get Involved
-                name: getInvolved
+              - label: Convention 2027
+                name: convention2027
                 widget: string
           - label: Conference2027
             name: conference2027
@@ -626,12 +611,6 @@ collections:
                 widget: string
               - label: Target Value
                 name: targetValue
-                widget: string
-              - label: Schedule Line1
-                name: scheduleLine1
-                widget: string
-              - label: Schedule Line2
-                name: scheduleLine2
                 widget: string
               - label: Contact Line
                 name: contactLine
@@ -662,23 +641,6 @@ collections:
               - label: Subtitle
                 name: subtitle
                 widget: text
-              - label: Stats
-                name: stats
-                widget: object
-                collapsed: true
-                fields:
-                  - label: Members
-                    name: members
-                    widget: string
-                  - label: Communities
-                    name: communities
-                    widget: string
-                  - label: Events
-                    name: events
-                    widget: string
-                  - label: States
-                    name: states
-                    widget: string
               - label: Community
                 name: community
                 widget: object
@@ -889,34 +851,19 @@ collections:
               - label: Subtitle
                 name: subtitle
                 widget: string
-              - label: Membership Teaser
-                name: membershipTeaser
-                widget: text
-              - label: Benefit1
-                name: benefit1
-                widget: string
-              - label: Benefit2
-                name: benefit2
-                widget: string
-              - label: Benefit3
-                name: benefit3
-                widget: string
           - label: Hero Buttons
             name: heroButtons
             widget: object
             collapsed: true
             fields:
-              - label: Join Community
-                name: joinCommunity
+              - label: Become a Member
+                name: becomeMember
                 widget: string
-              - label: Learn Mission
-                name: learnMission
+              - label: Explore Our Ministries
+                name: exploreMinistries
                 widget: string
-              - label: View Calendar
-                name: viewCalendar
-                widget: string
-              - label: Get Involved
-                name: getInvolved
+              - label: Convention 2027
+                name: convention2027
                 widget: string
           - label: Conference2027
             name: conference2027
@@ -937,12 +884,6 @@ collections:
                 widget: string
               - label: Target Value
                 name: targetValue
-                widget: string
-              - label: Schedule Line1
-                name: scheduleLine1
-                widget: string
-              - label: Schedule Line2
-                name: scheduleLine2
                 widget: string
               - label: Contact Line
                 name: contactLine
@@ -974,23 +915,6 @@ collections:
               - label: Subtitle
                 name: subtitle
                 widget: text
-              - label: Stats
-                name: stats
-                widget: object
-                collapsed: true
-                fields:
-                  - label: Members
-                    name: members
-                    widget: string
-                  - label: Communities
-                    name: communities
-                    widget: string
-                  - label: Events
-                    name: events
-                    widget: string
-                  - label: States
-                    name: states
-                    widget: string
               - label: Community
                 name: community
                 widget: object
@@ -1566,12 +1490,6 @@ collections:
               - label: Cta Button
                 name: ctaButton
                 widget: string
-              - label: Details Button
-                name: detailsCta
-                widget: string
-              - label: Eyebrow
-                name: eyebrow
-                widget: string
           - label: What We Do
             name: whatWeDo
             widget: object
@@ -1708,12 +1626,6 @@ collections:
                 widget: string
               - label: Cta Button
                 name: ctaButton
-                widget: string
-              - label: Details Button
-                name: detailsCta
-                widget: string
-              - label: Eyebrow
-                name: eyebrow
                 widget: string
           - label: What We Do
             name: whatWeDo
@@ -2156,12 +2068,6 @@ collections:
               - label: Cta Button
                 name: ctaButton
                 widget: string
-              - label: Details Button
-                name: detailsCta
-                widget: string
-              - label: Eyebrow
-                name: eyebrow
-                widget: string
               - label: Gallery Title
                 name: galleryTitle
                 widget: string
@@ -2549,12 +2455,6 @@ collections:
                 widget: text
               - label: Cta Button
                 name: ctaButton
-                widget: string
-              - label: Details Button
-                name: detailsCta
-                widget: string
-              - label: Eyebrow
-                name: eyebrow
                 widget: string
               - label: Gallery Title
                 name: galleryTitle

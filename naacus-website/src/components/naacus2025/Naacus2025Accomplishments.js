@@ -22,6 +22,11 @@ const useStyles = makeStyles({
   accomplishments: {
     backgroundColor: '#FAFAF3',
     ...shorthands.padding('60px', '20px'),
+    // Clear the fixed header and the optional announcement bar (same offset as PageWrapper).
+    paddingTop: 'calc(124px + var(--announcement-height, 0px))',
+    '@media (max-width: 768px)': {
+      paddingTop: 'calc(96px + var(--announcement-height, 0px))',
+    },
   },
   hero: {
     position: 'relative',
