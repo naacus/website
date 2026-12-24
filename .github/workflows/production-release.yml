@@ -47,7 +47,10 @@ jobs:
       # moves while checks run or production approval waits.
       - name: Resolve source commit
         id: resolve
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse --verify HEAD)"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       # Check the tag before anything deploys, so a bad or taken tag
       # cannot fail after production has changed.
@@ -64,7 +67,10 @@ jobs:
             echo "release_tag is not a valid git tag name: $TAG"
             exit 1
           fi
-          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+          # Assign first: a failed lookup then stops the job instead of
+          # reading as "tag is free".
+          EXISTING="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$EXISTING" ]; then
             echo "Tag already exists: $TAG"
             exit 1
           fi
