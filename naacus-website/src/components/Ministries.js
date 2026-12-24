@@ -28,7 +28,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 
 const useStyles = makeStyles({
   ministries: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: 'transparent',
     ...shorthands.padding('50px', '20px'),
     '@media (max-width: 768px)': {
       padding: '40px 0',
@@ -288,7 +288,7 @@ function Ministries() {
   return (
     <section id="ministries" className={styles.ministries}>
       <div className={styles.content}>
-        <Text as="h2" className={styles.sectionTitle}>{t('ministries.title')}</Text>
+        <Text as="h1" className={styles.sectionTitle}>{t('ministries.title')}</Text>
         <Text className={styles.sectionSubtitle}>
           {t('ministries.subtitle')}
         </Text>

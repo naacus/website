@@ -10,6 +10,7 @@ import {
   Button,
 } from '@fluentui/react-components';
 import Resources from '../components/Resources';
+import ResourcesQuickLinks from '../components/ResourcesQuickLinks';
 import PageWrapper from '../components/PageWrapper';
 import { useAnalytics } from '../hooks/useAnalytics';
 
@@ -114,6 +115,8 @@ export default function ResourcesPage() {
           <Button appearance="secondary" onClick={() => navigate('/events')}>{t('resourcesPage.landing.actions.events')}</Button>
           <Button appearance="secondary" onClick={() => navigate('/contact')}>{t('resourcesPage.landing.actions.support')}</Button>
         </div>
+
+        <ResourcesQuickLinks />
       </section>
 
       <Resources />

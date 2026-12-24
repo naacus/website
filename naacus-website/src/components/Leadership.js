@@ -19,11 +19,7 @@ import { handleNavigation } from '../services/navigationService';
 
 const useStyles = makeStyles({
   leadership: {
-    backgroundColor: '#faf9f8',
-    ...shorthands.padding('50px', '20px'),
-    '@media (max-width: 768px)': {
-      padding: '40px 0',
-    },
+    ...shorthands.padding('0'),
   },
   leadershipTitle: {
     fontSize: '2.75rem',
@@ -158,7 +154,11 @@ const useStyles = makeStyles({
     display: 'block',
   },
   memberBody: {
-    ...shorthands.padding('16px', '16px', '8px'),
+    ...shorthands.padding('16px', '16px', '16px'),
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    '& > :nth-last-child(2)': { marginBottom: '16px' },
   },
   memberName: {
     fontSize: '1.125rem',
@@ -181,7 +181,7 @@ const useStyles = makeStyles({
     marginTop: '6px',
   },
   readMoreBtn: {
-    marginTop: '12px',
+    marginTop: 'auto',
     width: '100%',
   },
   dialogTitle: {
@@ -286,7 +286,7 @@ const useStyles = makeStyles({
     display: 'block',
   },
   contactLink: {
-    color: '#0067b8',
+    color: '#0047B9',
     textDecoration: 'none',
     '&:hover': {
       textDecoration: 'underline',
@@ -372,7 +372,7 @@ function Leadership() {
 
   return (
     <section id="leadership" className={styles.leadership}>
-      <Text as="h2" className={styles.leadershipTitle}>{t('leadership.title')}</Text>
+      <Text as="h1" className={styles.leadershipTitle}>{t('leadership.title')}</Text>
       <div className={styles.leadershipContent}>
         <Text as="p" className={styles.leadershipIntro}>
           {t('leadership.intro')}

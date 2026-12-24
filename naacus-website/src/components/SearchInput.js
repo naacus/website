@@ -16,9 +16,10 @@ import { useAnalytics } from '../hooks/useAnalytics';
 
 const useStyles = makeStyles({
   searchButton: {
-    minWidth: 'auto',
+    minWidth: '40px',
     ...shorthands.padding('8px'),
-    height: '32px',
+    height: '40px',
+    ...shorthands.borderRadius('999px'),
     color: '#262626',
     '&:hover': {
       backgroundColor: '#f2f2f2',
@@ -83,10 +84,6 @@ function SearchInput() {
         aria-label={t('search.inputLabel')}
         title={t('search.tooltip')}
       >
-        <span className={styles.searchButtonText}>
-          {t('search.search')}
-        </span>
-        <span className={styles.keyboardShortcut}>⌘K</span>
       </Button>
 
       <SearchModal open={searchOpen} onOpenChange={setSearchOpen} />

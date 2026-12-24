@@ -178,7 +178,7 @@ function Programs() {
 
   return (
     <section id="programs" className={styles.programs}>
-      <Text as="h2" className={styles.sectionTitle}>{t('programs.title')}</Text>
+      <Text as="h1" className={styles.sectionTitle}>{t('programs.title')}</Text>
       <Text as="p" className={styles.sectionSubtitle}>
         {t('programs.subtitle')}
       </Text>

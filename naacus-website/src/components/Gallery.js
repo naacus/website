@@ -13,7 +13,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 
 const useStyles = makeStyles({
   gallery: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: '#FAFAF3',
     ...shorthands.padding('50px', '20px'),
   },
   sectionTitle: {

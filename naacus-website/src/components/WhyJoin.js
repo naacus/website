@@ -1,49 +1,67 @@
 import React from 'react';
-import { Button, Text, makeStyles, shorthands, tokens } from '@fluentui/react-components';
+import { Text, makeStyles, shorthands } from '@fluentui/react-components';
+import { ArrowRight20Regular } from '@fluentui/react-icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { handleNavigation } from '../services/navigationService';
+import { Button, Container, Section, SectionHeading } from './ui';
+import { colors } from '../config/theme';
 
 const useStyles = makeStyles({
-  section: {
-    backgroundColor: '#ffffff',
-    ...shorthands.padding('72px', '24px'),
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+    ...shorthands.gap('32px'),
+    marginBottom: '64px',
+    '@media (max-width: 768px)': {
+      marginBottom: '40px',
+    },
   },
-  content: {
-    maxWidth: '980px',
-    margin: '0 auto',
-    textAlign: 'center',
-  },
-  title: {
-    display: 'block',
-    color: tokens.colorNeutralForeground1,
-    fontSize: '2rem',
-    fontWeight: '600',
-    marginBottom: '16px',
-  },
-  description: {
-    display: 'block',
-    color: tokens.colorNeutralForeground2,
-    fontSize: '1.15rem',
-    lineHeight: '1.7',
-    maxWidth: '760px',
-    margin: '0 auto 32px',
+  heading: {
+    marginBottom: '0',
   },
   outcomes: {
-    display: 'flex',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    ...shorthands.gap('12px'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
     listStyleType: 'none',
-    padding: '0',
-    margin: '0 0 32px',
+    ...shorthands.padding('0'),
+    ...shorthands.margin('0'),
+    ...shorthands.borderTop('1px', 'solid', 'rgba(255, 255, 255, 0.16)'),
+    '@media (min-width: 521px) and (max-width: 960px)': {
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    },
+    '@media (max-width: 520px)': {
+      gridTemplateColumns: '1fr',
+    },
   },
   outcome: {
-    color: '#0f4c81',
-    backgroundColor: '#eef5fa',
-    ...shorthands.padding('10px', '16px'),
-    ...shorthands.borderRadius('4px'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('14px'),
+    ...shorthands.padding('28px', '24px', '8px', '0'),
+    '@media (max-width: 520px)': {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      ...shorthands.padding('20px', '0'),
+      ...shorthands.borderBottom('1px', 'solid', 'rgba(255, 255, 255, 0.12)'),
+    },
+  },
+  number: {
+    fontFamily: "'Source Serif 4 Variable', Georgia, serif",
+    fontSize: '0.95rem',
     fontWeight: '600',
+    color: colors.leaf.main,
+    letterSpacing: '0.06em',
+    minWidth: '28px',
+  },
+  outcomeText: {
+    fontFamily: "'Source Serif 4 Variable', Georgia, serif",
+    fontSize: '1.45rem',
+    fontWeight: '500',
+    lineHeight: '1.25',
+    color: '#ffffff',
   },
 });
 
@@ -54,25 +72,31 @@ const WhyJoin = () => {
   const outcomes = ['faith', 'connection', 'heritage', 'leadership', 'service'];
 
   return (
-    <section id="why-join" className={styles.section} aria-labelledby="why-join-title">
-      <div className={styles.content}>
-        <Text as="h2" id="why-join-title" className={styles.title}>{t('whyJoin.title')}</Text>
-        <Text as="p" className={styles.description}>{t('whyJoin.description')}</Text>
-        <ul className={styles.outcomes}>
-          {outcomes.map((outcome) => (
-            <Text as="li" key={outcome} className={styles.outcome}>
-              {t(`whyJoin.outcomes.${outcome}`)}
-            </Text>
+    <Section id="why-join" tone="navy" aria-labelledby="why-join-title">
+      <Container>
+        <div className={styles.header}>
+          <SectionHeading
+            id="why-join-title"
+            eyebrow={t('whyJoin.eyebrow')}
+            title={t('whyJoin.title')}
+            subtitle={t('whyJoin.description')}
+            tone="light"
+            className={styles.heading}
+          />
+          <Button variant="sun" iconAfter={<ArrowRight20Regular />} onClick={() => handleNavigation({ path: '/membership', sectionId: null, currentPathname: '/', navigate })}>
+            {t('whyJoin.cta')}
+          </Button>
+        </div>
+        <ol className={styles.outcomes}>
+          {outcomes.map((outcome, index) => (
+            <li key={outcome} className={styles.outcome}>
+              <span className={styles.number} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <Text className={styles.outcomeText}>{t(`whyJoin.outcomes.${outcome}`)}</Text>
+            </li>
           ))}
-        </ul>
-        <Button
-          appearance="primary"
-          onClick={() => handleNavigation({ path: '/membership', sectionId: null, currentPathname: '/', navigate })}
-        >
-          {t('whyJoin.cta')}
-        </Button>
-      </div>
-    </section>
+        </ol>
+      </Container>
+    </Section>
   );
 };
 

@@ -130,8 +130,8 @@ function About() {
   };
 
   return (
-    <section id="about" className={styles.about}>
-      <Text as="h2" className={styles.aboutTitle}>{t('about.title')}</Text>
+    <section id="about" className={`kit-section ${styles.about}`}>
+      <Text as="h1" className={styles.aboutTitle}>{t('about.title')}</Text>
       <div className={styles.aboutContent}>
         <Text as="p" className={styles.aboutIntro}>
           {t('about.intro')}

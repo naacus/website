@@ -77,10 +77,10 @@ const useStyles = makeStyles({
 
     '&:focus': {
       backgroundColor: '#ffffff',
-      borderTopColor: '#0067b8',
-      borderRightColor: '#0067b8',
-      borderBottomColor: '#0067b8',
-      borderLeftColor: '#0067b8',
+      borderTopColor: '#0047B9',
+      borderRightColor: '#0047B9',
+      borderBottomColor: '#0047B9',
+      borderLeftColor: '#0047B9',
       outline: 'none',
     },
   },
@@ -101,7 +101,7 @@ const useStyles = makeStyles({
   categoryHeader: {
     fontSize: '12px',
     fontWeight: '700',
-    color: '#0067b8',
+    color: '#0047B9',
     ...shorthands.margin('20px', '0', '12px', '0'),
     textTransform: 'uppercase',
     letterSpacing: '1px',
@@ -119,10 +119,10 @@ const useStyles = makeStyles({
 
     '&:hover': {
       backgroundColor: '#f0f7ff',
-      borderTopColor: '#0067b8',
-      borderRightColor: '#0067b8',
-      borderBottomColor: '#0067b8',
-      borderLeftColor: '#0067b8',
+      borderTopColor: '#0047B9',
+      borderRightColor: '#0047B9',
+      borderBottomColor: '#0047B9',
+      borderLeftColor: '#0047B9',
       boxShadow: '0 2px 8px rgba(0, 103, 184, 0.12)',
       transform: 'translateX(4px)',
     },
@@ -176,7 +176,7 @@ const useStyles = makeStyles({
   },
   resultCount: {
     fontSize: '13px',
-    color: '#0067b8',
+    color: '#0047B9',
     fontWeight: '600',
     ...shorthands.margin('0', '0', '20px', '0'),
   },
@@ -242,7 +242,7 @@ function SearchModal({ open, onOpenChange }) {
           <div className={styles.searchInputContainer}>
             <Input
               ref={searchInputRef}
-              contentBefore={<Search24Regular style={{ color: '#0067b8' }} />}
+              contentBefore={<Search24Regular style={{ color: '#0047B9' }} />}
               placeholder={t('search.placeholder')}
               aria-label={t('search.inputLabel')}
               value={searchQuery}
@@ -336,7 +336,7 @@ function SearchModal({ open, onOpenChange }) {
             appearance="primary"
             onClick={() => onOpenChange(false)}
             style={{
-              backgroundColor: '#0067b8',
+              backgroundColor: '#0047B9',
               color: '#ffffff',
               fontWeight: '600',
             }}

@@ -73,7 +73,7 @@ const StripeDonateButton = ({ compact = false }) => {
         borderRadius: isMobile ? '26px' : '50px',
         fontSize: '14px',
         fontWeight: '600',
-        backgroundColor: '#0067b8',
+        backgroundColor: '#0047B9',
         color: '#ffffff',
         border: 'none',
         boxShadow: '0 6px 16px rgba(0, 103, 184, 0.35)',
@@ -110,7 +110,7 @@ const StripeDonateButton = ({ compact = false }) => {
           }
           e.currentTarget.style.transform = 'translateY(-3px)';
           e.currentTarget.style.boxShadow = '0 8px 20px rgba(0, 103, 184, 0.45)';
-          e.currentTarget.style.backgroundColor = '#005a9e';
+          e.currentTarget.style.backgroundColor = '#003A99';
         }}
         onMouseLeave={(e) => {
           if (!compact) {
@@ -118,7 +118,7 @@ const StripeDonateButton = ({ compact = false }) => {
           }
           e.currentTarget.style.transform = 'translateY(0)';
           e.currentTarget.style.boxShadow = '0 6px 16px rgba(0, 103, 184, 0.35)';
-          e.currentTarget.style.backgroundColor = '#0067b8';
+          e.currentTarget.style.backgroundColor = '#0047B9';
         }}
       >
         {compact && isMobile ? '' : t('header.donate', { defaultValue: t('donate') })}

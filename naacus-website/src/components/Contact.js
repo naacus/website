@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { 
   makeStyles,
   shorthands,
-  tokens,
   Text,
   Input,
   Textarea,
@@ -11,104 +10,73 @@ import {
   Field
 } from '@fluentui/react-components';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { themeTokens } from '../config/theme';
+import { colors } from '../config/theme';
+import { Card, Container, IconTile, Section, SectionHeading } from './ui';
+import {
+  Mail24Regular,
+  PeopleAdd24Regular,
+  Globe24Regular,
+  PersonHeart24Regular,
+} from '@fluentui/react-icons';
 
 const useStyles = makeStyles({
-  contact: {
-    backgroundColor: themeTokens.colors.background.light,
-    ...shorthands.padding(themeTokens.spacing['5xl'], themeTokens.spacing.lg),
-    '@media (max-width: 768px)': {
-      ...shorthands.padding(themeTokens.spacing['4xl'], themeTokens.spacing.lg),
-    },
-  },
-  contactTitle: {
-    fontSize: themeTokens.typography.fontSize['2rem'],
-    textAlign: 'center',
-    marginBottom: themeTokens.spacing['4xl'],
-    color: tokens.colorNeutralForeground1,
-    fontWeight: themeTokens.typography.fontWeight.semibold,
-    display: 'block',
-    letterSpacing: '-0.02em',
-    '@media (max-width: 768px)': {
-      fontSize: themeTokens.typography.fontSize['1.5rem'],
-      marginBottom: themeTokens.spacing['2xl'],
-    },
-  },
-  contactContent: {
+  layout: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    ...shorthands.gap(themeTokens.spacing['6xl']),
-    maxWidth: '1000px',
-    ...shorthands.margin('0', 'auto'),
-    '@media (max-width: 768px)': {
+    gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 7fr)',
+    ...shorthands.gap('64px'),
+    alignItems: 'start',
+    '@media (max-width: 960px)': {
       gridTemplateColumns: '1fr',
-      ...shorthands.gap(themeTokens.spacing['4xl']),
-      ...shorthands.padding('0', themeTokens.spacing.sm),
+      ...shorthands.gap('8px'),
     },
   },
-  contactInfoTitle: {
-    fontSize: themeTokens.typography.fontSize['1.875rem'],
-    marginBottom: themeTokens.spacing.lg,
-    color: tokens.colorNeutralForeground1,
-    fontWeight: themeTokens.typography.fontWeight.semibold,
-    display: 'block',
-    '@media (max-width: 768px)': {
-      fontSize: themeTokens.typography.fontSize['1.5rem'],
+  details: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    ...shorthands.gap('16px'),
+    '@media (max-width: 560px)': {
+      gridTemplateColumns: '1fr',
     },
   },
-  contactInfoText: {
-    fontSize: themeTokens.typography.fontSize['1rem'],
-    color: tokens.colorNeutralForeground2,
-    lineHeight: '1.6',
-    marginBottom: themeTokens.spacing['3xl'],
+  detailCard: {
+    ...shorthands.padding('24px'),
+    ...shorthands.gap('16px'),
+  },
+  itemTitle: {
     display: 'block',
+    fontSize: '0.75rem',
+    fontWeight: '600',
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+    color: colors.ink.muted,
+    marginBottom: '4px',
   },
-  contactDetails: {
-    display: 'flex',
-    flexDirection: 'column',
-    ...shorthands.gap(themeTokens.spacing.xl),
-  },
-  contactItem: {
-    display: 'flex',
-    alignItems: 'center',
-    ...shorthands.gap(themeTokens.spacing.xl),
-  },
-  contactIcon: {
-    fontSize: themeTokens.typography.fontSize['2rem'],
-    color: tokens.colorNeutralForeground2,
-    filter: 'grayscale(100%) contrast(1.1)',
-  },
-  contactItemTitle: {
-    fontSize: themeTokens.typography.fontSize['1.1rem'],
-    fontWeight: themeTokens.typography.fontWeight.semibold,
-    color: tokens.colorNeutralForeground1,
-    marginBottom: themeTokens.spacing.sm,
+  itemText: {
     display: 'block',
-    '@media (max-width: 768px)': {
-      fontSize: themeTokens.typography.fontSize['1rem'],
-    },
-  },
-  contactItemText: {
-    fontSize: themeTokens.typography.fontSize['1rem'],
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-    '@media (max-width: 768px)': {
-      fontSize: themeTokens.typography.fontSize['0.9rem'],
-    },
+    fontSize: '1.02rem',
+    fontWeight: '500',
+    color: colors.ink.strong,
+    lineHeight: '1.45',
   },
   contactLink: {
-    color: tokens.colorBrandForeground1,
+    color: colors.primary.main,
+    fontWeight: '600',
     textDecorationLine: 'none',
     ':hover': {
       textDecorationLine: 'underline',
+      textUnderlineOffset: '3px',
     },
   },
   formContainer: {
-    backgroundColor: tokens.colorNeutralBackground1,
-  }
+    gridColumn: '1 / -1',
+    marginTop: '8px',
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('20px'),
+  },
 });
 
-function Contact({ showForm = true }) {
+function Contact({ showForm = true, asPage = false }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const { trackForm } = useAnalytics();
@@ -145,102 +113,80 @@ function Contact({ showForm = true }) {
     console.log('Form data:', formData);
   };
 
+  const email = t('contact.emailValue');
+  const details = [
+    {
+      key: 'email',
+      icon: <Mail24Regular />,
+      label: t('contact.emailLabel'),
+      value: <a href={`mailto:${email}`} className={styles.contactLink}>{email}</a>,
+    },
+    {
+      key: 'join',
+      icon: <PeopleAdd24Regular />,
+      label: t('contact.joinUsLabel'),
+      value: t('contact.joinUsValue'),
+    },
+    {
+      key: 'community',
+      icon: <Globe24Regular />,
+      label: t('contact.communityLabel'),
+      value: t('contact.communityValue'),
+    },
+    {
+      key: 'spiritual',
+      icon: <PersonHeart24Regular />,
+      label: t('contact.spiritualDirectorLabel'),
+      value: <a href={`mailto:${email}`} className={styles.contactLink}>{email}</a>,
+    },
+  ];
+
   return (
-    <section id="contact" className={styles.contact}>
-      <Text as="h2" className={styles.contactTitle}>{t('contact.title')}</Text>
-      <div className={styles.contactContent}>
-        <div>
-          <Text as="p" className={styles.contactInfoText}>
-            {t('contact.description')}
-          </Text>
-          <div className={styles.contactDetails}>
-            <div className={styles.contactItem}>
-              <div className={styles.contactIcon}>📧</div>
-              <div>
-                <Text className={styles.contactItemTitle}>{t('contact.emailLabel')}</Text>
-                <Text className={styles.contactItemText}>
-                  <a href={`mailto:${t('contact.emailValue')}`} className={styles.contactLink}>
-                    {t('contact.emailValue')}
-                  </a>
-                </Text>
-              </div>
-            </div>
-            <div className={styles.contactItem}>
-              <div className={styles.contactIcon}>🤝</div>
-              <div>
-                <Text className={styles.contactItemTitle}>{t('contact.joinUsLabel')}</Text>
-                <Text className={styles.contactItemText}>{t('contact.joinUsValue')}</Text>
-              </div>
-            </div>
-            <div className={styles.contactItem}>
-              <div className={styles.contactIcon}>🌐</div>
-              <div>
-                <Text className={styles.contactItemTitle}>{t('contact.communityLabel')}</Text>
-                <Text className={styles.contactItemText}>{t('contact.communityValue')}</Text>
-              </div>
-            </div>
-            <div className={styles.contactItem}>
-              <div className={styles.contactIcon}>⛪</div>
-              <div>
-                <Text className={styles.contactItemTitle}>{t('contact.spiritualDirectorLabel')}</Text>
-                <Text className={styles.contactItemText}>
-                  <a href={`mailto:${t('contact.emailValue')}`} className={styles.contactLink}>
-                    {t('contact.emailValue')}
-                  </a>
-                </Text>
-              </div>
-            </div>
+    <Section id="contact" tone="ivory" aria-labelledby="contact-title">
+      <Container>
+        <div className={styles.layout}>
+          <SectionHeading
+            id="contact-title"
+            as={asPage ? 'h1' : 'h2'}
+            eyebrow={asPage ? undefined : t('contact.eyebrow')}
+            title={t('contact.title')}
+            subtitle={t('contact.description')}
+          />
+          <div className={styles.details}>
+            {details.map((item, index) => (
+              <Card key={item.key} variant="outline" className={styles.detailCard}>
+                <IconTile size="md" tone={index % 2 === 0 ? 'blue' : 'sun'}>{item.icon}</IconTile>
+                <div>
+                  <Text className={styles.itemTitle}>{item.label}</Text>
+                  <Text className={styles.itemText}>{item.value}</Text>
+                </div>
+              </Card>
+            ))}
           </div>
+          {showForm && (
+            <form className={styles.formContainer} onSubmit={handleSubmit}>
+              <Field label={t('contact.nameLabel')} required>
+                <Input name="name" value={formData.name} onChange={handleChange} required placeholder={t('contact.namePlaceholder')} />
+              </Field>
+              <Field label={t('contact.emailFieldLabel')} required>
+                <Input type="email" name="email" value={formData.email} onChange={handleChange} required placeholder={t('contact.emailPlaceholder')} />
+              </Field>
+              <Field label={t('contact.parishLabel')}>
+                <Input name="organization" value={formData.organization} onChange={handleChange} placeholder={t('contact.parishPlaceholder')} />
+              </Field>
+              <Field label={t('contact.messageLabel')} required>
+                <Textarea name="message" value={formData.message} onChange={handleChange} required rows={5} placeholder={t('contact.messagePlaceholder')} />
+              </Field>
+              <div>
+                <Button appearance="primary" size="large" type="submit">
+                  {t('contact.sendButton')}
+                </Button>
+              </div>
+            </form>
+          )}
         </div>
-        {showForm && <div className={styles.formContainer}>
-          <Field label={t('contact.nameLabel')} required>
-            <Input
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-              placeholder={t('contact.namePlaceholder')}
-            />
-          </Field>
-          <Field label={t('contact.emailFieldLabel')} required style={{ marginTop: '20px' }}>
-            <Input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              placeholder={t('contact.emailPlaceholder')}
-            />
-          </Field>
-          <Field label={t('contact.parishLabel')} style={{ marginTop: '20px' }}>
-            <Input
-              name="organization"
-              value={formData.organization}
-              onChange={handleChange}
-              placeholder={t('contact.parishPlaceholder')}
-            />
-          </Field>
-          <Field label={t('contact.messageLabel')} required style={{ marginTop: '20px' }}>
-            <Textarea
-              name="message"
-              value={formData.message}
-              onChange={handleChange}
-              required
-              rows={5}
-              placeholder={t('contact.messagePlaceholder')}
-            />
-          </Field>
-          <Button 
-            appearance="primary" 
-            size="large"
-            style={{ marginTop: '20px' }}
-            onClick={handleSubmit}
-          >
-            {t('contact.sendButton')}
-          </Button>
-        </div>}
-      </div>
-    </section>
+      </Container>
+    </Section>
   );
 }
 

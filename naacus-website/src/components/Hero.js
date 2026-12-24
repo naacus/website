@@ -2,290 +2,194 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   makeStyles,
+  mergeClasses,
   shorthands,
-  tokens,
   Text,
 } from '@fluentui/react-components';
 import { useNavigate } from 'react-router-dom';
 import { handleNavigation } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { ArrowRight20Regular } from '@fluentui/react-icons';
+import { Button, Eyebrow } from './ui';
+import { convention2027, getConventionPhase, getDaysUntilConvention } from '../data/convention2027';
+import { colors, fonts } from '../config/theme';
 
 const useStyles = makeStyles({
   hero: {
     position: 'relative',
-    background: `linear-gradient(135deg, #0f4c81 0%, #1a6fb8 50%, #2a8fd8 100%)`,
-    color: tokens.colorNeutralForegroundInverted,
-    ...shorthands.padding('20px', '20px', '20px'),
-    minHeight: '700px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    marginTop: '0',
+    backgroundColor: '#ffffff',
+    ...shorthands.padding('0', '32px'),
+    paddingTop: 'calc(100px + var(--announcement-height, 0px))',
     '@media (max-width: 768px)': {
-      padding: '54px 24px 80px',
-      minHeight: '600px',
+      ...shorthands.padding('0', '12px'),
+      paddingTop: 'calc(76px + var(--announcement-height, 0px))',
     },
-    '::before': {
-      content: '""',
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255, 215, 0, 0.08) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.05) 0%, transparent 50%)',
-      pointerEvents: 'none',
-      zIndex: 1,
-    },
-    '::after': {
-      content: '""',
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: 'rgba(15, 76, 129, 0.55)',
-      pointerEvents: 'none',
-      zIndex: 1,
+  },
+  frame: {
+    position: 'relative',
+    maxWidth: '1376px',
+    minHeight: 'min(78vh, 680px)',
+    ...shorthands.margin('0', 'auto'),
+    ...shorthands.borderRadius('28px'),
+    overflow: 'hidden',
+    backgroundColor: colors.primary.darkest,
+    display: 'flex',
+    alignItems: 'flex-end',
+    ...shorthands.padding('64px', '72px'),
+    '@media (max-width: 900px)': {
+      minHeight: 'auto',
+      display: 'block',
+      ...shorthands.padding('0'),
+      overflow: 'visible',
+      backgroundColor: 'transparent',
     },
   },
   backgroundSlideshow: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    inset: 0,
     zIndex: 0,
     overflow: 'hidden',
+    '@media (max-width: 900px)': {
+      position: 'relative',
+      height: '300px',
+      ...shorthands.borderRadius('22px', '22px', '0', '0'),
+    },
   },
   backgroundImage: {
     position: 'absolute',
-    top: 0,
-    left: 0,
+    inset: 0,
     width: '100%',
     height: '100%',
     objectFit: 'cover',
+    objectPosition: 'center 30%',
     opacity: 0,
-    transition: 'opacity 1s ease-in-out',
+    transition: 'opacity 1.6s ease-in-out',
+    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
   },
   backgroundImageActive: {
-    opacity: 0.7,
+    opacity: 1,
   },
-  emojiDecorator: {
-    fontSize: '1.8rem',
-    filter: 'grayscale(100%) contrast(1.1) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))',
-  },
-  benefitCheckmark: {
-    fontSize: '1.2rem',
-    color: 'rgba(255, 255, 255, 0.8)',
-    filter: 'grayscale(100%) contrast(1.1)',
-  },
-  buttonEmoji: {
-    filter: 'grayscale(100%) contrast(1.1)',
-  },
-  heroContent: {
+  card: {
     position: 'relative',
     zIndex: 2,
-    maxWidth: '1100px',
-    margin: '0 auto',
-    textAlign: 'center',
-    marginTop: '-40px',
-    '@media (max-width: 768px)': {
-      padding: '0 8px',
-      marginTop: '-10px',
+    width: '100%',
+    maxWidth: '600px',
+    boxSizing: 'border-box',
+    backgroundColor: '#ffffff',
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.padding('44px'),
+    boxShadow: '0 30px 60px -24px rgba(4, 26, 71, 0.5)',
+    '@media (max-width: 900px)': {
+      maxWidth: 'none',
+      ...shorthands.borderRadius('0', '0', '22px', '22px'),
+      ...shorthands.border('1px', 'solid', colors.surface.line),
+      borderTopWidth: '0',
+      boxShadow: 'none',
+      ...shorthands.padding('26px', '22px'),
     },
   },
   heroTitle: {
-    fontSize: '5rem',
-    fontWeight: '700',
-    // marginBottom: '32px',
-    color: tokens.colorNeutralForegroundInverted,
     display: 'block',
-    textAlign: 'center',
-    lineHeight: '1.15',
-    letterSpacing: '-0.02em',
-    textShadow: '0 6px 24px rgba(0, 0, 0, 0.6), 0 3px 12px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.3)',
-    fontFamily: 'Georgia, "Times New Roman", serif',
-    '@media (max-width: 768px)': {
-      fontSize: '2.25rem',
-      marginBottom: '20px',
-      lineHeight: '1.2',
-      textShadow: '0 4px 16px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3)',
-    },
-  },
-  heroSubtitle: {
-    fontSize: '1.75rem',
-    marginBottom: '24px',
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.98)',
-    display: 'block',
-    textAlign: 'center',
-    lineHeight: '1.6',
-    textShadow: '0 4px 16px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3)',
-    letterSpacing: '0.5px',
-    '@media (max-width: 768px)': {
-      fontSize: '1.125rem',
-      marginBottom: '16px',
-      lineHeight: '1.5',
-      textShadow: '0 3px 12px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.2)',
-    },
+    fontSize: 'clamp(2.75rem, 5vw, 4.25rem)',
+    fontWeight: '600',
+    lineHeight: '1.02',
+    letterSpacing: '-0.025em',
+    color: colors.ink.strong,
+    ...shorthands.margin('0', '0', '18px'),
   },
   heroDescription: {
-    fontSize: '1.25rem',
-    marginBottom: '48px',
-    lineHeight: '1.9',
-    color: 'rgba(255, 255, 255, 0.98)',
-    opacity: 1,
     display: 'block',
-    textAlign: 'center',
-    maxWidth: '920px',
-    margin: '0 auto 48px',
-    fontWeight: '400',
-    textShadow: '0 3px 12px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.2)',
-    '@media (max-width: 768px)': {
-      fontSize: '1rem',
-      lineHeight: '1.6',
-      marginBottom: '32px',
-      textShadow: '0 2px 8px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.15)',
-    },
+    fontSize: '1.0625rem',
+    lineHeight: '1.7',
+    color: colors.ink.body,
+    ...shorthands.margin('0', '0', '28px'),
   },
   heroButtons: {
     display: 'flex',
-    flexDirection: 'column',
-    ...shorthands.gap('16px'),
-    alignItems: 'center',
-    marginTop: '40px',
-    maxWidth: '800px',
-    margin: '40px auto 0',
-  },
-  primaryCTA: {
-    display: 'flex',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  primaryButton: {
-    background: 'linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%)',
-    color: '#0f4c81',
-    border: '2px solid rgba(255, 255, 255, 0.9)',
-    fontSize: '0.95rem',
-    padding: '12px 32px',
-    fontWeight: '700',
-    borderRadius: '16px',
-    boxShadow: '0 8px 32px rgba(255, 255, 255, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2)',
-    transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-    letterSpacing: '0.6px',
-    textTransform: 'uppercase',
-    minWidth: '200px',
-    cursor: 'pointer',
-    '&:hover': {
-      transform: 'translateY(-4px) scale(1.02)',
-      boxShadow: '0 12px 40px rgba(255, 255, 255, 0.4), 0 6px 20px rgba(0, 0, 0, 0.25)',
-      background: 'linear-gradient(135deg, #ffffff 0%, #ffffff 100%)',
-    },
-    '&:active': {
-      transform: 'translateY(-2px)',
-    },
-    '@media (max-width: 768px)': {
-      fontSize: '0.9rem',
-      padding: '10px 24px',
-      minWidth: '160px',
-      letterSpacing: '0.4px',
-    },
-  },
-  secondaryActions: {
-    display: 'flex',
-    ...shorthands.gap('20px'),
-    justifyContent: 'center',
     flexWrap: 'wrap',
-    width: '100%',
-  },
-  secondaryButton: {
-    border: '2px solid rgba(255, 255, 255, 0.75)',
-    color: 'rgba(255, 255, 255, 0.98)',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    fontSize: '0.95rem',
-    padding: '12px 28px',
-    fontWeight: '600',
-    borderRadius: '12px',
-    backdropFilter: 'blur(12px)',
-    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.15)',
-    transition: 'all 0.3s ease',
-    flex: '1',
-    minWidth: '160px',
-    maxWidth: '220px',
-    cursor: 'pointer',
-    letterSpacing: '0.2px',
-    '&:hover': {
-      transform: 'translateY(-2px)',
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-      boxShadow: '0 6px 20px rgba(0, 0, 0, 0.18)',
-    },
-  },
-  secondaryLinks: {
-    display: 'flex',
     alignItems: 'center',
     ...shorthands.gap('12px'),
-    justifyContent: 'center',
-    marginTop: '4px',
-    '@media (max-width: 768px)': {
-      fontSize: '1rem',
+    '@media (max-width: 520px)': {
       flexDirection: 'column',
-      ...shorthands.gap('8px'),
+      alignItems: 'stretch',
     },
   },
-  ghostLink: {
-    background: 'none',
-    border: 'none',
-    color: 'rgba(255, 255, 255, 0.75)',
-    fontSize: '0.9rem',
-    fontWeight: '500',
-    cursor: 'pointer',
-    textDecoration: 'underline',
-    textUnderlineOffset: '3px',
-    transition: 'color 0.2s ease',
-    padding: '0',
-    letterSpacing: '0.3px',
-    '&:hover': {
-      color: 'rgba(255, 255, 255, 0.98)',
-    },
-  },
-  linkDivider: {
-    color: 'rgba(255, 255, 255, 0.4)',
-    fontSize: '0.85rem',
-    userSelect: 'none',
-  },
-  benefitsList: {
-    display: 'flex',
-    ...shorthands.gap('40px'),
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    marginTop: '20px',
-    '@media (max-width: 768px)': {
-      ...shorthands.gap('16px'),
-      flexDirection: 'column',
-      alignItems: 'flex-start',
-    },
-  },
-  benefitItem: {
+  badge: {
+    position: 'absolute',
+    zIndex: 3,
+    right: '40px',
+    top: '40px',
     display: 'flex',
     alignItems: 'center',
-    ...shorthands.gap('10px'),
-    fontSize: '1.05rem',
-    color: 'rgba(255, 255, 255, 0.95)',
-    fontWeight: '500',
-    textShadow: '0 1px 4px rgba(0, 0, 0, 0.2)',
-    '@media (max-width: 768px)': {
-      fontSize: '0.9rem',
-      ...shorthands.gap('6px'),
+    ...shorthands.gap('14px'),
+    ...shorthands.padding('18px', '22px'),
+    ...shorthands.borderRadius('20px'),
+    backgroundColor: colors.primary.darkest,
+    color: '#ffffff',
+    textDecorationLine: 'none',
+    boxShadow: '0 18px 40px -16px rgba(0, 0, 0, 0.5)',
+    transition: 'transform 0.2s ease',
+    ':hover': { transform: 'translateY(-2px)', color: '#ffffff' },
+    ':focus-visible': { outlineWidth: '3px', outlineStyle: 'solid', outlineColor: colors.sun.main, outlineOffset: '3px' },
+    '@media (max-width: 900px)': {
+      right: '12px',
+      top: '12px',
+      ...shorthands.padding('12px', '16px'),
     },
+  },
+  badgeDays: {
+    fontFamily: fonts.serif,
+    fontWeight: 600,
+    fontSize: '2.5rem',
+    lineHeight: 1,
+    color: colors.sun.main,
+    '@media (max-width: 900px)': { fontSize: '1.75rem' },
+  },
+  badgeText: {
+    fontSize: '0.875rem',
+    lineHeight: 1.4,
+    '& strong': { color: colors.sun.main },
+  },
+  dots: {
+    position: 'absolute',
+    zIndex: 3,
+    right: '40px',
+    bottom: '32px',
+    display: 'flex',
+    ...shorthands.gap('8px'),
+    '@media (max-width: 900px)': {
+      top: '270px',
+      bottom: 'auto',
+      right: '20px',
+    },
+  },
+  dot: {
+    width: '28px',
+    height: '3px',
+    ...shorthands.border('none'),
+    ...shorthands.padding('0'),
+    ...shorthands.borderRadius('2px'),
+    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    cursor: 'pointer',
+    '&:hover': {
+      backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    },
+    '&:focus-visible': {
+      outline: '2px solid #ffffff',
+      outlineOffset: '4px',
+    },
+  },
+  dotActive: {
+    backgroundColor: '#FFF687',
+    width: '44px',
   },
 });
 
 function Hero() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
-  const { trackMembershipCTA, trackEventCTA, trackMinistryCTA } = useAnalytics();
+  const { trackMembershipCTA, trackConventionCTA, trackMinistryCTA } = useAnalytics();
   const heroRef = useRef(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -345,9 +249,11 @@ function Hero() {
   }, []);
 
   useEffect(() => {
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (reducedMotion?.matches) return undefined;
     const interval = setInterval(() => {
       setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
-    }, 10000); // Change image every 8 seconds
+    }, 8000);
 
     return () => clearInterval(interval);
   }, [heroImages.length]);
@@ -362,51 +268,74 @@ function Hero() {
     handleNavigation({ path: '/fellowship-ministries', sectionId: null, currentPathname: '/', navigate });
   };
 
-  const handleConventionClick = () => {
-    trackEventCTA('Convention 2027', 'hero_secondary_cta');
-    document.getElementById('convention-2027')?.scrollIntoView({ behavior: 'smooth' });
+  const handleConventionClick = (event) => {
+    event.preventDefault();
+    trackConventionCTA('Countdown badge', 'hero');
+    navigate(convention2027.pagePath);
   };
 
-  return (
-    <section id="home" className={styles.hero} ref={heroRef}>
-      <div className={styles.backgroundSlideshow}>
-        <img
-          src={heroImages[currentImageIndex]}
-          alt=""
-          aria-hidden="true"
-          width="1920"
-          height="1080"
-          decoding="async"
-          loading="eager"
-          fetchPriority="high"
-          className={`${styles.backgroundImage} ${styles.backgroundImageActive}`}
-        />
-      </div>
-      <div className={styles.heroContent}>
-        <Text as="h1" className={styles.heroTitle}>{t('hero.title')}</Text>
-        <Text as="p" className={styles.heroSubtitle}>
-          {t('hero.subtitle')}
-        </Text>
-        <Text as="p" className={styles.heroDescription}>{t('hero.description')}</Text>
+  const showBadge = getConventionPhase() === 'upcoming';
+  const daysToGo = getDaysUntilConvention();
+  const conventionCity = i18n.resolvedLanguage === 'fr' && convention2027.city === 'Philadelphia' ? 'Philadelphie' : convention2027.city;
 
-        <div className={styles.heroButtons}>
-          <div className={styles.primaryCTA}>
-            <button
-              onClick={handleJoinClick}
-              className={styles.primaryButton}
-            >
+  return (
+    <section id="home" className={styles.hero} ref={heroRef} aria-labelledby="hero-title">
+      <div className={styles.frame}>
+        <div className={styles.backgroundSlideshow} aria-hidden="true">
+          {heroImages.map((src, index) => (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              width="1920"
+              height="1080"
+              decoding="async"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              fetchPriority={index === 0 ? 'high' : 'low'}
+              className={mergeClasses(styles.backgroundImage, index === currentImageIndex ? styles.backgroundImageActive : '')}
+            />
+          ))}
+        </div>
+
+        {showBadge && (
+          <a href={convention2027.pagePath} className={styles.badge} onClick={handleConventionClick}>
+            <span className={styles.badgeDays}>{daysToGo}</span>
+            <span className={styles.badgeText}>
+              {t('hero.countdownText')}
+              <br />
+              <strong>{t('hero.countdownLink', { city: conventionCity })} →</strong>
+            </span>
+          </a>
+        )}
+
+        <div className={styles.card}>
+          <Eyebrow>{t('hero.eyebrow')}</Eyebrow>
+          <Text as="h1" id="hero-title" className={styles.heroTitle}>{t('hero.title').trim()}</Text>
+          <Text as="p" className={styles.heroDescription}>{t('hero.description')}</Text>
+          <div className={styles.heroButtons}>
+            <Button onClick={handleJoinClick} iconAfter={<ArrowRight20Regular />}>
               {t('heroButtons.becomeMember')}
-            </button>
-          </div>
-          <div className={styles.secondaryActions}>
-            <button onClick={handleMinistriesClick} className={styles.secondaryButton}>
+            </Button>
+            <Button variant="secondary" onClick={handleMinistriesClick}>
               {t('heroButtons.exploreMinistries')}
-            </button>
-            <button onClick={handleConventionClick} className={styles.secondaryButton}>
-              {t('heroButtons.convention2027')}
-            </button>
+            </Button>
           </div>
         </div>
+
+        {heroImages.length > 1 && (
+          <div className={styles.dots}>
+            {heroImages.map((src, index) => (
+              <button
+                key={src}
+                type="button"
+                className={mergeClasses(styles.dot, index === currentImageIndex ? styles.dotActive : '')}
+                onClick={() => setCurrentImageIndex(index)}
+                aria-label={t('hero.slideLabel', { number: index + 1, total: heroImages.length })}
+                aria-pressed={index === currentImageIndex}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -18,7 +18,7 @@ describe('LanguageSwitcher', () => {
 
     const button = screen.getByRole('button');
     expect(button).toBeInTheDocument();
-    expect(button).toHaveTextContent('🇺🇸');
+    expect(button).toHaveTextContent('EN');
   });
 
   test('displays language options when clicked', async () => {
@@ -30,7 +30,7 @@ describe('LanguageSwitcher', () => {
 
     // Click on the language switcher button
     const button = screen.getByRole('button');
-    expect(button).toHaveTextContent('🇺🇸');
+    expect(button).toHaveTextContent('EN');
     fireEvent.click(button);
 
     // Check that Français option appears

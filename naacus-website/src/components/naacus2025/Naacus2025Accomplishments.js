@@ -22,7 +22,7 @@ import { handleNavigation } from '../../services/navigationService';
 
 const useStyles = makeStyles({
   accomplishments: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: '#FAFAF3',
     ...shorthands.padding('60px', '20px'),
   },
   hero: {

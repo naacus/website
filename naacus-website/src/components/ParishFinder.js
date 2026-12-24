@@ -223,7 +223,7 @@ function ParishFinder({ onParishSelect, formData }) {
               }}
               onMouseEnter={(e) => {
                 if (!loading && zipCode) {
-                  e.target.style.backgroundColor = '#106ebe';
+                  e.target.style.backgroundColor = '#003A99';
                 }
               }}
               onMouseLeave={(e) => {

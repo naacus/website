@@ -30,16 +30,8 @@ const useStyles = makeStyles({
     },
   },
   header: {
-    textAlign: 'center',
-    ...shorthands.margin('0', '0', '20px', '0'),
-    background: 'linear-gradient(135deg, #0067b8 0%, #004578 100%)',
-    ...shorthands.padding('30px', '30px'),
-    ...shorthands.borderRadius('12px'),
-    color: '#ffffff',
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('20px', '16px'),
-      ...shorthands.margin('0', '0', '16px', '0'),
-    },
+    maxWidth: '760px',
+    ...shorthands.margin('0', '0', '32px', '0'),
   },
   title: {
     fontSize: '38px',
@@ -53,14 +45,12 @@ const useStyles = makeStyles({
     fontSize: '16px',
     fontWeight: '400',
     ...shorthands.margin('0'),
-    opacity: '0.95',
-    maxWidth: '600px',
-    ...shorthands.margin('0', 'auto'),
+    maxWidth: '640px',
     lineHeight: '1.6',
   },
   searchContainer: {
-    maxWidth: '700px',
-    ...shorthands.margin('0', 'auto', '20px', 'auto'),
+    maxWidth: '640px',
+    ...shorthands.margin('0', '0', '24px', '0'),
     position: 'relative',
   },
   searchInputWrapper: {
@@ -82,7 +72,7 @@ const useStyles = makeStyles({
 
     '&:focus': {
       outline: 'none',
-      borderColor: '#0067b8',
+      borderColor: '#0047B9',
       boxShadow: '0 0 0 3px rgba(0, 103, 184, 0.1), 0 4px 20px rgba(0, 103, 184, 0.15)',
     },
 
@@ -96,7 +86,7 @@ const useStyles = makeStyles({
   categoryLabel: {
     fontSize: '13px',
     fontWeight: '700',
-    color: '#0067b8',
+    color: '#0047B9',
     textTransform: 'uppercase',
     letterSpacing: '2px',
     ...shorthands.margin('0', '0', '10px', '0'),
@@ -119,17 +109,17 @@ const useStyles = makeStyles({
     textAlign: 'center',
 
     '&:hover': {
-      backgroundColor: '#0067b8',
+      backgroundColor: '#0047B9',
       color: '#ffffff',
-      borderColor: '#0067b8',
+      borderColor: '#0047B9',
       transform: 'translateY(-2px)',
       boxShadow: '0 4px 12px rgba(0, 103, 184, 0.2)',
     },
 
     '&:active': {
-      backgroundColor: '#0067b8',
+      backgroundColor: '#0047B9',
       color: '#ffffff',
-      borderColor: '#0067b8',
+      borderColor: '#0047B9',
       transform: 'translateY(0)',
     },
   },
@@ -149,11 +139,11 @@ const useStyles = makeStyles({
   categoryTitle: {
     fontSize: '18px',
     fontWeight: '700',
-    color: '#0067b8',
+    color: '#0047B9',
     textTransform: 'capitalize',
     ...shorthands.margin('0', '0', '10px', '0'),
     paddingBottom: '8px',
-    borderBottom: '3px solid #0067b8',
+    borderBottom: '3px solid #0047B9',
     position: 'relative',
   },
   accordion: {
@@ -170,7 +160,7 @@ const useStyles = makeStyles({
     scrollMarginTop: '54px',
 
     '&:hover': {
-      borderColor: '#0067b8',
+      borderColor: '#0047B9',
       boxShadow: '0 4px 12px rgba(0, 103, 184, 0.1)',
     },
   },
@@ -187,7 +177,7 @@ const useStyles = makeStyles({
     
     '&:hover': {
       backgroundColor: '#f0f7ff',
-      color: '#0067b8',
+      color: '#0047B9',
     },
   },
   accordionPanel: {
@@ -216,7 +206,7 @@ const useStyles = makeStyles({
     ...shorthands.margin('0', '0', '8px', '0'),
   },
   clearButton: {
-    backgroundColor: '#0067b8',
+    backgroundColor: '#0047B9',
     color: '#ffffff',
     border: 'none',
     ...shorthands.padding('10px', '24px'),
@@ -333,7 +323,7 @@ function FAQPage() {
                 style={{
                   position: 'absolute',
                   left: '16px',
-                  color: '#0067b8',
+                  color: '#0047B9',
                   pointerEvents: 'none',
                 }}
               />
@@ -386,9 +376,9 @@ function FAQPage() {
                     className={styles.categoryButton}
                     onClick={() => handleCategoryFilter(category)}
                     style={{
-                      backgroundColor: selectedCategory === category ? '#0067b8' : '#f5f5f5',
+                      backgroundColor: selectedCategory === category ? '#0047B9' : '#f5f5f5',
                       color: selectedCategory === category ? '#ffffff' : '#262626',
-                      borderColor: selectedCategory === category ? '#0067b8' : '#e5e5e5',
+                      borderColor: selectedCategory === category ? '#0047B9' : '#e5e5e5',
                     }}
                   >
                     {category} ({count})

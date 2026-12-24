@@ -13,7 +13,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 
 const useStyles = makeStyles({
   newsletter: {
-    background: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, #005a9e 100%)`,
+    background: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, #003A99 100%)`,
     color: tokens.colorNeutralForegroundInverted,
     ...shorthands.padding('70px', '20px'),
     '@media (max-width: 768px)': {

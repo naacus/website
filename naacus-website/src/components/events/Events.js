@@ -8,11 +8,13 @@ import {
 import { eventsData } from '../../data/eventsData';
 import RegistrationDialog from '../RegistrationDialog';
 import FeaturedEventCard from './FeaturedEventCard';
+import { convention2027 } from '../../data/convention2027';
+import { useAnalytics } from '../../hooks/useAnalytics';
 import EventCard from './EventCard';
 
 const useStyles = makeStyles({
   container: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: 'transparent',
   },
   maxWidth: {
     maxWidth: '1200px',
@@ -23,7 +25,7 @@ const useStyles = makeStyles({
     background: `linear-gradient(135deg, #1a3a52 0%, #2d5a7b 50%, #3d6fa8 100%)`,
     color: tokens.colorNeutralForegroundInverted,
     ...shorthands.padding('80px', '20px'),
-    paddingTop: '120px',
+    paddingTop: 'calc(120px + var(--announcement-height, 0px))',
     textAlign: 'center',
     marginBottom: '40px',
     overflow: 'hidden',
@@ -183,6 +185,7 @@ const useStyles = makeStyles({
 
 export function Events() {
   const { t } = useTranslation();
+  const { trackConventionCTA } = useAnalytics();
   const styles = useStyles();
   const [activeTab, setActiveTab] = useState('upcoming');
   const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
@@ -360,7 +363,11 @@ export function Events() {
     <div className={styles.container}>
       {/* Featured 2027 Event - Full Width - Always Visible */}
       {featuredEvent && (
-        <FeaturedEventCard event={featuredEvent} onRegister={handleOpenRegistration} />
+        <FeaturedEventCard
+          event={featuredEvent}
+          detailsPath={convention2027.pagePath}
+          onCtaClick={(action) => trackConventionCTA(action, 'events')}
+        />
       )}
 
       <div className={styles.maxWidth}>

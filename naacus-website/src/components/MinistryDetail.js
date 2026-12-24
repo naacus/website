@@ -15,7 +15,7 @@ import { highlightText, getSearchQueryFromUrl } from '../utils/highlightUtils';
 
 const useStyles = makeStyles({
   container: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: '#FAFAF3',
     minHeight: '100vh',
     ...shorthands.padding('40px', '20px'),
     paddingTop: '80px',
@@ -92,13 +92,13 @@ const useStyles = makeStyles({
     alignItems: 'flex-start',
     ...shorthands.gap('12px'),
     '&:hover': {
-      backgroundColor: '#e6f2ff',
+      backgroundColor: '#EAF1FC',
       transform: 'translateX(4px)',
       boxShadow: '0 4px 12px rgba(15, 76, 129, 0.08)',
     },
   },
   programIcon: {
-    color: '#0f4c81',
+    color: '#003A99',
     minWidth: '20px',
     marginTop: '2px',
     flexShrink: 0,
@@ -106,7 +106,7 @@ const useStyles = makeStyles({
   programTitle: {
     fontSize: '1rem',
     fontWeight: '600',
-    color: '#0f4c81',
+    color: '#003A99',
     marginBottom: '0',
     display: 'block',
     lineHeight: '1.5',
@@ -133,7 +133,7 @@ const useStyles = makeStyles({
     marginBottom: '16px',
   },
   contactLink: {
-    color: '#0067b8',
+    color: '#0047B9',
     textDecoration: 'none',
     '&:hover': {
       textDecoration: 'underline',
