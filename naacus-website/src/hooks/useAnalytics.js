@@ -14,6 +14,7 @@ import {
   trackMinistryEvent,
   CTA_CATEGORIES,
 } from '../services/analyticsService';
+import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 
 export const useAnalytics = () => {
   /**
@@ -53,6 +54,20 @@ export const useAnalytics = () => {
   const trackEventCTA = useCallback(
     (action, label) => {
       trackCTA(CTA_CATEGORIES.EVENT, action, label);
+    },
+    [trackCTA]
+  );
+
+  /**
+   * Track a Convention 2027 CTA. Sends the event CTA plus a dedicated GA4
+   * `convention_cta_click` event so each entry point can be compared.
+   * @param {string} action - CTA name, e.g. 'View details', 'Register'
+   * @param {'bar'|'hero'|'home_band'|'events'|'page'} placement - Where the CTA sits
+   */
+  const trackConventionCTA = useCallback(
+    (action, placement) => {
+      trackCTA(CTA_CATEGORIES.EVENT, action, `convention_${placement}`);
+      sendToGoogleAnalytics('convention_cta_click', { cta: action, placement });
     },
     [trackCTA]
   );
@@ -147,6 +162,7 @@ export const useAnalytics = () => {
     trackMembershipCTA,
     trackVolunteerCTA,
     trackEventCTA,
+    trackConventionCTA,
     trackContactCTA,
     trackMinistryCTA,
     trackResourceCTA,

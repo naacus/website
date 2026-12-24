@@ -26,12 +26,14 @@
       "newsletters": "Newsletters",
       "getInvolved": "Get Involved",
       "ministries": "Ministries",
-      "home": "Home"
+      "home": "Home",
+      "convention2027": "Convention 2027"
     },
     "donate": "Donate",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
-    "aiNextStepPrefix": "Next Step"
+    "aiNextStepPrefix": "Next Step",
+    "shortTagline": "African Catholics in the U.S."
   },
   "footer": {
     "contact": "Contact",
@@ -53,7 +55,8 @@
     "getInvolved": "Get Involved",
     "contactUs": "Contact Us →",
     "home": "Home",
-    "joinCommunity": "Join our community of African Catholics"
+    "joinCommunity": "Join our community of African Catholics",
+    "pastConventions": "Past conventions"
   },
   "backToTop": "Back to Top",
   "search": {
@@ -160,7 +163,16 @@
       "ministryDetail": {
         "title": "Ministry | NAACUS",
         "description": "Learn about NAACUS ministry programs, leadership contacts, and how to get involved with African Catholic community service."
+      },
+      "convention2027": {
+        "title": "NAACUS & ACCCRUS National Convention 2027 | Philadelphia, PA",
+        "description": "July 29-August 1, 2027 in Philadelphia, Pennsylvania: the NAACUS and ACCCRUS National Convention. Dates, schedule and updates."
       }
     }
+  },
+  "announcement": {
+    "text": "NAACUS & ACCCRUS National Convention · Philadelphia · {{date}}",
+    "cta": "Learn more",
+    "dismiss": "Dismiss announcement"
   }
 }

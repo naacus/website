@@ -26,12 +26,14 @@
       "newsletters": "Bulletins",
       "contact": "Contact",
       "feedback": "Commentaires",
-      "prayers": "Prières"
+      "prayers": "Prières",
+      "convention2027": "Convention 2027"
     },
     "donate": "Donner",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
-    "aiNextStepPrefix": "Étape Suivante"
+    "aiNextStepPrefix": "Étape Suivante",
+    "shortTagline": "Catholiques africains aux États-Unis"
   },
   "footer": {
     "privacyPolicy": "Politique de Confidentialité",
@@ -53,7 +55,8 @@
     "getInvolved": "Participez",
     "joinCommunity": "Rejoignez notre communauté de catholiques africains",
     "participatePrograms": "Participez à nos programmes",
-    "contactUs": "Contactez-Nous →"
+    "contactUs": "Contactez-Nous →",
+    "pastConventions": "Conventions passées"
   },
   "backToTop": "Retour en Haut",
   "search": {
@@ -160,7 +163,16 @@
       "ministryDetail": {
         "title": "Ministere | NAACUS",
         "description": "Decouvrez les programmes ministeriels NAACUS, les contacts de direction et comment s'impliquer dans le service communautaire catholique africain."
+      },
+      "convention2027": {
+        "title": "Convention nationale NAACUS et ACCCRUS 2027 | Philadelphie, PA",
+        "description": "Du 29 juillet au 1er août 2027 à Philadelphie, Pennsylvanie : la convention nationale NAACUS et ACCCRUS. Dates, programme et nouvelles."
       }
     }
+  },
+  "announcement": {
+    "text": "Convention nationale NAACUS et ACCCRUS · Philadelphie · {{date}}",
+    "cta": "En savoir plus",
+    "dismiss": "Masquer l'annonce"
   }
 }

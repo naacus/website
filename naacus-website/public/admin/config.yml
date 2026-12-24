@@ -59,6 +59,20 @@ collections:
               - label: Reject
                 name: reject
                 widget: string
+          - label: Announcement Bar
+            name: announcement
+            widget: object
+            collapsed: true
+            fields:
+              - label: Text (use {{date}})
+                name: text
+                widget: string
+              - label: Link Text
+                name: cta
+                widget: string
+              - label: Dismiss Label
+                name: dismiss
+                widget: string
           - label: Header
             name: header
             widget: object
@@ -70,6 +84,9 @@ collections:
               - label: Tagline
                 name: tagline
                 widget: string
+              - label: Short Tagline
+                name: shortTagline
+                widget: string
               - label: Nav
                 name: nav
                 widget: object
@@ -80,6 +97,9 @@ collections:
                     widget: string
                   - label: Naacus2025
                     name: naacus2025
+                    widget: string
+                  - label: Convention 2027
+                    name: convention2027
                     widget: string
                   - label: About
                     name: about
@@ -184,6 +204,9 @@ collections:
                 widget: string
               - label: National Conference
                 name: nationalConference
+                widget: string
+              - label: Past Conventions
+                name: pastConventions
                 widget: string
               - label: Newsletter
                 name: newsletter
@@ -296,6 +319,20 @@ collections:
               - label: Reject
                 name: reject
                 widget: string
+          - label: Announcement Bar
+            name: announcement
+            widget: object
+            collapsed: true
+            fields:
+              - label: Text (use {{date}})
+                name: text
+                widget: string
+              - label: Link Text
+                name: cta
+                widget: string
+              - label: Dismiss Label
+                name: dismiss
+                widget: string
           - label: Header
             name: header
             widget: object
@@ -307,6 +344,9 @@ collections:
               - label: Tagline
                 name: tagline
                 widget: string
+              - label: Short Tagline
+                name: shortTagline
+                widget: string
               - label: Nav
                 name: nav
                 widget: object
@@ -317,6 +357,9 @@ collections:
                     widget: string
                   - label: Naacus2025
                     name: naacus2025
+                    widget: string
+                  - label: Convention 2027
+                    name: convention2027
                     widget: string
                   - label: About
                     name: about
@@ -421,6 +464,9 @@ collections:
                 widget: string
               - label: National Conference
                 name: nationalConference
+                widget: string
+              - label: Past Conventions
+                name: pastConventions
                 widget: string
               - label: Newsletter
                 name: newsletter
@@ -598,6 +644,12 @@ collections:
                 widget: string
               - label: Cta Button
                 name: ctaButton
+                widget: string
+              - label: Details Button
+                name: detailsCta
+                widget: string
+              - label: Eyebrow
+                name: eyebrow
                 widget: string
           - label: Member Benefits
             name: memberBenefits
@@ -904,6 +956,12 @@ collections:
               - label: Cta Button
                 name: ctaButton
                 widget: string
+              - label: Details Button
+                name: detailsCta
+                widget: string
+              - label: Eyebrow
+                name: eyebrow
+                widget: string
 
           - label: Member Benefits
             name: memberBenefits
@@ -1131,6 +1189,321 @@ collections:
 
 
 
+  - name: locale_convention_2027
+    label: Convention 2027 Page (EN/FR)
+    editor:
+      preview: false
+    files:
+      - name: convention_2027_en
+        label: Convention 2027 - English
+        file: naacus-website/public/locales/en/pages/convention-2027.json
+        fields:
+          - label: Convention 2027 Page
+            name: convention2027Page
+            widget: object
+            fields:
+              - label: Eyebrow
+                name: eyebrow
+                widget: string
+              - label: Partners
+                name: partners
+                widget: string
+              - label: Lead
+                name: lead
+                widget: text
+              - label: Cta updates
+                name: ctaUpdates
+                widget: string
+              - label: Cta register
+                name: ctaRegister
+                widget: string
+              - label: Cta calendar
+                name: ctaCalendar
+                widget: string
+              - label: Countdown label
+                name: countdownLabel
+                widget: string
+              - label: Countdown days
+                name: countdownDays
+                widget: string
+              - label: Countdown days (singular)
+                name: countdownDays_one
+                widget: string
+              - label: Countdown today
+                name: countdownToday
+                widget: string
+              - label: Live now
+                name: liveNow
+                widget: string
+              - label: Past event
+                name: pastEvent
+                widget: string
+              - label: Facts title
+                name: factsTitle
+                widget: string
+              - label: Fact when
+                name: factWhen
+                widget: string
+              - label: Fact where
+                name: factWhere
+                widget: string
+              - label: Fact who
+                name: factWho
+                widget: string
+              - label: Fact who value
+                name: factWhoValue
+                widget: string
+              - label: Fact format
+                name: factFormat
+                widget: string
+              - label: Fact format value
+                name: factFormatValue
+                widget: string
+              - label: Schedule eyebrow
+                name: scheduleEyebrow
+                widget: string
+              - label: Schedule title
+                name: scheduleTitle
+                widget: string
+              - label: Schedule lead
+                name: scheduleLead
+                widget: text
+              - label: Schedule part 1
+                name: schedulePart1
+                widget: string
+              - label: Schedule part 2
+                name: schedulePart2
+                widget: string
+              - label: Schedule clergy title
+                name: scheduleClergyTitle
+                widget: string
+              - label: Schedule clergy host
+                name: scheduleClergyHost
+                widget: string
+              - label: Schedule convention title
+                name: scheduleConventionTitle
+                widget: string
+              - label: Schedule convention host
+                name: scheduleConventionHost
+                widget: string
+              - label: Programme pending
+                name: programmePending
+                widget: string
+              - label: Involved eyebrow
+                name: involvedEyebrow
+                widget: string
+              - label: Involved title
+                name: involvedTitle
+                widget: string
+              - label: Involved updates title
+                name: involvedUpdatesTitle
+                widget: string
+              - label: Involved updates text
+                name: involvedUpdatesText
+                widget: text
+              - label: Involved volunteer title
+                name: involvedVolunteerTitle
+                widget: string
+              - label: Involved volunteer text
+                name: involvedVolunteerText
+                widget: string
+              - label: Involved volunteer cta
+                name: involvedVolunteerCta
+                widget: string
+              - label: Involved member title
+                name: involvedMemberTitle
+                widget: string
+              - label: Involved member text
+                name: involvedMemberText
+                widget: string
+              - label: Involved member cta
+                name: involvedMemberCta
+                widget: string
+              - label: Past eyebrow
+                name: pastEyebrow
+                widget: string
+              - label: Past title
+                name: pastTitle
+                widget: string
+              - label: Past text
+                name: pastText
+                widget: string
+              - label: Past cta
+                name: pastCta
+                widget: string
+              - label: Contact title
+                name: contactTitle
+                widget: string
+              - label: Contact text
+                name: contactText
+                widget: string
+              - label: Details cta
+                name: detailsCta
+                widget: string
+              - label: Flyer alt
+                name: flyerAlt
+                widget: string
+              - label: Back to events
+                name: backToEvents
+                widget: string
+              - label: Json ld description
+                name: jsonLdDescription
+                widget: text
+      - name: convention_2027_fr
+        label: Convention 2027 - French
+        file: naacus-website/public/locales/fr/pages/convention-2027.json
+        fields:
+          - label: Convention 2027 Page
+            name: convention2027Page
+            widget: object
+            fields:
+              - label: Eyebrow
+                name: eyebrow
+                widget: string
+              - label: Partners
+                name: partners
+                widget: string
+              - label: Lead
+                name: lead
+                widget: text
+              - label: Cta updates
+                name: ctaUpdates
+                widget: string
+              - label: Cta register
+                name: ctaRegister
+                widget: string
+              - label: Cta calendar
+                name: ctaCalendar
+                widget: string
+              - label: Countdown label
+                name: countdownLabel
+                widget: string
+              - label: Countdown days
+                name: countdownDays
+                widget: string
+              - label: Countdown days (singular)
+                name: countdownDays_one
+                widget: string
+              - label: Countdown today
+                name: countdownToday
+                widget: string
+              - label: Live now
+                name: liveNow
+                widget: string
+              - label: Past event
+                name: pastEvent
+                widget: string
+              - label: Facts title
+                name: factsTitle
+                widget: string
+              - label: Fact when
+                name: factWhen
+                widget: string
+              - label: Fact where
+                name: factWhere
+                widget: string
+              - label: Fact who
+                name: factWho
+                widget: string
+              - label: Fact who value
+                name: factWhoValue
+                widget: string
+              - label: Fact format
+                name: factFormat
+                widget: string
+              - label: Fact format value
+                name: factFormatValue
+                widget: string
+              - label: Schedule eyebrow
+                name: scheduleEyebrow
+                widget: string
+              - label: Schedule title
+                name: scheduleTitle
+                widget: string
+              - label: Schedule lead
+                name: scheduleLead
+                widget: text
+              - label: Schedule part 1
+                name: schedulePart1
+                widget: string
+              - label: Schedule part 2
+                name: schedulePart2
+                widget: string
+              - label: Schedule clergy title
+                name: scheduleClergyTitle
+                widget: string
+              - label: Schedule clergy host
+                name: scheduleClergyHost
+                widget: string
+              - label: Schedule convention title
+                name: scheduleConventionTitle
+                widget: string
+              - label: Schedule convention host
+                name: scheduleConventionHost
+                widget: string
+              - label: Programme pending
+                name: programmePending
+                widget: string
+              - label: Involved eyebrow
+                name: involvedEyebrow
+                widget: string
+              - label: Involved title
+                name: involvedTitle
+                widget: string
+              - label: Involved updates title
+                name: involvedUpdatesTitle
+                widget: string
+              - label: Involved updates text
+                name: involvedUpdatesText
+                widget: text
+              - label: Involved volunteer title
+                name: involvedVolunteerTitle
+                widget: string
+              - label: Involved volunteer text
+                name: involvedVolunteerText
+                widget: string
+              - label: Involved volunteer cta
+                name: involvedVolunteerCta
+                widget: string
+              - label: Involved member title
+                name: involvedMemberTitle
+                widget: string
+              - label: Involved member text
+                name: involvedMemberText
+                widget: string
+              - label: Involved member cta
+                name: involvedMemberCta
+                widget: string
+              - label: Past eyebrow
+                name: pastEyebrow
+                widget: string
+              - label: Past title
+                name: pastTitle
+                widget: string
+              - label: Past text
+                name: pastText
+                widget: string
+              - label: Past cta
+                name: pastCta
+                widget: string
+              - label: Contact title
+                name: contactTitle
+                widget: string
+              - label: Contact text
+                name: contactText
+                widget: string
+              - label: Details cta
+                name: detailsCta
+                widget: string
+              - label: Flyer alt
+                name: flyerAlt
+                widget: string
+              - label: Back to events
+                name: backToEvents
+                widget: string
+              - label: Json ld description
+                name: jsonLdDescription
+                widget: text
   - name: locale_about_leadership
     label: About & Leadership Pages (EN/FR)
     editor:
@@ -1192,6 +1565,12 @@ collections:
                 widget: string
               - label: Cta Button
                 name: ctaButton
+                widget: string
+              - label: Details Button
+                name: detailsCta
+                widget: string
+              - label: Eyebrow
+                name: eyebrow
                 widget: string
           - label: What We Do
             name: whatWeDo
@@ -1329,6 +1708,12 @@ collections:
                 widget: string
               - label: Cta Button
                 name: ctaButton
+                widget: string
+              - label: Details Button
+                name: detailsCta
+                widget: string
+              - label: Eyebrow
+                name: eyebrow
                 widget: string
           - label: What We Do
             name: whatWeDo
@@ -1771,6 +2156,12 @@ collections:
               - label: Cta Button
                 name: ctaButton
                 widget: string
+              - label: Details Button
+                name: detailsCta
+                widget: string
+              - label: Eyebrow
+                name: eyebrow
+                widget: string
               - label: Gallery Title
                 name: galleryTitle
                 widget: string
@@ -2158,6 +2549,12 @@ collections:
                 widget: text
               - label: Cta Button
                 name: ctaButton
+                widget: string
+              - label: Details Button
+                name: detailsCta
+                widget: string
+              - label: Eyebrow
+                name: eyebrow
                 widget: string
               - label: Gallery Title
                 name: galleryTitle

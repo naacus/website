@@ -47,6 +47,57 @@
     "nationalAdvisoryBoard": "National Advisory Board",
     "ctaText": "Take your next step in faith and service by joining our national community as a member or volunteer."
   },
+  "convention2027Page": {
+    "eyebrow": "National Convention 2027",
+    "partners": "Hosted by NAACUS and ACCCRUS",
+    "lead": "Join African Catholics from across the United States in Philadelphia for prayer, fellowship, formation and the national convention of NAACUS and ACCCRUS.",
+    "ctaUpdates": "Get convention updates",
+    "ctaRegister": "Register now",
+    "ctaCalendar": "Add to calendar",
+    "countdownLabel": "Countdown to opening day",
+    "countdownDays": "{{count}} days to go",
+    "countdownDays_one": "{{count}} day to go",
+    "countdownToday": "The convention opens today",
+    "liveNow": "Happening now in Philadelphia",
+    "pastEvent": "Thank you for joining us in Philadelphia",
+    "factsTitle": "Key facts",
+    "factWhen": "When",
+    "factWhere": "Where",
+    "factWho": "Who",
+    "factWhoValue": "Clergy, religious, families and young people of the African Catholic community",
+    "factFormat": "Format",
+    "factFormatValue": "In person",
+    "scheduleEyebrow": "Schedule",
+    "scheduleTitle": "Four days in Philadelphia",
+    "scheduleLead": "The national convention of NAACUS and ACCCRUS runs from Thursday, July 29 to Sunday, August 1, 2027. The day-by-day programme will be published here.",
+    "schedulePart1": "Part 1",
+    "schedulePart2": "Part 2",
+    "scheduleClergyTitle": "Clergy and Religious Gathering",
+    "scheduleClergyHost": "Hosted by ACCCRUS",
+    "scheduleConventionTitle": "National Convention",
+    "scheduleConventionHost": "NAACUS and ACCCRUS",
+    "programmePending": "Detailed programme, speakers, venue and registration will be announced here.",
+    "involvedEyebrow": "Get involved",
+    "involvedTitle": "Be part of Philadelphia 2027",
+    "involvedUpdatesTitle": "Stay informed",
+    "involvedUpdatesText": "Email the convention team to receive registration, hotel and programme announcements as soon as they are released.",
+    "involvedVolunteerTitle": "Volunteer",
+    "involvedVolunteerText": "Help welcome participants, support liturgies and serve during the convention week.",
+    "involvedVolunteerCta": "Volunteer with NAACUS",
+    "involvedMemberTitle": "Become a member",
+    "involvedMemberText": "Members are the first to hear about convention news and national NAACUS activities.",
+    "involvedMemberCta": "Join NAACUS",
+    "pastEyebrow": "Previous convention",
+    "pastTitle": "Relive NAACUS 2025 in Columbus",
+    "pastText": "See the highlights, keynotes and accomplishments from our last national gathering.",
+    "pastCta": "View 2025 highlights",
+    "contactTitle": "Questions about the convention?",
+    "contactText": "Write to the NAACUS team about the convention.",
+    "detailsCta": "View convention details",
+    "flyerAlt": "NAACUS and ACCCRUS Convention 2027 save the date flyer",
+    "backToEvents": "All events",
+    "jsonLdDescription": "The NAACUS and ACCCRUS National Convention in Philadelphia, Pennsylvania, July 29-August 1, 2027."
+  },
   "events": {
     "lastName": "Last Name",
     "expectedAttendees": "Expected Attendees",
@@ -70,7 +121,8 @@
       "actions": {
         "primary": "Register for Membership First",
         "secondary": "Ask an Event Question"
-      }
+      },
+      "eyebrow": "Gather with us"
     },
     "mapHub": {
       "title": "Convention Map Hub",
@@ -261,7 +313,11 @@
   "hero": {
     "subtitle": "National Association of African Catholics in the United States",
     "title": "Together with Christ ",
-    "description": "The National Association of African Catholics in the United States (NAACUS) brings together individuals, families, clergy, religious, and communities to grow in faith, celebrate our rich cultural heritage, develop leaders, and serve the Church and society."
+    "description": "The National Association of African Catholics in the United States (NAACUS) brings together individuals, families, clergy, religious, and communities to grow in faith, celebrate our rich cultural heritage, develop leaders, and serve the Church and society.",
+    "slideLabel": "Show photo {{number}} of {{total}}",
+    "countdownText": "days to the National Convention",
+    "countdownLink": "{{city}} 2027",
+    "eyebrow": "African Catholics in the United States"
   },
   "heroButtons": {
     "becomeMember": "Become a Member",
@@ -278,10 +334,24 @@
       "nationalConvention": "{{date}} | National Convention by NAACUS and ACCCRUS"
     },
     "flyerAlt": "NAACUS and ACCCRUS Convention 2027 save the date flyer",
-    "whereValue": "Baltimore, Maryland",
+    "whereValue": "Philadelphia, Pennsylvania",
     "contactLine": "More details: {{email}}",
-    "whenValue": "July 27-August 1, 2027",
-    "title": "NAACUS & ACCCRUS National Convention"
+    "whenValue": "July 29-August 1, 2027",
+    "title": "NAACUS & ACCCRUS National Convention",
+    "eyebrow": "Save the date",
+    "detailsCta": "View convention details",
+    "featuredEyebrow": "Philadelphia 2027",
+    "whenLabel": "When",
+    "whereLabel": "Where",
+    "countdownLabel": "Countdown",
+    "countdownDays": "{{count}} days",
+    "countdownDays_one": "{{count}} day",
+    "lead": "Four days of prayer, fellowship and formation for African Catholic families, clergy, religious and young people from across the United States.",
+    "updatesCta": "Get updates",
+    "visualEyebrow": "National Convention",
+    "visualUntil": "to {{date}}",
+    "visualMotto": "Together with Christ",
+    "visualAlt": "NAACUS and ACCCRUS National Convention, {{place}}, {{dates}}"
   },
   "mission": {
     "title": "Our Mission",
@@ -298,7 +368,8 @@
       "leadership": "Develop leadership",
       "service": "Serve the Church"
     },
-    "cta": "Become a Member"
+    "cta": "Become a Member",
+    "eyebrow": "Why join"
   },
   "memberBenefits": {
     "resources": {
@@ -338,7 +409,9 @@
       "membership": "Growing Membership Across the United States",
       "events": "Regional and National Events",
       "ministries": "Ministries for All Ages"
-    }
+    },
+    "eyebrow": "Membership",
+    "allResources": "All member resources"
   },
   "homeMinistries": {
     "title": "Ministries",
@@ -362,11 +435,15 @@
         "title": "Men's Ministry",
         "description": "Building brotherhood and strengthening faith among African Catholic men."
       }
-    }
+    },
+    "eyebrow": "Fellowship & ministries"
   },
   "testimonials": {
     "title": "What Our Members Say",
-    "subtitle": "Hear from members who have found community, faith, and purpose through NAACUS."
+    "subtitle": "Hear from members who have found community, faith, and purpose through NAACUS.",
+    "eyebrow": "Member stories",
+    "readMore": "Read more stories",
+    "showFewer": "Show fewer stories"
   },
   "newsletter": {
     "successMessage": "Check your email to confirm your subscription and get the latest updates.",
@@ -400,7 +477,8 @@
     "title": "Get In Touch",
     "spiritualDirectorLabel": "Spiritual Advisers",
     "sendButton": "Send Message",
-    "description": "Have questions about NAACUS or our programs? Interested in joining our community? We'd love to hear from you!"
+    "description": "Have questions about NAACUS or our programs? Interested in joining our community? We'd love to hear from you!",
+    "eyebrow": "Contact"
   },
   "membership": {
     "organizationPlaceholder": "Enter organization name",
@@ -899,12 +977,14 @@
       "newsletters": "Newsletters",
       "getInvolved": "Get Involved",
       "ministries": "Ministries",
-      "home": "Home"
+      "home": "Home",
+      "convention2027": "Convention 2027"
     },
     "donate": "Donate",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
-    "aiNextStepPrefix": "Next Step"
+    "aiNextStepPrefix": "Next Step",
+    "shortTagline": "African Catholics in the U.S."
   },
   "footer": {
     "contact": "Contact",
@@ -926,7 +1006,8 @@
     "getInvolved": "Get Involved",
     "contactUs": "Contact Us →",
     "home": "Home",
-    "joinCommunity": "Join our community of African Catholics"
+    "joinCommunity": "Join our community of African Catholics",
+    "pastConventions": "Past conventions"
   },
   "backToTop": "Back to Top",
   "search": {
@@ -1033,7 +1114,16 @@
       "ministryDetail": {
         "title": "Ministry | NAACUS",
         "description": "Learn about NAACUS ministry programs, leadership contacts, and how to get involved with African Catholic community service."
+      },
+      "convention2027": {
+        "title": "NAACUS & ACCCRUS National Convention 2027 | Philadelphia, PA",
+        "description": "July 29-August 1, 2027 in Philadelphia, Pennsylvania: the NAACUS and ACCCRUS National Convention. Dates, schedule and updates."
       }
     }
+  },
+  "announcement": {
+    "text": "NAACUS & ACCCRUS National Convention · Philadelphia · {{date}}",
+    "cta": "Learn more",
+    "dismiss": "Dismiss announcement"
   }
 }

@@ -6,6 +6,15 @@ export const featureFlags = {
   showHomeContactForm: false,
   showHomeSocialLinks: false,
   showOpenRoleResourceCards: false,
+  // Convention 2027 (/2027). The announcement bar uses verified dates only.
+  showConventionAnnouncementBar: true,
+  // Off until owners supply verified content (docs/project/website-redesign-plan-dec-2026.md §4).
+  showConvention2027Programme: false,
+  showConvention2027Speakers: false,
+  showConvention2027Registration: false,
+  showConvention2027Venue: false,
+  showConvention2027Sponsors: false,
+  showConvention2027Faq: false,
 };
 
 export default featureFlags;
