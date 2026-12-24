@@ -22,6 +22,23 @@ describe('useRevealOnce and useCountUp', () => {
     expect(probe).toHaveTextContent('217');
   });
 
+  test('during react-snap prerendering, nothing is armed so the saved HTML stays visible', () => {
+    const originalObserver = window.IntersectionObserver;
+    const userAgent = jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('ReactSnap');
+    window.IntersectionObserver = jest.fn(() => ({ observe: jest.fn(), disconnect: jest.fn() }));
+    try {
+      render(<Probe />);
+      const probe = screen.getByTestId('probe');
+      expect(probe).toHaveAttribute('data-armed', 'false');
+      expect(probe).toHaveAttribute('data-revealed', 'true');
+      expect(probe).toHaveTextContent('217');
+      expect(window.IntersectionObserver).not.toHaveBeenCalled();
+    } finally {
+      window.IntersectionObserver = originalObserver;
+      userAgent.mockRestore();
+    }
+  });
+
   test('with reduced motion, nothing is armed even when observation is available', () => {
     const originalObserver = window.IntersectionObserver;
     const originalMatchMedia = window.matchMedia;

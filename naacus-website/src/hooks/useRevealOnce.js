@@ -5,12 +5,17 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && Boolean(window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches);
 
+// react-snap prerenders pages in Chromium with this user agent (its default). The
+// saved HTML must show everything, so prerendering never arms an entrance.
+const isPrerendering = () =>
+  typeof navigator !== 'undefined' && /ReactSnap/i.test(navigator.userAgent || '');
+
 /**
  * Plays an entrance once, the first time the element scrolls into view.
  *
- * - `armed` is true only after mount, when motion is allowed and the browser can
- *   observe visibility. Server-rendered and prerendered HTML is never armed, so
- *   content is always visible without JavaScript.
+ * - `armed` is true only after mount, when motion is allowed, the browser can
+ *   observe visibility and the page is not being prerendered. Server-rendered and
+ *   prerendered HTML is never armed, so content is always visible without JavaScript.
  * - `revealed` turns true when the element is at least `threshold` visible
  *   (immediately when motion is reduced or observation is unavailable).
  */
@@ -21,7 +26,7 @@ export function useRevealOnce({ threshold = 0.25 } = {}) {
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || prefersReducedMotion() || typeof window.IntersectionObserver !== 'function') {
+    if (!node || prefersReducedMotion() || isPrerendering() || typeof window.IntersectionObserver !== 'function') {
       setRevealed(true);
       return undefined;
     }
