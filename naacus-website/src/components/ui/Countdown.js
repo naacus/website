@@ -63,7 +63,8 @@ export default function Countdown({ getDays, formatLabel, ariaLabel, tone = 'def
   return (
     <div className={mergeClasses(styles.root, isLight ? styles.light : styles.default, className)} aria-label={ariaLabel} role="group">
       {days > 0 && (
-        <span className={mergeClasses(styles.number, isLight ? styles.numberLight : styles.numberDefault)} aria-hidden="true">
+        // Read with the label ("217" + "days to go"): labels carry no number of their own.
+        <span className={mergeClasses(styles.number, isLight ? styles.numberLight : styles.numberDefault)}>
           {days}
         </span>
       )}
