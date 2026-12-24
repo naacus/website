@@ -11,7 +11,7 @@ import { dataService } from '../services/dataService';
 
 const useStyles = makeStyles({
   whoWeServe: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: 'transparent',
     ...shorthands.padding('50px', '20px'),
   },
   sectionTitle: {

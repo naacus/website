@@ -1,128 +1,85 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { 
+import {
   makeStyles,
   shorthands,
-  tokens,
   Text,
-  Card,
-  Avatar
+  Avatar,
 } from '@fluentui/react-components';
 import { dataService } from '../services/dataService';
+import { colors } from '../config/theme';
+import { Button, Card, Container, Section, SectionHeading } from './ui';
+
+const FEATURED_COUNT = 3;
 
 const useStyles = makeStyles({
-  testimonials: {
-    backgroundColor: '#f8f9fa',
-    ...shorthands.padding('60px', '20px'),
-  },
-  testimonialsTitle: {
-    fontSize: '2rem',
-    textAlign: 'center',
-    marginBottom: '16px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
-    display: 'block',
-    letterSpacing: '-0.02em',
-    '@media (max-width: 768px)': {
-      fontSize: '1.5rem',
-    },
-  },
-  testimonialsSubtitle: {
-    fontSize: '1.25rem',
-    textAlign: 'center',
-    marginBottom: '48px',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-    maxWidth: '700px',
-    margin: '0 auto 48px',
-    '@media (max-width: 768px)': {
-      fontSize: '1rem',
-      marginBottom: '32px',
-      padding: '0 10px',
-    },
-  },
-  testimonialsContent: {
-    maxWidth: '1200px',
-    ...shorthands.margin('0', 'auto'),
-  },
-  testimonialsGrid: {
+  grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-    ...shorthands.gap('32px'),
-    '@media (max-width: 768px)': {
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    ...shorthands.gap('24px'),
+    marginBottom: '32px',
+    '@media (min-width: 641px) and (max-width: 1024px)': {
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    },
+    '@media (max-width: 640px)': {
       gridTemplateColumns: '1fr',
-      ...shorthands.gap('24px'),
     },
   },
-  testimonialCard: {
-    ...shorthands.padding('32px'),
-    backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
-    ...shorthands.borderRadius('12px'),
-    ...shorthands.transition('all', '0.3s', 'ease'),
-    position: 'relative',
+  item: {
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    '&:hover': {
-      transform: 'translateY(-4px)',
-      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',
-    },
+    ...shorthands.margin('0'),
   },
-  quoteIcon: {
-    fontSize: '3rem',
-    color: tokens.colorBrandBackground,
-    opacity: 0.2,
-    position: 'absolute',
-    top: '20px',
-    right: '24px',
+  quoteMark: {
+    display: 'block',
+    fontFamily: "'Source Serif 4 Variable', Georgia, serif",
+    fontSize: '4rem',
+    lineHeight: '0.6',
+    height: '28px',
+    color: colors.leaf.main,
+    marginBottom: '16px',
   },
   testimonialText: {
-    fontSize: '1.125rem',
-    lineHeight: '1.7',
-    color: tokens.colorNeutralForeground1,
-    marginBottom: '24px',
-    fontStyle: 'italic',
     display: 'block',
-    flex: 1,
-    '@media (max-width: 768px)': {
-      fontSize: '1rem',
-      lineHeight: '1.6',
-    },
+    fontSize: '1.02rem',
+    lineHeight: '1.75',
+    color: colors.ink.body,
+    ...shorthands.margin('0', '0', '28px'),
   },
-  authorSection: {
+  author: {
     display: 'flex',
     alignItems: 'center',
-    ...shorthands.gap('16px'),
-    ...shorthands.borderTop('2px', 'solid', '#e0e0e0'),
+    ...shorthands.gap('14px'),
+    ...shorthands.borderTop('1px', 'solid', colors.surface.line),
     paddingTop: '20px',
-  },
-  authorAvatar: {
-    width: '50px',
-    height: '50px',
-  },
-  authorInfo: {
-    flex: 1,
+    marginTop: 'auto',
   },
   authorName: {
-    fontSize: '1.125rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
     display: 'block',
-    marginBottom: '4px',
+    fontSize: '1rem',
+    fontWeight: '600',
+    color: colors.ink.strong,
+    lineHeight: '1.3',
+  },
+  more: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '8px',
   },
   authorLocation: {
-    fontSize: '0.95rem',
-    color: tokens.colorNeutralForeground2,
     display: 'block',
+    fontSize: '0.875rem',
+    color: colors.ink.muted,
+    marginTop: '2px',
   },
 });
 
 function Testimonials() {
   const { t } = useTranslation();
   const styles = useStyles();
-
   const [testimonials, setTestimonials] = useState([]);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -141,41 +98,54 @@ function Testimonials() {
     };
   }, []);
 
-  return (
-    <section id="testimonials" className={styles.testimonials}>
-      <div className={styles.testimonialsContent}>
-        <Text as="h2" className={styles.testimonialsTitle}>
-          {t('testimonials.title')}
-        </Text>
-        <Text as="p" className={styles.testimonialsSubtitle}>
-          {t('testimonials.subtitle')}
-        </Text>
+  // Entries marked `featured` in the CMS lead; otherwise the first three are shown.
+  const ordered = [...testimonials.filter((item) => item.featured), ...testimonials.filter((item) => !item.featured)];
+  const visible = showAll ? ordered : ordered.slice(0, FEATURED_COUNT);
 
-        <div className={styles.testimonialsGrid}>
-          {testimonials.map((testimonial, index) => (
-            <Card key={index} className={styles.testimonialCard}>
-              <div className={styles.quoteIcon}>"</div>
-              <Text className={styles.testimonialText}>
+  return (
+    <Section id="testimonials" tone="white" aria-labelledby="testimonials-title">
+      <Container>
+        <SectionHeading
+          id="testimonials-title"
+          eyebrow={t('testimonials.eyebrow')}
+          title={t('testimonials.title')}
+          subtitle={t('testimonials.subtitle')}
+          align="center"
+        />
+
+        <div className={styles.grid} id="testimonials-list">
+          {visible.map((testimonial, index) => (
+            <Card as="figure" key={index} variant="outline" className={styles.item}>
+              <span className={styles.quoteMark} aria-hidden="true">“</span>
+              <Text as="blockquote" className={styles.testimonialText}>
                 {testimonial.text}
               </Text>
-              <div className={styles.authorSection}>
+              <figcaption className={styles.author}>
                 <Avatar
                   name={testimonial.author}
                   initials={testimonial.initial}
                   image={testimonial.photo ? { src: testimonial.photo } : undefined}
-                  size={48}
+                  size={40}
                   color="brand"
                 />
-                <div className={styles.authorInfo}>
+                <div>
                   <Text className={styles.authorName}>{testimonial.author}</Text>
                   <Text className={styles.authorLocation}>{testimonial.location}</Text>
                 </div>
-              </div>
+              </figcaption>
             </Card>
           ))}
         </div>
-      </div>
-    </section>
+
+        {testimonials.length > FEATURED_COUNT && (
+          <div className={styles.more}>
+            <Button variant="secondary" aria-expanded={showAll} aria-controls="testimonials-list" onClick={() => setShowAll((value) => !value)}>
+              {showAll ? t('testimonials.showFewer') : t('testimonials.readMore')}
+            </Button>
+          </div>
+        )}
+      </Container>
+    </Section>
   );
 }
 

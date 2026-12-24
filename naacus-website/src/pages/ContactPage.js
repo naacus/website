@@ -11,7 +11,7 @@ export default function ContactPage() {
   }, [trackPageViewEvent]);
   return (
     <PageWrapper>
-      <Contact />
+      <Contact asPage />
     </PageWrapper>
   );
 }

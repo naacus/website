@@ -7,13 +7,13 @@ import {
 
 const useStyles = makeStyles({
   page: {
-    // Header logo extends below the fixed menu; this keeps page titles fully visible.
-    ...shorthands.padding('0', '20px', '0'),
-    paddingTop: '64px',
+    // Offset for the fixed 76px (64px mobile) header, the optional announcement bar, plus breathing room.
+    ...shorthands.padding('0', '32px', '96px'),
+    paddingTop: 'calc(124px + var(--announcement-height, 0px))',
     backgroundColor: tokens.colorNeutralBackground1,
     '@media (max-width: 768px)': {
-      ...shorthands.padding('0', '12px', '40px'),
-      paddingTop: '64px',
+      ...shorthands.padding('0', '20px', '64px'),
+      paddingTop: 'calc(96px + var(--announcement-height, 0px))',
     },
   },
   container: {
@@ -25,7 +25,7 @@ const useStyles = makeStyles({
 export default function PageWrapper({ children }) {
   const styles = useStyles();
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} page-content`}>
       <div className={styles.container}>
         {children}
       </div>

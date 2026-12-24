@@ -33,7 +33,7 @@ const useStyles = makeStyles({
   title: {
     fontSize: '2rem',
     fontWeight: '600',
-    color: '#d83b01',
+    color: '#0047B9',
     marginBottom: '16px',
     display: 'block',
     letterSpacing: '-0.02em',
@@ -57,11 +57,11 @@ const useStyles = makeStyles({
   sectionTitle: {
     fontSize: '1.4rem',
     fontWeight: '600',
-    color: '#d83b01',
+    color: '#0047B9',
     marginBottom: '24px',
     display: 'block',
     paddingBottom: '12px',
-    borderBottom: `2px solid #d83b01`,
+    borderBottom: `1px solid #E3E6DC`,
     '@media (max-width: 768px)': {
       fontSize: '1.2rem',
     },
@@ -112,7 +112,7 @@ const useStyles = makeStyles({
     height: '56px',
     fontSize: '1.15rem',
     fontWeight: '600',
-    backgroundColor: '#d83b01',
+    backgroundColor: '#0047B9',
     '&:hover': {
       backgroundColor: '#c23600',
     },
@@ -127,7 +127,7 @@ const useStyles = makeStyles({
   successTitle: {
     fontSize: '1.5rem',
     fontWeight: '600',
-    color: '#d83b01',
+    color: '#0047B9',
     marginBottom: '12px',
     display: 'block',
   },
@@ -269,7 +269,7 @@ function VolunteerPage() {
             onClick={() => window.location.href = '/'}
             style={{ 
               marginTop: '24px',
-              backgroundColor: '#d83b01',
+              backgroundColor: '#0047B9',
             }}
           >
             {t('volunteer.returnHome')}

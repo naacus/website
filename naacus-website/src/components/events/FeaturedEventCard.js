@@ -1,263 +1,166 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  makeStyles,
-  shorthands,
-  tokens,
-  Button,
-} from '@fluentui/react-components';
-import {
-  Calendar24Regular,
-  Location24Regular,
-  ChevronRight24Regular,
-} from '@fluentui/react-icons';
+import { Link } from 'react-router-dom';
+import { makeStyles, shorthands, Text } from '@fluentui/react-components';
+import { ArrowRight20Regular, Mail20Regular } from '@fluentui/react-icons';
+import { colors, fonts } from '../../config/theme';
+import { convention2027 } from '../../data/convention2027';
+import { ConventionVisual } from '../ui';
+import { getUpdatesMailto, getValidRegistrationUrl } from './eventActions';
 
 const useStyles = makeStyles({
-  featuredEventSection: {
-    width: '100vw',
-    position: 'relative',
-    left: 'calc(-50vw + 50%)',
-    marginTop: '50px',
-    marginBottom: '40px',
+  section: {
+    maxWidth: '1200px',
+    ...shorthands.margin('0', 'auto', '64px'),
+    '@media (max-width: 768px)': { marginBottom: '48px' },
   },
-  featuredEventContainer: {
-    position: 'relative',
-    background: `linear-gradient(135deg, #1a3a52 0%, #2d5a7b 30%, #3d6fa8 100%)`,
-    color: tokens.colorNeutralForegroundInverted,
-    ...shorthands.padding('60px', '20px'),
-    maxWidth: '1400px',
-    marginLeft: 'auto',
-    marginRight: 'auto',
-    boxShadow: '0 20px 60px rgba(26, 58, 82, 0.35), inset 0 1px 0 rgba(255,255,255,0.1)',
-    overflow: 'hidden',
-    border: '1px solid rgba(232, 212, 192, 0.15)',
-    textAlign: 'center',
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      top: '-50%',
-      right: '-10%',
-      width: '400px',
-      height: '400px',
-      background: 'radial-gradient(circle, rgba(232, 212, 192, 0.08) 0%, transparent 70%)',
-      borderRadius: '50%',
-      pointerEvents: 'none',
-    },
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      bottom: '-5%',
-      left: '-5%',
-      width: '300px',
-      height: '300px',
-      background: 'radial-gradient(circle, rgba(232, 212, 192, 0.06) 0%, transparent 70%)',
-      borderRadius: '50%',
-      pointerEvents: 'none',
-    },
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('24px', '16px'),
-    },
-  },
-  featuredEventBadge: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    ...shorthands.gap('6px'),
-    backgroundColor: 'rgba(232, 212, 192, 0.25)',
-    color: '#E8D4C0',
-    fontSize: '0.7rem',
-    fontWeight: '800',
-    ...shorthands.padding('6px', '14px'),
-    ...shorthands.borderRadius('50px'),
-    marginBottom: '10px',
-    letterSpacing: '1.2px',
-    textTransform: 'uppercase',
-    border: '1px solid rgba(232, 212, 192, 0.3)',
-    backdropFilter: 'blur(8px)',
-    position: 'relative',
-    zIndex: 2,
-  },
-  featuredEventTitle: {
-    fontSize: '1.9rem',
-    fontWeight: '800',
-    marginBottom: '8px',
-    lineHeight: '1.15',
-    letterSpacing: '-0.02em',
-    textShadow: '0 4px 15px rgba(0, 0, 0, 0.4)',
-    position: 'relative',
-    zIndex: 2,
-    '@media (max-width: 768px)': {
-      fontSize: '1.2rem',
-    },
-  },
-  featuredEventDescription: {
-    fontSize: '1rem',
-    marginBottom: '18px',
-    lineHeight: '1.5',
-    opacity: 0.96,
-    maxWidth: '850px',
-    position: 'relative',
-    zIndex: 2,
-    fontWeight: '400',
-    letterSpacing: '0.2px',
-    margin: '0 auto 18px auto',
-  },
-  featuredEventInfo: {
+  card: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-    ...shorthands.gap('12px'),
-    marginBottom: '18px',
-    maxWidth: '100%',
-    position: 'relative',
-    zIndex: 2,
-    margin: '0 auto 18px auto',
-  },
-  featuredEventInfoItem: {
-    display: 'flex',
-    flexDirection: 'column',
+    gridTemplateColumns: 'auto minmax(0, 1fr)',
     alignItems: 'center',
-    ...shorthands.gap('8px'),
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    ...shorthands.padding('16px', '12px'),
-    ...shorthands.borderRadius('12px'),
-    border: '1px solid rgba(232, 212, 192, 0.15)',
-    backdropFilter: 'blur(10px)',
-  },
-  featuredInfoIcon: {
-    fontSize: '1.5rem',
-    color: '#E8D4C0',
-  },
-  featuredEventLabel: {
-    fontSize: '0.75rem',
-    fontWeight: '700',
-    opacity: 0.8,
-    textTransform: 'uppercase',
-    letterSpacing: '0.5px',
-    marginBottom: '2px',
-    color: '#E8D4C0',
-  },
-  featuredEventValue: {
-    fontSize: '1.1rem',
-    fontWeight: '800',
-    lineHeight: '1.2',
+    ...shorthands.gap('48px'),
+    ...shorthands.padding('40px'),
+    ...shorthands.borderRadius('24px'),
+    backgroundColor: colors.primary.darkest,
     color: '#ffffff',
+    '@media (max-width: 860px)': {
+      gridTemplateColumns: '1fr',
+      ...shorthands.gap('28px'),
+      ...shorthands.padding('28px', '22px'),
+    },
   },
-  featuredEventHighlights: {
-    marginBottom: '14px',
-    position: 'relative',
-    zIndex: 2,
+  visual: {
+    width: '260px',
+    '@media (max-width: 860px)': { width: '100%', maxWidth: '300px', justifySelf: 'center' },
   },
-  featuredHighlightsTitle: {
-    fontSize: '0.85rem',
-    fontWeight: '800',
-    marginBottom: '8px',
+  eyebrow: {
+    display: 'block',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    letterSpacing: '0.16em',
     textTransform: 'uppercase',
-    letterSpacing: '0.7px',
-    opacity: 0.85,
-    color: '#E8D4C0',
+    color: colors.sun.main,
+    marginBottom: '14px',
   },
-  featuredHighlightsList: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-    ...shorthands.gap('12px'),
-    justifyItems: 'center',
-    width: '100%',
+  title: {
+    display: 'block',
+    fontFamily: fonts.serif,
+    fontSize: 'clamp(1.9rem, 3.4vw, 2.75rem)',
+    lineHeight: 1.08,
+    fontWeight: 600,
+    letterSpacing: '-0.02em',
+    color: '#ffffff',
+    ...shorthands.margin('0', '0', '14px'),
   },
-  featuredHighlightItem: {
+  meta: {
+    display: 'block',
     fontSize: '1.05rem',
-    position: 'relative',
-    lineHeight: '1.5',
-    opacity: 0.95,
-    wordWrap: 'break-word',
-    overflowWrap: 'break-word',
+    color: '#d6e3f8',
+    marginBottom: '8px',
   },
-  featuredCtaButton: {
-    backgroundColor: '#E8D4C0',
-    color: '#1a3a52',
-    border: 'none',
+  description: {
+    display: 'block',
+    fontSize: '1rem',
+    lineHeight: 1.65,
+    color: 'rgba(255, 255, 255, 0.82)',
+    maxWidth: '640px',
+    marginBottom: '8px',
+  },
+  highlights: {
+    listStyleType: 'none',
+    ...shorthands.margin('0', '0', '24px'),
+    ...shorthands.padding('0'),
+    color: '#e6ecf8',
     fontSize: '0.95rem',
-    fontWeight: '800',
-    padding: '11px 32px',
-    ...shorthands.borderRadius('12px'),
-    cursor: 'pointer',
-    transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
-    position: 'relative',
-    zIndex: 2,
+    '& li::before': { content: '"◆"', color: colors.leaf.main, marginRight: '10px', fontSize: '0.7rem' },
+  },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    ...shorthands.gap('12px'),
+    '@media (max-width: 520px)': { flexDirection: 'column', alignItems: 'stretch' },
+  },
+  button: {
     display: 'inline-flex',
     alignItems: 'center',
-    ...shorthands.gap('6px'),
-    boxShadow: '0 8px 24px rgba(232, 212, 192, 0.3)',
-    margin: '0 auto',
-    '&:hover': {
-      backgroundColor: '#f5e6d3',
-      transform: 'translateY(-3px)',
-      boxShadow: '0 14px 36px rgba(232, 212, 192, 0.4)',
-      color: '#1a3a52',
-    },
-    '&:active': {
-      transform: 'translateY(-1px)',
-    },
+    justifyContent: 'center',
+    ...shorthands.gap('8px'),
+    minHeight: '48px',
+    ...shorthands.padding('0', '26px'),
+    ...shorthands.borderRadius('999px'),
+    fontSize: '0.95rem',
+    fontWeight: 600,
+    textDecorationLine: 'none',
+    transition: 'background-color 0.2s ease, color 0.2s ease',
+    ':focus-visible': { outlineWidth: '3px', outlineStyle: 'solid', outlineColor: '#ffffff', outlineOffset: '3px' },
+  },
+  primary: {
+    backgroundColor: colors.sun.main,
+    color: colors.primary.darkest,
+    ':hover': { backgroundColor: colors.sun.light, color: colors.primary.darkest },
+  },
+  outline: {
+    ...shorthands.border('1.5px', 'solid', 'rgba(255, 255, 255, 0.75)'),
+    color: '#ffffff',
+    ':hover': { backgroundColor: 'rgba(255, 255, 255, 0.12)', color: '#ffffff' },
   },
 });
 
-export default function FeaturedEventCard({ event, onRegister }) {
+export default function FeaturedEventCard({ event, detailsPath, onCtaClick }) {
   const { t } = useTranslation();
   const styles = useStyles();
 
   if (!event) return null;
-
-  const handleRegisterNow = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onRegister(event);
-  };
+  const registrationUrl = getValidRegistrationUrl(event.registrationUrl);
+  const updatesMailto = getUpdatesMailto(event);
+  const isConvention = event.id === convention2027.id;
 
   return (
-    <div className={styles.featuredEventSection}>
-      <div className={styles.featuredEventContainer}>
-        <h2 className={styles.featuredEventTitle}>{event.title}</h2>
-        <p className={styles.featuredEventDescription}>{event.description}</p>
-
-        <div className={styles.featuredEventInfo}>
-          <div className={styles.featuredEventInfoItem}>
-            <Calendar24Regular className={styles.featuredInfoIcon} />
-            <span className={styles.featuredEventLabel}>{t('events.dates')}</span>
-            <span className={styles.featuredEventValue}>{event.date}</span>
-          </div>
-          <div className={styles.featuredEventInfoItem}>
-            <Location24Regular className={styles.featuredInfoIcon} />
-            <span className={styles.featuredEventLabel}>{t('events.location')}</span>
-            <span className={styles.featuredEventValue}>{event.location}</span>
-          </div>
-          <div className={styles.featuredEventInfoItem}>
-            <ChevronRight24Regular className={styles.featuredInfoIcon} />
-            <span className={styles.featuredEventLabel}>{t('events.attendees')}</span>
-            <span className={styles.featuredEventValue}>{event.attendees}</span>
-          </div>
-        </div>
-
-        {event.highlights && event.highlights.length > 0 && (
-          <div className={styles.featuredEventHighlights}>
-            <div className={styles.featuredHighlightsTitle}>{t('events.whatToExpect')}</div>
-            <ul className={styles.featuredHighlightsList}>
-              {event.highlights.map((highlight, index) => (
-                <li key={index} className={styles.featuredHighlightItem}>
-                  {highlight}
-                </li>
-              ))}
-            </ul>
+    <section className={styles.section} aria-labelledby={`featured-${event.id}`}>
+      <div className={`on-dark ${styles.card}`}>
+        {isConvention && (
+          <div className={styles.visual}>
+            <ConventionVisual />
           </div>
         )}
-
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <Button
-            className={styles.featuredCtaButton}
-            onClick={handleRegisterNow}
-            appearance="primary"
-          >
-            {t('events.registerNow')} <ChevronRight24Regular style={{ fontSize: '1.2rem' }} />
-          </Button>
+        <div>
+          <span className={styles.eyebrow}>{t('conference2027.featuredEyebrow')}</span>
+          <Text as="h2" id={`featured-${event.id}`} className={styles.title}>{event.title}</Text>
+          <Text className={styles.meta}>{event.date} · {event.location}</Text>
+          {event.description && <Text as="p" className={styles.description}>{event.description}</Text>}
+          {event.highlights?.length > 0 && (
+            <ul className={styles.highlights}>
+              {event.highlights.map((highlight) => (
+                <li key={highlight}>{t(highlight, { defaultValue: highlight })}</li>
+              ))}
+            </ul>
+          )}
+          <div className={styles.actions}>
+            {detailsPath && (
+              <Link
+                to={detailsPath}
+                className={`${styles.button} ${styles.primary}`}
+                onClick={() => onCtaClick?.('View details')}
+              >
+                {t('conference2027.detailsCta')}
+                <ArrowRight20Regular aria-hidden="true" />
+              </Link>
+            )}
+            {(registrationUrl || updatesMailto) && (
+              <a
+                className={`${styles.button} ${detailsPath ? styles.outline : styles.primary}`}
+                href={registrationUrl || updatesMailto}
+                target={registrationUrl ? '_blank' : undefined}
+                rel={registrationUrl ? 'noopener noreferrer' : undefined}
+                onClick={() => onCtaClick?.(registrationUrl ? 'Register' : 'Get updates')}
+              >
+                {!registrationUrl && <Mail20Regular aria-hidden="true" />}
+                {t(registrationUrl ? 'events.registerNow' : 'events.emailForUpdates')}
+              </a>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

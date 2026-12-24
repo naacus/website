@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { FluentProvider, webLightTheme } from '@fluentui/react-components';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { FluentProvider } from '@fluentui/react-components';
+import { customTheme } from './config/theme';
 import { useTranslation } from 'react-i18next';
 import './App.css';
 import { initializeGoogleAnalytics } from './services/googleAnalyticsService';
@@ -8,6 +9,7 @@ import { trackPageRefresh, trackScrollDepth, resetScrollDepthTracking, trackPage
 import { initializeTelemetry, setTelemetryAttributes, trackRouteTelemetry, startSpan } from './services/telemetryService';
 import ErrorBoundary from './components/ErrorBoundary';
 import Header from './components/Header';
+import AnnouncementBar from './components/AnnouncementBar';
 import HomePage from './pages/HomePage';
 import Event2025Page from './pages/Event2025Page';
 import EventsPage from './pages/EventsPage';
@@ -29,6 +31,8 @@ import FAQPage from './pages/FAQPage';
 import FeedbackPage from './pages/FeedbackPage';
 import PrayerLibraryPage from './pages/PrayerLibraryPage';
 import NotFoundPage from './pages/NotFoundPage';
+import DesignSystemPage from './pages/DesignSystemPage';
+import Convention2027Page from './pages/Convention2027Page';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ChatWidget from './components/ChatWidget';
@@ -54,6 +58,8 @@ const routeMetaKeys = {
   '/programs-activities': 'meta.routes.programsActivities',
   '/dues-registration': 'meta.routes.duesRegistration',
   '/2025': 'meta.routes.naacus2025',
+  '/2027': 'meta.routes.convention2027',
+  '/design-system': 'meta.default',
 };
 
 // Component to handle scroll tracking and page changes
@@ -61,7 +67,14 @@ function AppContent() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
 
+  // Start each new page at the top (in-page #anchors keep their own scrolling).
   useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    // Redirect-only alias: let the destination record the page view.
+    if (location.pathname === '/convention-2027') return;
     const isKnownRoute = Boolean(routeMetaKeys[location.pathname]) || /^\/ministries\//.test(location.pathname);
     const isNotFoundRoute = location.pathname === '/404.html' || !isKnownRoute;
     const isMinistryDetail = /^\/ministries\//.test(location.pathname);
@@ -106,6 +119,7 @@ function AppContent() {
   return (
     <div className="App">
       <a href="#main-content" className="skip-link">Skip to main content</a>
+      <AnnouncementBar />
       <Header />
       <main id="main-content">
         <Routes>
@@ -113,6 +127,8 @@ function AppContent() {
           <Route path="/donation" element={<DonationPage />} />
           <Route path="/dues-registration" element={<DuesRegistrationPage />} />
           <Route path="/2025" element={<Event2025Page />} />
+          <Route path="/2027" element={<Convention2027Page />} />
+          <Route path="/convention-2027" element={<Navigate to="/2027" replace />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/convention-map" element={<ConventionMapPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -129,6 +145,7 @@ function AppContent() {
           <Route path="/feedback" element={<FeedbackPage />} />
           <Route path="/faq" element={<FAQPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/design-system" element={<DesignSystemPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
@@ -169,7 +186,7 @@ function App() {
   }, []);
 
   return (
-    <FluentProvider theme={webLightTheme}>
+    <FluentProvider theme={customTheme}>
       <ErrorBoundary>
         <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AppContent />

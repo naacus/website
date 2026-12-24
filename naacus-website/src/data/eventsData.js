@@ -3,6 +3,8 @@
  * Automatically categorizes events into past or upcoming based on start/end dates.
  */
 
+import { convention2027 } from './convention2027';
+
 const allEventsSource = [
   {
     id: 'past-2023-summit',
@@ -200,36 +202,25 @@ const allEventsSource = [
     status: 'upcoming',
   },
   {
-    id: 'upcoming-2027-conference',
-    title: 'The National Conference: "Together with Christ 2027"',
-    startDate: '2027-07-01',
-    endDate: '2027-07-05',
-    location: 'Baltimore, Maryland',
-    format: 'in-person',
-    description:
-      'A historic gathering that will bring together African Catholics from across America. This unprecedented event will be our largest conference to date.',
-    highlights: [
-      'Five-day comprehensive program',
-      'Multiple cultural and spiritual tracks',
-      'International speakers and leaders',
-      'Youth and young adult programs',
-      'Family activities and workshops',
-      'Historic closing celebration',
-    ],
-    attendees: '5,000+',
+    ...convention2027,
+    description: 'Gather with NAACUS and ACCCRUS in Philadelphia for prayer, fellowship, and the national convention.',
     status: 'upcoming',
-    registrationLink: '#',
   },
 ];
 
 const now = new Date();
 
-const sortByStartAsc = (a, b) => new Date(a.startDate) - new Date(b.startDate);
-const sortByStartDesc = (a, b) => new Date(b.startDate) - new Date(a.startDate);
+// Date-only strings ("2027-07-29") are parsed by JS as UTC midnight, which is the
+// previous evening in US time zones. Read them as local calendar dates instead.
+const toLocalDate = (value) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
+
+const sortByStartAsc = (a, b) => toLocalDate(a.startDate) - toLocalDate(b.startDate);
+const sortByStartDesc = (a, b) => toLocalDate(b.startDate) - toLocalDate(a.startDate);
 
 const formatDateRange = (start, end) => {
-  const startDate = new Date(start);
-  const endDate = new Date(end);
+  const startDate = toLocalDate(start);
+  const endDate = toLocalDate(end);
 
   const sameYear = startDate.getFullYear() === endDate.getFullYear();
   const sameMonth = startDate.getMonth() === endDate.getMonth();
@@ -259,17 +250,24 @@ const formatDateRange = (start, end) => {
 
 const allEvents = allEventsSource.map((event) => ({
   ...event,
-  year: new Date(event.startDate).getFullYear(),
+  year: toLocalDate(event.startDate).getFullYear(),
   date: formatDateRange(event.startDate, event.endDate),
 }));
 
+// Date-only end dates last the whole day; explicit times end when stated.
+const eventEndsAt = (value) => {
+  const end = toLocalDate(value);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) end.setHours(23, 59, 59, 999);
+  return end;
+};
+
 export const eventsData = (() => {
   const pastEvents = allEvents
-    .filter((event) => new Date(event.endDate) < now)
+    .filter((event) => eventEndsAt(event.endDate) < now)
     .sort(sortByStartDesc);
 
   const upcomingEvents = allEvents
-    .filter((event) => new Date(event.endDate) >= now)
+    .filter((event) => eventEndsAt(event.endDate) >= now)
     .sort(sortByStartAsc);
 
   return { pastEvents, upcomingEvents };

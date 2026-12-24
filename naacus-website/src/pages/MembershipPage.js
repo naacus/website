@@ -18,6 +18,7 @@ import {
   Radio,
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
+import MembershipCanDo from '../components/membership/MembershipCanDo';
 import ParishFinder from '../components/ParishFinder';
 import { submitMembershipToSharePoint } from '../services/m365Service';
 import { useAnalytics } from '../hooks/useAnalytics';
@@ -28,7 +29,7 @@ const useStyles = makeStyles({
     width: '100%',
   },
   container: {
-    maxWidth: '900px',
+    maxWidth: '1040px',
     ...shorthands.margin('0', 'auto'),
   },
   header: {
@@ -420,7 +421,9 @@ function MembershipPage() {
           </Text>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <MembershipCanDo formId="membership-form" />
+
+        <form id="membership-form" onSubmit={handleSubmit} style={{ scrollMarginTop: '96px' }}>
           {/* Simplified Essential Information Only */}
           <Card className={styles.formCard}>
             <Text className={styles.sectionTitle}>{t('membership.personalInfo')}</Text>

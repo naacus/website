@@ -11,15 +11,12 @@ import {
 } from '@fluentui/react-components';
 import { Events } from '../components/events/Events';
 import { useAnalytics } from '../hooks/useAnalytics';
+import PageWrapper from '../components/PageWrapper';
+import { Eyebrow } from '../components/ui';
 
 const useStyles = makeStyles({
   pageTop: {
-    maxWidth: '1100px',
-    ...shorthands.margin('0', 'auto', '20px'),
-    ...shorthands.padding('64px', '20px', '0'),
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('64px', '20px', '0'),
-    },
+    maxWidth: '760px',
   },
   title: {
     display: 'block',
@@ -69,13 +66,12 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
   },
   pageBottom: {
-    maxWidth: '1100px',
-    ...shorthands.margin('18px', 'auto', '0'),
-    ...shorthands.padding('0', '20px', '12px'),
+    display: 'grid',
+    ...shorthands.gap('24px'),
   },
   supportCard: {
-    ...shorthands.padding('22px', '18px'),
-    backgroundColor: '#f7f9fc',
+    ...shorthands.padding('32px'),
+    backgroundColor: '#FAFAF3',
   },
   supportTitle: {
     display: 'block',
@@ -102,58 +98,38 @@ function EventsPage() {
     trackPageViewEvent('EventsPage');
   }, [trackPageViewEvent]);
   return (
-    <>
-      <section className={styles.pageTop}>
+    <PageWrapper>
+      <header className={styles.pageTop}>
+        <Eyebrow>{t('events.landing.eyebrow')}</Eyebrow>
         <Text as="h1" className={styles.title}>{t('events.landing.title')}</Text>
-        <Text as="p" className={styles.subtitle}>
-          {t('events.landing.subtitle')}
-        </Text>
-
-        <div className={styles.planningGrid}>
-          <Card className={styles.planningCard}>
-            <Text className={styles.planningTitle}>{t('events.landing.cards.expect.title')}</Text>
-            <Text className={styles.planningText}>
-              {t('events.landing.cards.expect.body')}
-            </Text>
-          </Card>
-          <Card className={styles.planningCard}>
-            <Text className={styles.planningTitle}>{t('events.landing.cards.registration.title')}</Text>
-            <Text className={styles.planningText}>
-              {t('events.landing.cards.registration.body')}
-            </Text>
-          </Card>
-          <Card className={styles.planningCard}>
-            <Text className={styles.planningTitle}>{t('events.landing.cards.audience.title')}</Text>
-            <Text className={styles.planningText}>
-              {t('events.landing.cards.audience.body')}
-            </Text>
-          </Card>
-        </div>
-
+        <Text as="p" className={styles.subtitle}>{t('events.landing.subtitle')}</Text>
         <div className={styles.actionRow}>
           <Button appearance="primary" onClick={() => navigate('/membership')}>{t('events.landing.actions.primary')}</Button>
-          <Button appearance="secondary" onClick={() => navigate('/convention-map')}>
-            {t('events.landing.actions.mapHub', { defaultValue: 'Open Convention Map Hub' })}
-          </Button>
           <Button appearance="secondary" onClick={() => navigate('/contact')}>{t('events.landing.actions.secondary')}</Button>
         </div>
-      </section>
+      </header>
 
       <Events />
 
-      <section className={styles.pageBottom}>
+      <section className={styles.pageBottom} aria-label={t('events.landing.cards.expect.title')}>
+        <div className={styles.planningGrid}>
+          {['expect', 'registration', 'audience'].map((key) => (
+            <Card key={key} className={styles.planningCard}>
+              <Text as="h3" className={styles.planningTitle}>{t(`events.landing.cards.${key}.title`)}</Text>
+              <Text as="p" className={styles.planningText}>{t(`events.landing.cards.${key}.body`)}</Text>
+            </Card>
+          ))}
+        </div>
         <Card className={styles.supportCard}>
-          <Text className={styles.supportTitle}>{t('events.support.title')}</Text>
-          <Text className={styles.supportBody}>
-            {t('events.support.body')}
-          </Text>
+          <Text as="h2" className={styles.supportTitle}>{t('events.support.title')}</Text>
+          <Text as="p" className={styles.supportBody}>{t('events.support.body')}</Text>
           <div className={styles.actionRow}>
             <Button appearance="primary" onClick={() => navigate('/volunteer')}>{t('events.support.actions.primary')}</Button>
             <Button appearance="secondary" onClick={() => navigate('/contact')}>{t('events.support.actions.secondary')}</Button>
           </div>
         </Card>
       </section>
-    </>
+    </PageWrapper>
   );
 }
 

@@ -22,7 +22,8 @@
       "actions": {
         "primary": "Register for Membership First",
         "secondary": "Ask an Event Question"
-      }
+      },
+      "eyebrow": "Gather with us"
     },
     "mapHub": {
       "title": "Convention Map Hub",
@@ -105,6 +106,7 @@
     "phone": "Phone",
     "submitRegistration": "Submit Registration",
     "registerNow": "Register Now",
+    "emailForUpdates": "Email for Updates",
     "registerForEvent": "Register for Event",
     "upcomingEvents": "Upcoming Events",
     "more": "more",

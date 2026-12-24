@@ -21,5 +21,22 @@
     "ctaText": "Poursuivez votre parcours avec NAACUS en devenant membre ou benevole dans nos programmes et ministeres.",
     "ctaPrimary": "Devenir Membre",
     "ctaSecondary": "Faire du Benevolat avec NAACUS"
+  },
+  "ministryDetail": {
+    "breadcrumb": "Fil d'Ariane",
+    "eyebrow": "Fraternité et ministères",
+    "notFound": "Ministère introuvable",
+    "allMinistries": "Tous les ministères",
+    "join": "Rejoindre ce ministère",
+    "joinSubject": "Je souhaite rejoindre",
+    "mission": "Notre mission",
+    "about": "À propos",
+    "programs": "Programmes et activités",
+    "getInvolved": "S'impliquer",
+    "coordinator": "Coordinatrice / coordinateur",
+    "coordinatorOpen": "Poste de coordination à pourvoir",
+    "email": "Écrire au ministère",
+    "testimony": "Témoignage d'un membre",
+    "promoTitle": "Convention nationale de Philadelphie"
   }
 }

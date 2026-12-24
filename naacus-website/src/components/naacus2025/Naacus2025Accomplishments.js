@@ -14,16 +14,18 @@ import {
   People24Regular, 
   Location24Regular,
   Clock24Regular,
-  Video24Regular,
-  Image24Regular
 } from '@fluentui/react-icons';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
-import { handleNavigation } from '../../services/navigationService';
 
 const useStyles = makeStyles({
   accomplishments: {
-    backgroundColor: '#faf9f8',
+    backgroundColor: '#FAFAF3',
     ...shorthands.padding('60px', '20px'),
+    // Clear the fixed header and the optional announcement bar (same offset as PageWrapper).
+    paddingTop: 'calc(124px + var(--announcement-height, 0px))',
+    '@media (max-width: 768px)': {
+      paddingTop: 'calc(96px + var(--announcement-height, 0px))',
+    },
   },
   hero: {
     position: 'relative',
@@ -237,27 +239,6 @@ const useStyles = makeStyles({
     marginBottom: '20px',
     display: 'block',
   },
-  mediaSection: {
-    display: 'flex',
-    ...shorthands.gap('15px'),
-    marginTop: '20px',
-    flexWrap: 'wrap',
-  },
-  mediaPlaceholder: {
-    ...shorthands.padding('20px', '30px'),
-    backgroundColor: tokens.colorNeutralBackground3,
-    ...shorthands.borderRadius('8px'),
-    display: 'flex',
-    alignItems: 'center',
-    ...shorthands.gap('10px'),
-    fontSize: '0.95rem',
-    color: tokens.colorNeutralForeground2,
-    ...shorthands.border('2px', 'dashed', tokens.colorNeutralStroke1),
-  },
-  placeholderIcon: {
-    fontSize: '1.5rem',
-    color: tokens.colorBrandBackground,
-  },
   ctaSection: {
     textAlign: 'center',
     marginTop: '40px',
@@ -340,12 +321,10 @@ function Naacus2025Accomplishments() {
   // Get conference events from data service
   const events = getNaacus2025Events();
 
-  const scrollToNewsletter = () => {
-    handleNavigation({ 
-      path: '/', 
-      sectionId: 'newsletter', 
-      navigate 
-    });
+  // The homepage newsletter section is off until a signup service exists;
+  // the convention page carries the updates email instead.
+  const goToConventionUpdates = () => {
+    navigate('/2027');
   };
 
   return (
@@ -404,7 +383,7 @@ function Naacus2025Accomplishments() {
 
           <Button 
             className={styles.ctaButton}
-            onClick={scrollToNewsletter}
+            onClick={goToConventionUpdates}
           >
             {t('naacus2025.ctaButton')}
           </Button>
@@ -463,26 +442,15 @@ function Naacus2025Accomplishments() {
                 </div>
               </div>
 
-              <div className={styles.eventContent}>
-                <Text className={styles.eventDescription}>
-                  <strong>{t('naacus2025.summary')}</strong> {t('naacus2025.contentToBeProvided')}
-                </Text>
-
-                <div className={styles.mediaSection}>
-                  {event.videoPlaceholder && (
-                    <div className={styles.mediaPlaceholder}>
-                      <Video24Regular className={styles.placeholderIcon} />
-                      <span>{t('naacus2025.videoToBeAdded')}</span>
-                    </div>
-                  )}
-                  {event.photosPlaceholder && (
-                    <div className={styles.mediaPlaceholder}>
-                      <Image24Regular className={styles.placeholderIcon} />
-                      <span>{t('naacus2025.photosToBeAdded')}</span>
-                    </div>
-                  )}
+              {/* Summaries, videos and photos appear only once real content is added
+                  to naacus2025EventsData (summary / videoUrl / photosUrl); no placeholders. */}
+              {event.summary && (
+                <div className={styles.eventContent}>
+                  <Text className={styles.eventDescription}>
+                    <strong>{t('naacus2025.summary')}</strong> {event.summary}
+                  </Text>
                 </div>
-              </div>
+              )}
             </Card>
             );
           })}

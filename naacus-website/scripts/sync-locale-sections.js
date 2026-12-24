@@ -7,11 +7,15 @@ const bootstrapMode = process.argv.includes('--bootstrap');
 const PAGE_GROUPS = [
   {
     fileName: 'website-shell.json',
-    sections: ['cookies', 'header', 'footer', 'backToTop', 'search', 'chat', 'notFound'],
+    sections: ['cookies', 'announcement', 'header', 'footer', 'backToTop', 'search', 'chat', 'notFound', 'meta'],
   },
   {
     fileName: 'home-page.json',
-    sections: ['hero', 'heroButtons', 'conference2027', 'memberBenefits', 'testimonials', 'newsletter', 'contact'],
+    sections: ['hero', 'heroButtons', 'conference2027', 'mission', 'whyJoin', 'homeMinistries', 'homeEvents', 'memberBenefits', 'testimonials', 'newsletter', 'contact'],
+  },
+  {
+    fileName: 'convention-2027.json',
+    sections: ['convention2027Page'],
   },
   {
     fileName: 'about-leadership.json',

@@ -32,7 +32,7 @@ const useStyles = makeStyles({
     },
   },
   conferenceBanner: {
-    background: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, #005a9e 100%)`,
+    background: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, #003A99 100%)`,
     color: tokens.colorNeutralForegroundInverted,
     ...shorthands.padding(themeTokens.spacing['3xl'], themeTokens.spacing['lg']),
     ...shorthands.borderRadius('8px'),

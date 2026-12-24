@@ -21,5 +21,22 @@
     "ctaText": "Continue your journey with NAACUS by becoming a member or volunteering in our programs and ministries.",
     "contactUs": "Contact Us to Join",
     "getInvolvedDescription": "NAACUS welcomes new members and volunteers to help build a stronger community in the Church through fellowship, workshops, and service. Join us in our mission!"
+  },
+  "ministryDetail": {
+    "breadcrumb": "Breadcrumb",
+    "eyebrow": "Fellowship & Ministries",
+    "notFound": "Ministry not found",
+    "allMinistries": "All ministries",
+    "join": "Join this ministry",
+    "joinSubject": "I would like to join",
+    "mission": "Our mission",
+    "about": "About",
+    "programs": "Programs & activities",
+    "getInvolved": "Get involved",
+    "coordinator": "Coordinator",
+    "coordinatorOpen": "Coordinator role open",
+    "email": "Email the ministry",
+    "testimony": "Member testimony",
+    "promoTitle": "Philadelphia National Convention"
   }
 }

@@ -14,12 +14,14 @@ import { updateLanguageProperty } from '../services/googleAnalyticsService';
 
 const useStyles = makeStyles({
   button: {
-    minWidth: '40px',
-    padding: '8px',
+    minWidth: '44px',
+    height: '40px',
+    padding: '0 10px',
+    borderRadius: '999px',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    letterSpacing: '0.08em',
     color: tokens.colorNeutralForeground1,
-  },
-  flagIcon: {
-    fontSize: '1.5rem',
   },
 });
 
@@ -34,11 +36,11 @@ function LanguageSwitcher() {
   };
 
   const languages = {
-    en: { flag: '🇺🇸', name: 'English' },
-    fr: { flag: '🇫🇷', name: 'Français' },
+    en: { code: 'EN', name: 'English' },
+    fr: { code: 'FR', name: 'Français' },
   };
 
-  const currentLang = languages[i18n.language] || languages.en;
+  const currentLang = languages[(i18n.resolvedLanguage || i18n.language || 'en').slice(0, 2)] || languages.en;
 
   return (
     <Menu>
@@ -46,17 +48,18 @@ function LanguageSwitcher() {
         <Button
           appearance="subtle"
           className={styles.button}
+          aria-label={`Language: ${currentLang.name}`}
         >
-          <span className={styles.flagIcon}>{currentLang.flag}</span>
+          {currentLang.code}
         </Button>
       </MenuTrigger>
       <MenuPopover>
         <MenuList>
           <MenuItem onClick={() => changeLanguage('en')}>
-            🇺🇸 English
+            English
           </MenuItem>
           <MenuItem onClick={() => changeLanguage('fr')}>
-            🇫🇷 Français
+            Français
           </MenuItem>
         </MenuList>
       </MenuPopover>

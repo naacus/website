@@ -107,7 +107,7 @@ function BackToTop() {
         style={{
           padding: '12px 24px',
           borderRadius: '50px',
-          backgroundColor: '#0067b8',
+          backgroundColor: '#0047B9',
           color: '#ffffff',
           boxShadow: '0 6px 16px rgba(0, 103, 184, 0.35)',
           fontSize: '14px',
@@ -119,12 +119,12 @@ function BackToTop() {
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = 'translateY(-3px)';
           e.currentTarget.style.boxShadow = '0 8px 20px rgba(0, 103, 184, 0.45)';
-          e.currentTarget.style.backgroundColor = '#005a9e';
+          e.currentTarget.style.backgroundColor = '#003A99';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.transform = 'translateY(0)';
           e.currentTarget.style.boxShadow = '0 6px 16px rgba(0, 103, 184, 0.35)';
-          e.currentTarget.style.backgroundColor = '#0067b8';
+          e.currentTarget.style.backgroundColor = '#0047B9';
         }}
       >
         <span className={styles.textShowDesktop}>

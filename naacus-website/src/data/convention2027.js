@@ -1,0 +1,151 @@
+// Canonical record for the NAACUS & ACCCRUS National Convention 2027.
+// Every surface (homepage, /2027, /events, announcement bar, JSON-LD, .ics) reads from here.
+// Optional blocks stay null/empty until owners supply verified content; the page renders a
+// block only when its data exists AND its readiness flag in src/config/featureFlags.js is on.
+export const convention2027 = {
+  id: 'upcoming-2027-convention',
+  title: 'NAACUS & ACCCRUS National Convention',
+  pagePath: '/2027',
+  startDate: '2027-07-29',
+  endDate: '2027-08-01',
+  location: 'Philadelphia, Pennsylvania',
+  city: 'Philadelphia',
+  region: 'PA',
+  country: 'US',
+  format: 'in-person',
+  // General NAACUS inbox until the committee publishes a dedicated convention address.
+  contactEmail: 'info@naacus.org',
+  registrationUrl: null,
+  // Image used for link previews and structured data. Replace with the 1200x630 event banner when exported.
+  shareImage: '/images/naacus-logo.jpg',
+  // The ACCCRUS clergy and religious gathering is not listed until its dates are confirmed.
+  schedule: [
+    {
+      id: 'national-convention',
+      startDate: '2027-07-29',
+      endDate: '2027-08-01',
+      translationKey: 'conference2027.schedule.nationalConvention',
+    },
+  ],
+  // Owner input pending (see docs/project/website-redesign-plan-dec-2026.md §7).
+  theme: null,
+  venue: null, // { name, address, mapUrl }
+  hotel: null, // { name, bookingUrl, cutoffDate }
+  registration: null, // { url, opensOn, closesOn, tiers: [] }
+  programme: [],
+  speakers: [],
+  sponsors: [],
+  faq: [],
+};
+
+const parseCalendarDate = (value) => new Date(`${value}T00:00:00Z`);
+
+export const formatConventionDateRange = (startDate, endDate, locale = 'en-US') => {
+  const start = parseCalendarDate(startDate);
+  const end = parseCalendarDate(endDate);
+  const month = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
+  const monthDay = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+  if (start.getUTCFullYear() === end.getUTCFullYear() && start.getUTCMonth() === end.getUTCMonth()) {
+    return `${month.format(start)} ${start.getUTCDate()}-${end.getUTCDate()}, ${end.getUTCFullYear()}`;
+  }
+
+  return `${monthDay.format(start)}-${monthDay.format(end)}, ${end.getUTCFullYear()}`;
+};
+
+/** Returns an https registration URL, or null when none is published yet. */
+export const getConventionRegistrationUrl = (event = convention2027) => {
+  const url = event.registration?.url || event.registrationUrl;
+  if (!url || url === '#') return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
+export const getConventionUpdatesMailto = (event = convention2027) =>
+  `mailto:${event.contactEmail}?subject=${encodeURIComponent('NAACUS Convention 2027 updates')}`;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const localDate = (value) => {
+  const [y, m, d] = value.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+/** Whole calendar days from `now` until the opening day (0 on the day itself, negative after). */
+export const getDaysUntilConvention = (now = new Date(), event = convention2027) => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((localDate(event.startDate) - today) / DAY_MS);
+};
+
+/** 'upcoming' before the opening day, 'live' during the event, 'past' after the last day. */
+export const getConventionPhase = (now = new Date(), event = convention2027) => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today < localDate(event.startDate)) return 'upcoming';
+  if (today <= localDate(event.endDate)) return 'live';
+  return 'past';
+};
+
+const icsDate = (value) => value.replace(/-/g, '');
+const addOneDay = (value) => {
+  const date = parseCalendarDate(value);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+};
+const icsEscape = (value) => String(value).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
+
+/** An all-day iCalendar event spanning the convention (DTEND is exclusive per RFC 5545). */
+export const buildConventionIcs = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '' } = {}) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//NAACUS//Convention 2027//EN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${event.id}@naacus.org`,
+    'DTSTAMP:20261224T000000Z',
+    `DTSTART;VALUE=DATE:${icsDate(event.startDate)}`,
+    `DTEND;VALUE=DATE:${icsDate(addOneDay(event.endDate))}`,
+    `SUMMARY:${icsEscape(event.title)}`,
+    `LOCATION:${icsEscape(event.location)}`,
+    `DESCRIPTION:${icsEscape(description || url)}`,
+    `URL:${url}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+
+/** schema.org Event structured data, limited to verified fields. */
+export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '' } = {}) => {
+  const registrationUrl = getConventionRegistrationUrl(event);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    startDate: event.startDate,
+    endDate: event.endDate,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    url,
+    ...(description ? { description } : {}),
+    image: [`https://www.naacus.org${event.shareImage}`],
+    location: {
+      '@type': 'Place',
+      name: event.venue?.name || event.location,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: event.city,
+        addressRegion: event.region,
+        addressCountry: event.country,
+        ...(event.venue?.address ? { streetAddress: event.venue.address } : {}),
+      },
+    },
+    organizer: [
+      { '@type': 'Organization', name: 'National Association of African Catholics in the United States (NAACUS)', url: 'https://www.naacus.org' },
+      { '@type': 'Organization', name: 'ACCCRUS' },
+    ],
+    ...(registrationUrl ? { offers: { '@type': 'Offer', url: registrationUrl, availability: 'https://schema.org/InStock' } } : {}),
+  };
+};

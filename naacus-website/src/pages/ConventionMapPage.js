@@ -19,11 +19,11 @@ import {
 } from '../config/mapsConfig';
 
 const CATEGORY_META = {
-  all: { labelKey: 'events.mapHub.categories.all', defaultLabel: 'All', color: '#0f6cbd' },
+  all: { labelKey: 'events.mapHub.categories.all', defaultLabel: 'All', color: '#0047B9' },
   search: { labelKey: 'events.mapHub.categories.search', defaultLabel: 'Search Results', color: '#d13438' },
   venue: { labelKey: 'events.mapHub.categories.venue', defaultLabel: 'Venues', color: '#8f4df4' },
   church: { labelKey: 'events.mapHub.categories.church', defaultLabel: 'Churches', color: '#6f1ab6' },
-  hotel: { labelKey: 'events.mapHub.categories.hotel', defaultLabel: 'Hotels', color: '#0f6cbd' },
+  hotel: { labelKey: 'events.mapHub.categories.hotel', defaultLabel: 'Hotels', color: '#0047B9' },
   airport: { labelKey: 'events.mapHub.categories.airport', defaultLabel: 'Airports', color: '#ce4b16' },
   parking: { labelKey: 'events.mapHub.categories.parking', defaultLabel: 'Parking', color: '#107c10' },
   transport: { labelKey: 'events.mapHub.categories.transport', defaultLabel: 'Transit', color: '#00a3a3' },
@@ -128,7 +128,7 @@ const useStyles = makeStyles({
     ':focus-visible': {
       outlineStyle: 'solid',
       outlineWidth: '2px',
-      outlineColor: '#0f6cbd',
+      outlineColor: '#0047B9',
       outlineOffset: '2px',
     },
   },
@@ -231,8 +231,8 @@ const useStyles = makeStyles({
     borderColor: '#6f1ab6',
   },
   filterHotel: {
-    backgroundColor: '#0f6cbd',
-    borderColor: '#0f6cbd',
+    backgroundColor: '#0047B9',
+    borderColor: '#0047B9',
   },
   filterAirport: {
     backgroundColor: '#ce4b16',
@@ -251,8 +251,8 @@ const useStyles = makeStyles({
     borderColor: '#735c0f',
   },
   filterAll: {
-    backgroundColor: '#0f6cbd',
-    borderColor: '#0f6cbd',
+    backgroundColor: '#0047B9',
+    borderColor: '#0047B9',
   },
   mapActions: {
     position: 'absolute',
@@ -286,7 +286,7 @@ const useStyles = makeStyles({
     ':focus-visible': {
       outlineStyle: 'solid',
       outlineWidth: '2px',
-      outlineColor: '#0f6cbd',
+      outlineColor: '#0047B9',
       outlineOffset: '2px',
     },
     '@media (max-width: 768px)': {
@@ -296,12 +296,12 @@ const useStyles = makeStyles({
     },
   },
   mapPrimaryActionButton: {
-    backgroundColor: '#0f6cbd',
+    backgroundColor: '#0047B9',
     color: '#ffffff',
-    borderTopColor: '#0f6cbd',
-    borderRightColor: '#0f6cbd',
-    borderBottomColor: '#0f6cbd',
-    borderLeftColor: '#0f6cbd',
+    borderTopColor: '#0047B9',
+    borderRightColor: '#0047B9',
+    borderBottomColor: '#0047B9',
+    borderLeftColor: '#0047B9',
     borderTopStyle: 'solid',
     borderRightStyle: 'solid',
     borderBottomStyle: 'solid',
@@ -356,7 +356,7 @@ const useStyles = makeStyles({
     paddingRight: '14px',
     paddingBottom: '6px',
     paddingLeft: '14px',
-    backgroundColor: '#0f6cbd',
+    backgroundColor: '#0047B9',
     color: '#ffffff',
     borderTopStyle: 'none',
     borderRightStyle: 'none',
@@ -467,7 +467,7 @@ function ConventionMapPage() {
     directionsServiceRef.current = new maps.DirectionsService();
     directionsRendererRef.current = new maps.DirectionsRenderer({
       suppressMarkers: false,
-      polylineOptions: { strokeColor: '#0f6cbd', strokeWeight: 5 },
+      polylineOptions: { strokeColor: '#0047B9', strokeWeight: 5 },
     });
     directionsRendererRef.current.setMap(mapInstanceRef.current);
     directionsRendererRef.current.setPanel(directionsPanelRef.current);
@@ -862,7 +862,7 @@ function ConventionMapPage() {
         <Card className={styles.controlsCard}>
           <div className={styles.filters}>
             {categories.map((categoryKey) => {
-              const meta = CATEGORY_META[categoryKey] || { defaultLabel: categoryKey, color: '#0f6cbd' };
+              const meta = CATEGORY_META[categoryKey] || { defaultLabel: categoryKey, color: '#0047B9' };
               const isActive = activeCategory === categoryKey;
               const label = meta.labelKey
                 ? t(meta.labelKey, { defaultValue: meta.defaultLabel || categoryKey })

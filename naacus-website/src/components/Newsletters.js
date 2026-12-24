@@ -15,8 +15,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 const useStyles = makeStyles({
   newsletters: {
     backgroundColor: tokens.colorNeutralBackground1,
-    ...shorthands.padding('80px', '20px', '50px', '20px'),
-    marginTop: '50px',
+    ...shorthands.padding('0'),
   },
   sectionTitle: {
     fontSize: '2rem',
@@ -48,7 +47,7 @@ const useStyles = makeStyles({
     marginBottom: '50px',
   },
   featuredNewsletter: {
-    background: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, #005a9e 100%)`,
+    background: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, #003A99 100%)`,
     color: tokens.colorNeutralForegroundInverted,
     ...shorthands.padding('40px'),
     ...shorthands.borderRadius('12px'),
@@ -59,6 +58,7 @@ const useStyles = makeStyles({
   },
   featuredTitle: {
     fontSize: '1.8rem',
+    lineHeight: 1.2,
     marginBottom: '12px',
     fontWeight: '600',
     display: 'block',
@@ -193,7 +193,7 @@ function Newsletters() {
 
   return (
     <section className={styles.newsletters}>
-      <Text as="h2" className={styles.sectionTitle}>
+      <Text as="h1" className={styles.sectionTitle}>
         {t('newsletters.title')}
       </Text>
       <Text as="p" className={styles.sectionSubtitle}>

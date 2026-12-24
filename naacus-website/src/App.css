@@ -1,27 +1,53 @@
 /* Global styles for the App container */
 .App {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: var(--font-sans);
   overflow-x: hidden;
-  --header-height: 72px;
-  
+
   /* Design tokens for consistent styling */
-  --card-hover-lift: -8px;
-  --card-shadow-normal: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --border-radius-normal: 8px;
-  --transition-duration: 0.3s;
+  --card-hover-lift: -4px;
+  --card-shadow-normal: 0 1px 2px rgba(18, 26, 54, 0.05), 0 2px 8px rgba(18, 26, 54, 0.04);
+  --card-shadow-hover: 0 16px 32px -12px rgba(0, 58, 153, 0.20);
+  --border-radius-normal: 12px;
+  --transition-duration: 0.25s;
+}
+
+/* Editorial typography: serif display headings across every page.
+   Font family uses .App h1/h2 so it outranks Fluent's single-class Text font;
+   colour/weight sit in :where() (zero specificity) so components can override. */
+.App h1,
+.App h2 {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+
+:where(.App) h1,
+:where(.App) h2 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink-strong);
+}
+
+.App h3,
+.App h4 {
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.App p {
+  text-wrap: pretty;
 }
 
 .skip-link {
   position: absolute;
-  top: -40px;
+  top: -48px;
   left: 12px;
   z-index: 2000;
   background-color: #ffffff;
-  color: #0067b8;
-  border: 2px solid #0067b8;
-  border-radius: 4px;
-  padding: 8px 12px;
+  color: var(--blue-700);
+  border: 2px solid var(--blue-700);
+  border-radius: 8px;
+  padding: 8px 14px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -36,41 +62,10 @@ section {
   overflow: hidden;
 }
 
-/* Professional section spacing */
-section:not(:first-child) {
-  padding: 10px 0;
-}
-
-@media (max-width: 768px) {
-  section:not(:first-child) {
-    padding: 40px 0;
-  }
-}
-
-/* Add fade-in animation */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Smooth transitions for interactive elements - specify properties for better performance */
+/* Smooth transitions for interactive elements */
 button, a {
-  transition: transform 0.2s ease-in-out, color 0.2s ease-in-out, opacity 0.2s ease-in-out;
-}
-
-/* Professional button hover states */
-button:hover {
-  transform: translateY(-2px);
-}
-
-button:active {
-  transform: translateY(0);
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 button:focus-visible,
@@ -78,12 +73,28 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid #0067b8;
+  outline: 3px solid var(--blue-500);
   outline-offset: 2px;
+}
+
+/* Scroll-reveal helper (opt-in) */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Respect user motion preferences */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
@@ -91,4 +102,267 @@ select:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Footer column labels are h2 for document outline but use the sans label style */
+.App footer h2 {
+  font-family: inherit;
+}
+
+/* Visually hidden but available to assistive technology */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+/* ==========================================================================
+   Interior page system (.page-content = every page rendered in PageWrapper)
+   One type scale, one button shape, one card and one form-field style, so
+   pages built at different times read as a single site.
+   Selectors use .App .page-content (2 classes) to outrank Fluent/Griffel
+   atomic classes (1 class) without !important.
+   ========================================================================== */
+
+/* Type scale */
+.App .page-content h1:not(.kit-label) {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-strong);
+  margin-top: 0;
+  margin-bottom: 16px;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.App .page-content h2:not(.kit-label) {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 2.6vw, 2.125rem);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.App .page-content h3:not(.kit-label) {
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.App .page-content h1 + p,
+.App .page-content h1 + span {
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+.App .page-content p {
+  line-height: 1.65;
+}
+
+/* Buttons: same pill shape and height as the homepage kit */
+.App .page-content .fui-Button:not(.fui-Button--icon-only):not([class*="iconOnly"]) {
+  min-height: 44px;
+  border-radius: 999px;
+  padding-left: 22px;
+  padding-right: 22px;
+  font-weight: 600;
+}
+
+.App .page-content .fui-Button[class*="small"],
+.App .page-content .fui-Button.fui-Button--small {
+  min-height: 36px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* Cards */
+.App .page-content .fui-Card {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: var(--card-shadow-normal);
+  background-color: #fff;
+}
+
+/* Form fields */
+.App .page-content .fui-Input,
+.App .page-content .fui-Dropdown,
+.App .page-content .fui-Select select,
+.App .page-content .fui-Combobox,
+.App .page-content .fui-Textarea {
+  border-radius: 10px;
+}
+
+.App .page-content .fui-Input,
+.App .page-content .fui-Dropdown,
+.App .page-content .fui-Combobox,
+.App .page-content .fui-Select select {
+  min-height: 44px;
+}
+
+.App .page-content .fui-Field label,
+.App .page-content .fui-Label {
+  font-weight: 600;
+  color: var(--ink-body);
+}
+
+/* Links in body copy */
+.App .page-content p a:not(.fui-Button) {
+  color: var(--blue-700);
+  text-underline-offset: 3px;
+}
+
+/* Page openings read left-aligned, like the homepage section headings */
+.App .page-content :has(> h1),
+.App .page-content h1 {
+  text-align: left;
+}
+
+.App .page-content h1 ~ p,
+.App .page-content h1 ~ span {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 720px;
+  text-align: left;
+}
+
+.App .page-content h1,
+.App .page-content h1 ~ p {
+  align-self: flex-start;
+}
+
+/* Dark panels inside pages keep light headings */
+.App .page-content .on-dark h1,
+.App .page-content .on-dark h2,
+.App .page-content .on-dark h3 {
+  color: #ffffff;
+}
+
+/* Intro copy directly under a page title follows its left alignment,
+   even when the original component centered it in a wrapper. */
+.App .page-content :has(> h1) > * {
+  text-align: left;
+  margin-left: 0;
+}
+
+/* ==========================================================================
+   Vertical rhythm (tokens in index.css)
+   ========================================================================== */
+
+/* Two adjacent sections with the same background: one gap, not two,
+   with a hairline aligned to the content column. */
+.kit-section.kit-tone-white + .kit-section.kit-tone-white,
+.kit-section.kit-tone-ivory + .kit-section.kit-tone-ivory,
+.kit-section.kit-tone-leaf + .kit-section.kit-tone-leaf,
+.kit-section.kit-tone-mist + .kit-section.kit-tone-mist {
+  padding-top: 0;
+}
+
+.kit-section.kit-tone-white + .kit-section.kit-tone-white::before,
+.kit-section.kit-tone-ivory + .kit-section.kit-tone-ivory::before,
+.kit-section.kit-tone-leaf + .kit-section.kit-tone-leaf::before,
+.kit-section.kit-tone-mist + .kit-section.kit-tone-mist::before {
+  content: "";
+  display: block;
+  max-width: var(--container);
+  height: 1px;
+  margin: 0 auto var(--section-y-md);
+  background-color: var(--line);
+}
+
+/* …and the section above it shortens its bottom to match */
+.kit-section.kit-tone-white:has(+ .kit-section.kit-tone-white),
+.kit-section.kit-tone-ivory:has(+ .kit-section.kit-tone-ivory),
+.kit-section.kit-tone-leaf:has(+ .kit-section.kit-tone-leaf),
+.kit-section.kit-tone-mist:has(+ .kit-section.kit-tone-mist) {
+  padding-bottom: var(--section-y-md);
+}
+
+/* Interior pages: page-level blocks sit on the page background (no grey
+   bands, no own side padding) and are separated by one gap + hairline. */
+.App .page-content > div > section,
+.App .page-content .kit-section {
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.App .page-content > div > :is(section, div) + section {
+  margin-top: var(--block-gap);
+  padding-top: var(--block-gap);
+  border-top: 1px solid var(--line);
+}
+
+.App .page-content .kit-section::before {
+  display: none;
+}
+
+/* Page title/intro to the first block */
+.App .page-content :has(> h1) {
+  padding-top: 0;
+}
+
+.App .page-content h1 + p,
+.App .page-content > div > header {
+  margin-bottom: var(--intro-gap);
+}
+
+/* Intro paragraph wrapped in the block right after the title (About, Leadership) */
+.App .page-content h1 + div > p:first-child {
+  text-align: left;
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 720px;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  margin-bottom: var(--intro-gap);
+}
+
+/* ==========================================================================
+   Cards in a grid: equal height, actions on one baseline
+   ========================================================================== */
+
+/* A card wrapped in a list item or grid cell fills the cell */
+.App li > .kit-card,
+.App li > .fui-Card {
+  height: 100%;
+}
+
+.App .kit-card,
+.App .fui-Card {
+  align-self: stretch;
+}
+
+/* A button or link closing a card sits on the card's bottom edge,
+   so every card in the row lines its action up with its neighbours. */
+.App .fui-Card > .fui-Button:last-child,
+.App .fui-Card > a:last-child,
+.App .kit-card > .fui-Button:last-child,
+.App .kit-card > a:last-child,
+.App .kit-card > button:last-child {
+  margin-top: auto;
+}
+
+/* Headings styled as small labels keep the sans label face */
+.App .kit-label {
+  font-family: var(--font-sans);
+}
+
+.App .kit-label.kit-serif {
+  font-family: var(--font-serif);
 }

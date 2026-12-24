@@ -552,7 +552,7 @@ function PrayerLibrary() {
 
   return (
     <section id="prayer-library" className={styles.prayerLibrary}>
-      <Text as="h2" className={styles.sectionTitle}>
+      <Text as="h1" className={styles.sectionTitle}>
         {t('prayerLibrary.title')}
       </Text>
       <Text as="p" className={styles.sectionSubtitle}>
