@@ -9,7 +9,7 @@ import { convention2027, formatConventionDateRange, getConventionPhase } from '.
 import { useAnalytics } from '../hooks/useAnalytics';
 
 export const ANNOUNCEMENT_HEIGHT = 40;
-const STORAGE_KEY = 'naacus.announcement.convention2027.dismissed';
+const DISMISSED_FLAG_NAME = 'naacus.announcement.convention2027.dismissed';
 
 const useStyles = makeStyles({
   bar: {
@@ -100,7 +100,7 @@ const useStyles = makeStyles({
 
 const readDismissed = () => {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === '1';
+    return window.localStorage.getItem(DISMISSED_FLAG_NAME) === '1';
   } catch {
     return false;
   }
@@ -141,7 +141,7 @@ export default function AnnouncementBar() {
 
   const handleDismiss = () => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, '1');
+      window.localStorage.setItem(DISMISSED_FLAG_NAME, '1');
     } catch {
       // Storage unavailable: dismiss for this visit only.
     }
