@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands, Text } from '@fluentui/react-components';
 import { ArrowRight20Regular, Mail20Regular } from '@fluentui/react-icons';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { useCountUp, useRevealOnce } from '../hooks/useRevealOnce';
 import { colors, fonts } from '../config/theme';
 import { Button, ConventionVisual, Eyebrow } from './ui';
 import {
@@ -115,6 +116,31 @@ const useStyles = makeStyles({
     width: '100%',
     maxWidth: '360px',
   },
+  // Entrance: hidden only after JavaScript arms it below the fold, then each
+  // block rises in, 80 ms apart, the first time the section scrolls into view.
+  waiting: { opacity: 0 },
+  rise: {
+    animationName: {
+      from: { opacity: 0, transform: 'translateY(18px)' },
+      to: { opacity: 1, transform: 'none' },
+    },
+    animationDuration: '0.55s',
+    animationTimingFunction: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+    animationFillMode: 'backwards',
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+  },
+  delay1: { animationDelay: '0.08s' },
+  delay2: { animationDelay: '0.16s' },
+  delay3: { animationDelay: '0.24s' },
+  delay4: { animationDelay: '0.32s' },
+  srOnly: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    ...shorthands.overflow('hidden'),
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+  },
 });
 
 function Conference2027Teaser() {
@@ -126,18 +152,23 @@ function Conference2027Teaser() {
   const dateRange = formatConventionDateRange(convention2027.startDate, convention2027.endDate, locale);
   const showCountdown = getConventionPhase() === 'upcoming';
   const days = getDaysUntilConvention();
+  const { ref, armed, revealed } = useRevealOnce();
+  const shownDays = useCountUp(days, { start: revealed, armed: armed && showCountdown });
+  const delays = [null, styles.delay1, styles.delay2, styles.delay3, styles.delay4];
+  const reveal = (base, step) =>
+    mergeClasses(base, armed && !revealed && styles.waiting, armed && revealed && styles.rise, delays[step]);
 
   return (
-    <section id="convention-2027" className={`kit-section kit-tone-white ${styles.teaser}`} aria-labelledby="convention-2027-title">
+    <section ref={ref} id="convention-2027" className={`kit-section kit-tone-white ${styles.teaser}`} aria-labelledby="convention-2027-title">
       <div className={styles.inner}>
         <div>
-          <Eyebrow>{t('conference2027.featuredEyebrow')}</Eyebrow>
-          <Text as="h2" id="convention-2027-title" className={styles.title}>
+          <Eyebrow className={reveal(undefined, 0)}>{t('conference2027.featuredEyebrow')}</Eyebrow>
+          <Text as="h2" id="convention-2027-title" className={reveal(styles.title, 1)}>
             {t('conference2027.title')}
           </Text>
-          <Text as="p" className={styles.tagline}>{t('conference2027.tagline')}</Text>
+          <Text as="p" className={reveal(styles.tagline, 1)}>{t('conference2027.tagline')}</Text>
 
-          <ul className={styles.facts}>
+          <ul className={reveal(styles.facts, 2)}>
             <li className={styles.fact}>
               <span className={styles.factLabel}>{t('conference2027.whenLabel')}</span>
               <span className={styles.factValue}>{dateRange}</span>
@@ -149,14 +180,16 @@ function Conference2027Teaser() {
             {showCountdown && (
               <li className={mergeClasses(styles.fact, styles.factDark)}>
                 <span className={mergeClasses(styles.factLabel, styles.factLabelDark)}>{t('conference2027.countdownLabel')}</span>
-                <span className={styles.factDays}>{t('conference2027.countdownDays', { count: days })}</span>
+                {/* The visible number counts up; assistive tech reads the final count once. */}
+                <span className={styles.factDays} aria-hidden="true">{t('conference2027.countdownDays', { count: shownDays })}</span>
+                <span className={styles.srOnly}>{t('conference2027.countdownDays', { count: days })}</span>
               </li>
             )}
           </ul>
 
-          <Text as="p" className={styles.lead}>{t('conference2027.lead')}</Text>
+          <Text as="p" className={reveal(styles.lead, 3)}>{t('conference2027.lead')}</Text>
 
-          <div className={styles.ctaRow}>
+          <div className={reveal(styles.ctaRow, 3)}>
             <Button
               href={convention2027.pagePath}
               iconAfter={<ArrowRight20Regular />}
@@ -179,7 +212,7 @@ function Conference2027Teaser() {
           </div>
         </div>
 
-        <div className={styles.visualColumn}>
+        <div className={reveal(styles.visualColumn, 4)}>
           <ConventionVisual framed />
         </div>
       </div>

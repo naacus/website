@@ -128,6 +128,15 @@ const useStyles = makeStyles({
     color: '#ffffff',
     textDecorationLine: 'none',
     boxShadow: '0 18px 40px -16px rgba(0, 0, 0, 0.5)',
+    // A soft sunburst ring every 3 s marks the convention as live news.
+    animationName: {
+      '0%, 100%': { boxShadow: '0 18px 40px -16px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 246, 135, 0)' },
+      '50%': { boxShadow: '0 18px 40px -16px rgba(0, 0, 0, 0.5), 0 0 0 7px rgba(255, 246, 135, 0.28)' },
+    },
+    animationDuration: '3s',
+    animationTimingFunction: 'ease-in-out',
+    animationIterationCount: 'infinite',
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
     transition: 'transform 0.2s ease',
     ':hover': { transform: 'translateY(-2px)', color: '#ffffff' },
     ':focus-visible': { outlineWidth: '3px', outlineStyle: 'solid', outlineColor: colors.sun.main, outlineOffset: '3px' },
