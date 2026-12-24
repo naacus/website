@@ -16,8 +16,8 @@ describe('Convention 2027 canonical data', () => {
 
   test('formats the flyer-supported date range for each locale', () => {
     expect(formatConventionDateRange(convention2027.startDate, convention2027.endDate, 'en-US'))
-      .toBe('July 27-August 1, 2027');
+      .toBe('July 29-August 1, 2027');
     expect(formatConventionDateRange(convention2027.startDate, convention2027.endDate, 'fr-FR'))
-      .toBe('27 juillet-1 août, 2027');
+      .toBe('29 juillet-1 août, 2027');
   });
 });
