@@ -351,7 +351,8 @@
     "visualEyebrow": "National Convention",
     "visualUntil": "to {{date}}",
     "visualMotto": "Together with Christ",
-    "visualAlt": "NAACUS and ACCCRUS National Convention, {{place}}, {{dates}}"
+    "visualAlt": "NAACUS and ACCCRUS National Convention, {{place}}, {{dates}}",
+    "tagline": "Together in Faith, Unity, and Mission"
   },
   "mission": {
     "title": "Our Mission",
@@ -506,6 +507,72 @@
     "description": "Have questions about NAACUS or our programs? Interested in joining our community? We'd love to hear from you!",
     "eyebrow": "Contact"
   },
+  "communityGallery": {
+    "eyebrow": "Life in our community",
+    "title": "Our community in action",
+    "lead": "Prayer, celebration, formation and service: moments from NAACUS gatherings across the United States.",
+    "cta": "View the 2025 convention gallery",
+    "quote": "Together with Christ, we celebrate our heritage and serve God’s people.",
+    "categories": {
+      "convention": "National Convention",
+      "prayer": "Prayer gatherings",
+      "youth": "Youth events",
+      "culture": "Cultural celebrations",
+      "leadership": "Leadership training",
+      "family": "Family activities"
+    }
+  },
+  "gatherings": {
+    "eyebrow": "Gather with us",
+    "title": "Pray and gather with us",
+    "lead": "Regular gatherings anyone can join.",
+    "allEvents": "All events",
+    "howToJoin": "How to join",
+    "joinSubject": "I would like to join",
+    "every": "Every {{day}}",
+    "frequency": {
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "mode": {
+      "online": "Online",
+      "inPerson": "In person"
+    },
+    "ministry": {
+      "women": "Women’s Ministry"
+    },
+    "items": {
+      "womenWeekly": "Weekly prayer meeting",
+      "womenMonthly": "Monthly prayer meeting"
+    }
+  },
+  "stayConnected": {
+    "eyebrow": "Stay connected",
+    "title": "News from NAACUS, once a month",
+    "lead": "Convention updates, upcoming gatherings and stories from our communities. No spam; unsubscribe anytime.",
+    "placeholder": "Your email address",
+    "subscribe": "Subscribe",
+    "follow": "Follow NAACUS",
+    "whatsappNote": "Join our WhatsApp community for prayer requests and announcements."
+  },
+  "homeContact": {
+    "text": "Questions about NAACUS, membership or the convention? We’d love to hear from you.",
+    "contactCta": "Contact us"
+  },
+  "homeDonate": {
+    "eyebrow": "Give",
+    "title": "Support the mission of NAACUS",
+    "intro": "Your generosity helps unite African Catholic communities across the United States through faith formation, evangelization, leadership development, youth programs, cultural celebrations and national gatherings. Every gift helps us:",
+    "items": {
+      "programs": "Support ministry programs and faith initiatives",
+      "leadership": "Provide leadership development opportunities",
+      "youth": "Empower youth and young adults",
+      "outreach": "Strengthen community outreach and evangelization",
+      "events": "Organize national and regional events",
+      "resources": "Build resources that serve African Catholic families nationwide"
+    },
+    "closing": "Together, we can inspire faith, strengthen communities, and transform lives through Christ."
+  },
   "membership": {
     "organizationPlaceholder": "Enter organization name",
     "membershipTypeSenior": "Senior",
@@ -606,7 +673,23 @@
       "conference": "Conference or Seminar",
       "other": "Other"
     },
-    "required": "*"
+    "required": "*",
+    "canTitle": "As a member, you can",
+    "can": {
+      "faith": "Deepen your Catholic faith through prayer, Bible study, and faith formation",
+      "connect": "Connect with African Catholic communities across the United States",
+      "friends": "Build lifelong friendships and meaningful relationships",
+      "events": "Access national conferences, retreats, leadership training, and special events",
+      "heritage": "Celebrate and preserve African Catholic traditions and cultural heritage",
+      "support": "Support youth, young adults, families, clergy, and religious ministries",
+      "serve": "Discover opportunities for service, evangelization, and community outreach",
+      "lead": "Develop leadership skills while making a positive impact in your parish and community"
+    },
+    "canClosing": "Together, we strengthen our faith, celebrate our heritage, and build a stronger future for African Catholics in America.",
+    "priceLabel": "Individual membership",
+    "perPerson": "per person · registration",
+    "start": "Start your membership",
+    "startNote": "Takes about 3 minutes. You can complete your profile later."
   },
   "volunteer": {
     "interestTech": "Technology & Website",
@@ -1050,7 +1133,8 @@
     "contactUs": "Contact Us →",
     "home": "Home",
     "joinCommunity": "Join our community of African Catholics",
-    "pastConventions": "Past conventions"
+    "pastConventions": "Past conventions",
+    "follow": "Follow NAACUS"
   },
   "backToTop": "Back to Top",
   "search": {

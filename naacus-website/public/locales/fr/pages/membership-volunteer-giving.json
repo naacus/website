@@ -99,7 +99,23 @@
     "amount": "Montant",
     "paymentOnline": "Paiement en Ligne",
     "searching": "Recherche en Cours",
-    "enteredParishData": "Saisir les Données de la Paroisse"
+    "enteredParishData": "Saisir les Données de la Paroisse",
+    "canTitle": "En tant que membre, vous pouvez",
+    "can": {
+      "faith": "Approfondir votre foi catholique par la prière, l’étude de la Bible et la formation",
+      "connect": "Tisser des liens avec les communautés catholiques africaines à travers les États-Unis",
+      "friends": "Nouer des amitiés durables et des relations profondes",
+      "events": "Participer aux conférences nationales, retraites, formations au leadership et événements spéciaux",
+      "heritage": "Célébrer et préserver les traditions et le patrimoine culturel catholiques africains",
+      "support": "Soutenir les ministères des jeunes, des jeunes adultes, des familles, du clergé et des religieux",
+      "serve": "Découvrir des occasions de service, d’évangélisation et d’engagement communautaire",
+      "lead": "Développer votre leadership tout en ayant un impact positif dans votre paroisse et votre communauté"
+    },
+    "canClosing": "Ensemble, nous fortifions notre foi, célébrons notre héritage et bâtissons un avenir meilleur pour les catholiques africains en Amérique.",
+    "priceLabel": "Adhésion individuelle",
+    "perPerson": "par personne · inscription",
+    "start": "Commencer votre adhésion",
+    "startNote": "Environ 3 minutes. Vous pourrez compléter votre profil plus tard."
   },
   "volunteer": {
     "title": "Bénévolat avec NAACUS",

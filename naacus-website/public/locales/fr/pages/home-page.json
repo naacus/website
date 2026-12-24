@@ -40,7 +40,8 @@
     "visualEyebrow": "Convention nationale",
     "visualUntil": "au {{date}}",
     "visualMotto": "Ensemble avec le Christ",
-    "visualAlt": "Convention nationale NAACUS et ACCCRUS, {{place}}, {{dates}}"
+    "visualAlt": "Convention nationale NAACUS et ACCCRUS, {{place}}, {{dates}}",
+    "tagline": "Ensemble dans la foi, l’unité et la mission"
   },
   "mission": {
     "title": "Notre Mission",
@@ -194,5 +195,71 @@
     "messagePlaceholder": "Dites-nous comment nous pouvons vous aider...",
     "sendButton": "Envoyer le Message",
     "eyebrow": "Contact"
+  },
+  "communityGallery": {
+    "eyebrow": "La vie de notre communauté",
+    "title": "Notre communauté en action",
+    "lead": "Prière, célébration, formation et service : des moments des rassemblements de NAACUS à travers les États-Unis.",
+    "cta": "Voir la galerie de la convention 2025",
+    "quote": "Ensemble avec le Christ, nous célébrons notre héritage et servons le peuple de Dieu.",
+    "categories": {
+      "convention": "Convention nationale",
+      "prayer": "Rassemblements de prière",
+      "youth": "Événements jeunesse",
+      "culture": "Célébrations culturelles",
+      "leadership": "Formation au leadership",
+      "family": "Activités familiales"
+    }
+  },
+  "gatherings": {
+    "eyebrow": "Rassemblons-nous",
+    "title": "Prier et se rassembler",
+    "lead": "Des rencontres régulières ouvertes à tous.",
+    "allEvents": "Tous les événements",
+    "howToJoin": "Comment participer",
+    "joinSubject": "Je souhaite participer",
+    "every": "Chaque {{day}}",
+    "frequency": {
+      "weekly": "Hebdo",
+      "monthly": "Mensuel"
+    },
+    "mode": {
+      "online": "En ligne",
+      "inPerson": "En personne"
+    },
+    "ministry": {
+      "women": "Ministère des femmes"
+    },
+    "items": {
+      "womenWeekly": "Réunion de prière hebdomadaire",
+      "womenMonthly": "Réunion de prière mensuelle"
+    }
+  },
+  "stayConnected": {
+    "eyebrow": "Restons en contact",
+    "title": "Les nouvelles de NAACUS, une fois par mois",
+    "lead": "Actualités de la convention, prochains rassemblements et témoignages de nos communautés. Pas de spam ; désabonnement à tout moment.",
+    "placeholder": "Votre adresse e-mail",
+    "subscribe": "S’abonner",
+    "follow": "Suivre NAACUS",
+    "whatsappNote": "Rejoignez notre communauté WhatsApp pour les intentions de prière et les annonces."
+  },
+  "homeContact": {
+    "text": "Des questions sur NAACUS, l’adhésion ou la convention ? Écrivez-nous.",
+    "contactCta": "Nous écrire"
+  },
+  "homeDonate": {
+    "eyebrow": "Donner",
+    "title": "Soutenez la mission de NAACUS",
+    "intro": "Votre générosité aide à unir les communautés catholiques africaines des États-Unis par la formation dans la foi, l’évangélisation, le développement du leadership, les programmes jeunesse, les célébrations culturelles et les rassemblements nationaux. Chaque don nous aide à :",
+    "items": {
+      "programs": "Soutenir les programmes des ministères et les initiatives de foi",
+      "leadership": "Offrir des occasions de développement du leadership",
+      "youth": "Accompagner les jeunes et les jeunes adultes",
+      "outreach": "Renforcer l’engagement communautaire et l’évangélisation",
+      "events": "Organiser des événements nationaux et régionaux",
+      "resources": "Créer des ressources au service des familles catholiques africaines"
+    },
+    "closing": "Ensemble, inspirons la foi, fortifions nos communautés et transformons des vies par le Christ."
   }
 }

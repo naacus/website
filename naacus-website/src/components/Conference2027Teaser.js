@@ -43,6 +43,15 @@ const useStyles = makeStyles({
     color: colors.ink.strong,
     ...shorthands.margin('0', '0', '24px'),
   },
+  tagline: {
+    display: 'block',
+    fontFamily: fonts.serif,
+    fontStyle: 'italic',
+    fontSize: '1.375rem',
+    lineHeight: 1.35,
+    color: colors.leaf.text,
+    ...shorthands.margin('-8px', '0', '24px'),
+  },
   facts: {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -126,6 +135,7 @@ function Conference2027Teaser() {
           <Text as="h2" id="convention-2027-title" className={styles.title}>
             {t('conference2027.title')}
           </Text>
+          <Text as="p" className={styles.tagline}>{t('conference2027.tagline')}</Text>
 
           <ul className={styles.facts}>
             <li className={styles.fact}>

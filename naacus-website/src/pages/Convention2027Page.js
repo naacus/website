@@ -34,6 +34,15 @@ const PAGE_URL = 'https://www.naacus.org/2027';
 const JSON_LD_ID = 'convention-2027-jsonld';
 
 const useStyles = makeStyles({
+  tagline: {
+    display: 'block',
+    fontFamily: fonts.serif,
+    fontStyle: 'italic',
+    fontSize: '1.5rem',
+    lineHeight: 1.35,
+    color: colors.sun.main,
+    margin: '0 0 12px',
+  },
   // ── Event hero ──────────────────────────────────────────────
   hero: {
     position: 'relative',
@@ -72,7 +81,8 @@ const useStyles = makeStyles({
     },
   },
   backLink: {
-    display: 'inline-flex',
+    display: 'flex',
+    width: 'fit-content',
     alignItems: 'center',
     ...shorthands.gap('6px'),
     marginBottom: '28px',
@@ -431,6 +441,7 @@ function Convention2027Page() {
               <Text as="h1" id="convention-2027-page-title" className={styles.title}>
                 {t('conference2027.title')}
               </Text>
+              <Text as="p" className={styles.tagline}>{t('conference2027.tagline')}</Text>
               <Text className={styles.partners}>{t('convention2027Page.partners')}</Text>
               <Text as="p" className={styles.lead}>{t('convention2027Page.lead')}</Text>
 

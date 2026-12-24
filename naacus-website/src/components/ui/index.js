@@ -12,3 +12,4 @@ export { default as IconTile } from './IconTile';
 export { default as Section } from './Section';
 export { default as SectionHeading } from './SectionHeading';
 export { default as ConventionVisual } from './ConventionVisual';
+export { default as SocialLinks } from './SocialLinks';

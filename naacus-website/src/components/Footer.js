@@ -6,7 +6,7 @@ import { Heart20Regular, Mail20Regular } from '@fluentui/react-icons';
 import { handleNavigation } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { colors } from '../config/theme';
-import { Button, Container } from './ui';
+import { Button, Container, SocialLinks } from './ui';
 
 const useStyles = makeStyles({
   footer: {
@@ -98,6 +98,7 @@ const useStyles = makeStyles({
     maxWidth: '360px',
     ...shorthands.margin('0', '0', '24px'),
   },
+  social: { marginBottom: '20px' },
   brandActions: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -230,6 +231,7 @@ function Footer() {
             </div>
             <Text as="p" className={styles.motto}>“{t('hero.title').replace(/\s+/g, ' ').trim()}”</Text>
             <Text as="p" className={styles.about}>{t('footer.tagline')}</Text>
+            <SocialLinks tone="dark" label={t('footer.follow')} className={styles.social} />
             <div className={styles.brandActions}>
               <Button size="md" variant="sun" icon={<Heart20Regular />} onClick={() => go('/donation', 'Donate')}>
                 {t('header.donate')}

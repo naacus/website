@@ -99,7 +99,23 @@
       "conference": "Conference or Seminar",
       "other": "Other"
     },
-    "required": "*"
+    "required": "*",
+    "canTitle": "As a member, you can",
+    "can": {
+      "faith": "Deepen your Catholic faith through prayer, Bible study, and faith formation",
+      "connect": "Connect with African Catholic communities across the United States",
+      "friends": "Build lifelong friendships and meaningful relationships",
+      "events": "Access national conferences, retreats, leadership training, and special events",
+      "heritage": "Celebrate and preserve African Catholic traditions and cultural heritage",
+      "support": "Support youth, young adults, families, clergy, and religious ministries",
+      "serve": "Discover opportunities for service, evangelization, and community outreach",
+      "lead": "Develop leadership skills while making a positive impact in your parish and community"
+    },
+    "canClosing": "Together, we strengthen our faith, celebrate our heritage, and build a stronger future for African Catholics in America.",
+    "priceLabel": "Individual membership",
+    "perPerson": "per person · registration",
+    "start": "Start your membership",
+    "startNote": "Takes about 3 minutes. You can complete your profile later."
   },
   "volunteer": {
     "interestTech": "Technology & Website",

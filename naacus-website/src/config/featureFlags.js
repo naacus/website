@@ -1,8 +1,10 @@
 // Centralized feature toggles for content that is not ready for publication.
 export const featureFlags = {
-  showHomeGallery: false,
+  showHomeGallery: true,
   showHomeEvents: false,
-  showHomeNewsletter: false,
+  showHomeNewsletter: false, // also needs siteLinks.newsletterSignupUrl
+  // Homepage Contact & Donate (wording from NAACUS leadership; no tax-deductibility claim).
+  showHomeDonate: true,
   showHomeContactForm: false,
   showHomeSocialLinks: false,
   showOpenRoleResourceCards: false,
