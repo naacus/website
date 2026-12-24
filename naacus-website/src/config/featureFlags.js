@@ -6,6 +6,8 @@ export const featureFlags = {
   showHomeContactForm: false,
   showHomeSocialLinks: false,
   showOpenRoleResourceCards: false,
+  // Ministry header photos: off until owners supply approved photos (ministry.photo).
+  showMinistryPhotos: false,
   // Convention 2027 (/2027). The announcement bar uses verified dates only.
   showConventionAnnouncementBar: true,
   // Off until owners supply verified content (docs/project/website-redesign-plan-dec-2026.md §4).

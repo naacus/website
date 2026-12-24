@@ -1,296 +1,432 @@
-import React, { useMemo, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { makeStyles, shorthands, Text } from '@fluentui/react-components';
 import {
-  makeStyles,
-  shorthands,
-  tokens,
-  Text,
-  Button,
-} from '@fluentui/react-components';
-import { ChevronLeft24Regular, CheckmarkCircle24Regular } from '@fluentui/react-icons';
+  ArrowRight20Regular,
+  ChevronRight16Regular,
+  Mail20Regular,
+  CheckmarkCircle20Regular,
+} from '@fluentui/react-icons';
 import { getMinistryById } from '../data/ministriesData';
-import { handleNavigation } from '../services/navigationService';
+import { convention2027, formatConventionDateRange } from '../data/convention2027';
+import { dataService } from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { featureFlags } from '../config/featureFlags';
+import { colors, fonts } from '../config/theme';
 import { highlightText, getSearchQueryFromUrl } from '../utils/highlightUtils';
+import PageWrapper from './PageWrapper';
+import { Button, Card, Eyebrow } from './ui';
+
+/**
+ * Splits a ministry's fullDescription into paragraphs and titled lists.
+ * A block whose first line ends with ":" and whose other lines start with "- "
+ * becomes a list ("Core Values - Spiritual and Cultural:", "Goals and Objectives:").
+ */
+export function parseMinistryDescription(text = '', mission = '') {
+  const paragraphs = [];
+  const lists = [];
+  text
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .forEach((block) => {
+      const lines = block.split('\n').map((line) => line.trim()).filter(Boolean);
+      const [first, ...rest] = lines;
+      const items = rest.filter((line) => line.startsWith('- ')).map((line) => line.slice(2).trim());
+      if (first.endsWith(':') && items.length > 0 && items.length === rest.length) {
+        lists.push({ title: first.slice(0, -1).trim(), items });
+        return;
+      }
+      // "Mission and Purpose:" repeats the mission shown above; skip the duplicate.
+      if (first.endsWith(':') && rest.join(' ').trim() === mission.trim()) return;
+      paragraphs.push(first.endsWith(':') ? rest.join(' ') : lines.join(' '));
+    });
+  return { paragraphs: paragraphs.filter(Boolean), lists };
+}
 
 const useStyles = makeStyles({
-  container: {
-    backgroundColor: '#FAFAF3',
-    minHeight: '100vh',
-    ...shorthands.padding('40px', '20px'),
-    paddingTop: '80px',
-  },
-  content: {
-    maxWidth: '900px',
-    ...shorthands.margin('0', 'auto'),
-    padding: '90px 0',
-  },
-  backButton: {
-    marginBottom: '24px',
+  breadcrumb: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: '8px',
-    backgroundColor: 'transparent',
-    color: tokens.colorBrandForeground1,
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: '0.95rem',
-    fontWeight: '500',
-    padding: '0',
-    '&:hover': {
-      textDecoration: 'underline',
-    },
+    ...shorthands.gap('6px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0', '0', '32px'),
+    ...shorthands.padding('0'),
+    fontSize: '0.875rem',
+    color: colors.ink.muted,
   },
+  crumbLink: {
+    color: colors.primary.main,
+    textDecorationLine: 'none',
+    ':hover': { textDecorationLine: 'underline' },
+  },
+  crumbSep: { display: 'inline-flex', color: colors.ink.muted },
   header: {
-    marginBottom: '32px',
-  },
-  title: {
-    fontSize: '2.5rem',
-    fontWeight: '700',
-    color: tokens.colorNeutralForeground1,
-    marginBottom: '12px',
-    display: 'block',
-  },
-  subtitle: {
-    fontSize: '1.125rem',
-    color: tokens.colorNeutralForeground2,
-    lineHeight: '1.6',
-    display: 'block',
-  },
-  section: {
-    marginBottom: '32px'
-  },
-  sectionTitle: {
-    fontSize: '1.5rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    marginBottom: '12px',
-    display: 'block',
-  },
-  sectionContent: {
-    fontSize: '1rem',
-    lineHeight: '1.7',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-    whiteSpace: 'pre-wrap',
-  },
-  programsList: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-    ...shorthands.gap('16px'),
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
+    alignItems: 'end',
+    ...shorthands.gap('32px'),
+    marginBottom: 'var(--intro-gap)',
+    '@media (max-width: 860px)': { gridTemplateColumns: '1fr', ...shorthands.gap('20px') },
   },
-  programItem: {
-    backgroundColor: '#f0f6ff',
-    ...shorthands.padding('18px'),
-    ...shorthands.borderRadius('10px'),
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    ...shorthands.transition('all', '0.2s', 'ease'),
-    borderLeftWidth: '4px',
-    borderLeftStyle: 'solid',
-    borderLeftColor: '#2a8fd8',
+  headerText: { maxWidth: '720px', display: 'grid', justifyItems: 'start' },
+  lead: {
+    display: 'block',
+    fontSize: '1.125rem',
+    lineHeight: 1.65,
+    color: colors.ink.muted,
+  },
+  headerActions: {
     display: 'flex',
-    alignItems: 'flex-start',
+    flexWrap: 'wrap',
     ...shorthands.gap('12px'),
-    '&:hover': {
-      backgroundColor: '#EAF1FC',
-      transform: 'translateX(4px)',
-      boxShadow: '0 4px 12px rgba(15, 76, 129, 0.08)',
-    },
+    '@media (max-width: 520px)': { flexDirection: 'column', alignItems: 'stretch' },
   },
-  programIcon: {
-    color: '#003A99',
-    minWidth: '20px',
-    marginTop: '2px',
-    flexShrink: 0,
+  photo: {
+    width: '100%',
+    aspectRatio: '21 / 8',
+    objectFit: 'cover',
+    ...shorthands.borderRadius('24px'),
+    marginBottom: 'var(--intro-gap)',
+    '@media (max-width: 640px)': { aspectRatio: '4 / 3' },
   },
-  programTitle: {
-    fontSize: '1rem',
-    fontWeight: '600',
-    color: '#003A99',
-    marginBottom: '0',
+  layout: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) 340px',
+    alignItems: 'start',
+    ...shorthands.gap('56px'),
+    '@media (max-width: 1024px)': { gridTemplateColumns: '1fr', ...shorthands.gap('40px') },
+  },
+  main: {
+    display: 'grid',
+    ...shorthands.gap('48px'),
+  },
+  missionQuote: {
+    ...shorthands.margin('0'),
+    ...shorthands.padding('4px', '0', '4px', '24px'),
+    ...shorthands.borderLeft('3px', 'solid', colors.leaf.main),
+    fontFamily: fonts.serif,
+    fontSize: 'clamp(1.25rem, 2vw, 1.5rem)',
+    lineHeight: 1.5,
+    color: colors.ink.strong,
+  },
+  blockTitle: {
     display: 'block',
-    lineHeight: '1.5',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    color: colors.leaf.text,
+    ...shorthands.margin('0', '0', '14px'),
   },
-  contactSection: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    ...shorthands.padding('24px'),
-    ...shorthands.borderRadius('8px'),
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    marginTop: '32px',
+  paragraph: {
+    display: 'block',
+    fontSize: '1.0625rem',
+    lineHeight: 1.7,
+    color: colors.ink.body,
+    ...shorthands.margin('0', '0', '14px'),
   },
-  contactLabel: {
+  listGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    ...shorthands.gap('20px'),
+    '@media (max-width: 720px)': { gridTemplateColumns: '1fr' },
+  },
+  listTitle: {
+    display: 'block',
+    fontSize: '1.125rem',
+    fontWeight: 600,
+    color: colors.ink.strong,
+    ...shorthands.margin('0', '0', '14px'),
+  },
+  list: {
+    display: 'grid',
+    ...shorthands.gap('10px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+  },
+  listItem: {
+    display: 'grid',
+    gridTemplateColumns: '20px minmax(0, 1fr)',
+    ...shorthands.gap('10px'),
+    fontSize: '0.95rem',
+    lineHeight: 1.55,
+    color: colors.ink.body,
+  },
+  listIcon: { color: colors.leaf.text, marginTop: '1px' },
+  chips: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    ...shorthands.gap('10px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+  },
+  chip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: '38px',
+    ...shorthands.padding('6px', '16px'),
+    ...shorthands.borderRadius('999px'),
+    ...shorthands.border('1px', 'solid', colors.surface.line),
+    backgroundColor: colors.surface.ivory,
     fontSize: '0.9rem',
-    fontWeight: '500',
-    color: tokens.colorNeutralForeground2,
+    fontWeight: 500,
+    color: colors.ink.body,
+  },
+  aside: {
+    display: 'grid',
+    ...shorthands.gap('20px'),
+    position: 'sticky',
+    top: 'calc(var(--header-height) + var(--announcement-height) + 24px)',
+    '@media (max-width: 1024px)': { position: 'static' },
+  },
+  asideLabel: {
     display: 'block',
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    color: colors.leaf.text,
+    marginBottom: '8px',
+  },
+  asideName: {
+    display: 'block',
+    fontSize: '1.125rem',
+    fontWeight: 600,
+    color: colors.ink.strong,
     marginBottom: '4px',
   },
-  contactValue: {
-    fontSize: '1rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
+  asideText: {
     display: 'block',
+    fontSize: '0.95rem',
+    lineHeight: 1.6,
+    color: colors.ink.muted,
     marginBottom: '16px',
+    overflowWrap: 'anywhere',
   },
-  contactLink: {
-    color: '#0047B9',
-    textDecoration: 'none',
-    '&:hover': {
-      textDecoration: 'underline',
-    },
+  figure: { ...shorthands.margin('0') },
+  quote: {
+    ...shorthands.margin('0', '0', '14px'),
+    fontFamily: fonts.serif,
+    fontSize: '1.05rem',
+    lineHeight: 1.6,
+    color: colors.ink.strong,
   },
-  highlight: {
-    backgroundColor: '#fff4ce',
-    padding: '2px 4px',
-    fontWeight: '700',
-    borderRadius: '2px',
+  promo: {
+    backgroundColor: colors.primary.darkest,
+    color: '#ffffff',
+    ...shorthands.borderColor(colors.primary.darkest),
   },
-  '@media (max-width: 768px)': {
-    '& .title': {
-      fontSize: '1.75rem',
-    },
-    '& .sectionTitle': {
-      fontSize: '1.25rem',
-    },
+  promoLabel: { color: colors.sun.main },
+  promoTitle: {
+    display: 'block',
+    fontFamily: fonts.serif,
+    fontSize: '1.5rem',
+    lineHeight: 1.2,
+    fontWeight: 600,
+    color: '#ffffff',
+    marginBottom: '6px',
   },
+  promoText: { display: 'block', color: '#d6e3f8', marginBottom: '18px' },
 });
 
-const BackButton = React.memo(({ styles, onNavigate }) => (
-  <Button
-    className={styles.backButton}
-    onClick={onNavigate}
-    appearance="transparent"
-  >
-    <ChevronLeft24Regular />
-    Back to Ministries
-  </Button>
-));
-
-const MissionSection = React.memo(({ mission, styles, searchQuery }) => {
-  if (!mission) return null;
-  return (
-    <div className={styles.section}>
-      <Text className={styles.sectionTitle}>Our Mission</Text>
-      <div className={styles.sectionContent} style={{ display: 'block' }}>
-        {searchQuery ? (
-          <div dangerouslySetInnerHTML={{ __html: highlightText(mission, searchQuery) }} />
-        ) : (
-          mission
-        )}
-      </div>
-    </div>
-  );
-});
-
-const AboutSection = React.memo(({ fullDescription, styles, searchQuery }) => {
-  if (!fullDescription) return null;
-  return (
-    <div className={styles.section}>
-      <Text className={styles.sectionTitle}>About</Text>
-      <div className={styles.sectionContent} style={{ display: 'block' }}>
-        {searchQuery ? (
-          <div dangerouslySetInnerHTML={{ __html: highlightText(fullDescription, searchQuery) }} />
-        ) : (
-          fullDescription
-        )}
-      </div>
-    </div>
-  );
-});
-
-const ProgramsSection = React.memo(({ programs, styles }) => {
-  if (!programs || programs.length === 0) return null;
-  return (
-    <div className={styles.section}>
-      <Text className={styles.sectionTitle}>Programs & Activities</Text>
-      <div className={styles.programsList}>
-        {programs.map((program, index) => (
-          <div key={index} className={styles.programItem}>
-            <CheckmarkCircle24Regular className={styles.programIcon} />
-            <Text className={styles.programTitle}>{program}</Text>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-});
-
-const ContactSection = React.memo(({ coordinator, email, styles }) => (
-  <div className={styles.contactSection}>
-    <Text className={styles.sectionTitle}>Get Involved</Text>
-    
-    {coordinator && (
-      <>
-        <Text className={styles.contactLabel}>Coordinator:</Text>
-        <Text className={styles.contactValue}>{coordinator}</Text>
-      </>
-    )}
-
-    <Text className={styles.contactLabel}>For More Information:</Text>
-    <Text className={styles.contactValue}>
-      <a href={`mailto:${email}`} className={styles.contactLink}>
-        {email}
-      </a>
-    </Text>
-  </div>
-));
+function ministryKey(ministry) {
+  return ministry.title.replace(/^NAACUS\s+/i, '').toLowerCase();
+}
 
 function MinistryDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
   const styles = useStyles();
-  const { trackCTA } = useAnalytics();
-
-  // Extract search query from URL parameters
+  const { trackCTA, trackConventionCTA } = useAnalytics();
   const searchQuery = getSearchQueryFromUrl(location);
-
   const ministry = useMemo(() => getMinistryById(id), [id]);
-  const handleNavigate = useCallback(() => {
-    trackCTA('navigation', 'back_to_ministries', 'ministry_detail');
-    handleNavigation({
-      path: '/fellowship-ministries',
-      sectionId: null,
-      currentPathname: location.pathname,
-      navigate,
-    });
-  }, [navigate, location.pathname, trackCTA]);
+  const [testimony, setTestimony] = useState(null);
+  const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
 
-  // Scroll to top on mount and track page view
-  React.useEffect(() => {
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (ministry) {
-      trackCTA('page_view', 'ministry_detail', ministry.title);
-    }
+    if (ministry) trackCTA('page_view', 'ministry_detail', ministry.title);
   }, [id, ministry, trackCTA]);
+
+  // Only show a member testimony that names this ministry; never a generic one.
+  useEffect(() => {
+    let active = true;
+    setTestimony(null);
+    if (!ministry) return undefined;
+    dataService.getTestimonials().then((items) => {
+      if (!active || !Array.isArray(items)) return;
+      const key = ministryKey(ministry);
+      setTestimony(items.find((item) => item?.text?.toLowerCase().includes(key)) || null);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [ministry]);
+
+  const breadcrumb = (current) => (
+    <nav aria-label={t('ministryDetail.breadcrumb')}>
+      <ol className={styles.breadcrumb}>
+        <li><Link className={styles.crumbLink} to="/">{t('header.nav.home')}</Link></li>
+        <li className={styles.crumbSep} aria-hidden="true"><ChevronRight16Regular /></li>
+        <li><Link className={styles.crumbLink} to="/fellowship-ministries">{t('header.nav.ministries')}</Link></li>
+        {current && (
+          <>
+            <li className={styles.crumbSep} aria-hidden="true"><ChevronRight16Regular /></li>
+            <li aria-current="page">{current}</li>
+          </>
+        )}
+      </ol>
+    </nav>
+  );
 
   if (!ministry) {
     return (
-      <section className={styles.container}>
-        <div className={styles.content}>
-          <BackButton styles={styles} onNavigate={handleNavigate} />
-          <Text className={styles.title}>Ministry Not Found</Text>
-        </div>
-      </section>
+      <PageWrapper>
+        {breadcrumb()}
+        <Text as="h1">{t('ministryDetail.notFound')}</Text>
+        <Button
+          href="/fellowship-ministries"
+          variant="secondary"
+          onClick={(event) => { event.preventDefault(); navigate('/fellowship-ministries'); }}
+        >{t('ministryDetail.allMinistries')}</Button>
+      </PageWrapper>
     );
   }
 
-  return (
-    <section className={styles.container}>
-      <div className={styles.content}>
-        <BackButton styles={styles} onNavigate={handleNavigate} />
+  const { paragraphs, lists } = parseMinistryDescription(ministry.fullDescription, ministry.mission);
+  const rich = (text) =>
+    searchQuery ? <span dangerouslySetInnerHTML={{ __html: highlightText(text, searchQuery) }} /> : text;
+  const joinMailto = `mailto:${ministry.email}?subject=${encodeURIComponent(`${ministry.title} – ${t('ministryDetail.joinSubject')}`)}`;
+  const showPhoto = featureFlags.showMinistryPhotos && ministry.photo;
 
-        <div className={styles.header}>
-          <Text className={styles.title}>{ministry.title}</Text>
-          <Text className={styles.subtitle}>{ministry.description}</Text>
+  return (
+    <PageWrapper>
+      {breadcrumb(ministry.title)}
+
+      <header className={styles.header}>
+        <div className={styles.headerText}>
+          <Eyebrow>{t('ministryDetail.eyebrow')}</Eyebrow>
+          <Text as="h1">{ministry.title}</Text>
+          <Text as="div" className={styles.lead}>{ministry.description}</Text>
+        </div>
+        <div className={styles.headerActions}>
+          <Button
+            href={joinMailto}
+            icon={<Mail20Regular />}
+            onClick={() => trackCTA('ministry', 'join_ministry', ministry.id)}
+          >
+            {t('ministryDetail.join')}
+          </Button>
+        </div>
+      </header>
+
+      {showPhoto && <img className={styles.photo} src={ministry.photo} alt="" loading="eager" />}
+
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          {ministry.mission && (
+            <section aria-labelledby="ministry-mission">
+              <Text as="h2" id="ministry-mission" className={`kit-label ${styles.blockTitle}`}>{t('ministryDetail.mission')}</Text>
+              <blockquote className={styles.missionQuote}>{rich(ministry.mission)}</blockquote>
+            </section>
+          )}
+
+          {paragraphs.length > 0 && (
+            <section aria-labelledby="ministry-about">
+              <Text as="h2" id="ministry-about" className={`kit-label ${styles.blockTitle}`}>{t('ministryDetail.about')}</Text>
+              {paragraphs.map((paragraph) => (
+                <Text as="p" key={paragraph.slice(0, 40)} className={styles.paragraph}>{rich(paragraph)}</Text>
+              ))}
+            </section>
+          )}
+
+          {lists.length > 0 && (
+            <div className={styles.listGrid}>
+              {lists.map((list) => (
+                <Card key={list.title} variant="outline">
+                  <Text as="h3" className={styles.listTitle}>{list.title}</Text>
+                  <ul className={styles.list}>
+                    {list.items.map((item) => (
+                      <li key={item} className={styles.listItem}>
+                        <CheckmarkCircle20Regular className={styles.listIcon} aria-hidden="true" />
+                        <span>{rich(item)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {ministry.programs?.length > 0 && (
+            <section aria-labelledby="ministry-programs">
+              <Text as="h2" id="ministry-programs" className={`kit-label ${styles.blockTitle}`}>{t('ministryDetail.programs')}</Text>
+              <ul className={styles.chips}>
+                {ministry.programs.map((program) => (
+                  <li key={program} className={styles.chip}>{program}</li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
-        <MissionSection mission={ministry.mission} styles={styles} searchQuery={searchQuery} />
-        <AboutSection fullDescription={ministry.fullDescription} styles={styles} searchQuery={searchQuery} />
-        <ProgramsSection programs={ministry.programs} styles={styles} />
-        <ContactSection coordinator={ministry.coordinator} email={ministry.email} styles={styles} />
+        <aside className={styles.aside} aria-label={t('ministryDetail.getInvolved')}>
+          <Card variant="outline">
+            <span className={styles.asideLabel}>{t('ministryDetail.coordinator')}</span>
+            {ministry.coordinator ? (
+              <Text className={styles.asideName}>{ministry.coordinator}</Text>
+            ) : (
+              <Text className={styles.asideName}>{t('ministryDetail.coordinatorOpen')}</Text>
+            )}
+            <Text className={styles.asideText}>{ministry.email}</Text>
+            <Button
+              variant="secondary"
+              href={`mailto:${ministry.email}`}
+              icon={<Mail20Regular />}
+              onClick={() => trackCTA('ministry', 'email_coordinator', ministry.id)}
+            >
+              {t('ministryDetail.email')}
+            </Button>
+          </Card>
+
+          {testimony && (
+            <Card as="figure" variant="outline" className={styles.figure}>
+              <span className={styles.asideLabel}>{t('ministryDetail.testimony')}</span>
+              <blockquote className={styles.quote}>“{testimony.text.length > 260 ? `${testimony.text.slice(0, 257).trim()}…` : testimony.text}”</blockquote>
+              <figcaption>
+                <Text className={styles.asideName}>{testimony.author}</Text>
+                {testimony.location && <Text className={styles.asideText}>{testimony.location}</Text>}
+              </figcaption>
+            </Card>
+          )}
+
+          <Card className={`on-dark ${styles.promo}`}>
+            <span className={`${styles.asideLabel} ${styles.promoLabel}`}>{t('conference2027.featuredEyebrow')}</span>
+            <Text as="h2" className={`kit-label kit-serif ${styles.promoTitle}`}>{t('ministryDetail.promoTitle')}</Text>
+            <Text className={styles.promoText}>
+              {formatConventionDateRange(convention2027.startDate, convention2027.endDate, locale)}
+            </Text>
+            <Button
+              variant="sun"
+              href={convention2027.pagePath}
+              iconAfter={<ArrowRight20Regular />}
+              onClick={(event) => {
+                event.preventDefault();
+                trackConventionCTA('View details', 'ministry_aside');
+                navigate(convention2027.pagePath);
+              }}
+            >
+              {t('conference2027.detailsCta')}
+            </Button>
+          </Card>
+        </aside>
       </div>
-    </section>
+    </PageWrapper>
   );
 }
 
