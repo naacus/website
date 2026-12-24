@@ -14,8 +14,6 @@ import {
   People24Regular, 
   Location24Regular,
   Clock24Regular,
-  Video24Regular,
-  Image24Regular
 } from '@fluentui/react-icons';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
 import { handleNavigation } from '../../services/navigationService';
@@ -237,27 +235,6 @@ const useStyles = makeStyles({
     marginBottom: '20px',
     display: 'block',
   },
-  mediaSection: {
-    display: 'flex',
-    ...shorthands.gap('15px'),
-    marginTop: '20px',
-    flexWrap: 'wrap',
-  },
-  mediaPlaceholder: {
-    ...shorthands.padding('20px', '30px'),
-    backgroundColor: tokens.colorNeutralBackground3,
-    ...shorthands.borderRadius('8px'),
-    display: 'flex',
-    alignItems: 'center',
-    ...shorthands.gap('10px'),
-    fontSize: '0.95rem',
-    color: tokens.colorNeutralForeground2,
-    ...shorthands.border('2px', 'dashed', tokens.colorNeutralStroke1),
-  },
-  placeholderIcon: {
-    fontSize: '1.5rem',
-    color: tokens.colorBrandBackground,
-  },
   ctaSection: {
     textAlign: 'center',
     marginTop: '40px',
@@ -463,26 +440,15 @@ function Naacus2025Accomplishments() {
                 </div>
               </div>
 
-              <div className={styles.eventContent}>
-                <Text className={styles.eventDescription}>
-                  <strong>{t('naacus2025.summary')}</strong> {t('naacus2025.contentToBeProvided')}
-                </Text>
-
-                <div className={styles.mediaSection}>
-                  {event.videoPlaceholder && (
-                    <div className={styles.mediaPlaceholder}>
-                      <Video24Regular className={styles.placeholderIcon} />
-                      <span>{t('naacus2025.videoToBeAdded')}</span>
-                    </div>
-                  )}
-                  {event.photosPlaceholder && (
-                    <div className={styles.mediaPlaceholder}>
-                      <Image24Regular className={styles.placeholderIcon} />
-                      <span>{t('naacus2025.photosToBeAdded')}</span>
-                    </div>
-                  )}
+              {/* Summaries, videos and photos appear only once real content is added
+                  to naacus2025EventsData (summary / videoUrl / photosUrl); no placeholders. */}
+              {event.summary && (
+                <div className={styles.eventContent}>
+                  <Text className={styles.eventDescription}>
+                    <strong>{t('naacus2025.summary')}</strong> {event.summary}
+                  </Text>
                 </div>
-              </div>
+              )}
             </Card>
             );
           })}

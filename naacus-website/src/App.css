@@ -132,7 +132,8 @@ select:focus-visible {
    ========================================================================== */
 
 /* Type scale */
-.App .page-content h1 {
+.App .page-content h1:not(.kit-label) {
+  display: block;
   font-family: var(--font-serif);
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
   line-height: 1.08;
@@ -145,7 +146,7 @@ select:focus-visible {
   -webkit-text-fill-color: currentColor;
 }
 
-.App .page-content h2 {
+.App .page-content h2:not(.kit-label) {
   font-family: var(--font-serif);
   font-size: clamp(1.6rem, 2.6vw, 2.125rem);
   line-height: 1.15;
@@ -153,7 +154,7 @@ select:focus-visible {
   letter-spacing: -0.015em;
 }
 
-.App .page-content h3 {
+.App .page-content h3:not(.kit-label) {
   font-family: var(--font-sans);
   font-size: 1.125rem;
   line-height: 1.35;
@@ -355,4 +356,13 @@ select:focus-visible {
 .App .kit-card > a:last-child,
 .App .kit-card > button:last-child {
   margin-top: auto;
+}
+
+/* Headings styled as small labels keep the sans label face */
+.App .kit-label {
+  font-family: var(--font-sans);
+}
+
+.App .kit-label.kit-serif {
+  font-family: var(--font-serif);
 }

@@ -6,7 +6,7 @@
     "slideLabel": "Afficher la photo {{number}} sur {{total}}",
     "countdownText": "jours avant la convention nationale",
     "countdownLink": "{{city}} 2027",
-    "eyebrow": "Catholiques africains aux États-Unis"
+    "eyebrow": "Unir les catholiques africains des États-Unis dans la foi, la fraternité et le service"
   },
   "heroButtons": {
     "becomeMember": "Devenir Membre",
@@ -49,7 +49,7 @@
   },
   "whyJoin": {
     "title": "Pourquoi Rejoindre NAACUS",
-    "description": "Faites partie d'une communauté nationale dynamique de catholiques africains qui grandissent dans la foi, se soutiennent mutuellement et servent l'Église.",
+    "description": "Rejoignez une communauté nationale dynamique de catholiques africains engagés à grandir dans la foi, à se soutenir mutuellement et à servir l'Église. Que vous souhaitiez grandir spirituellement, tisser des liens ou faire une différence dans votre communauté, vous avez votre place ici. Bienvenue chez vous !",
     "outcomes": {
       "faith": "Grandir dans la foi",
       "connection": "Créer des liens",
@@ -62,7 +62,7 @@
   },
   "memberBenefits": {
     "title": "Devenir Membre de NAACUS",
-    "subtitle": "Rejoignez une communauté florissante de catholiques africains unis dans la foi, la culture et le service à travers les États-Unis.",
+    "subtitle": "Rejoignez une communauté dynamique de foi, de fraternité et de service.",
     "indicators": {
       "network": "Réseau National de Communautés Catholiques Africaines",
       "membership": "Une Communauté en Croissance aux États-Unis",
@@ -100,11 +100,37 @@
     "becomeMemberButton": "Devenir un Membre",
     "becomeVolunteerButton": "Devenir Bénévole",
     "eyebrow": "Adhésion",
-    "allResources": "Toutes les ressources pour les membres"
+    "allResources": "Toutes les ressources pour les membres",
+    "home": {
+      "faith": {
+        "title": "Grandir dans votre foi catholique",
+        "description": "Approfondissez votre foi par la prière, l’étude de la Bible et la formation."
+      },
+      "connect": {
+        "title": "Des liens dans tout le pays",
+        "description": "Tissez des amitiés durables avec des communautés catholiques africaines à travers les États-Unis."
+      },
+      "events": {
+        "title": "Événements, conférences et ressources",
+        "description": "Participez aux conférences nationales, retraites, formations au leadership et événements spéciaux."
+      },
+      "leadership": {
+        "title": "Développer votre leadership",
+        "description": "Grandissez comme leader tout en ayant un impact positif dans votre paroisse et votre communauté."
+      },
+      "serve": {
+        "title": "Servir votre paroisse et votre communauté",
+        "description": "Découvrez des occasions de service, d’évangélisation et d’engagement communautaire."
+      },
+      "heritage": {
+        "title": "Célébrer notre héritage",
+        "description": "Célébrez et préservez les traditions et le patrimoine culturel catholiques africains."
+      }
+    }
   },
   "homeMinistries": {
     "title": "Ministères",
-    "subtitle": "Trouvez une communauté où vous pouvez grandir dans la foi, créer des liens et servir.",
+    "subtitle": "Les ministères de NAACUS offrent aux personnes de tous âges un lieu pour grandir spirituellement, nouer des relations profondes, développer leur leadership et servir les autres. Découvrez un ministère qui inspire votre foi et met vos dons en valeur.",
     "viewDetails": "Voir le Ministère",
     "viewAll": "Découvrir Tous les Ministères",
     "items": {

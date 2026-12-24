@@ -88,6 +88,15 @@ const useStyles = makeStyles({
     lineHeight: '1.6',
     color: colors.sun.main,
     maxWidth: '360px',
+    ...shorthands.margin('0', '0', '8px'),
+  },
+  about: {
+    display: 'block',
+    fontSize: '0.95rem',
+    lineHeight: '1.65',
+    color: 'rgba(255, 255, 255, 0.78)',
+    maxWidth: '360px',
+    ...shorthands.margin('0', '0', '24px'),
   },
   brandActions: {
     display: 'flex',
@@ -219,7 +228,8 @@ function Footer() {
                 <Text className={styles.brandTagline}>{t('header.tagline')}</Text>
               </div>
             </div>
-            <Text as="p" className={styles.motto}>{t('footer.tagline')}</Text>
+            <Text as="p" className={styles.motto}>“{t('hero.title').replace(/\s+/g, ' ').trim()}”</Text>
+            <Text as="p" className={styles.about}>{t('footer.tagline')}</Text>
             <div className={styles.brandActions}>
               <Button size="md" variant="sun" icon={<Heart20Regular />} onClick={() => go('/donation', 'Donate')}>
                 {t('header.donate')}

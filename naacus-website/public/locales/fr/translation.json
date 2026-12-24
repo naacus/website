@@ -8,11 +8,11 @@
     },
     "vision": {
       "title": "Notre Vision",
-      "description": "Une communauté catholique africaine dynamique et visible qui apporte ses dons à l'Église et à la société—confiante dans son identité, généreuse dans son service et engagée dans la société."
+      "description": "Une communauté de catholiques africains aux États-Unis dynamique, unie et visible, qui grandit ensemble dans la foi, célèbre son riche héritage, forme des leaders et met ses dons au service de l'Église et de la société."
     },
     "motto": {
       "title": "Notre Devise",
-      "description": "\"Ensemble avec le Christ\" — Nous construisons des réseaux accueillants de fraternité, d'ateliers et d'initiatives communautaires qui élèvent les gens, célèbrent la culture et font progresser le bien commun."
+      "description": "Guidés par le Christ, nous unissons les catholiques africains des États-Unis par la foi, la fraternité, le leadership, la célébration culturelle et le service, en bâtissant des communautés accueillantes qui fortifient l'Église et servent le bien commun."
     },
     "ctaTitle": "Prêt à Rejoindre la Communauté NAACUS ?",
     "ctaText": "Devenez membre et connectez-vous avec les catholiques africains à travers les États-Unis.",
@@ -31,7 +31,7 @@
     "title": "Nos Objectifs",
     "subtitle": "NAACUS s'engage à réaliser ces objectifs pour rassembler toutes les communautés catholiques africaines et assurer leur présence vibrante dans l'Église américaine.",
     "visionTitle": "Notre Vision",
-    "visionDescription": "Une communauté catholique africaine vibrante et visible aux États-Unis—confiante dans son identité, généreuse dans son service et engagée dans la société—participiant pleinement à la vie de l'Église et contribuant ses dons pour construire le Royaume de Dieu."
+    "visionDescription": "Une communauté de catholiques africains aux États-Unis dynamique, unie et visible, qui grandit ensemble dans la foi, célèbre son riche héritage, forme des leaders et met ses dons au service de l'Église et de la société."
   },
   "leadership": {
     "title": "Direction",
@@ -317,7 +317,7 @@
     "slideLabel": "Afficher la photo {{number}} sur {{total}}",
     "countdownText": "jours avant la convention nationale",
     "countdownLink": "{{city}} 2027",
-    "eyebrow": "Catholiques africains aux États-Unis"
+    "eyebrow": "Unir les catholiques africains des États-Unis dans la foi, la fraternité et le service"
   },
   "heroButtons": {
     "becomeMember": "Devenir Membre",
@@ -360,7 +360,7 @@
   },
   "whyJoin": {
     "title": "Pourquoi Rejoindre NAACUS",
-    "description": "Faites partie d'une communauté nationale dynamique de catholiques africains qui grandissent dans la foi, se soutiennent mutuellement et servent l'Église.",
+    "description": "Rejoignez une communauté nationale dynamique de catholiques africains engagés à grandir dans la foi, à se soutenir mutuellement et à servir l'Église. Que vous souhaitiez grandir spirituellement, tisser des liens ou faire une différence dans votre communauté, vous avez votre place ici. Bienvenue chez vous !",
     "outcomes": {
       "faith": "Grandir dans la foi",
       "connection": "Créer des liens",
@@ -373,7 +373,7 @@
   },
   "memberBenefits": {
     "title": "Devenir Membre de NAACUS",
-    "subtitle": "Rejoignez une communauté florissante de catholiques africains unis dans la foi, la culture et le service à travers les États-Unis.",
+    "subtitle": "Rejoignez une communauté dynamique de foi, de fraternité et de service.",
     "indicators": {
       "network": "Réseau National de Communautés Catholiques Africaines",
       "membership": "Une Communauté en Croissance aux États-Unis",
@@ -411,11 +411,37 @@
     "becomeMemberButton": "Devenir un Membre",
     "becomeVolunteerButton": "Devenir Bénévole",
     "eyebrow": "Adhésion",
-    "allResources": "Toutes les ressources pour les membres"
+    "allResources": "Toutes les ressources pour les membres",
+    "home": {
+      "faith": {
+        "title": "Grandir dans votre foi catholique",
+        "description": "Approfondissez votre foi par la prière, l’étude de la Bible et la formation."
+      },
+      "connect": {
+        "title": "Des liens dans tout le pays",
+        "description": "Tissez des amitiés durables avec des communautés catholiques africaines à travers les États-Unis."
+      },
+      "events": {
+        "title": "Événements, conférences et ressources",
+        "description": "Participez aux conférences nationales, retraites, formations au leadership et événements spéciaux."
+      },
+      "leadership": {
+        "title": "Développer votre leadership",
+        "description": "Grandissez comme leader tout en ayant un impact positif dans votre paroisse et votre communauté."
+      },
+      "serve": {
+        "title": "Servir votre paroisse et votre communauté",
+        "description": "Découvrez des occasions de service, d’évangélisation et d’engagement communautaire."
+      },
+      "heritage": {
+        "title": "Célébrer notre héritage",
+        "description": "Célébrez et préservez les traditions et le patrimoine culturel catholiques africains."
+      }
+    }
   },
   "homeMinistries": {
     "title": "Ministères",
-    "subtitle": "Trouvez une communauté où vous pouvez grandir dans la foi, créer des liens et servir.",
+    "subtitle": "Les ministères de NAACUS offrent aux personnes de tous âges un lieu pour grandir spirituellement, nouer des relations profondes, développer leur leadership et servir les autres. Découvrez un ministère qui inspire votre foi et met vos dons en valeur.",
     "viewDetails": "Voir le Ministère",
     "viewAll": "Découvrir Tous les Ministères",
     "items": {
@@ -892,6 +918,23 @@
     "ctaPrimary": "Devenir Membre",
     "ctaSecondary": "Faire du Benevolat avec NAACUS"
   },
+  "ministryDetail": {
+    "breadcrumb": "Fil d'Ariane",
+    "eyebrow": "Fraternité et ministères",
+    "notFound": "Ministère introuvable",
+    "allMinistries": "Tous les ministères",
+    "join": "Rejoindre ce ministère",
+    "joinSubject": "Je souhaite rejoindre",
+    "mission": "Notre mission",
+    "about": "À propos",
+    "programs": "Programmes et activités",
+    "getInvolved": "S'impliquer",
+    "coordinator": "Coordinatrice / coordinateur",
+    "coordinatorOpen": "Poste de coordination à pourvoir",
+    "email": "Écrire au ministère",
+    "testimony": "Témoignage d'un membre",
+    "promoTitle": "Convention nationale de Philadelphie"
+  },
   "resourcesPage": {
     "title": "Ressources et Liens",
     "subtitle": "Accédez aux brochures, bulletins d'information, formulaires d'adhésion et documents de plaidoyer qui soutiennent la mission de NAACUS et autonomisent les communautés catholiques africaines.",
@@ -989,7 +1032,7 @@
   "footer": {
     "privacyPolicy": "Politique de Confidentialité",
     "cookieSettings": "Paramètres des Cookies",
-    "tagline": "Ensemble avec le Christ - Unir les communautés catholiques africaines à travers les États-Unis.",
+    "tagline": "Promouvoir la foi, le leadership, l'évangélisation et l'unité parmi les catholiques africains et leurs familles à travers les États-Unis.",
     "quickLinks": "Liens Rapides",
     "home": "Accueil",
     "about": "À Propos",
