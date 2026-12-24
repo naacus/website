@@ -83,6 +83,48 @@ const pageIntentConfig = {
       nextStepPath: '/contact',
     },
   },
+  '/2027': {
+    en: {
+      audience: 'Members, clergy and families planning to attend the NAACUS & ACCCRUS National Convention in Philadelphia.',
+      understanding: 'This page gives the convention dates, location and ways to take part so people can plan early.',
+      nextStepLabel: 'Ask About the Convention',
+      nextStepPath: '/contact',
+    },
+    fr: {
+      audience: 'Membres, clergé et familles qui prévoient de participer à la Convention nationale NAACUS & ACCCRUS à Philadelphie.',
+      understanding: 'Cette page présente les dates, le lieu et les façons de participer pour préparer sa venue à l’avance.',
+      nextStepLabel: 'Poser une question sur la convention',
+      nextStepPath: '/contact',
+    },
+  },
+  '/convention-2027': {
+    en: {
+      audience: 'Visitors following an older link to the 2027 National Convention.',
+      understanding: 'This address leads to the 2027 National Convention page in Philadelphia.',
+      nextStepLabel: 'See Upcoming Events',
+      nextStepPath: '/events',
+    },
+    fr: {
+      audience: 'Visiteurs qui suivent un ancien lien vers la Convention nationale 2027.',
+      understanding: 'Cette adresse mène à la page de la Convention nationale 2027 à Philadelphie.',
+      nextStepLabel: 'Voir les événements à venir',
+      nextStepPath: '/events',
+    },
+  },
+  '/design-system': {
+    en: {
+      audience: 'Volunteers and contributors who build and maintain the NAACUS website.',
+      understanding: 'This page shows the shared colors, type and components so every page stays consistent.',
+      nextStepLabel: 'Contact the Website Team',
+      nextStepPath: '/contact',
+    },
+    fr: {
+      audience: 'Bénévoles et contributeurs qui créent et entretiennent le site NAACUS.',
+      understanding: 'Cette page présente les couleurs, la typographie et les composants communs pour garder un site cohérent.',
+      nextStepLabel: 'Contacter l’équipe du site',
+      nextStepPath: '/contact',
+    },
+  },
   '/fellowship-ministries': {
     en: {
       audience: 'Believers who want to find active ministry communities and service opportunities.',
