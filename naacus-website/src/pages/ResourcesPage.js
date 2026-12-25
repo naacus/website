@@ -6,6 +6,7 @@ import { Button, CtaBand, Eyebrow, PageHero } from '../components/ui';
 import { getPublishedNewsletters, NEWSLETTER_SUBSCRIBE_MAILTO } from '../data/newslettersData';
 import { faqData } from '../data/faqData';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const wrap = {
   maxWidth: '1264px',
@@ -219,6 +220,7 @@ function ResourcesPage() {
       trackCTA('resources', 'external_link', href);
       return;
     }
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     navigate(href);
   };

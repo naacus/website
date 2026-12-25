@@ -11,6 +11,7 @@ import {
 } from '@fluentui/react-icons';
 import { Button, Card, CtaBand, IconTile, PageHero, SectionHeading } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const wrap = {
   maxWidth: '1264px',
@@ -144,7 +145,7 @@ function ProgramsActivitiesPage() {
         <div className={styles.progsGrid}>
           <div className={styles.progsSide}>
             <SectionHeading id="programs-list" eyebrow={t('programs.revamp.listEyebrow')} title={t('programs.revamp.listTitle')} subtitle={t('programs.revamp.listLead')} />
-            <Button variant="secondary" href="/events" onClick={(e) => { e.preventDefault(); navigate('/events'); }}>{t('programs.revamp.seeEvents')}</Button>
+            <Button variant="secondary" href="/events" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/events'); }}>{t('programs.revamp.seeEvents')}</Button>
           </div>
           <ul className={styles.list}>
             {programs.map((program) => <li key={program} className={styles.item}>{program}</li>)}

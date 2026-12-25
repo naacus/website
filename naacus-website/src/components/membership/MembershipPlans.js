@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, SectionHeading } from '../ui';
 import { membershipPlans } from '../../config/membershipPricingConfig';
+import { isModifiedClick } from '../../utils/linkClicks';
 
 const PLANS = [
   { key: 'individual', plan: membershipPlans.individual, href: '#membership-form', variant: 'secondary' },
@@ -96,7 +97,7 @@ export default function MembershipPlans({ formId = 'membership-form' }) {
   });
 
   const follow = (href) => (event) => {
-    if (href.startsWith('#')) return;
+    if (href.startsWith('#') || isModifiedClick(event)) return;
     event.preventDefault();
     navigate(href);
   };

@@ -6,6 +6,7 @@ import { ChatRegular } from '@fluentui/react-icons';
 import PageWrapper from '../components/PageWrapper';
 import { Button, IconTile, Weave } from '../components/ui';
 import { trackPageView, trackFormEvent } from '../services/analyticsService';
+import { isModifiedClick } from '../utils/linkClicks';
 
 // The Microsoft Form collects and stores the responses; the page frames it.
 const FORM_URL = 'https://forms.office.com/r/kEXvM7iXAq?embed=true';
@@ -86,7 +87,7 @@ function FeedbackPage() {
             <IconTile tone="leaf" size="md"><ChatRegular /></IconTile>
             <h2 className={`kit-label kit-serif ${styles.cardTitle}`}>{t('feedback.answerTitle')}</h2>
             <p className={styles.cardText}>{t('feedback.answerText')}</p>
-            <Button variant="link" href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('feedback.answerCta')}</Button>
+            <Button variant="link" href="/contact" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/contact'); }}>{t('feedback.answerCta')}</Button>
           </div>
         </aside>
       </div>

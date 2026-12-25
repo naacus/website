@@ -14,6 +14,7 @@ import {
 } from '../data/convention2027';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { updateLanguageProperty } from '../services/googleAnalyticsService';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const useStyles = makeStyles({
   bar: {
@@ -146,8 +147,9 @@ export default function SiteTopBar() {
   const registrationUrl = getConventionRegistrationUrl();
 
   const go = (event, path, label) => {
-    event.preventDefault();
     if (label) trackConventionCTA(label, 'top_bar');
+    if (isModifiedClick(event)) return;
+    event.preventDefault();
     navigate(path);
   };
 

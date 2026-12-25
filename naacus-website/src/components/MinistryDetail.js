@@ -6,11 +6,13 @@ import { getMinistryById } from '../data/ministriesData';
 import { gatherings } from '../data/gatherings';
 import { dataService } from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import useOpenCoordinatorRoles, { isRoleOpenInRoster } from '../hooks/useOpenCoordinatorRoles';
 import { featureFlags } from '../config/featureFlags';
 import { colors, fonts } from '../config/theme';
 import { highlightText, getSearchQueryFromUrl } from '../utils/highlightUtils';
 import PageWrapper from './PageWrapper';
 import { Button, Card, Eyebrow } from './ui';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const DEFAULT_HERO_PHOTO = '/images/hero/1ece201.webp';
 const HERO_PHOTOS = {
@@ -248,6 +250,7 @@ function MinistryDetail() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const styles = useStyles();
+  const openRoles = useOpenCoordinatorRoles();
   const { trackCTA } = useAnalytics();
   const searchQuery = getSearchQueryFromUrl(location);
   const ministry = useMemo(() => getMinistryById(id), [id]);
@@ -279,7 +282,7 @@ function MinistryDetail() {
         <Button
           href="/fellowship-ministries"
           variant="secondary"
-          onClick={(event) => { event.preventDefault(); navigate('/fellowship-ministries'); }}
+          onClick={(event) => { if (isModifiedClick(event)) return; event.preventDefault(); navigate('/fellowship-ministries'); }}
         >{t('ministryDetail.allMinistries')}</Button>
       </PageWrapper>
     );
@@ -364,7 +367,7 @@ function MinistryDetail() {
             <dl className={styles.facts}>
               <div>
                 <dt className={styles.asideLabel}>{t('ministryDetail.coordinator')}</dt>
-                <dd className={styles.asideName}>{ministry.coordinator || t('ministryDetail.coordinatorOpen')}</dd>
+                <dd className={styles.asideName}>{ministry.coordinator && !isRoleOpenInRoster(ministry, openRoles) ? ministry.coordinator : t('ministryDetail.coordinatorOpen')}</dd>
               </div>
               {meets && (
                 <div>
@@ -383,7 +386,7 @@ function MinistryDetail() {
             <a
               className={styles.support}
               href="/donation"
-              onClick={(event) => { event.preventDefault(); trackCTA('ministry', 'support_ministry', ministry.id); navigate('/donation'); }}
+              onClick={(event) => { if (isModifiedClick(event)) return; event.preventDefault(); trackCTA('ministry', 'support_ministry', ministry.id); navigate('/donation'); }}
             >
               {t('ministryDetail.support')}
             </a>
@@ -400,7 +403,7 @@ function MinistryDetail() {
           <a
             className={styles.back}
             href="/fellowship-ministries"
-            onClick={(event) => { event.preventDefault(); navigate('/fellowship-ministries'); }}
+            onClick={(event) => { if (isModifiedClick(event)) return; event.preventDefault(); navigate('/fellowship-ministries'); }}
           >
             <span aria-hidden="true">←</span> {t('ministryDetail.allMinistries')}
           </a>

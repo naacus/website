@@ -8,6 +8,7 @@ import { eventsData } from '../data/eventsData';
 import { gatherings } from '../data/gatherings';
 import { featureFlags } from '../config/featureFlags';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const wrap = {
   maxWidth: '1264px',
@@ -180,6 +181,7 @@ export default function EventsPage() {
   }, [trackPageViewEvent]);
 
   const go = (path) => (event) => {
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     navigate(path);
   };
@@ -314,7 +316,7 @@ export default function EventsPage() {
             <p className={styles.body}>{t('events.page.pastText')}</p>
             <div className={styles.actions}>
               <Button size="lg" href="/2025" onClick={go('/2025')}>{t('events.page.relive')}</Button>
-              <a className={styles.textLink} href="/2025#gallery" onClick={(e) => { e.preventDefault(); navigate('/2025#gallery'); }}>
+              <a className={styles.textLink} href="/2025#gallery" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/2025#gallery'); }}>
                 {t('events.page.gallery')}
               </a>
             </div>

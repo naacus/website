@@ -10,6 +10,7 @@ import paymentConfig from '../config/paymentConfig';
 import { useAnalytics } from '../hooks/useAnalytics';
 import useStripeBuyButtonScript from '../hooks/useStripeBuyButtonScript';
 import { startSpan } from '../services/telemetryService';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const useStyles = makeStyles({
   section: {
@@ -262,7 +263,7 @@ function DuesRegistrationPage() {
             </li>
           ))}
           <li className={styles.helpAction}>
-            <Button variant="secondary" href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>
+            <Button variant="secondary" href="/contact" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/contact'); }}>
               {t('donation.duesRegistrationPage.contactLinkText')}
             </Button>
           </li>

@@ -7,6 +7,7 @@ import { Button, Card, Eyebrow, Field, IconTile } from '../components/ui';
 import { faqData, faqCategories } from '../data/faqData';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { getSearchQueryFromUrl } from '../utils/highlightUtils';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const wrap = {
   maxWidth: '1264px',
@@ -159,6 +160,7 @@ function FAQPage() {
   };
 
   const go = (path) => (event) => {
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     navigate(path);
   };

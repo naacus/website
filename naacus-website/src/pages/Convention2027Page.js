@@ -14,6 +14,7 @@ import {
 } from '../data/convention2027';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, CtaBand, Eyebrow } from '../components/ui';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const PAGE_URL = 'https://www.naacus.org/2027';
 const JSON_LD_ID = 'convention-2027-jsonld';
@@ -238,8 +239,9 @@ function Convention2027Page() {
 
   const track = (action) => trackConventionCTA(action, 'page');
   const go = (path, action) => (event) => {
-    event.preventDefault();
     if (action) track(action);
+    if (isModifiedClick(event)) return;
+    event.preventDefault();
     navigate(path);
   };
 

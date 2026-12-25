@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import Button from './Button';
+import { isModifiedClick } from '../../utils/linkClicks';
 
 const useStyles = makeStyles({
   band: {
@@ -69,6 +70,8 @@ const useStyles = makeStyles({
     display: 'flex',
     flexWrap: 'wrap',
     ...shorthands.gap('12px'),
+    minWidth: 0,
+    maxWidth: '100%',
   },
 });
 
@@ -103,7 +106,7 @@ export default function CtaBand({
 
   const click = (href, handler) => (event) => {
     if (handler) handler(event);
-    if (!event.defaultPrevented && isInternal(href)) {
+    if (!isModifiedClick(event) && isInternal(href)) {
       event.preventDefault();
       navigate(href);
     }

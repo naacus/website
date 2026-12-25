@@ -7,6 +7,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 import { updateLanguageProperty } from '../services/googleAnalyticsService';
 import { siteLinks } from '../config/siteLinks';
 import { Button, SocialLinks, Weave } from './ui';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const focus = {
   ':focus-visible': {
@@ -302,7 +303,7 @@ function Footer() {
             <div className={styles.news}>
               <p className={styles.newsLabel} style={{ margin: 0 }}>{t('footer.newsletterTitle')}</p>
               <span className={styles.newsNote}>{t('footer.newsletterRead')}</span>
-              <Button variant="sun" size="md" href="/newsletters" onClick={(e) => { e.preventDefault(); go('/newsletters', 'Newsletters'); }}>
+              <Button variant="sun" size="md" href="/newsletters" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go('/newsletters', 'Newsletters'); }}>
                 {t('footer.readIssues')}
               </Button>
             </div>
@@ -330,7 +331,7 @@ function Footer() {
                     <a
                       href={link.path}
                       className={styles.link}
-                      onClick={(e) => { e.preventDefault(); go(link.path, link.action); }}
+                      onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go(link.path, link.action); }}
                     >
                       {link.label}
                     </a>
@@ -344,7 +345,7 @@ function Footer() {
         <div className={styles.legal}>
           <span>© {currentYear} NAACUS. {t('footer.rights')}</span>
           <span className={styles.legalLinks}>
-            <a href="/privacy" className={mergeClasses(styles.link, styles.small)} onClick={(e) => { e.preventDefault(); go('/privacy'); }}>
+            <a href="/privacy" className={mergeClasses(styles.link, styles.small)} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go('/privacy'); }}>
               {t('footer.privacyPolicy')}
             </a>
             <button type="button" className={mergeClasses(styles.link, styles.small)} onClick={() => window.showCookieConsent?.()}>

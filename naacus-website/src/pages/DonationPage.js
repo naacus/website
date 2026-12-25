@@ -9,6 +9,7 @@ import paymentConfig from '../config/paymentConfig';
 import { useAnalytics } from '../hooks/useAnalytics';
 import useStripeBuyButtonScript from '../hooks/useStripeBuyButtonScript';
 import { startSpan } from '../services/telemetryService';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const useStyles = makeStyles({
   section: {
@@ -259,14 +260,14 @@ function DonationPage() {
           <div className={styles.sideCard}>
             <h3 className={`kit-label ${styles.cardTitle}`}>{t('donation.initiativesPage.revamp.duesTitle')}</h3>
             <p className={styles.cardText}>{t('donation.initiativesPage.revamp.duesText')}</p>
-            <Button variant="link" href="/dues-registration" onClick={(e) => { e.preventDefault(); navigate('/dues-registration'); }}>
+            <Button variant="link" href="/dues-registration" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/dues-registration'); }}>
               {t('donation.initiativesPage.revamp.duesCta')}
             </Button>
           </div>
           <div className={styles.sideCard}>
             <h3 className={`kit-label ${styles.cardTitle}`}>{t('donation.initiativesPage.revamp.otherTitle')}</h3>
             <p className={styles.cardText}>{t('donation.initiativesPage.helpText')}</p>
-            <Button variant="link" href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>
+            <Button variant="link" href="/contact" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/contact'); }}>
               {t('donation.initiativesPage.contactLinkText')}
             </Button>
           </div>

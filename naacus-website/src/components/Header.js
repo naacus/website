@@ -16,6 +16,7 @@ import {
 import { Navigation24Regular } from '@fluentui/react-icons';
 import { handleNavigation, isActivePath } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const focusRing = {
   outlineStyle: 'solid',
@@ -300,7 +301,7 @@ function Header() {
                 href={target}
                 className={mergeClasses(styles.navLink, on && styles.navLinkOn)}
                 aria-current={on ? 'page' : undefined}
-                onClick={(e) => { e.preventDefault(); go(target, section.items[0].action); }}
+                onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go(target, section.items[0].action); }}
               >
                 {t(section.labelKey)}
               </a>
@@ -312,14 +313,14 @@ function Header() {
           <a
             href="/membership"
             className={styles.member}
-            onClick={(e) => { e.preventDefault(); go('/membership', 'become_member'); }}
+            onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go('/membership', 'become_member'); }}
           >
             {t('header.becomeMember')}
           </a>
           <a
             href="/donation"
             className={mergeClasses(styles.donate, isOn('/donation') && styles.donateOn)}
-            onClick={(e) => { e.preventDefault(); go('/donation', 'donate'); }}
+            onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go('/donation', 'donate'); }}
           >
             {t('header.donate')}
           </a>

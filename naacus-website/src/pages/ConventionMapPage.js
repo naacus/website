@@ -12,6 +12,7 @@ import {
   getMapsApiKey,
   getDefaultMapCenter,
 } from '../config/mapsConfig';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const PIN_COLORS = { venue: 'var(--blue-950)', hotel: 'var(--blue-700)', church: 'var(--sun-300)', airport: 'var(--leaf-500)', transport: 'var(--leaf-500)', parking: 'var(--leaf-500)', service: 'var(--blue-700)', search: 'var(--blue-700)' };
 const PIN_TEXT = { venue: 'var(--sun-300)', church: 'var(--blue-950)', airport: 'var(--blue-950)', transport: 'var(--blue-950)', parking: 'var(--blue-950)' };
@@ -921,6 +922,7 @@ function ConventionMapPage() {
   ]);
 
   const go = (path) => (event) => {
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     navigate(path);
   };

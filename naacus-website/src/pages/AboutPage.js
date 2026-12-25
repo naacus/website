@@ -91,6 +91,8 @@ const useStyles = makeStyles({
     alignItems: 'start',
     '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('40px') },
   },
+  // App.css clips every section; a sticky child needs its section to stay unclipped.
+  stickySection: { overflow: 'visible' },
   stickyHead: {
     position: 'sticky',
     top: 'calc(var(--header-height) + 24px)',
@@ -219,7 +221,7 @@ export default function AboutPage() {
       </Section>
 
       {work.length > 0 && (
-        <Section tone="paper" aria-labelledby="about-work">
+        <Section tone="paper" aria-labelledby="about-work" className={styles.stickySection}>
           <Container>
             <div className={styles.split}>
               <SectionHeading

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { makeStyles, shorthands } from '@fluentui/react-components';
 import { Button, Eyebrow, Field } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const wrap = {
   maxWidth: '1264px',
@@ -142,6 +143,7 @@ export default function ContactPage() {
   };
 
   const go = (path) => (event) => {
+    if (isModifiedClick(event)) return;
     event.preventDefault();
     navigate(path);
   };

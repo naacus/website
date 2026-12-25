@@ -20,6 +20,7 @@ import {
 } from '@fluentui/react-icons';
 import { dataService } from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import useOpenCoordinatorRoles, { isRoleOpenInRoster } from '../hooks/useOpenCoordinatorRoles';
 import { Container, Section } from './ui';
 
 /** Ministries that serve members at a stage of life; every other entry is a service committee. */
@@ -206,6 +207,7 @@ const useStyles = makeStyles({
 function Ministries() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const openRoles = useOpenCoordinatorRoles();
   const { trackMinistry } = useAnalytics();
   const [ministries, setMinistries] = useState([]);
 
@@ -232,7 +234,7 @@ function Ministries() {
             <ul className={styles.grid}>
               {pastoral.map((ministry, index) => {
                 const tint = TINTS[index % TINTS.length];
-                const led = hasCoordinator(ministry);
+                const led = hasCoordinator(ministry) && !isRoleOpenInRoster(ministry, openRoles);
                 return (
                   <li key={ministry.id}>
                     <Link

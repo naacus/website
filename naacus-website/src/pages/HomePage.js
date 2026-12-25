@@ -16,6 +16,7 @@ import { getCountriesWithPrayers, getLanguagesWithPrayers, getPrayerTypes, getPr
 import { featureFlags } from '../config/featureFlags';
 import dataService from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const wrap = {
   maxWidth: '1264px',
@@ -546,6 +547,7 @@ function HomePage() {
 
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
   const go = (path) => (e) => {
+    if (isModifiedClick(e)) return;
     e.preventDefault();
     navigate(path);
   };
