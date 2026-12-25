@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { featureFlags } from '../config/featureFlags';
 import {
@@ -15,10 +15,13 @@ import {
 import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, CtaBand, Eyebrow } from '../components/ui';
 import { isModifiedClick } from '../utils/linkClicks';
+import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
+import { conferenceSlides } from '../data/conferenceSlides';
 
 const PAGE_URL = 'https://www.naacus.org/2027';
 const JSON_LD_ID = 'convention-2027-jsonld';
 const DAY_MS = 86400000;
+const REGISTRATION_ID = 'registration';
 
 const wrap = {
   maxWidth: '1264px',
@@ -31,43 +34,71 @@ const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing:
 
 const useStyles = makeStyles({
   hero: { backgroundColor: 'var(--blue-950)', color: '#ffffff', position: 'relative', overflow: 'hidden' },
-  rays: { position: 'absolute', right: '-120px', top: '-180px', width: '900px', height: '900px', opacity: 0.12, pointerEvents: 'none' },
-  heroGrid: {
+  // Title, buttons and key facts fit on a laptop screen: the band takes the window height left under the
+  // top bar (45px), the header and the facts bar (85px), between 400px and the design's 540px.
+  heroInner: {
     ...wrap,
     position: 'relative',
-    paddingTop: '88px',
-    paddingBottom: '104px',
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0,1.25fr) minmax(0,.75fr)',
-    ...shorthands.gap('64px'),
-    alignItems: 'end',
-    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('40px'), paddingTop: '56px', paddingBottom: '64px' },
+    minHeight: 'clamp(400px, calc(100vh - var(--header-height) - 45px - 85px), 540px)',
+    paddingTop: '52px',
+    display: 'flex',
+    flexDirection: 'column',
+    '@media (max-height: 760px) and (min-width: 861px)': { paddingTop: '36px' },
+    '@media (max-width: 860px)': { minHeight: '0', paddingTop: '40px' },
   },
-  heroText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('22px') },
-  crumbs: {
-    fontSize: '13px',
-    color: '#c9d4ea',
-    '& ol': { display: 'flex', flexWrap: 'wrap', listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), ...shorthands.gap('6px') },
-    '& li + li::before': { content: '"/"', marginRight: '6px' },
-    '& a': { color: '#c9d4ea', textDecoration: 'none' },
-    '& a:hover': { textDecoration: 'underline' },
-  },
-  h1: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.75rem, 7vw, 5rem)', lineHeight: 1, color: '#ffffff' },
-  lede: { ...shorthands.margin('0'), fontSize: '20px', lineHeight: 1.6, color: '#e6ecf8', maxWidth: '620px' },
-  actions: { display: 'flex', ...shorthands.gap('12px'), flexWrap: 'wrap', marginTop: '6px' },
-  facts: {
+  heroText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('18px'), maxWidth: '600px' },
+  h1: {
+    ...serif,
     ...shorthands.margin('0'),
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    ...shorthands.gap('1px'),
-    backgroundColor: 'rgba(255,255,255,.18)',
-    ...shorthands.borderRadius('22px'),
-    overflow: 'hidden',
+    fontSize: '58px',
+    lineHeight: 1.02,
+    color: '#ffffff',
+    '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '50px' },
+    '@media (max-width: 860px)': { fontSize: '42px' },
   },
-  fact: { backgroundColor: '#0a2558', ...shorthands.padding('22px') },
+  lede: {
+    ...shorthands.margin('0'),
+    fontSize: '19px',
+    lineHeight: 1.6,
+    color: '#e6ecf8',
+    maxWidth: '500px',
+    '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '17px', lineHeight: 1.55 },
+    '@media (max-width: 860px)': { fontSize: '17px' },
+  },
+  actions: {
+    display: 'flex',
+    ...shorthands.gap('12px'),
+    flexWrap: 'wrap',
+    marginTop: '6px',
+    '@media (max-width: 640px)': { flexDirection: 'column', alignItems: 'stretch' },
+  },
+  controls: {
+    marginTop: 'auto',
+    paddingTop: '20px',
+    paddingBottom: '14px',
+    '@media (max-width: 860px)': { paddingTop: '28px' },
+  },
+  factsBar: { position: 'relative', backgroundColor: 'rgba(4,26,71,.9)', borderTop: '1px solid rgba(255,255,255,.2)' },
+  facts: {
+    ...wrap,
+    ...shorthands.margin('0', 'auto'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    ...shorthands.gap('32px', '0'),
+    '@media (max-width: 480px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', ...shorthands.gap('20px', '0') },
+  },
+  fact: { ...shorthands.padding('16px', '0') },
   factLabel: { fontSize: '12px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)', fontWeight: 600 },
-  factValue: { ...serif, ...shorthands.margin('6px', '0', '0'), fontSize: '22px', color: '#ffffff' },
+  factValue: {
+    ...serif,
+    ...shorthands.margin('4px', '0', '0'),
+    fontSize: '23px',
+    lineHeight: 1.2,
+    color: '#ffffff',
+    '@media (max-width: 480px)': { fontSize: '19px' },
+  },
   factSun: { color: 'var(--sun-300)' },
+  credits: { ...shorthands.margin('0'), fontSize: '13px', lineHeight: 1.6, color: 'var(--ink-muted)', '& a': { color: 'var(--blue-700)' } },
 
   days: { ...shorthands.padding('104px', '0', '88px'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
   stack: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('36px') },
@@ -107,7 +138,7 @@ const useStyles = makeStyles({
     alignItems: 'center',
     '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('32px') },
   },
-  regText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), alignItems: 'flex-start' },
+  regText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), alignItems: 'flex-start', '@media (max-width: 640px)': { alignItems: 'stretch' } },
   regTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.6vw, 2.75rem)', lineHeight: 1.08, color: 'var(--blue-950)' },
   body: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.7, color: 'var(--ink-muted)' },
   table: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line-warm)'), ...shorthands.borderRadius('24px'), overflow: 'hidden' },
@@ -178,18 +209,6 @@ const useStyles = makeStyles({
   planText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
 });
 
-function Sunburst({ className }) {
-  const rays = [[380, 0], [570, 51], [709, 190], [760, 380], [709, 570], [570, 709], [380, 760], [190, 709], [51, 570], [0, 380], [51, 190], [190, 51]];
-  return (
-    <svg className={className} viewBox="0 0 760 760" aria-hidden="true" focusable="false">
-      <g stroke="#fff687" strokeWidth="3">
-        {rays.map(([x, y]) => <line key={`${x}-${y}`} x1="380" y1="380" x2={x} y2={y} />)}
-      </g>
-      <circle cx="380" cy="380" r="44" fill="#fff687" />
-    </svg>
-  );
-}
-
 const PLAN_ICONS = {
   venue: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7v5',
   hotel: 'M3 21h18M5 21V10l7-5 7 5v11M10 21v-6h4v6',
@@ -197,6 +216,10 @@ const PLAN_ICONS = {
 };
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
+const scrollToSection = (id) => {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+};
 const isoDay = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
@@ -204,6 +227,7 @@ function Convention2027Page() {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { trackConventionCTA, trackPageViewEvent } = useAnalytics();
 
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
@@ -237,7 +261,23 @@ function Convention2027Page() {
     [description]
   );
 
+  // Links such as /2027#registration from the home page change the URL without a native jump.
+  useEffect(() => {
+    if (!hash) return undefined;
+    const frame = window.requestAnimationFrame(() => scrollToSection(decodeURIComponent(hash.slice(1))));
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
+
+  const slideshow = useConferenceSlideshow();
   const track = (action) => trackConventionCTA(action, 'page');
+  // Until online registration opens, "Register now" leads to the registration section and its sign-up for updates.
+  const jumpToRegistration = (event) => {
+    track('Register (not open yet)');
+    if (isModifiedClick(event)) return;
+    event.preventDefault();
+    if (hash === `#${REGISTRATION_ID}`) scrollToSection(REGISTRATION_ID);
+    else navigate({ hash: REGISTRATION_ID });
+  };
   const go = (path, action) => (event) => {
     if (action) track(action);
     if (isModifiedClick(event)) return;
@@ -305,16 +345,9 @@ function Convention2027Page() {
   return (
     <>
       <section className={styles.hero} aria-labelledby="convention-2027-page-title">
-        <Sunburst className={styles.rays} />
-        <div className={styles.heroGrid}>
+        <ConferenceSlides show={slideshow} />
+        <div className={styles.heroInner}>
           <div className={styles.heroText}>
-            <nav className={styles.crumbs} aria-label={t('header.breadcrumb')}>
-              <ol>
-                <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
-                <li><a href="/events" onClick={go('/events', 'Back to events')}>{t('header.nav.events')}</a></li>
-                <li aria-current="page">{t('header.nav.conference2027')}</li>
-              </ol>
-            </nav>
             <Eyebrow as="span" tone="light">
               {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen') : t('convention2027Page.eyebrow')}
             </Eyebrow>
@@ -326,8 +359,8 @@ function Convention2027Page() {
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
-                <Button variant="sun" size="lg" href={updatesMailto} onClick={() => track('Get updates')}>
-                  {t('convention2027Page.ctaUpdates')}
+                <Button variant="sun" size="lg" href={`#${REGISTRATION_ID}`} onClick={jumpToRegistration}>
+                  {t('conference2027.registerNow')}
                 </Button>
               )}
               {phase !== 'past' && (
@@ -337,6 +370,9 @@ function Convention2027Page() {
               )}
             </div>
           </div>
+          <ConferenceSlideControls show={slideshow} className={styles.controls} />
+        </div>
+        <div className={styles.factsBar}>
           <dl className={styles.facts}>
             {facts.map((fact) => (
               <div key={fact.key} className={styles.fact}>
@@ -367,7 +403,7 @@ function Convention2027Page() {
         </div>
       </section>
 
-      <section className={styles.reg} aria-labelledby="convention-registration-title">
+      <section id={REGISTRATION_ID} className={styles.reg} aria-labelledby="convention-registration-title">
         <div className={styles.regGrid}>
           <div className={styles.regText}>
             <Eyebrow as="span">{t('convention2027Page.revamp.registrationEyebrow')}</Eyebrow>
@@ -441,6 +477,18 @@ function Convention2027Page() {
               );
             })}
           </ul>
+          <p className={styles.credits}>
+            {t('convention2027Page.carousel.credits')}{' '}
+            {conferenceSlides.filter((slide) => slide.credit).map((slide, i) => (
+              <React.Fragment key={slide.id}>
+                {i > 0 && '; '}
+                {t(`convention2027Page.carousel.slides.${slide.id}.caption`)},{' '}
+                <a href={slide.credit.url} target="_blank" rel="noopener noreferrer">{slide.credit.author}</a>,{' '}
+                <a href={slide.credit.licenseUrl} target="_blank" rel="noopener noreferrer">{slide.credit.license}</a>
+                {slide.credit.cropped ? `, ${t('convention2027Page.carousel.cropped')}` : ''}
+              </React.Fragment>
+            ))}.
+          </p>
         </div>
       </section>
 

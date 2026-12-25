@@ -183,7 +183,8 @@ const useStyles = makeStyles({
     color: '#ffffff',
     ':hover': { backgroundColor: 'var(--blue-800)' },
     '@media (max-width: 768px)': {
-      height: '40px',
+      height: '44px',
+      boxSizing: 'border-box',
       ...shorthands.padding('0', '16px'),
       fontSize: '14px',
     },

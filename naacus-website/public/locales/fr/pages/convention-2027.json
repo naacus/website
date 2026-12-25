@@ -126,6 +126,34 @@
         "Quatre jours",
         "Cinq jours"
       ]
+    },
+    "carousel": {
+      "label": "Photos d’arrière-plan",
+      "previous": "Photo précédente",
+      "next": "Photo suivante",
+      "pause": "Mettre le diaporama en pause",
+      "play": "Lancer le diaporama",
+      "photo": "Photo :",
+      "cropped": "recadrée",
+      "credits": "Crédits photo :",
+      "slides": {
+        "skyline": {
+          "caption": "Philadelphie, notre ville d’accueil",
+          "alt": "Les gratte-ciel du centre de Philadelphie au coucher du soleil, avec One Liberty Place et les tours Comcast"
+        },
+        "cathedral": {
+          "caption": "Cathédrale-basilique Saints-Pierre-et-Paul",
+          "alt": "La cathédrale-basilique Saints-Pierre-et-Paul de Philadelphie, avec ses colonnes de grès brun et son dôme vert sous un ciel bleu"
+        },
+        "clergy": {
+          "caption": "Notre clergé",
+          "alt": "Un évêque et des prêtres en vêtements liturgiques ornés de kente, debout devant un autel"
+        },
+        "family": {
+          "caption": "Notre famille NAACUS",
+          "alt": "Des membres de la NAACUS, des prêtres et des religieuses réunis lors d’une rencontre"
+        }
+      }
     }
   }
 }

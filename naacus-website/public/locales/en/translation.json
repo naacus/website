@@ -241,6 +241,34 @@
         "Four",
         "Five"
       ]
+    },
+    "carousel": {
+      "label": "Background pictures",
+      "previous": "Previous picture",
+      "next": "Next picture",
+      "pause": "Pause slideshow",
+      "play": "Play slideshow",
+      "photo": "Photo:",
+      "cropped": "cropped",
+      "credits": "Photo credits:",
+      "slides": {
+        "skyline": {
+          "caption": "Philadelphia, our host city",
+          "alt": "Downtown Philadelphia skyline at sunset, with One Liberty Place and the Comcast towers"
+        },
+        "cathedral": {
+          "caption": "Cathedral Basilica of Saints Peter and Paul",
+          "alt": "Cathedral Basilica of Saints Peter and Paul in Philadelphia, with its brownstone columns and green dome under a blue sky"
+        },
+        "clergy": {
+          "caption": "Our clergy",
+          "alt": "A bishop and priests in kente-trimmed vestments standing before an altar"
+        },
+        "family": {
+          "caption": "Our NAACUS family",
+          "alt": "NAACUS members, clergy and religious sisters standing together at a gathering"
+        }
+      }
     }
   },
   "events": {

@@ -7,7 +7,6 @@ import {
   convention2027,
   buildConventionIcs,
   getConventionRegistrationUrl,
-  getConventionUpdatesMailto,
   getDaysUntilConvention,
 } from '../data/convention2027';
 import { eventsData } from '../data/eventsData';
@@ -46,6 +45,9 @@ const h2 = {
   color: 'var(--blue-950)',
   '@media (max-width: 768px)': { fontSize: '30px', lineHeight: 1.1 },
 };
+// Until online registration opens, "Register now" leads to the registration section of the 2027 page.
+const REGISTRATION_SECTION = `${convention2027.pagePath}#registration`;
+
 const SUNBURST =
   'M1000 1000L869 8L1130 8ZM1000 1000L1382 76L1608 206ZM1000 1000L1793 391L1923 617ZM1000 1000L1991 869L1991 1130ZM1000 1000L1923 1382L1793 1608ZM1000 1000L1608 1793L1382 1923ZM1000 1000L1130 1991L869 1991ZM1000 1000L617 1923L391 1793ZM1000 1000L206 1608L76 1382ZM1000 1000L8 1130L8 869ZM1000 1000L76 617L206 391ZM1000 1000L391 206L617 76Z';
 
@@ -58,23 +60,25 @@ const useStyles = makeStyles({
     color: '#ffffff',
     backgroundColor: 'var(--blue-950)',
   },
+  // The photo is sized by the width of the screen and lifted so the row of faces (18% to 39% of its
+  // height) always sits at the top of the band; the text starts below the faces at every width.
   openImg: {
     position: 'absolute',
-    inset: 0,
+    left: 0,
+    top: 'calc(8px - 10.45vw)',
     width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    objectPosition: '50% 65%',
-    '@media (max-width: 768px)': { bottom: 'auto', height: '380px', objectPosition: '60% center' },
+    height: 'auto',
+    // Phones: a 320px strip with the faces in its upper part, so the headline starts just below them.
+    '@media (max-width: 768px)': { top: 0, height: '320px', objectFit: 'cover', objectPosition: '60% center' },
   },
   openShade: {
     position: 'absolute',
     inset: 0,
-    background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.12) 130px, rgba(4,26,71,.84) 235px, rgba(4,26,71,.93) 100%)',
+    background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.1) calc(12vw - 16px), rgba(4,26,71,.84) calc(12vw + 90px), rgba(4,26,71,.93) 100%)',
     '@media (max-width: 768px)': {
       bottom: 'auto',
-      height: '380px',
-      background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.15) 105px, rgba(4,26,71,.82) 165px, rgba(4,26,71,.9) 260px, rgb(4,26,71) 380px)',
+      height: '320px',
+      background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.15) 120px, rgba(4,26,71,.82) 160px, rgba(4,26,71,.9) 230px, rgb(4,26,71) 320px)',
     },
   },
   openInner: {
@@ -84,10 +88,14 @@ const useStyles = makeStyles({
     gridTemplateColumns: 'minmax(0,.9fr) minmax(0,1.1fr)',
     ...shorthands.gap('56px'),
     alignItems: 'end',
-    paddingTop: '184px',
+    boxSizing: 'border-box',
+    // Fill the screen under the top bar (45px) and header, so both headings show without scrolling.
+    minHeight: 'calc(100vh - var(--header-height) - 45px)',
+    paddingTop: 'calc(12.2vw + 28px)',
     paddingBottom: '32px',
-    '@media (max-width: 960px)': { gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('40px'), ...shorthands.padding('160px', '20px', '32px') },
-    '@media (max-width: 768px)': { ...shorthands.gap('14px'), ...shorthands.padding('134px', '20px', '12px') },
+    '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('48px'), paddingTop: 'calc(12.2vw + 14px)', paddingBottom: '22px' },
+    '@media (min-width: 769px) and (max-width: 960px)': { minHeight: '0', gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('40px'), ...shorthands.padding('calc(12.2vw + 28px)', '20px', '32px') },
+    '@media (max-width: 768px)': { minHeight: '0', gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('8px'), ...shorthands.padding('136px', '20px', '12px') },
   },
   // On phones the welcome copy and member actions move below the opening screen
   desktopOnly: { '@media (max-width: 768px)': { display: 'none' } },
@@ -109,13 +117,14 @@ const useStyles = makeStyles({
     fontWeight: 600,
     textUnderlineOffset: '4px',
   },
-  welcome: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), minWidth: 0 },
+  welcome: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), minWidth: 0, '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('12px') } },
   heroTitle: {
     ...serif,
     ...shorthands.margin('0'),
     fontSize: 'clamp(2.75rem, 5.4vw, 4.5rem)',
     lineHeight: 0.98,
-    '@media (max-width: 768px)': { fontSize: '36px', lineHeight: 1 },
+    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: 'clamp(2.75rem, 4.2vw, 3.4rem)' },
+    '@media (max-width: 768px)': { fontSize: '32px', lineHeight: 1 },
     color: '#ffffff',
     '& i': { fontWeight: 400 },
   },
@@ -132,13 +141,14 @@ const useStyles = makeStyles({
     ...shorthands.gap('12px'),
     marginTop: '4px',
   },
-  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0, '@media (max-width: 768px)': { ...shorthands.gap('10px') } },
+  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0, '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('12px') }, '@media (max-width: 768px)': { ...shorthands.gap('8px') } },
   confTitle: {
     ...serif,
     ...shorthands.margin('0'),
     fontSize: 'clamp(2.125rem, 3.4vw, 2.875rem)',
     lineHeight: 1.03,
-    '@media (max-width: 768px)': { fontSize: '29px', lineHeight: 1.05 },
+    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: 'clamp(2rem, 2.9vw, 2.5rem)' },
+    '@media (max-width: 768px)': { fontSize: '27px', lineHeight: 1.05 },
     color: '#ffffff',
   },
   // Date card: sun yellow with rays, blue countdown strip
@@ -160,7 +170,8 @@ const useStyles = makeStyles({
   confDateBody: {
     position: 'relative',
     ...shorthands.padding('22px', '26px', '18px'),
-    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.padding('16px', '20px', '10px'), ...shorthands.gap('12px') },
+    '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.padding('16px', '24px', '12px') },
+    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.padding('14px', '20px', '10px'), ...shorthands.gap('8px') },
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
@@ -168,9 +179,16 @@ const useStyles = makeStyles({
     ...shorthands.gap('20px', '14px'),
   },
   bigDay: { ...shorthands.margin('0'), display: 'flex', alignItems: 'flex-end', ...shorthands.gap('12px') },
-  bigDayNum: { ...serif, fontSize: 'clamp(5.5rem, 9vw, 7.75rem)', lineHeight: 0.78, letterSpacing: '-0.05em', '@media (max-width: 768px)': { fontSize: '100px' } },
+  bigDayNum: {
+    ...serif,
+    fontSize: 'clamp(5.5rem, 9vw, 7.75rem)',
+    lineHeight: 0.78,
+    letterSpacing: '-0.05em',
+    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '5.25rem' },
+    '@media (max-width: 768px)': { fontSize: '76px' },
+  },
   bigDayMonth: { display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
-  month: { ...serif, fontSize: '38px', lineHeight: 1, color: 'var(--blue-700)', '@media (max-width: 768px)': { fontSize: '32px' } },
+  month: { ...serif, fontSize: '38px', lineHeight: 1, color: 'var(--blue-700)', '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '32px' }, '@media (max-width: 768px)': { fontSize: '28px' } },
   until: { fontSize: '16px', fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' },
   place: {
     ...shorthands.margin('0'),
@@ -179,7 +197,7 @@ const useStyles = makeStyles({
     ...shorthands.gap('4px'),
     '@media (max-width: 768px)': { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', ...shorthands.gap('10px', '0') },
   },
-  city: { ...serif, fontSize: '38px', lineHeight: 1, '@media (max-width: 768px)': { fontSize: '32px', lineHeight: 1.05 } },
+  city: { ...serif, fontSize: '38px', lineHeight: 1, '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '32px' }, '@media (max-width: 768px)': { fontSize: '28px', lineHeight: 1.05 } },
   region: { fontSize: '16px', fontWeight: 600, lineHeight: 1.2 },
   confFoot: {
     position: 'relative',
@@ -194,7 +212,7 @@ const useStyles = makeStyles({
     ...shorthands.gap('16px', '0'),
   },
   daysLeft: { display: 'flex', alignItems: 'baseline', ...shorthands.gap('10px'), fontSize: '16px', fontWeight: 600 },
-  daysNum: { ...serif, fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)' },
+  daysNum: { ...serif, fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)', '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '28px' }, '@media (max-width: 768px)': { fontSize: '28px' } },
   calLink: {
     display: 'inline-flex',
     '@media (max-width: 768px)': { display: 'none' },
@@ -418,7 +436,14 @@ const useStyles = makeStyles({
   stats: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('40px'), marginTop: '6px', ...shorthands.margin('6px', '0', '0'), ...shorthands.padding('0'), listStyleType: 'none' },
   statNum: { ...serif, display: 'block', fontSize: '40px', color: 'var(--blue-950)' },
   statLabel: { fontSize: '14px', color: 'var(--ink-muted)' },
-  prayerActions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('20px', '12px'), marginTop: '6px' },
+  prayerActions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    ...shorthands.gap('20px', '12px'),
+    marginTop: '6px',
+    '@media (max-width: 640px)': { flexDirection: 'column', alignItems: 'stretch', textAlign: 'center' },
+  },
 
   // Testimonials
   stories: {
@@ -555,7 +580,6 @@ function HomePage() {
   const end = toLocalDate(convention2027.endDate);
   const daysLeft = getDaysUntilConvention();
   const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
-  const updatesMailto = getConventionUpdatesMailto();
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { description: t('conference2027.lead') }))}`,
     [t]
@@ -608,7 +632,7 @@ function HomePage() {
 
   const confLinks = [
     { key: 'programme', href: convention2027.pagePath },
-    { key: 'registration', href: registrationUrl || convention2027.pagePath, external: Boolean(registrationUrl) },
+    { key: 'registration', href: registrationUrl || REGISTRATION_SECTION, external: Boolean(registrationUrl) },
     { key: 'travel', href: '/convention-map' },
     { key: 'sponsor', href: '/donation' },
   ];
@@ -673,8 +697,8 @@ function HomePage() {
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
-                <Button variant="sun" size="lg" href={updatesMailto} onClick={() => trackConventionCTA('updates', 'home')}>
-                  {t('conference2027.updatesCtaLong')}
+                <Button variant="sun" size="lg" href={REGISTRATION_SECTION} onClick={(e) => { trackConventionCTA('register', 'home'); go(REGISTRATION_SECTION)(e); }}>
+                  {t('conference2027.registerNow')}
                 </Button>
               )}
               <Button variant="outlineLight" size="lg" href={convention2027.pagePath} onClick={(e) => { trackConventionCTA('details', 'home'); go(convention2027.pagePath)(e); }}>

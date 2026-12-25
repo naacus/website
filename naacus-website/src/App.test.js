@@ -47,10 +47,8 @@ test('renders the hero actions and the conference block without unsupported scal
 
   expect(within(hero).getByRole('link', { name: 'hero.ctaMember' })).toHaveAttribute('href', '/membership');
   expect(within(hero).getByRole('link', { name: 'hero.ctaMinistries' })).toHaveAttribute('href', '/fellowship-ministries');
-  expect(within(conference).getByRole('link', { name: 'conference2027.updatesCtaLong' })).toHaveAttribute(
-    'href',
-    'mailto:info@naacus.org?subject=NAACUS%202027%20National%20Conference%20updates',
-  );
+  // Until online registration opens, "Register now" leads to the registration section of the 2027 page.
+  expect(within(conference).getByRole('link', { name: 'conference2027.registerNow' })).toHaveAttribute('href', '/2027#registration');
   expect(within(conference).getByText(/conference2027\.daysToGo/)).toBeInTheDocument();
   expect(screen.queryByText(/thousands|10,000\+|50\+|100\+|25\+/i)).not.toBeInTheDocument();
 });
