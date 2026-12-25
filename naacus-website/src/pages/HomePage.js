@@ -6,16 +6,18 @@ import { Button, CtaBand, Eyebrow } from '../components/ui';
 import {
   convention2027,
   buildConventionIcs,
-  getConventionRegistrationUrl,
+  getConventionUpdatesMailto,
+  getOpenRegistrationUrl,
   getDaysUntilConvention,
 } from '../data/convention2027';
 import { eventsData } from '../data/eventsData';
 import { gatherings } from '../data/gatherings';
 import { getCountriesWithPrayers, getLanguagesWithPrayers, getPrayerTypes, getPrayerVideos } from '../data/prayerLibraryData';
-import { featureFlags } from '../config/featureFlags';
 import dataService from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
+import { useCountUp } from '../utils/motion';
+import TypedLine from '../components/conference/TypedLine';
 
 const wrap = {
   maxWidth: '1264px',
@@ -45,7 +47,7 @@ const h2 = {
   color: 'var(--blue-950)',
   '@media (max-width: 768px)': { fontSize: '30px', lineHeight: 1.1 },
 };
-// Until online registration opens, "Register now" leads to the registration section of the 2027 page.
+// The registration section of the 2027 page (what's needed to register, and when).
 const REGISTRATION_SECTION = `${convention2027.pagePath}#registration`;
 
 const SUNBURST =
@@ -91,11 +93,12 @@ const useStyles = makeStyles({
     boxSizing: 'border-box',
     // Fill the screen under the top bar (45px) and header, so both headings show without scrolling.
     minHeight: 'calc(100vh - var(--header-height) - 45px)',
-    paddingTop: 'calc(12.2vw + 28px)',
-    paddingBottom: '32px',
-    '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('48px'), paddingTop: 'calc(12.2vw + 14px)', paddingBottom: '22px' },
+    paddingTop: 'calc(12.2vw + 24px)',
+    paddingBottom: '24px',
+    '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('48px'), paddingTop: 'calc(12.2vw + 12px)', paddingBottom: '16px' },
     '@media (min-width: 769px) and (max-width: 960px)': { minHeight: '0', gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('40px'), ...shorthands.padding('calc(12.2vw + 28px)', '20px', '32px') },
     '@media (max-width: 768px)': { minHeight: '0', gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('8px'), ...shorthands.padding('136px', '20px', '12px') },
+    '@media (max-width: 768px) and (max-height: 700px)': { paddingTop: '124px' },
   },
   // On phones the welcome copy and member actions move below the opening screen
   desktopOnly: { '@media (max-width: 768px)': { display: 'none' } },
@@ -141,13 +144,13 @@ const useStyles = makeStyles({
     ...shorthands.gap('12px'),
     marginTop: '4px',
   },
-  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0, '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('12px') }, '@media (max-width: 768px)': { ...shorthands.gap('8px') } },
+  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0, '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.gap('8px') }, '@media (max-width: 768px)': { ...shorthands.gap('6px') } },
   confTitle: {
     ...serif,
     ...shorthands.margin('0'),
     fontSize: 'clamp(2.125rem, 3.4vw, 2.875rem)',
     lineHeight: 1.03,
-    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: 'clamp(2rem, 2.9vw, 2.5rem)' },
+    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: 'clamp(2rem, 2.55vw, 2.25rem)' },
     '@media (max-width: 768px)': { fontSize: '27px', lineHeight: 1.05 },
     color: '#ffffff',
   },
@@ -169,9 +172,10 @@ const useStyles = makeStyles({
   },
   confDateBody: {
     position: 'relative',
-    ...shorthands.padding('22px', '26px', '18px'),
-    '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.padding('16px', '24px', '12px') },
-    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.padding('14px', '20px', '10px'), ...shorthands.gap('8px') },
+    ...shorthands.padding('18px', '26px', '14px'),
+    '@media (min-width: 961px) and (max-height: 760px)': { ...shorthands.padding('12px', '22px', '10px') },
+    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.padding('12px', '20px', '6px'), ...shorthands.gap('8px') },
+    '@media (max-width: 768px) and (max-height: 700px)': { ...shorthands.padding('10px', '20px', '4px'), ...shorthands.gap('4px') },
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
@@ -181,11 +185,13 @@ const useStyles = makeStyles({
   bigDay: { ...shorthands.margin('0'), display: 'flex', alignItems: 'flex-end', ...shorthands.gap('12px') },
   bigDayNum: {
     ...serif,
-    fontSize: 'clamp(5.5rem, 9vw, 7.75rem)',
+    fontSize: 'clamp(5.5rem, 8vw, 7rem)',
     lineHeight: 0.78,
     letterSpacing: '-0.05em',
-    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '5.25rem' },
-    '@media (max-width: 768px)': { fontSize: '76px' },
+    '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '4.5rem' },
+    '@media (max-width: 768px)': { fontSize: '72px' },
+    // Short phones: keep the conference button on the first screen.
+    '@media (max-width: 768px) and (max-height: 700px)': { fontSize: '52px' },
   },
   bigDayMonth: { display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
   month: { ...serif, fontSize: '38px', lineHeight: 1, color: 'var(--blue-700)', '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '32px' }, '@media (max-width: 768px)': { fontSize: '28px' } },
@@ -211,6 +217,20 @@ const useStyles = makeStyles({
     alignItems: 'center',
     ...shorthands.gap('16px', '0'),
   },
+  // The conference button glows softly twice after the page opens, then stays still.
+  glow: {
+    animationName: {
+      '0%': { boxShadow: '0 0 0 0 rgba(255,246,135,0)' },
+      '50%': { boxShadow: '0 0 0 9px rgba(255,246,135,.32)' },
+      '100%': { boxShadow: '0 0 0 0 rgba(255,246,135,0)' },
+    },
+    animationDuration: '1.6s',
+    animationTimingFunction: 'ease-in-out',
+    animationDelay: '1.2s',
+    animationIterationCount: 2,
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+  },
+  srOnly: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
   daysLeft: { display: 'flex', alignItems: 'baseline', ...shorthands.gap('10px'), fontSize: '16px', fontWeight: 600 },
   daysNum: { ...serif, fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)', '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '28px' }, '@media (max-width: 768px)': { fontSize: '28px' } },
   calLink: {
@@ -450,15 +470,36 @@ const useStyles = makeStyles({
     backgroundColor: 'var(--blue-950)',
     color: '#ffffff',
     ...shorthands.padding('104px', '0'),
-    '@media (max-width: 768px)': { ...shorthands.padding('72px', '0') },
+    '@media (max-width: 768px)': { ...shorthands.padding('40px', '0', '28px') },
   },
+  storiesHead: { '@media (max-width: 768px)': { marginBottom: 0 } },
   quotes: {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     ...shorthands.gap('24px'),
-    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
-    // Phone: one story at a time
-    '@media (max-width: 768px)': { '& > figure:nth-of-type(n+2)': { display: 'none' } },
+    '@media (min-width: 769px) and (max-width: 960px)': { gridTemplateColumns: '1fr' },
+    '@media (max-width: 768px)': { display: 'block' },
+  },
+  // Phone: one story at a time, chosen with the dots (no automatic movement).
+  quoteInactive: { '@media (max-width: 768px)': { display: 'none' } },
+  storyDots: { display: 'none', '@media (max-width: 768px)': { display: 'flex', marginTop: '4px', marginLeft: '-19px' } },
+  storyDot: {
+    width: '44px',
+    height: '44px',
+    display: 'grid',
+    placeItems: 'center',
+    ...shorthands.padding('0'),
+    ...shorthands.margin('0', '-14px', '0', '0'),
+    ...shorthands.border('none'),
+    backgroundColor: 'transparent',
+    cursor: 'pointer',
+    '& > span': { width: '6px', height: '6px', ...shorthands.borderRadius('3px'), backgroundColor: 'rgba(255,255,255,.35)' },
+    '&[aria-current="true"] > span': { width: '22px', backgroundColor: 'var(--sun-300)' },
+    ':focus-visible': { outline: 'none' },
+    ':focus-visible > span': { outline: '3px solid var(--sun-300)', outlineOffset: '3px' },
+  },
+  storiesTitle: {
+    '@media (max-width: 768px)': { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
   },
   quote: {
     ...shorthands.margin('0'),
@@ -469,6 +510,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     ...shorthands.gap('22px'),
+    '@media (max-width: 768px)': { backgroundColor: 'transparent', ...shorthands.border('none'), ...shorthands.padding('12px', '0', '0'), ...shorthands.gap('14px') },
   },
   quoteMark: { fontFamily: 'var(--font-serif)', fontWeight: 600, fontSize: '64px', lineHeight: 0.6, color: 'var(--sun-300)' },
   quoteText: {
@@ -547,6 +589,9 @@ const MinistryIcon = ({ kind }) =>
   );
 
 const FEATURED_MINISTRIES = ['women', 'youth', 'youngAdults', 'men'];
+// Order of the other ministries in the white tile, as in the approved design.
+const TAG_ORDER = ['liturgy', 'outreach', 'advocacy', 'media', 'disabilities', 'resources', 'finance', 'fundraising'];
+const tagRank = (id) => (TAG_ORDER.includes(id) ? TAG_ORDER.indexOf(id) : TAG_ORDER.length);
 const toLocalDate = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value));
 
 function HomePage() {
@@ -556,6 +601,7 @@ function HomePage() {
   const { trackPageViewEvent, trackConventionCTA } = useAnalytics();
   const [ministries, setMinistries] = useState([]);
   const [testimonials, setTestimonials] = useState([]);
+  const [story, setStory] = useState(0);
 
   useEffect(() => {
     trackPageViewEvent('HomePage');
@@ -578,8 +624,9 @@ function HomePage() {
   };
   const start = toLocalDate(convention2027.startDate);
   const end = toLocalDate(convention2027.endDate);
-  const daysLeft = getDaysUntilConvention();
-  const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
+  const daysLeft = Math.max(0, getDaysUntilConvention());
+  const daysShown = useCountUp(daysLeft);
+  const registrationUrl = getOpenRegistrationUrl();
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { description: t('conference2027.lead') }))}`,
     [t]
@@ -589,7 +636,9 @@ function HomePage() {
   const pillarList = Array.isArray(pillars) ? pillars : [];
 
   const ministryById = Object.fromEntries(ministries.map((m) => [m.id, m]));
-  const otherMinistries = ministries.filter((m) => !FEATURED_MINISTRIES.includes(m.id));
+  const otherMinistries = ministries
+    .filter((m) => !FEATURED_MINISTRIES.includes(m.id))
+    .sort((a, b) => tagRank(a.id) - tagRank(b.id));
   const ministryCount = ministries.length || 12;
 
   // Short stories read best in three equal cards.
@@ -658,6 +707,13 @@ function HomePage() {
           <section className={styles.conf} aria-labelledby="home-conference">
             <Eyebrow as="span" tone="light">{registrationUrl ? t('conference2027.registrationOpen') : t('conference2027.eyebrow')}</Eyebrow>
             <h2 id="home-conference" className={styles.confTitle}>{t('conference2027.title')}</h2>
+            <TypedLine
+              prefix={t('conference2027.typed.prefix')}
+              words={t('conference2027.typed.words', { returnObjects: true })}
+              sentence={t('conference2027.typed.sentence')}
+              pauseLabel={t('conference2027.typed.pause')}
+              playLabel={t('conference2027.typed.play')}
+            />
             <div className={styles.confDate}>
               <div className={styles.confRays} aria-hidden="true">
                 <svg viewBox="0 0 2000 2000"><path d={SUNBURST} fill="#fffbd1" /></svg>
@@ -680,7 +736,9 @@ function HomePage() {
               <div className={styles.confFoot}>
                 {daysLeft > 0 ? (
                   <span className={styles.daysLeft}>
-                    <span className={styles.daysNum}>{daysLeft}</span>
+                    {/* Counts up once on arrival; screen readers get the final number only. */}
+                    <span className={styles.daysNum} aria-hidden="true">{daysShown}</span>
+                    <span className={styles.srOnly}>{daysLeft}</span>
                     {t('conference2027.daysToGo', { count: daysLeft })}
                   </span>
                 ) : (
@@ -693,12 +751,13 @@ function HomePage() {
             </div>
             <div className={mergeClasses(styles.actions, styles.stackActions)}>
               {registrationUrl ? (
-                <Button variant="sun" size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConventionCTA('register', 'home')}>
+                <Button variant="sun" size="lg" className={styles.glow} href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConventionCTA('register', 'home')}>
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
-                <Button variant="sun" size="lg" href={REGISTRATION_SECTION} onClick={(e) => { trackConventionCTA('register', 'home'); go(REGISTRATION_SECTION)(e); }}>
-                  {t('conference2027.registerNow')}
+                <Button variant="sun" size="lg" className={styles.glow} href={getConventionUpdatesMailto()} onClick={() => trackConventionCTA('updates', 'home')}>
+                  <span className={styles.desktopOnly}>{t('conference2027.updatesCtaLong')}</span>
+                  <span className={styles.phoneOnly}>{t('conference2027.updatesCta')}</span>
                 </Button>
               )}
               <Button variant="outlineLight" size="lg" href={convention2027.pagePath} onClick={(e) => { trackConventionCTA('details', 'home'); go(convention2027.pagePath)(e); }}>
@@ -827,7 +886,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section className={styles.prayer} aria-labelledby="home-prayers">
+      <section className={mergeClasses(styles.prayer, styles.phoneHide)} aria-labelledby="home-prayers">
         <div className={styles.prayerGrid}>
           {featuredPrayer && (
             <div className={styles.player}>
@@ -862,15 +921,15 @@ function HomePage() {
       {quotes.length > 0 && (
         <section className={styles.stories} aria-labelledby="home-stories">
           <div className={styles.wrap}>
-            <div className={styles.head}>
+            <div className={mergeClasses(styles.head, styles.storiesHead)}>
               <div className={styles.headText}>
                 <Eyebrow as="span" tone="light">{t('testimonials.eyebrow')}</Eyebrow>
-                <h2 id="home-stories" className={styles.h2Light}>{t('testimonials.titleRevamp')}</h2>
+                <h2 id="home-stories" className={mergeClasses(styles.h2Light, styles.storiesTitle)}>{t('testimonials.titleRevamp')}</h2>
               </div>
             </div>
             <div className={styles.quotes}>
-              {quotes.map((q) => (
-                <figure key={q.id || q.author} className={styles.quote}>
+              {quotes.map((q, i) => (
+                <figure key={q.id || q.author} id={`home-story-${i}`} className={mergeClasses(styles.quote, i !== story && styles.quoteInactive)}>
                   <span className={styles.quoteMark} aria-hidden="true">“</span>
                   <blockquote className={styles.quoteText}>{q.text}</blockquote>
                   <figcaption className={styles.quoteBy}>
@@ -880,11 +939,28 @@ function HomePage() {
                 </figure>
               ))}
             </div>
+            {quotes.length > 1 && (
+              <div className={styles.storyDots} role="group" aria-label={t('testimonials.choose')}>
+                {quotes.map((q, i) => (
+                  <button
+                    key={q.id || q.author}
+                    type="button"
+                    className={styles.storyDot}
+                    aria-current={i === story ? 'true' : undefined}
+                    aria-controls={`home-story-${i}`}
+                    aria-label={t('testimonials.storyOf', { n: i + 1, total: quotes.length, name: q.author })}
+                    onClick={() => setStory(i)}
+                  >
+                    <span />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      <section className={styles.upcoming} aria-labelledby="home-upcoming">
+      <section className={mergeClasses(styles.upcoming, styles.phoneHide)} aria-labelledby="home-upcoming">
         <div className={styles.wrap}>
           <div className={styles.head}>
             <div className={styles.headText}>
@@ -932,6 +1008,7 @@ function HomePage() {
         primaryHref="/membership"
         secondary={t('hero.belong.give')}
         secondaryHref="/donation"
+        secondaryOnPhone={false}
       />
     </>
   );

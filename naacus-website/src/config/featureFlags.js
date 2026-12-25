@@ -15,6 +15,8 @@ export const featureFlags = {
   // Off until owners supply verified content (docs/project/website-redesign-plan-dec-2026.md §4).
   showConvention2027Programme: false,
   showConvention2027Speakers: false,
+  // THE registration switch. Off: "Save the date" + "Get conference updates" everywhere.
+  // On (with registrationUrl set in src/data/convention2027.js): "Registration is open" + "Register now".
   showConvention2027Registration: false,
   showConvention2027Venue: false,
   showConvention2027Sponsors: false,

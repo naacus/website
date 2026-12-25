@@ -51,7 +51,7 @@ const useLayoutStyles = makeStyles({
     ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
     ...shorthands.borderRadius('999px'),
     ...shorthands.padding('0', '14px'),
-    minHeight: '40px',
+    minHeight: '44px',
     fontSize: '14px',
     fontWeight: 500,
     color: 'var(--ink-body)',

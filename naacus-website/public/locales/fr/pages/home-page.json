@@ -87,7 +87,7 @@
     "links": {
       "programme": {
         "title": "Programme",
-        "text": "Quatre jours, du jeudi au dimanche"
+        "text": "Prière, fraternité et formation"
       },
       "registration": {
         "title": "Inscription",
@@ -96,14 +96,26 @@
       },
       "travel": {
         "title": "Plan et transport",
-        "text": "Lieux, hôtel, stationnement et transports"
+        "text": "Lieux, hôtel et transports"
       },
       "sponsor": {
         "title": "Parrainer",
-        "text": "Aidez des familles à venir à Philadelphie"
+        "text": "Aidez des familles à venir"
       }
     },
-    "phoneMapLink": "Plan, hôtel et transport"
+    "phoneMapLink": "Plan, hôtel et transport",
+    "typed": {
+      "prefix": "Quatre jours de",
+      "words": [
+        "prière",
+        "fraternité",
+        "formation",
+        "fête"
+      ],
+      "sentence": "Quatre jours de prière, de fraternité, de formation et de fête.",
+      "pause": "Mettre l’animation en pause",
+      "play": "Relancer l’animation"
+    }
   },
   "mission": {
     "title": "Notre Mission",
@@ -273,7 +285,9 @@
     "eyebrow": "Témoignages",
     "readMore": "Lire plus de témoignages",
     "showFewer": "Afficher moins de témoignages",
-    "titleRevamp": "Dans leurs propres mots"
+    "titleRevamp": "Dans leurs propres mots",
+    "choose": "Choisir un témoignage",
+    "storyOf": "Témoignage {{n}} sur {{total}} : {{name}}"
   },
   "newsletter": {
     "title": "Restez Informé avec NAACUS",

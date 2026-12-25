@@ -87,7 +87,7 @@
     "links": {
       "programme": {
         "title": "Programme",
-        "text": "Four days, Thursday to Sunday"
+        "text": "Prayer, fellowship and formation"
       },
       "registration": {
         "title": "Registration",
@@ -96,14 +96,26 @@
       },
       "travel": {
         "title": "Map and travel",
-        "text": "Venues, hotel, parking and transit"
+        "text": "Venues, hotel and transit"
       },
       "sponsor": {
         "title": "Sponsor",
-        "text": "Help bring families to Philadelphia"
+        "text": "Help families attend"
       }
     },
-    "phoneMapLink": "Map, hotel and travel"
+    "phoneMapLink": "Map, hotel and travel",
+    "typed": {
+      "prefix": "Four days of",
+      "words": [
+        "prayer",
+        "fellowship",
+        "formation",
+        "celebration"
+      ],
+      "sentence": "Four days of prayer, fellowship, formation and celebration.",
+      "pause": "Pause animation",
+      "play": "Play animation"
+    }
   },
   "mission": {
     "title": "Our Mission",
@@ -273,7 +285,9 @@
     "eyebrow": "Member stories",
     "readMore": "Read more stories",
     "showFewer": "Show fewer stories",
-    "titleRevamp": "In their own words"
+    "titleRevamp": "In their own words",
+    "choose": "Choose a member story",
+    "storyOf": "Story {{n}} of {{total}}: {{name}}"
   },
   "newsletter": {
     "successMessage": "Check your email to confirm your subscription and get the latest updates.",

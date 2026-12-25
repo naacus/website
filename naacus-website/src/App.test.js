@@ -47,8 +47,9 @@ test('renders the hero actions and the conference block without unsupported scal
 
   expect(within(hero).getByRole('link', { name: 'hero.ctaMember' })).toHaveAttribute('href', '/membership');
   expect(within(hero).getByRole('link', { name: 'hero.ctaMinistries' })).toHaveAttribute('href', '/fellowship-ministries');
-  // Until online registration opens, "Register now" leads to the registration section of the 2027 page.
-  expect(within(conference).getByRole('link', { name: 'conference2027.registerNow' })).toHaveAttribute('href', '/2027#registration');
+  // Registration is switched off: the main button asks for conference updates by email, never "Register now".
+  expect(within(conference).getByRole('link', { name: /conference2027\.updatesCta/ })).toHaveAttribute('href', expect.stringMatching(/^mailto:info@naacus\.org/));
+  expect(within(conference).queryByRole('link', { name: 'conference2027.registerNow' })).not.toBeInTheDocument();
   expect(within(conference).getByText(/conference2027\.daysToGo/)).toBeInTheDocument();
   expect(screen.queryByText(/thousands|10,000\+|50\+|100\+|25\+/i)).not.toBeInTheDocument();
 });

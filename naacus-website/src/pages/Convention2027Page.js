@@ -2,13 +2,12 @@ import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
-import { featureFlags } from '../config/featureFlags';
 import {
   buildConventionIcs,
   buildConventionJsonLd,
   convention2027,
   getConventionPhase,
-  getConventionRegistrationUrl,
+  getOpenRegistrationUrl,
   getConventionUpdatesMailto,
   getDaysUntilConvention,
 } from '../data/convention2027';
@@ -260,7 +259,7 @@ function Convention2027Page() {
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
   const phase = getConventionPhase();
   const days = getDaysUntilConvention();
-  const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
+  const registrationUrl = getOpenRegistrationUrl();
   const registration = convention2027.registration || {};
   const tiers = Array.isArray(registration.tiers) ? registration.tiers : [];
   const hotel = convention2027.hotel;
@@ -305,8 +304,6 @@ function Convention2027Page() {
     if (hash === `#${id}`) scrollToSection(id);
     else navigate({ hash: id });
   };
-  // Until online registration opens, "Register now" leads to the registration section and its sign-up for updates.
-  const jumpToRegistration = jumpTo(REGISTRATION_ID, 'Register (not open yet)');
 
   const shortDate = (date) => date.toLocaleDateString(locale, { month: 'short', day: 'numeric' }).replace('.', '');
   const start = toDate(convention2027.startDate);
@@ -376,7 +373,7 @@ function Convention2027Page() {
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
             <Eyebrow as="span" tone="light">
-              {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen') : t('convention2027Page.eyebrow')}
+              {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen') : t('conference2027.eyebrow')}
             </Eyebrow>
             <h1 id="convention-2027-page-title" className={styles.h1}>{t('conference2027.title')}</h1>
             <p className={styles.lede}>{t('convention2027Page.revamp.lede')}</p>
@@ -386,8 +383,8 @@ function Convention2027Page() {
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
-                <Button variant="sun" size="lg" href={`#${REGISTRATION_ID}`} onClick={jumpToRegistration}>
-                  {t('conference2027.registerNow')}
+                <Button variant="sun" size="lg" href={updatesMailto} onClick={() => track('Get updates')}>
+                  {t('convention2027Page.ctaUpdates')}
                 </Button>
               )}
               {phase !== 'past' && (

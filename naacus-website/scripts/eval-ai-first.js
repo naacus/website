@@ -21,7 +21,10 @@ function unique(items) {
 }
 
 function extractRoutes(appSource) {
-  const routeMatches = [...appSource.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) => m[1]);
+  // Redirects (<Navigate>) are not pages, so they need no page intent.
+  const routeMatches = [...appSource.matchAll(/<Route\s+path="([^"]+)"\s+element=\{\s*(<\w+)/g)]
+    .filter((m) => m[2] !== '<Navigate')
+    .map((m) => m[1]);
   const normalized = routeMatches
     .filter((route) => route !== '*')
     .map((route) => (route === '/ministries/:id' ? '/fellowship-ministries' : route));
