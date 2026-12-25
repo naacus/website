@@ -712,15 +712,16 @@ function ConferenceMap({ id = 'map' }) {
     };
   }, [apiKey, initializeMap, nearView, t]);
 
+  // Maps already loaded (e.g. on a return visit): still wait until the section is near the screen.
   useEffect(() => {
-    if (mapsState === 'ready' || mapInstanceRef.current || !mapRef.current) {
+    if (!nearView || mapsState === 'ready' || mapInstanceRef.current || !mapRef.current) {
       return;
     }
 
     if (window.google && window.google.maps) {
       initializeMap(window.google.maps);
     }
-  }, [mapsState, initializeMap]);
+  }, [nearView, mapsState, initializeMap]);
 
   useEffect(() => {
     const maps = window.google && window.google.maps;

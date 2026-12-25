@@ -78,3 +78,8 @@ html {
   background: #D6E3F8;
   color: var(--blue-950);
 }
+
+/* Sections focused after an in-page jump (tabindex="-1"): no ring around the whole section. */
+section[tabindex="-1"]:focus {
+  outline: none;
+}

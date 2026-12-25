@@ -91,6 +91,8 @@ export function useConferenceSlideshow(slides = conferenceSlides) {
   const count = slides.length;
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => !reducedMotionQuery()?.matches);
+  // The pointer is over the controls: hold the current slide until it leaves.
+  const [hovering, setHovering] = useState(false);
   // Pictures load the first time they are shown or are next in line, not all at once.
   const [seen, setSeen] = useState(() => new Set([0, 1 % count]));
 
@@ -103,10 +105,10 @@ export function useConferenceSlideshow(slides = conferenceSlides) {
   }, []);
 
   useEffect(() => {
-    if (!playing || count < 2) return undefined;
+    if (!playing || hovering || count < 2) return undefined;
     const timer = setInterval(() => setIndex((current) => (current + 1) % count), CONFERENCE_SLIDE_SECONDS * 1000);
     return () => clearInterval(timer);
-  }, [playing, count]);
+  }, [playing, hovering, count]);
 
   useEffect(() => {
     setSeen((previous) => {
@@ -129,6 +131,17 @@ export function useConferenceSlideshow(slides = conferenceSlides) {
     previous: () => step(-1),
     next: () => step(1),
     toggle: () => setPlaying((value) => !value),
+    // Keyboard focus arriving in the controls (from outside) pauses for good, so a focused
+    // credit link never changes or disappears; visitors resume with Play.
+    controlEvents: {
+      onFocus: (event) => {
+        // Keyboard only (:focus-visible): a mouse click on Pause or Play must not pause first.
+        const keyboard = typeof event.target.matches === 'function' && event.target.matches(':focus-visible');
+        if (keyboard && !event.currentTarget.contains(event.relatedTarget)) setPlaying(false);
+      },
+      onPointerEnter: () => setHovering(true),
+      onPointerLeave: () => setHovering(false),
+    },
   };
 }
 
@@ -198,7 +211,7 @@ export function ConferenceSlideControls({ show, className }) {
   const styles = useStyles();
   const slide = show.slides[show.index];
   return (
-    <div role="group" aria-label={t('convention2027Page.carousel.label')} className={mergeClasses(styles.bar, className)}>
+    <div role="group" aria-label={t('convention2027Page.carousel.label')} className={mergeClasses(styles.bar, className)} {...show.controlEvents}>
       <span className={styles.buttons}>
         <button type="button" className={styles.control} onClick={show.previous} aria-label={t('convention2027Page.carousel.previous')}>
           <Icon name="previous" />

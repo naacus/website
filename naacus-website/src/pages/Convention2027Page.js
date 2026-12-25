@@ -242,9 +242,15 @@ const TRAVEL_ICONS = {
 const SECTIONS = ['programme', 'registration', 'map', 'travel'];
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
+// Scroll to a section and move keyboard focus there, so the next Tab continues inside it.
+// 'instant', not 'auto': index.css sets smooth scrolling on <html>, which 'auto' would follow.
 const scrollToSection = (id) => {
+  const section = document.getElementById(id);
+  if (!section) return;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  section.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+  if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
+  section.focus({ preventScroll: true });
 };
 const isoDay = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
