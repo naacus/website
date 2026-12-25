@@ -115,7 +115,9 @@
     "priceLabel": "Individual membership",
     "perPerson": "per person · registration",
     "start": "Start your membership",
-    "startNote": "Takes about 3 minutes. You can complete your profile later."
+    "startNote": "Takes about 3 minutes. You can complete your profile later.",
+    "heroTitle": "Belong to a national family of faith",
+    "heroPhotoAlt": "Religious sisters and members walking in procession with flowers"
   },
   "volunteer": {
     "interestTech": "Technology & Website",
@@ -200,7 +202,8 @@
     "friday": "Friday",
     "volunteerInterests": "Volunteer Interests",
     "required": "*",
-    "interestWomens": "Women's Programs"
+    "interestWomens": "Women's Programs",
+    "heroPhotoAlt": "NAACUS members talking at an outdoor community gathering"
   },
   "donation": {
     "processingTime": "1-5 business days",
@@ -280,7 +283,8 @@
           "amountLabel": "$300.00 one-time",
           "buyButtonId": ""
         }
-      }
+      },
+      "heroPhotoAlt": "NAACUS members in traditional African attire gathered for a group photo"
     },
     "bankSuccess": "Bank transfer initiated. Check your email for payment instructions.",
     "bankTransfer": "Bank Transfer",
@@ -308,8 +312,8 @@
     "initiativesPage": {
       "items": {
         "convention": {
-          "title": "Convention",
-          "description": "Help sponsor convention formation, liturgy coordination, youth participation, and national community gathering costs.",
+          "title": "Conference",
+          "description": "Help sponsor conference formation, liturgy coordination, youth participation, and national community gathering costs.",
           "buyButtonId": "buy_btn_1TumHEL5FQlMr7HPsf4vAey5"
         },
         "annualFund": {
@@ -356,7 +360,7 @@
         {
           "id": "convention",
           "title": "",
-          "description": "Help sponsor convention formation, liturgy coordination, youth participation, and national community gathering costs.",
+          "description": "Help sponsor conference formation, liturgy coordination, youth participation, and national community gathering costs.",
           "buyButtonId": "buy_btn_1TumHEL5FQlMr7HPsf4vAey5",
           "stripeUrl": "https://donate.naacus.org"
         },

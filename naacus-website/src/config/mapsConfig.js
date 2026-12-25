@@ -39,6 +39,6 @@ export function buildGoogleDirectionsUrl(location) {
     return `https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`;
   }
 
-  const query = encodeURIComponent(location.address || location.name || 'NAACUS Convention');
+  const query = encodeURIComponent(location.address || location.name || 'NAACUS 2027 National Conference');
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }

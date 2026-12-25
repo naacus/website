@@ -23,7 +23,11 @@
         "primary": "Join as a Member",
         "events": "Browse Upcoming Events",
         "support": "Request Ministry Support"
-      }
+      },
+      "heroTitle": "Tools for faith at home and in the parish",
+      "heroPhotoAlt": "Children gathered in a church during a NAACUS celebration",
+      "ctaTitle": "Ready to take the next step?",
+      "ctaText": "Join NAACUS as a member or volunteer and help strengthen African Catholic communities across the United States."
     },
     "ctaTitle": "Ready to Take the Next Step?",
     "ctaText": "Join NAACUS as a member or volunteer and help strengthen African Catholic communities across the United States.",
@@ -40,7 +44,8 @@
     "subtitle": "Get the latest news, events, and updates from our community",
     "archive": "Newsletter Archive",
     "downloadButton": "Download Latest Newsletter",
-    "viewButton": "View Newsletter"
+    "viewButton": "View Newsletter",
+    "heroTitle": "Stay updated with NAACUS"
   },
   "faq": {
     "title": "Frequently Asked Questions",

@@ -19,10 +19,10 @@ const useStyles = makeStyles({
     position: 'relative',
     backgroundColor: '#ffffff',
     ...shorthands.padding('0', '32px'),
-    paddingTop: 'calc(100px + var(--announcement-height, 0px))',
+    paddingTop: '24px',
     '@media (max-width: 768px)': {
       ...shorthands.padding('0', '12px'),
-      paddingTop: 'calc(76px + var(--announcement-height, 0px))',
+      paddingTop: '12px',
     },
   },
   frame: {

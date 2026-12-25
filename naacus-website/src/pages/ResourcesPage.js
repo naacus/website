@@ -80,12 +80,24 @@ export default function ResourcesPage() {
     trackPageViewEvent('ResourcesPage');
   }, [trackPageViewEvent]);
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.nav.resources'),
+        title: t('resourcesPage.landing.heroTitle'),
+        lede: t('resourcesPage.landing.subtitle'),
+        photo: '/images/hero/82b9252.webp',
+        photoAlt: t('resourcesPage.landing.heroPhotoAlt'),
+      }}
+      cta={{
+        title: t('resourcesPage.landing.ctaTitle'),
+        text: t('resourcesPage.landing.ctaText'),
+        primary: t('header.becomeMember'),
+        primaryHref: '/membership',
+        secondary: t('about.ctaSecondary'),
+        secondaryHref: '/volunteer',
+      }}
+    >
       <section className={styles.pageIntro}>
-        <Text as="h1" className={styles.title}>{t('resourcesPage.landing.title')}</Text>
-        <Text as="p" className={styles.subtitle}>
-          {t('resourcesPage.landing.subtitle')}
-        </Text>
 
         <div className={styles.outcomesGrid}>
           <Card className={styles.outcomeCard}>

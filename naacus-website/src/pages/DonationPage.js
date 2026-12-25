@@ -197,14 +197,14 @@ function DonationPage() {
   };
 
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.donate'),
+        title: t('donation.initiativesPage.title'),
+        lede: t('donation.initiativesPage.subtitle'),
+      }}
+    >
       <section className={styles.section}>
-        <Text as="h1" className={styles.heading}>
-          {t('donation.initiativesPage.title')}
-        </Text>
-        <Text as="p" className={styles.subheading}>
-          {t('donation.initiativesPage.subtitle')}
-        </Text>
 
         <div className={styles.sectionWrap}>
           <div className={styles.grid}>

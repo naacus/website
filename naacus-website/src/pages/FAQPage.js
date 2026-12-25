@@ -305,15 +305,8 @@ function FAQPage() {
   };
 
   return (
-    <PageWrapper>
+    <PageWrapper hero={{ eyebrow: t('header.nav.faq'), title: t('faq.title'), lede: t('faq.subtitle') }}>
       <div className={styles.container}>
-        {/* Hero Header */}
-        <div className={styles.header}>
-          <h1 className={styles.title}>{t('faq.title')}</h1>
-          <p className={styles.subtitle}>
-            {t('faq.subtitle')}
-          </p>
-        </div>
 
         {/* Search Box */}
         <div className={styles.searchContainer}>

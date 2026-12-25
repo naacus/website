@@ -26,8 +26,8 @@
       "eyebrow": "Gather with us"
     },
     "mapHub": {
-      "title": "Convention Map Hub",
-      "subtitle": "Find convention venues, nearby churches, hotels, airports, parking, transit, and essential services. Use category filters to focus your planning and open turn-by-turn directions instantly.",
+      "title": "Conference map",
+      "subtitle": "Find conference venues, nearby churches, hotels, airports, parking, transit, and essential services. Use category filters to focus your planning and open turn-by-turn directions instantly.",
       "actions": {
         "registerMembership": "Register Membership",
         "backToEvents": "Back to Events"
@@ -45,8 +45,8 @@
       },
       "search": {
         "placeholder": "Search nearby places around the main venue",
-        "ariaLabel": "Search convention map locations",
-        "hintBase": "Search uses Google Places and stays focused near the main convention venue.",
+        "ariaLabel": "Search conference map locations",
+        "hintBase": "Search uses Google Places and stays focused near the main conference venue.",
         "loading": "Searching nearby places...",
         "empty": "No nearby matches found.",
         "error": "Nearby search is unavailable right now.",
@@ -57,7 +57,7 @@
         "sectionLabel": "Interactive Venue Area Map",
         "showingCount_one": "Showing {{count}} location",
         "showingCount_other": "Showing {{count}} locations",
-        "ariaLabel": "Convention locations map",
+        "ariaLabel": "Conference locations map",
         "loadingLocations": "Loading map locations...",
         "initializing": "Initializing map..."
       },
@@ -72,7 +72,7 @@
         "missingApiKey": "Google Maps key is missing. Set REACT_APP_GOOGLE_MAPS_API_KEY and environment-specific keys for www/test.",
         "mapsScriptLoadFailed": "Google Maps script failed to load.",
         "mapsInitFailed": "Google Maps failed to initialize.",
-        "mapDataLoadFailed": "Unable to load convention map data."
+        "mapDataLoadFailed": "Unable to load conference map data."
       }
     },
     "support": {
@@ -130,7 +130,7 @@
     "galleryButton": "View Photo Gallery",
     "scheduleDescription": "The NAACUS 2025 Bi-Annual Conference, hosted by Region 6 in Columbus, OH, brought together African Catholics from across the United States for three days of worship, learning, fellowship, and cultural celebration. Below is the complete official schedule of every session, workshop, and activity from this historic gathering.",
     "dates": "July 18–20, 2025",
-    "galleryTitle": "📸 Conference Photo Gallery",
+    "galleryTitle": "Conference photo gallery",
     "summary": "Summary:",
     "videoToBeAdded": "Video to be added",
     "host": "Region 6",
@@ -143,7 +143,16 @@
     "location": "Columbus, OH — St. Francis DeSales / St. Matthias School",
     "subtitle": "United in Christ for Evangelization",
     "title": "NAACUS 2025: A Historic Gathering",
-    "contentToBeProvided": "Content and summary to be provided"
+    "contentToBeProvided": "Content and summary to be provided",
+    "heroEyebrow": "NAACUS 2025 · Columbus, Ohio",
+    "heroLede": "The NAACUS national conference of July 18–20, 2025, hosted by Region 6 in Columbus, Ohio, on a theme from 1 Corinthians 1:10–13.",
+    "factDates": "Dates",
+    "factLocation": "Location",
+    "factHost": "Host",
+    "ctaBandTitle": "Join us in Philadelphia in 2027",
+    "ctaBandText": "The NAACUS 2027 National Conference takes place July 29 to August 1, 2027.",
+    "ctaBandPrimary": "See the 2027 conference",
+    "ctaBandSecondary": "Get conference updates"
   },
   "prayerLibrary": {
     "youthFeatured": "★ Youth Featured",
@@ -209,6 +218,7 @@
       "countries": "Countries",
       "youthFeatured": "Youth Featured",
       "videos": "videos"
-    }
+    },
+    "heroEyebrow": "African Catholic prayers"
   }
 }

@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { 
   makeStyles,
   shorthands,
@@ -16,15 +15,65 @@ import {
   Clock24Regular,
 } from '@fluentui/react-icons';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
+import { getConventionUpdatesMailto } from '../../data/convention2027';
+import { CtaBand, PageHero } from '../ui';
 
 const useStyles = makeStyles({
+  facts: {
+    ...shorthands.margin('0'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('18px'),
+    ...shorthands.padding('32px'),
+    ...shorthands.borderRadius('24px'),
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    boxShadow: '0 24px 48px -28px rgba(4, 26, 71, 0.35)',
+  },
+  fact: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    ...shorthands.gap('14px'),
+  },
+  factIcon: {
+    width: '44px',
+    height: '44px',
+    flexShrink: 0,
+    display: 'grid',
+    placeItems: 'center',
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: 'var(--surface-mist)',
+    color: 'var(--blue-700)',
+  },
+  factLabel: {
+    fontSize: '12.5px',
+    fontWeight: 600,
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+    color: 'var(--leaf-700)',
+  },
+  factValue: {
+    ...shorthands.margin('2px', '0', '0'),
+    fontSize: '16.5px',
+    fontWeight: 600,
+    lineHeight: 1.4,
+    color: 'var(--blue-950)',
+  },
+  factGoal: {
+    ...shorthands.margin('4px', '0', '0'),
+    ...shorthands.padding('16px', '0', '0'),
+    borderTop: '1px solid var(--line-warm)',
+    fontFamily: 'var(--font-serif)',
+    fontStyle: 'italic',
+    fontSize: '18px',
+    lineHeight: 1.45,
+    color: 'var(--blue-950)',
+  },
   accomplishments: {
-    backgroundColor: '#FAFAF3',
-    ...shorthands.padding('60px', '20px'),
-    // Clear the fixed header and the optional announcement bar (same offset as PageWrapper).
-    paddingTop: 'calc(124px + var(--announcement-height, 0px))',
+    backgroundColor: '#ffffff',
+    ...shorthands.padding('var(--section-y-md)', '32px', 'var(--section-y)'),
     '@media (max-width: 768px)': {
-      paddingTop: 'calc(96px + var(--announcement-height, 0px))',
+      ...shorthands.padding('var(--section-y-md)', '20px', 'var(--section-y)'),
     },
   },
   hero: {
@@ -125,24 +174,22 @@ const useStyles = makeStyles({
     ...shorthands.margin('0', 'auto'),
   },
   sectionTitle: {
-    fontSize: '1.5rem',
-    textAlign: 'center',
-    marginBottom: '16px',
-    marginTop: '40px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
     display: 'block',
+    ...shorthands.margin('0', '0', '16px'),
+    fontFamily: 'var(--font-serif)',
+    fontSize: 'clamp(2rem, 3.6vw, 2.5rem)',
+    lineHeight: 1.1,
+    fontWeight: 600,
     letterSpacing: '-0.02em',
+    color: 'var(--blue-950)',
   },
   sectionDescription: {
-    fontSize: '1.125rem',
-    textAlign: 'center',
-    marginBottom: '40px',
-    color: tokens.colorNeutralForeground2,
-    maxWidth: '800px',
-    margin: '0 auto 40px',
-    lineHeight: '1.6',
     display: 'block',
+    maxWidth: '760px',
+    ...shorthands.margin('0', '0', '40px'),
+    fontSize: '1.125rem',
+    lineHeight: 1.7,
+    color: 'var(--ink-muted)',
   },
   eventsContainer: {
     display: 'grid',
@@ -278,117 +325,87 @@ const useStyles = makeStyles({
     },
   },
   gallerySection: {
-    backgroundColor: '#e6f5d0',
-    ...shorthands.padding('32px', '40px'),
-    ...shorthands.borderRadius('12px'),
-    textAlign: 'center',
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
+    alignItems: 'center',
+    ...shorthands.gap('8px', '32px'),
+    ...shorthands.padding('32px', '36px'),
+    ...shorthands.borderRadius('24px'),
+    backgroundColor: 'var(--surface-paper)',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
     marginBottom: '40px',
-    ...shorthands.border('2px', 'solid', '#76D000'),
+    '@media (max-width: 720px)': { gridTemplateColumns: '1fr' },
   },
   galleryTitle: {
-    fontSize: '1.4rem',
-    fontWeight: '600',
-    color: '#0d196b',
-    marginBottom: '12px',
     display: 'block',
+    gridColumn: '1',
+    ...shorthands.margin('0'),
+    fontFamily: 'var(--font-serif)',
+    fontSize: '24px',
+    fontWeight: 600,
+    color: 'var(--blue-950)',
   },
   galleryDescription: {
-    fontSize: '1rem',
-    color: '#616161',
-    marginBottom: '20px',
-    lineHeight: '1.6',
     display: 'block',
+    gridColumn: '1',
+    ...shorthands.margin('0'),
+    fontSize: '1rem',
+    lineHeight: 1.6,
+    color: 'var(--ink-muted)',
   },
   galleryButton: {
-    backgroundColor: '#4a9900',
+    gridColumn: '2',
+    gridRow: '1 / span 2',
+    backgroundColor: 'var(--blue-700)',
     color: '#ffffff',
-    fontWeight: '700',
+    fontWeight: 600,
     fontSize: '0.95rem',
-    ...shorthands.padding('12px', '28px'),
-    height: 'auto',
-    ...shorthands.borderRadius('30px'),
-    '&:hover': {
-      backgroundColor: '#3d8200',
-    },
+    ...shorthands.padding('12px', '24px'),
+    height: '44px',
+    ...shorthands.borderRadius('999px'),
+    ':hover': { backgroundColor: 'var(--blue-800)', color: '#ffffff' },
+    '@media (max-width: 720px)': { gridColumn: '1', gridRow: 'auto', justifySelf: 'start' },
   },
 });
 
 function Naacus2025Accomplishments() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const styles = useStyles();
 
   // Get conference events from data service
   const events = getNaacus2025Events();
 
-  // The homepage newsletter section is off until a signup service exists;
-  // the convention page carries the updates email instead.
-  const goToConventionUpdates = () => {
-    navigate('/2027');
-  };
 
   return (
-    <section id="naacus2025" className={styles.accomplishments}>
-      <div className={styles.hero}>
-        <div className={styles.heroContent}>
-          
-          <Text as="h1" className={styles.title}>
-            {t('naacus2025.title')}
-          </Text>
-          
-          <Text as="p" className={styles.subtitle}>
-            {t('naacus2025.subtitle')}
-          </Text>
+    <>
+      <PageHero
+        eyebrow={t('naacus2025.heroEyebrow')}
+        crumb={t('header.nav.naacus2025')}
+        crumbs={[{ label: t('header.nav.events'), to: '/events' }]}
+        title={t('naacus2025.subtitle')}
+        lede={t('naacus2025.heroLede')}
+        aside={
+          <dl className={styles.facts}>
+            {[
+              [<Calendar24Regular key="i" />, t('naacus2025.factDates'), t('naacus2025.dates')],
+              [<Location24Regular key="i" />, t('naacus2025.factLocation'), t('naacus2025.location')],
+              [<People24Regular key="i" />, t('naacus2025.factHost'), t('naacus2025.host')],
+            ].map(([icon, label, value]) => (
+              <div key={label} className={styles.fact}>
+                <span className={styles.factIcon} aria-hidden="true">{icon}</span>
+                <div>
+                  <dt className={styles.factLabel}>{label}</dt>
+                  <dd className={styles.factValue}>{value}</dd>
+                </div>
+              </div>
+            ))}
+            <p className={styles.factGoal}>{t('naacus2025.goal')}</p>
+          </dl>
+        }
+      />
 
-          <div className={styles.conferenceInfo}>
-            <Text style={{ fontSize: '1.3rem', fontWeight: '600', marginBottom: '10px', display: 'block', textAlign: 'center' }}>
-              {t('naacus2025.theme')}
-            </Text>
-            <Text style={{ fontSize: '1.1rem', marginBottom: '20px', display: 'block', textAlign: 'center', opacity: 0.9 }}>
-              {t('naacus2025.goal')}
-            </Text>
-            
-            <div className={styles.infoGrid}>
-              <div className={styles.infoItem}>
-                <Calendar24Regular className={styles.infoIcon} />
-                <span className={styles.infoLabel}>Dates</span>
-                <span className={styles.infoValue}>{t('naacus2025.dates')}</span>
-              </div>
-              
-              <div className={styles.infoItem}>
-                <Location24Regular className={styles.infoIcon} />
-                <span className={styles.infoLabel}>Location</span>
-                <span className={styles.infoValue}>{t('naacus2025.location')}</span>
-              </div>
-              
-              <div className={styles.infoItem}>
-                <People24Regular className={styles.infoIcon} />
-                <span className={styles.infoLabel}>Host</span>
-                <span className={styles.infoValue}>{t('naacus2025.host')}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <div id="naacus2025" className={styles.accomplishments}>
       <div className={styles.content}>
-        <div className={styles.ctaSection}>
-          <Text as="h2" className={styles.ctaTitle}>
-            {t('naacus2025.ctaTitle')}
-          </Text>
-          
-          <Text as="p" className={styles.ctaDescription}>
-            {t('naacus2025.ctaDescription')}
-          </Text>
-
-          <Button 
-            className={styles.ctaButton}
-            onClick={goToConventionUpdates}
-          >
-            {t('naacus2025.ctaButton')}
-          </Button>
-        </div>
-
         <Text as="h2" className={styles.sectionTitle}>
           {t('naacus2025.scheduleTitle')}
         </Text>
@@ -456,7 +473,17 @@ function Naacus2025Accomplishments() {
           })}
         </div>
       </div>
-    </section>
+      </div>
+      <CtaBand
+        ground="ivory"
+        title={t('naacus2025.ctaBandTitle')}
+        text={t('naacus2025.ctaBandText')}
+        primary={t('naacus2025.ctaBandPrimary')}
+        primaryHref="/2027"
+        secondary={t('naacus2025.ctaBandSecondary')}
+        secondaryHref={getConventionUpdatesMailto()}
+      />
+    </>
   );
 }
 

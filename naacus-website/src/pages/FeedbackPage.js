@@ -4,7 +4,6 @@ import {
   makeStyles,
   shorthands,
   tokens,
-  Text
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
 import { trackPageView, trackFormEvent } from '../services/analyticsService';
@@ -72,15 +71,9 @@ function FeedbackPage() {
   };
 
   return (
-    <PageWrapper title={t('feedback.title')} description={t('feedback.description')}>
+    <PageWrapper hero={{ eyebrow: t('header.nav.feedback'), title: t('feedback.title'), lede: t('feedback.subtitle') }}>
       <section className={styles.feedbackSection}>
         <div className={styles.feedbackContent}>
-          <Text as="h1" className={styles.feedbackTitle}>
-            {t('feedback.title')}
-          </Text>
-          <Text as="p" className={styles.feedbackSubtitle}>
-            {t('feedback.subtitle')}
-          </Text>
           
           <div className={styles.formContainer}>
             <iframe 

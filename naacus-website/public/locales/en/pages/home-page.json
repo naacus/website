@@ -4,31 +4,30 @@
     "title": "Together with Christ ",
     "description": "The National Association of African Catholics in the United States (NAACUS) brings together individuals, families, clergy, religious, and communities to grow in faith, celebrate our rich cultural heritage, develop leaders, and serve the Church and society.",
     "slideLabel": "Show photo {{number}} of {{total}}",
-    "countdownText": "days to the National Convention",
+    "countdownText": "days to the National Conference",
     "countdownLink": "{{city}} 2027",
     "eyebrow": "Uniting African Catholics across the United States in faith, fellowship and service"
   },
   "heroButtons": {
     "becomeMember": "Become a Member",
     "exploreMinistries": "Explore Our Ministries",
-    "convention2027": "Convention 2027"
+    "convention2027": "Conference 2027"
   },
   "conference2027": {
-    "targetValue": "NAACUS & ACCCRUS",
-    "ctaButton": "Email for Convention Updates",
+    "targetValue": "NAACUS 2027",
+    "ctaButton": "Email for Conference Updates",
     "flyerFallback": "Save-the-date flyer image will appear here once uploaded.",
     "targetLabel": "Partners",
     "schedule": {
-      "clergyReligious": "{{date}} | Clergy and Religious Gathering by ACCCRUS",
-      "nationalConvention": "{{date}} | National Convention by NAACUS and ACCCRUS"
+      "nationalConvention": "{{date}} | NAACUS 2027 National Conference"
     },
-    "flyerAlt": "NAACUS and ACCCRUS Convention 2027 save the date flyer",
+    "flyerAlt": "NAACUS 2027 National Conference save the date flyer",
     "whereValue": "Philadelphia, Pennsylvania",
     "contactLine": "More details: {{email}}",
     "whenValue": "July 29-August 1, 2027",
-    "title": "NAACUS & ACCCRUS National Convention",
+    "title": "NAACUS 2027 National Conference",
     "eyebrow": "Save the date",
-    "detailsCta": "View convention details",
+    "detailsCta": "View conference details",
     "featuredEyebrow": "Philadelphia 2027",
     "whenLabel": "When",
     "whereLabel": "Where",
@@ -37,10 +36,10 @@
     "countdownDays_one": "{{count}} day",
     "lead": "Four days of prayer, fellowship and formation for African Catholic families, clergy, religious and young people from across the United States.",
     "updatesCta": "Get updates",
-    "visualEyebrow": "National Convention",
+    "visualEyebrow": "National Conference",
     "visualUntil": "to {{date}}",
     "visualMotto": "Together with Christ",
-    "visualAlt": "NAACUS and ACCCRUS National Convention, {{place}}, {{dates}}",
+    "visualAlt": "NAACUS 2027 National Conference, {{place}}, {{dates}}",
     "tagline": "Together in Faith, Unity, and Mission"
   },
   "mission": {
@@ -194,16 +193,18 @@
     "spiritualDirectorLabel": "Spiritual Advisers",
     "sendButton": "Send Message",
     "description": "Have questions about NAACUS or our programs? Interested in joining our community? We'd love to hear from you!",
-    "eyebrow": "Contact"
+    "eyebrow": "Contact",
+    "heroTitle": "We’d love to hear from you",
+    "heroLede": "Questions about NAACUS, membership, the conference or our ministries? Write to us and the right person will answer."
   },
   "communityGallery": {
     "eyebrow": "Life in our community",
     "title": "Our community in action",
     "lead": "Prayer, celebration, formation and service: moments from NAACUS gatherings across the United States.",
-    "cta": "View the 2025 convention gallery",
+    "cta": "View the 2025 conference gallery",
     "quote": "Together with Christ, we celebrate our heritage and serve God’s people.",
     "categories": {
-      "convention": "National Convention",
+      "convention": "National Conference",
       "prayer": "Prayer gatherings",
       "youth": "Youth events",
       "culture": "Cultural celebrations",
@@ -238,14 +239,14 @@
   "stayConnected": {
     "eyebrow": "Stay connected",
     "title": "News from NAACUS, once a month",
-    "lead": "Convention updates, upcoming gatherings and stories from our communities. No spam; unsubscribe anytime.",
+    "lead": "Conference updates, upcoming gatherings and stories from our communities. No spam; unsubscribe anytime.",
     "placeholder": "Your email address",
     "subscribe": "Subscribe",
     "follow": "Follow NAACUS",
     "whatsappNote": "Join our WhatsApp community for prayer requests and announcements."
   },
   "homeContact": {
-    "text": "Questions about NAACUS, membership or the convention? We’d love to hear from you.",
+    "text": "Questions about NAACUS, membership or the conference? We’d love to hear from you.",
     "contactCta": "Contact us"
   },
   "homeDonate": {

@@ -7,7 +7,8 @@ import {
   Input,
   Textarea,
   Button,
-  Field
+  Field,
+  mergeClasses,
 } from '@fluentui/react-components';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { colors } from '../config/theme';
@@ -73,6 +74,15 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     ...shorthands.gap('20px'),
+  },
+  // Contact page: details on the left, the form in the right column.
+  formSide: {
+    gridColumn: 'auto',
+    marginTop: '0',
+    ...shorthands.padding('32px'),
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    boxShadow: '0 20px 40px -28px rgba(4, 26, 71, 0.3)',
   },
 });
 
@@ -142,16 +152,17 @@ function Contact({ showForm = true, asPage = false }) {
   ];
 
   return (
-    <Section id="contact" tone="ivory" aria-labelledby="contact-title">
+    <Section id="contact" tone={asPage ? 'white' : 'ivory'} aria-labelledby={asPage ? 'page-title' : 'contact-title'}>
       <Container>
         <div className={styles.layout}>
-          <SectionHeading
-            id="contact-title"
-            as={asPage ? 'h1' : 'h2'}
-            eyebrow={asPage ? undefined : t('contact.eyebrow')}
-            title={t('contact.title')}
-            subtitle={t('contact.description')}
-          />
+          {!asPage && (
+            <SectionHeading
+              id="contact-title"
+              eyebrow={t('contact.eyebrow')}
+              title={t('contact.title')}
+              subtitle={t('contact.description')}
+            />
+          )}
           <div className={styles.details}>
             {details.map((item, index) => (
               <Card key={item.key} variant="outline" className={styles.detailCard}>
@@ -164,7 +175,7 @@ function Contact({ showForm = true, asPage = false }) {
             ))}
           </div>
           {showForm && (
-            <form className={styles.formContainer} onSubmit={handleSubmit}>
+            <form className={mergeClasses(styles.formContainer, asPage && styles.formSide)} onSubmit={handleSubmit}>
               <Field label={t('contact.nameLabel')} required>
                 <Input name="name" value={formData.name} onChange={handleChange} required placeholder={t('contact.namePlaceholder')} />
               </Field>

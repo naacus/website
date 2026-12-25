@@ -57,14 +57,14 @@ const pageIntentConfig = {
   },
   '/convention-map': {
     en: {
-      audience: 'Convention attendees and families planning travel, lodging, worship, and local logistics.',
-      understanding: 'The convention map helps participants navigate venues, hotels, transit, and essential services with confidence.',
+      audience: 'Conference attendees and families planning travel, lodging, worship, and local logistics.',
+      understanding: 'The conference map helps participants navigate venues, hotels, transit, and essential services with confidence.',
       nextStepLabel: 'Register Membership',
       nextStepPath: '/membership',
     },
     fr: {
-      audience: 'Participants à la convention et familles qui planifient leurs déplacements, logement, culte et aspects logistiques.',
-      understanding: 'La carte de la convention aide les participants à repérer les lieux, hôtels, transports et services essentiels en toute confiance.',
+      audience: 'Participants à la conférence et familles qui planifient leurs déplacements, logement, culte et aspects logistiques.',
+      understanding: 'La carte de la conférence aide les participants à repérer les lieux, hôtels, transports et services essentiels en toute confiance.',
       nextStepLabel: 'S’inscrire comme membre',
       nextStepPath: '/membership',
     },
@@ -85,28 +85,28 @@ const pageIntentConfig = {
   },
   '/2027': {
     en: {
-      audience: 'Members, clergy and families planning to attend the NAACUS & ACCCRUS National Convention in Philadelphia.',
-      understanding: 'This page gives the convention dates, location and ways to take part so people can plan early.',
-      nextStepLabel: 'Ask About the Convention',
+      audience: 'Members, clergy and families planning to attend the NAACUS 2027 National Conference in Philadelphia.',
+      understanding: 'This page gives the conference dates, location and ways to take part so people can plan early.',
+      nextStepLabel: 'Ask About the Conference',
       nextStepPath: '/contact',
     },
     fr: {
-      audience: 'Membres, clergé et familles qui prévoient de participer à la Convention nationale NAACUS & ACCCRUS à Philadelphie.',
+      audience: 'Membres, clergé et familles qui prévoient de participer à la Conférence nationale NAACUS 2027 à Philadelphie.',
       understanding: 'Cette page présente les dates, le lieu et les façons de participer pour préparer sa venue à l’avance.',
-      nextStepLabel: 'Poser une question sur la convention',
+      nextStepLabel: 'Poser une question sur la conférence',
       nextStepPath: '/contact',
     },
   },
   '/convention-2027': {
     en: {
-      audience: 'Visitors following an older link to the 2027 National Convention.',
-      understanding: 'This address leads to the 2027 National Convention page in Philadelphia.',
+      audience: 'Visitors following an older link to the NAACUS 2027 National Conference.',
+      understanding: 'This address leads to the NAACUS 2027 National Conference page in Philadelphia.',
       nextStepLabel: 'See Upcoming Events',
       nextStepPath: '/events',
     },
     fr: {
-      audience: 'Visiteurs qui suivent un ancien lien vers la Convention nationale 2027.',
-      understanding: 'Cette adresse mène à la page de la Convention nationale 2027 à Philadelphie.',
+      audience: 'Visiteurs qui suivent un ancien lien vers la Conférence nationale NAACUS 2027.',
+      understanding: 'Cette adresse mène à la page de la Conférence nationale NAACUS 2027 à Philadelphie.',
       nextStepLabel: 'Voir les événements à venir',
       nextStepPath: '/events',
     },

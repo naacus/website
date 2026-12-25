@@ -280,14 +280,16 @@ function VolunteerPage() {
   }
 
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.nav.volunteer'),
+        title: t('volunteer.title'),
+        lede: t('volunteer.subtitle'),
+        photo: '/images/hero/2074c6e.webp',
+        photoAlt: t('volunteer.heroPhotoAlt'),
+      }}
+    >
       <div className={styles.container}>
-        <div className={styles.header}>
-          <Text as="h1" className={styles.title}>{t('volunteer.title')}</Text>
-          <Text className={styles.subtitle}>
-            {t('volunteer.subtitle')}
-          </Text>
-        </div>
 
         <form onSubmit={handleSubmit}>
           {/* Personal Information */}

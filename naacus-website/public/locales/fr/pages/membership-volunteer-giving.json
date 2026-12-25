@@ -115,7 +115,9 @@
     "priceLabel": "Adhésion individuelle",
     "perPerson": "par personne · inscription",
     "start": "Commencer votre adhésion",
-    "startNote": "Environ 3 minutes. Vous pourrez compléter votre profil plus tard."
+    "startNote": "Environ 3 minutes. Vous pourrez compléter votre profil plus tard.",
+    "heroTitle": "Appartenir à une famille de foi nationale",
+    "heroPhotoAlt": "Religieuses et membres en procession avec des fleurs"
   },
   "volunteer": {
     "title": "Bénévolat avec NAACUS",
@@ -200,7 +202,8 @@
     "submitButton": "Soumettre la Demande de Bénévolat",
     "submitting": "Envoi à Microsoft 365...",
     "errorLabel": "Erreur: ",
-    "required": "*"
+    "required": "*",
+    "heroPhotoAlt": "Membres de NAACUS discutant lors d’un rassemblement communautaire en plein air"
   },
   "donation": {
     "title": "Faire un Don",
@@ -276,7 +279,7 @@
         {
           "id": "convention",
           "title": "",
-          "description": "Aidez a financer la formation de la convention, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
+          "description": "Aidez a financer la formation de la conférence, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
           "buyButtonId": "buy_btn_1TumHEL5FQlMr7HPsf4vAey5",
           "stripeUrl": "https://donate.naacus.org"
         },
@@ -305,7 +308,7 @@
       "items": {
         "convention": {
           "title": "",
-          "description": "Aidez a financer la formation de la convention, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
+          "description": "Aidez a financer la formation de la conférence, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
           "buyButtonId": "buy_btn_1TumHEL5FQlMr7HPsf4vAey5"
         },
         "annualFund": {
@@ -401,7 +404,8 @@
           "amountLabel": "300,00 $ paiement unique",
           "buyButtonId": ""
         }
-      }
+      },
+      "heroPhotoAlt": "Membres de NAACUS en tenue africaine traditionnelle réunis pour une photo de groupe"
     }
   }
 }

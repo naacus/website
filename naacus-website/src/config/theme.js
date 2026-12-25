@@ -67,6 +67,9 @@ export const colors = {
     sand: '#F2F7E8',         // Leaf tint band (kept as "sand" for compatibility)
     leaf: '#F2F7E8',
     mist: '#EAF1FC',         // Globe-blue tint
+    paper: '#FAF7EF',        // Warm page-hero ground (revamp)
+    lineWarm: '#E6E1D3',     // Hairlines on paper (revamp)
+    lineControl: '#85899F',  // Form-control borders, 3.2:1 on paper (revamp)
     line: '#E3E6DC',         // Hairlines on warm/leaf surfaces
     lineCool: '#DFE6F2',     // Hairlines on white/mist
   },

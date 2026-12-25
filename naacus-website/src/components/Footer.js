@@ -1,260 +1,339 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { makeStyles, mergeClasses, shorthands, Text } from '@fluentui/react-components';
-import { Heart20Regular, Mail20Regular } from '@fluentui/react-icons';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { handleNavigation } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { colors } from '../config/theme';
-import { Button, Container, SocialLinks } from './ui';
+import { updateLanguageProperty } from '../services/googleAnalyticsService';
+import { siteLinks } from '../config/siteLinks';
+import { Button, SocialLinks, Weave } from './ui';
+
+const focus = {
+  ':focus-visible': {
+    outlineStyle: 'solid',
+    outlineWidth: '3px',
+    outlineColor: 'var(--sun-300)',
+    outlineOffset: '2px',
+    ...shorthands.borderRadius('4px'),
+  },
+};
 
 const useStyles = makeStyles({
   footer: {
-    position: 'relative',
-    backgroundColor: colors.primary.darkest,
-    color: 'rgba(255, 255, 255, 0.78)',
-    ...shorthands.padding('88px', '32px', '32px'),
-    '::before': {
-      content: '""',
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '3px',
-      background: `linear-gradient(90deg, ${colors.leaf.main} 0%, ${colors.sun.main} 50%, ${colors.leaf.main} 100%)`,
-    },
+    backgroundColor: 'var(--blue-950)',
+    color: '#E6ECF8',
+  },
+  inner: {
+    maxWidth: '1264px',
+    ...shorthands.margin('0', 'auto'),
+    ...shorthands.padding('72px', '32px', '0'),
     '@media (max-width: 768px)': {
-      ...shorthands.padding('64px', '20px', '28px'),
+      ...shorthands.padding('44px', '20px', '0'),
     },
   },
-  top: {
+  lead: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1.4fr) repeat(3, minmax(0, 1fr))',
-    ...shorthands.gap('48px'),
+    gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)',
+    ...shorthands.gap('64px'),
+    alignItems: 'end',
     paddingBottom: '56px',
-    ...shorthands.borderBottom('1px', 'solid', 'rgba(255, 255, 255, 0.12)'),
-    '@media (max-width: 960px)': {
-      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-    },
-    '@media (max-width: 560px)': {
+    borderBottom: '1px solid rgba(255, 255, 255, 0.14)',
+    '@media (max-width: 900px)': {
       gridTemplateColumns: '1fr',
-      ...shorthands.gap('36px'),
+      ...shorthands.gap('28px'),
+      paddingBottom: '32px',
     },
+  },
+  motto: {
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('14px'),
+  },
+  quote: {
+    ...shorthands.margin('0'),
+    fontFamily: 'var(--font-serif)',
+    fontStyle: 'italic',
+    fontWeight: 400,
+    fontSize: '44px',
+    lineHeight: 1.1,
+    color: '#ffffff',
+    '@media (max-width: 768px)': { fontSize: '32px' },
+  },
+  about: {
+    ...shorthands.margin('0'),
+    maxWidth: '520px',
+    color: '#C9D4EA',
+    fontSize: '16px',
+    lineHeight: 1.6,
+  },
+  news: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    ...shorthands.gap('10px'),
+  },
+  newsLabel: {
+    fontWeight: 600,
+    color: '#ffffff',
+  },
+  newsRow: {
+    display: 'flex',
+    alignSelf: 'stretch',
+    ...shorthands.gap('8px'),
+  },
+  newsInput: {
+    flex: 1,
+    minWidth: 0,
+    height: '48px',
+    ...shorthands.padding('0', '20px'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('999px'),
+    fontFamily: 'inherit',
+    fontSize: '16px',
+    ':focus-visible': {
+      outlineStyle: 'solid',
+      outlineWidth: '3px',
+      outlineColor: 'var(--sun-300)',
+      outlineOffset: '2px',
+    },
+  },
+  newsNote: {
+    fontSize: '13px',
+    color: '#A9B8D8',
+  },
+  cols: {
+    display: 'grid',
+    gridTemplateColumns: '1.2fr repeat(4, minmax(0, 1fr))',
+    ...shorthands.gap('32px'),
+    ...shorthands.padding('48px', '0'),
+    '@media (max-width: 1024px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', rowGap: '36px' },
+  },
+  col: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    ...shorthands.gap('10px'),
+  },
+  brandCol: {
+    '@media (max-width: 1024px)': { gridColumn: '1 / -1' },
   },
   brand: {
     display: 'flex',
-    flexDirection: 'column',
-    ...shorthands.gap('20px'),
-    '@media (max-width: 960px)': {
-      gridColumn: '1 / -1',
-    },
-  },
-  brandRow: {
-    display: 'flex',
     alignItems: 'center',
-    ...shorthands.gap('14px'),
+    ...shorthands.gap('12px'),
+    marginBottom: '6px',
   },
-  logo: {
-    width: '56px',
-    height: '56px',
+  brandDisc: {
+    width: '52px',
+    height: '52px',
+    flexShrink: 0,
+    display: 'grid',
+    placeItems: 'center',
     ...shorthands.borderRadius('50%'),
     backgroundColor: '#ffffff',
+  },
+  brandLogo: {
+    width: '40px',
+    height: '40px',
     objectFit: 'contain',
-    ...shorthands.padding('3px'),
+    ...shorthands.borderRadius('50%'),
   },
   brandName: {
-    display: 'block',
-    fontFamily: "'Source Serif 4 Variable', Georgia, serif",
-    fontSize: '1.6rem',
-    fontWeight: '700',
-    color: '#ffffff',
+    fontSize: '19px',
+    fontWeight: 700,
     letterSpacing: '0.02em',
-    lineHeight: '1.1',
-    ...shorthands.margin('0'),
+    color: '#ffffff',
   },
-  brandTagline: {
-    display: 'block',
-    fontSize: '0.85rem',
-    color: 'rgba(255, 255, 255, 0.7)',
-    lineHeight: '1.4',
-    marginTop: '4px',
-    maxWidth: '260px',
-  },
-  motto: {
-    display: 'block',
-    fontFamily: "'Source Serif 4 Variable', Georgia, serif",
-    fontStyle: 'italic',
-    fontSize: '1.05rem',
-    lineHeight: '1.6',
-    color: colors.sun.main,
-    maxWidth: '360px',
-    ...shorthands.margin('0', '0', '8px'),
-  },
-  about: {
-    display: 'block',
-    fontSize: '0.95rem',
-    lineHeight: '1.65',
-    color: 'rgba(255, 255, 255, 0.78)',
-    maxWidth: '360px',
-    ...shorthands.margin('0', '0', '24px'),
-  },
-  social: { marginBottom: '20px' },
-  brandActions: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    ...shorthands.gap('12px'),
-    marginTop: '4px',
-  },
-  columnTitle: {
-    display: 'block',
-    fontFamily: 'inherit',
-    fontSize: '0.75rem',
-    fontWeight: '600',
-    letterSpacing: '0.14em',
+  heading: {
+    ...shorthands.margin('0', '0', '4px'),
+    fontFamily: 'var(--font-sans)',
+    fontSize: '12px',
+    fontWeight: 600,
+    letterSpacing: '0.16em',
     textTransform: 'uppercase',
-    color: colors.sun.main,
-    ...shorthands.margin('0', '0', '20px'),
+    color: 'var(--leaf-400)',
   },
   list: {
-    listStyleType: 'none',
-    ...shorthands.padding('0'),
-    ...shorthands.margin('0'),
     display: 'flex',
     flexDirection: 'column',
-    ...shorthands.gap('12px'),
+    alignItems: 'flex-start',
+    ...shorthands.gap('10px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
   },
   link: {
-    ...shorthands.padding('0'),
+    ...shorthands.padding('2px', '0'),
     ...shorthands.border('none'),
     backgroundColor: 'transparent',
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: '#C9D4EA',
     fontFamily: 'inherit',
-    fontSize: '0.95rem',
+    fontSize: '15px',
     textAlign: 'left',
-    lineHeight: '1.5',
+    textDecorationLine: 'none',
     cursor: 'pointer',
-    textDecoration: 'none',
-    '&:hover': {
-      color: '#ffffff',
-      textDecoration: 'underline',
-      textUnderlineOffset: '4px',
-      textDecorationColor: colors.leaf.main,
-    },
-    '&:focus-visible': {
-      outline: '2px solid #ffffff',
-      outlineOffset: '3px',
-      ...shorthands.borderRadius('4px'),
-    },
+    ':hover': { color: '#ffffff', textDecorationLine: 'underline' },
+    ...focus,
   },
-  linkAccent: {
-    color: colors.sun.main,
-    fontWeight: '600',
-  },
-  bottom: {
+  legal: {
     display: 'flex',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    ...shorthands.gap('16px'),
-    paddingTop: '28px',
-    fontSize: '0.875rem',
-    '@media (max-width: 560px)': {
-      flexDirection: 'column-reverse',
-      alignItems: 'flex-start',
-    },
+    ...shorthands.gap('12px', '24px'),
+    ...shorthands.padding('20px', '0', '28px'),
+    borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+    fontSize: '13.5px',
+    color: '#A9B8D8',
+    '@media (max-width: 560px)': { flexDirection: 'column', alignItems: 'flex-start' },
   },
-  bottomLinks: {
+  legalLinks: {
     display: 'flex',
     flexWrap: 'wrap',
-    ...shorthands.gap('24px'),
+    alignItems: 'center',
+    ...shorthands.gap('8px', '20px'),
   },
-  copyright: {
-    color: 'rgba(255, 255, 255, 0.6)',
-    fontSize: '0.875rem',
+  small: { fontSize: '13.5px' },
+  lang: {
+    display: 'flex',
+    alignItems: 'center',
+    ...shorthands.gap('4px'),
+  },
+  langOn: {
+    color: '#ffffff',
+    fontWeight: 700,
   },
 });
 
+/** Site footer (revamp): woven band, motto, newsletter, five link columns and the legal line. */
 function Footer() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
   const { trackCTA } = useAnalytics();
   const currentYear = new Date().getFullYear();
+  const lang = (i18n.resolvedLanguage || i18n.language || 'en').slice(0, 2);
+  const email = t('contact.emailValue');
 
   const go = (path, action = '') => {
     if (action) trackCTA('navigation', action, 'footer_nav');
     handleNavigation({ path, sectionId: null, currentPathname: '/', navigate });
   };
 
+  const setLanguage = (code) => {
+    i18n.changeLanguage(code);
+    updateLanguageProperty(code);
+  };
+
   const columns = [
     {
       title: t('footer.about'),
       links: [
-        { label: t('header.nav.about'), path: '/about', action: 'About' },
+        { label: t('footer.missionVision'), path: '/about', action: 'About' },
         { label: t('footer.leadership'), path: '/leadership', action: 'Leadership' },
-        { label: t('footer.pastConventions'), path: '/2025', action: 'Past conventions' },
-        { label: t('footer.resources'), path: '/resources', action: 'Resources' },
+        { label: t('header.nav.naacus2025'), path: '/2025', action: 'NAACUS 2025' },
+        { label: t('header.nav.faq'), path: '/faq', action: 'FAQ' },
       ],
     },
     {
       title: t('header.nav.community'),
       links: [
-        { label: t('header.nav.convention2027'), path: '/2027', action: 'Convention 2027' },
-        { label: t('footer.events'), path: '/events', action: 'Events' },
         { label: t('header.nav.ministries'), path: '/fellowship-ministries', action: 'Ministries' },
+        { label: t('footer.events'), path: '/events', action: 'Events' },
+        { label: t('header.nav.conference2027'), path: '/2027', action: 'Conference 2027' },
         { label: t('footer.prayerLibrary'), path: '/prayer-library', action: 'Prayer Library' },
-        { label: t('footer.newsletter'), path: '/newsletters', action: 'Newsletters' },
       ],
     },
     {
       title: t('footer.getInvolved'),
       links: [
-        { label: t('footer.membership'), path: '/membership', action: 'Membership' },
+        { label: t('header.becomeMember'), path: '/membership', action: 'Membership' },
+        { label: t('footer.payDues'), path: '/dues-registration', action: 'Dues' },
         { label: t('header.nav.volunteer'), path: '/volunteer', action: 'Volunteer' },
         { label: t('header.donate'), path: '/donation', action: 'Donate' },
-        { label: t('footer.contactUs'), path: '/contact', action: 'Contact', accent: true },
+      ],
+    },
+    {
+      title: t('footer.resources'),
+      links: [
+        { label: t('header.nav.newsletters'), path: '/newsletters', action: 'Newsletters' },
+        { label: t('header.nav.resourcesLinks'), path: '/resources', action: 'Resources' },
+        { label: t('header.nav.contact'), path: '/contact', action: 'Contact' },
+        { label: t('header.nav.feedback'), path: '/feedback', action: 'Feedback' },
       ],
     },
   ];
 
   return (
     <footer className={styles.footer}>
-      <Container>
-        <div className={styles.top}>
-          <div className={styles.brand}>
-            <div className={styles.brandRow}>
-              <img src="/images/naacus-logo.webp" alt="" aria-hidden="true" className={styles.logo} width="56" height="56" loading="lazy" />
-              <div>
-                <Text as="p" className={styles.brandName}>{t('header.title')}</Text>
-                <Text className={styles.brandTagline}>{t('header.tagline')}</Text>
-              </div>
-            </div>
-            <Text as="p" className={styles.motto}>“{t('hero.title').replace(/\s+/g, ' ').trim()}”</Text>
-            <Text as="p" className={styles.about}>{t('footer.tagline')}</Text>
-            <SocialLinks tone="dark" label={t('footer.follow')} className={styles.social} />
-            <div className={styles.brandActions}>
-              <Button size="md" variant="sun" icon={<Heart20Regular />} onClick={() => go('/donation', 'Donate')}>
-                {t('header.donate')}
+      <Weave height={12} />
+      <div className={styles.inner}>
+        <div className={styles.lead}>
+          <div className={styles.motto}>
+            <p className={styles.quote}>{t('footer.motto')}</p>
+            <p className={styles.about}>{t('footer.tagline')}</p>
+          </div>
+
+          {siteLinks.newsletterSignupUrl ? (
+            <form
+              className={styles.news}
+              action={siteLinks.newsletterSignupUrl}
+              method="post"
+              target="_blank"
+              aria-label={t('footer.newsletterTitle')}
+              onSubmit={() => trackCTA('newsletter', 'footer_subscribe', 'footer')}
+            >
+              <label htmlFor="footer-newsletter-email" className={styles.newsLabel}>{t('footer.newsletterTitle')}</label>
+              <span className={styles.newsRow}>
+                <input
+                  id="footer-newsletter-email"
+                  name="EMAIL"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder={t('footer.newsletterPlaceholder')}
+                  className={styles.newsInput}
+                />
+                <Button variant="sun" size="md" type="submit">{t('footer.subscribe')}</Button>
+              </span>
+              <span className={styles.newsNote}>{t('footer.newsletterNote')}</span>
+            </form>
+          ) : (
+            <div className={styles.news}>
+              <p className={styles.newsLabel} style={{ margin: 0 }}>{t('footer.newsletterTitle')}</p>
+              <span className={styles.newsNote}>{t('footer.newsletterRead')}</span>
+              <Button variant="sun" size="md" href="/newsletters" onClick={(e) => { e.preventDefault(); go('/newsletters', 'Newsletters'); }}>
+                {t('footer.readIssues')}
               </Button>
-              <Button size="md" variant="outlineLight" icon={<Mail20Regular />} href={`mailto:${t('contact.emailValue')}`}>
-                {t('contact.emailValue')}
-              </Button>
             </div>
+          )}
+        </div>
+
+        <div className={styles.cols}>
+          <div className={mergeClasses(styles.col, styles.brandCol)}>
+            <span className={styles.brand}>
+              <span className={styles.brandDisc} aria-hidden="true">
+                <img src="/images/naacus-logo.webp" alt="" className={styles.brandLogo} width="40" height="40" loading="lazy" />
+              </span>
+              <span className={styles.brandName}>{t('header.title')}</span>
+            </span>
+            <a className={styles.link} href={`mailto:${email}`}>{email}</a>
+            <SocialLinks tone="dark" label={t('footer.follow')} />
           </div>
 
           {columns.map((column) => (
-            <nav key={column.title} aria-label={column.title}>
-              <Text as="h2" className={styles.columnTitle}>{column.title}</Text>
+            <nav key={column.title} className={styles.col} aria-label={column.title}>
+              <h2 className={styles.heading}>{column.title}</h2>
               <ul className={styles.list}>
                 {column.links.map((link) => (
-                  <li key={`${column.title}-${link.label}`}>
-                    <button
-                      type="button"
-                      className={mergeClasses(styles.link, link.accent ? styles.linkAccent : '')}
-                      onClick={() => go(link.path, link.action)}
+                  <li key={link.path}>
+                    <a
+                      href={link.path}
+                      className={styles.link}
+                      onClick={(e) => { e.preventDefault(); go(link.path, link.action); }}
                     >
                       {link.label}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -262,21 +341,39 @@ function Footer() {
           ))}
         </div>
 
-        <div className={styles.bottom}>
-          <Text className={styles.copyright}>© {currentYear} NAACUS. All rights reserved.</Text>
-          <div className={styles.bottomLinks}>
-            <button type="button" className={styles.link} onClick={() => go('/privacy')}>
-              {t('footer.privacyPolicy') || 'Privacy Policy'}
+        <div className={styles.legal}>
+          <span>© {currentYear} NAACUS. {t('footer.rights')}</span>
+          <span className={styles.legalLinks}>
+            <a href="/privacy" className={mergeClasses(styles.link, styles.small)} onClick={(e) => { e.preventDefault(); go('/privacy'); }}>
+              {t('footer.privacyPolicy')}
+            </a>
+            <button type="button" className={mergeClasses(styles.link, styles.small)} onClick={() => window.showCookieConsent?.()}>
+              {t('footer.cookieSettings')}
             </button>
-            <button type="button" className={styles.link} onClick={() => go('/feedback')}>
-              {t('header.nav.feedback')}
-            </button>
-            <button type="button" className={styles.link} onClick={() => window.showCookieConsent?.()}>
-              {t('footer.cookieSettings') || 'Cookie Settings'}
-            </button>
-          </div>
+            <span className={styles.lang} role="group" aria-label={t('header.topBar.language')}>
+              <button
+                type="button"
+                lang="en"
+                aria-pressed={lang === 'en'}
+                className={mergeClasses(styles.link, styles.small, lang === 'en' && styles.langOn)}
+                onClick={() => setLanguage('en')}
+              >
+                EN
+              </button>
+              <span aria-hidden="true">|</span>
+              <button
+                type="button"
+                lang="fr"
+                aria-pressed={lang === 'fr'}
+                className={mergeClasses(styles.link, styles.small, lang === 'fr' && styles.langOn)}
+                onClick={() => setLanguage('fr')}
+              >
+                FR
+              </button>
+            </span>
+          </span>
         </div>
-      </Container>
+      </div>
     </footer>
   );
 }

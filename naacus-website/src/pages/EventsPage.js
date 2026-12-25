@@ -12,7 +12,7 @@ import {
 import { Events } from '../components/events/Events';
 import { useAnalytics } from '../hooks/useAnalytics';
 import PageWrapper from '../components/PageWrapper';
-import { Eyebrow } from '../components/ui';
+import { Button as UiButton } from '../components/ui';
 
 const useStyles = makeStyles({
   pageTop: {
@@ -98,16 +98,22 @@ function EventsPage() {
     trackPageViewEvent('EventsPage');
   }, [trackPageViewEvent]);
   return (
-    <PageWrapper>
-      <header className={styles.pageTop}>
-        <Eyebrow>{t('events.landing.eyebrow')}</Eyebrow>
-        <Text as="h1" className={styles.title}>{t('events.landing.title')}</Text>
-        <Text as="p" className={styles.subtitle}>{t('events.landing.subtitle')}</Text>
-        <div className={styles.actionRow}>
-          <Button appearance="primary" onClick={() => navigate('/membership')}>{t('events.landing.actions.primary')}</Button>
-          <Button appearance="secondary" onClick={() => navigate('/contact')}>{t('events.landing.actions.secondary')}</Button>
-        </div>
-      </header>
+    <PageWrapper
+      hero={{
+        eyebrow: t('events.landing.eyebrow'),
+        crumb: t('header.nav.events'),
+        title: t('events.landing.title'),
+        lede: t('events.landing.subtitle'),
+        photo: '/images/hero/2074c6e.webp',
+        photoAlt: t('volunteer.heroPhotoAlt'),
+        children: (
+          <>
+            <UiButton size="md" href="/membership" onClick={(e) => { e.preventDefault(); navigate('/membership'); }}>{t('events.landing.actions.primary')}</UiButton>
+            <UiButton size="md" variant="secondary" href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('events.landing.actions.secondary')}</UiButton>
+          </>
+        ),
+      }}
+    >
 
       <Events />
 

@@ -51,11 +51,11 @@ const useStyles = makeStyles({
     backgroundColor: colors.primary.darkest,
     backgroundImage: `radial-gradient(ellipse 70% 80% at 80% 10%, rgba(0, 71, 185, 0.9) 0%, rgba(4, 26, 71, 0) 65%), radial-gradient(ellipse 50% 60% at 0% 100%, rgba(150, 201, 74, 0.16) 0%, rgba(4, 26, 71, 0) 60%)`,
     ...shorthands.padding('0', '32px'),
-    paddingTop: 'calc(140px + var(--announcement-height, 0px))',
+    paddingTop: '64px',
     paddingBottom: '120px',
     '@media (max-width: 768px)': {
       ...shorthands.padding('0', '20px'),
-      paddingTop: 'calc(104px + var(--announcement-height, 0px))',
+      paddingTop: '40px',
       paddingBottom: '96px',
     },
   },
@@ -395,10 +395,6 @@ function Convention2027Page() {
   };
 
   const scheduleCopy = {
-    'acccrus-gathering': {
-      title: t('convention2027Page.scheduleClergyTitle'),
-      host: t('convention2027Page.scheduleClergyHost'),
-    },
     'national-convention': {
       title: t('convention2027Page.scheduleConventionTitle'),
       host: t('convention2027Page.scheduleConventionHost'),

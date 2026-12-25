@@ -193,12 +193,6 @@ function Newsletters() {
 
   return (
     <section className={styles.newsletters}>
-      <Text as="h1" className={styles.sectionTitle}>
-        {t('newsletters.title')}
-      </Text>
-      <Text as="p" className={styles.sectionSubtitle}>
-        {t('newsletters.subtitle')}
-      </Text>
 
       <div className={styles.content}>
         {/* Featured Newsletter */}

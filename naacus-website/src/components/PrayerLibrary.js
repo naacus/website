@@ -552,12 +552,6 @@ function PrayerLibrary() {
 
   return (
     <section id="prayer-library" className={styles.prayerLibrary}>
-      <Text as="h1" className={styles.sectionTitle}>
-        {t('prayerLibrary.title')}
-      </Text>
-      <Text as="p" className={styles.sectionSubtitle}>
-        {t('prayerLibrary.subtitle')}
-      </Text>
 
       <div className={styles.content}>
         {/* Tab Navigation */}

@@ -23,7 +23,11 @@
         "primary": "Adherer comme membre",
         "events": "Voir les evenements a venir",
         "support": "Demander un soutien ministeriel"
-      }
+      },
+      "heroTitle": "Des outils pour la foi, en famille et en paroisse",
+      "heroPhotoAlt": "Enfants réunis dans une église lors d'une célébration NAACUS",
+      "ctaTitle": "Prêt à passer à l’étape suivante ?",
+      "ctaText": "Rejoignez NAACUS comme membre ou bénévole et aidez à fortifier les communautés catholiques africaines à travers les États-Unis."
     },
     "ctaTitle": "Pret a Passer a l'Etape Suivante ?",
     "ctaText": "Rejoignez NAACUS comme membre ou benevole pour renforcer les communautes catholiques africaines a travers les Etats-Unis.",
@@ -40,7 +44,8 @@
     "subtitle": "Obtenez les dernières nouvelles, événements et mises à jour de notre communauté",
     "archive": "Archives des Bulletins d'Information",
     "downloadButton": "Télécharger le Dernier Bulletin",
-    "viewButton": "Afficher le Bulletin"
+    "viewButton": "Afficher le Bulletin",
+    "heroTitle": "Restez informé avec NAACUS"
   },
   "faq": {
     "title": "Questions Fréquemment Posées",

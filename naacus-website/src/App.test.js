@@ -52,10 +52,10 @@ test('renders the three approved hero actions without unsupported scale claims',
 
   expect(await within(hero).findByRole('button', { name: 'Become a Member' })).toBeInTheDocument();
   expect(within(hero).getByRole('button', { name: 'Explore Our Ministries' })).toBeInTheDocument();
-  expect(within(hero).getByRole('link', { name: /days to the National Convention/i })).toHaveAttribute('href', '/2027');
+  expect(within(hero).getByRole('link', { name: /days to the National Conference/i })).toHaveAttribute('href', '/2027');
   expect(screen.getByRole('link', { name: /get updates/i })).toHaveAttribute(
     'href',
-    'mailto:info@naacus.org?subject=NAACUS%20Convention%202027%20updates',
+    'mailto:info@naacus.org?subject=NAACUS%202027%20National%20Conference%20updates',
   );
   expect(screen.queryByText(/thousands|10,000\+|50\+|100\+|25\+/i)).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /stay updated/i })).not.toBeInTheDocument();
@@ -73,15 +73,15 @@ test('renders website title', async () => {
   expect(titleElements.length).toBeGreaterThan(0);
 });
 
-describe('Convention 2027 entry points', () => {
+describe('Conference 2027 entry points', () => {
   afterEach(() => {
     window.history.pushState({}, '', '/');
   });
 
-  test('homepage band links to the convention page', async () => {
+  test('homepage band links to the conference page', async () => {
     render(<App />);
 
-    const detailsLinks = await screen.findAllByRole('link', { name: /view convention details/i });
+    const detailsLinks = await screen.findAllByRole('link', { name: /view conference details/i });
     expect(detailsLinks.length).toBeGreaterThan(0);
     detailsLinks.forEach((link) => expect(link).toHaveAttribute('href', '/2027'));
   });
@@ -90,7 +90,7 @@ describe('Convention 2027 entry points', () => {
     const { container } = render(<App />);
     const hero = container.querySelector('#home');
 
-    fireEvent.click(await within(hero).findByRole('link', { name: /days to the National Convention/i }));
+    fireEvent.click(await within(hero).findByRole('link', { name: /days to the National Conference/i }));
 
     expect(window.location.pathname).toBe('/2027');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('id', 'convention-2027-page-title');

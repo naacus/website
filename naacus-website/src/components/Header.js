@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { 
+import {
   makeStyles,
   mergeClasses,
   shorthands,
@@ -10,332 +10,258 @@ import {
   MenuPopover,
   MenuList,
   MenuItem,
-  Button
+  MenuDivider,
+  Button,
 } from '@fluentui/react-components';
-import { Navigation24Regular, ChevronDownFilled, ChevronUpFilled, Heart16Regular } from '@fluentui/react-icons';
-import LanguageSwitcher from './LanguageSwitcher';
-import SearchInput from './SearchInput';
+import { Navigation24Regular, ChevronDownFilled } from '@fluentui/react-icons';
 import { handleNavigation, isActivePath } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
 
-const BLUE = '#0047B9'; // logo globe blue
-const BLUE_DARK = '#003A99';
-const INK = '#121A36';
-const LEAF = '#96C94A'; // logo wordmark green
-const INDIGO = '#3E4192'; // logo ring lettering
-const FEEDBACK = '#B42318';
-
 const focusRing = {
-  outline: `3px solid ${BLUE}`,
+  outlineStyle: 'solid',
+  outlineWidth: '3px',
+  outlineColor: 'var(--blue-500)',
   outlineOffset: '2px',
 };
 
-const pillBase = {
+const pill = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  ...shorthands.gap('6px'),
-  height: '40px',
-  ...shorthands.padding('0', '18px'),
+  flexShrink: 0,
+  height: '44px',
+  ...shorthands.padding('0', '20px'),
   ...shorthands.borderRadius('999px'),
-  fontSize: '14px',
-  fontWeight: '600',
-  whiteSpace: 'nowrap',
-  cursor: 'pointer',
-  textDecoration: 'none',
   fontFamily: 'inherit',
-  '&:focus-visible': focusRing,
+  fontSize: '14.5px',
+  fontWeight: 600,
+  whiteSpace: 'nowrap',
+  textDecorationLine: 'none',
+  cursor: 'pointer',
+  ':focus-visible': focusRing,
 };
 
 const useStyles = makeStyles({
   header: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    position: 'sticky',
+    top: 0,
+    zIndex: 1000,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
     backdropFilter: 'saturate(180%) blur(12px)',
     WebkitBackdropFilter: 'saturate(180%) blur(12px)',
-    color: INK,
-    position: 'fixed',
-    top: 'var(--announcement-height, 0px)',
-    left: 0,
-    right: 0,
-    zIndex: 1000,
-    boxShadow: '0 1px 0 rgba(18, 26, 54, 0.06), 0 6px 24px -18px rgba(18, 26, 54, 0.25)',
-    height: '76px',
-    display: 'flex',
-    alignItems: 'center',
-    '@media (max-width: 768px)': {
-      height: '64px',
-    },
+    borderBottom: '1px solid var(--line-warm)',
   },
-  headerContainer: {
-    width: '100%',
-    maxWidth: '1360px',
+  inner: {
+    maxWidth: '1264px',
+    height: 'var(--header-height)',
     ...shorthands.margin('0', 'auto'),
     ...shorthands.padding('0', '32px'),
     display: 'flex',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    height: '100%',
-    ...shorthands.gap('16px'),
+    ...shorthands.gap('20px'),
     '@media (max-width: 768px)': {
       ...shorthands.padding('0', '16px'),
+      ...shorthands.gap('8px'),
     },
   },
-  leftSection: {
-    display: 'flex',
-    alignItems: 'center',
-    ...shorthands.gap('28px'),
-    flex: 1,
-    minWidth: 0,
-    '@media (max-width: 768px)': {
-      flex: 'none',
-    },
-  },
-  logo: {
+  brand: {
     display: 'flex',
     alignItems: 'center',
     ...shorthands.gap('12px'),
-    cursor: 'pointer',
+    flexShrink: 0,
     ...shorthands.padding('4px', '4px', '4px', '0'),
-    backgroundColor: 'transparent',
     ...shorthands.border('none'),
     ...shorthands.borderRadius('8px'),
-    color: INK,
+    backgroundColor: 'transparent',
     textAlign: 'left',
-    flexShrink: 0,
-    '&:focus-visible': focusRing,
+    cursor: 'pointer',
+    ':focus-visible': focusRing,
   },
-  logoImage: {
-    height: '52px',
-    width: '52px',
+  logo: {
+    width: '40px',
+    height: '50px',
     objectFit: 'contain',
     display: 'block',
-    '@media (max-width: 768px)': {
-      height: '42px',
-      width: '42px',
-    },
+    '@media (max-width: 768px)': { width: '34px', height: '42px' },
   },
-  logoText: {
+  words: {
     display: 'flex',
     flexDirection: 'column',
-    lineHeight: 1.1,
-    '@media (max-width: 1180px) and (min-width: 1025px)': {
-      display: 'none',
-    },
-    '@media (max-width: 420px)': {
-      display: 'none',
-    },
+    lineHeight: 1.15,
   },
-  logoTitle: {
-    fontFamily: "'Source Serif 4 Variable', Georgia, serif",
-    fontSize: '22px',
-    fontWeight: '700',
+  name: {
+    fontSize: '19px',
+    fontWeight: 700,
     letterSpacing: '0.02em',
-    color: INDIGO,
+    color: 'var(--blue-950)',
   },
-  logoTagline: {
+  tagline: {
+    marginTop: '2px',
     fontSize: '10.5px',
-    fontWeight: '600',
-    letterSpacing: '0.14em',
+    fontWeight: 600,
+    letterSpacing: '0.12em',
     textTransform: 'uppercase',
-    color: '#4B7413',
-    marginTop: '3px',
-    '@media (max-width: 1360px)': {
-      display: 'none',
-    },
+    color: 'var(--leaf-700)',
+    '@media (max-width: 1499px)': { display: 'none' },
   },
   nav: {
     display: 'flex',
     alignItems: 'center',
     ...shorthands.gap('2px'),
-    ...shorthands.margin('0'),
-    ...shorthands.padding('0'),
-    listStyle: 'none',
-    '@media (max-width: 1024px)': {
-      display: 'none',
-    },
+    flex: 1,
+    minWidth: 0,
+    '@media (max-width: 1024px)': { display: 'none' },
   },
   navLink: {
-    position: 'relative',
-    color: INK,
-    textDecoration: 'none',
-    fontFamily: 'inherit',
-    fontSize: '14.5px',
-    fontWeight: '500',
-    ...shorthands.padding('0', '12px'),
-    height: '40px',
     display: 'inline-flex',
     alignItems: 'center',
     ...shorthands.gap('4px'),
+    height: '40px',
+    ...shorthands.padding('0', '10px'),
+    ...shorthands.border('none'),
+    ...shorthands.borderRadius('999px'),
+    backgroundColor: 'transparent',
+    color: 'var(--ink-body)',
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 500,
     whiteSpace: 'nowrap',
-    backgroundColor: 'transparent',
-    ...shorthands.border('none'),
-    ...shorthands.borderRadius('8px'),
     cursor: 'pointer',
-    '& svg': {
-      fontSize: '12px',
-      opacity: 0.6,
-    },
-    '&:hover': {
-      backgroundColor: '#F1F5FC',
-      color: BLUE,
-    },
-    '&:focus-visible': focusRing,
+    '& svg': { fontSize: '11px', opacity: 0.6 },
+    ':hover': { backgroundColor: '#FAF7EF', color: 'var(--blue-950)' },
+    ':focus-visible': focusRing,
   },
-  navLinkActive: {
-    color: BLUE,
-    fontWeight: '600',
-    '::after': {
-      content: '""',
-      position: 'absolute',
-      left: '12px',
-      right: '12px',
-      bottom: '2px',
-      height: '2px',
-      ...shorthands.borderRadius('2px'),
-      backgroundColor: LEAF,
-    },
+  navLinkOn: {
+    backgroundColor: 'var(--sun-50)',
+    color: 'var(--blue-950)',
+    fontWeight: 600,
+    ':hover': { backgroundColor: 'var(--sun-50)' },
   },
-  feedbackLink: {
-    ...pillBase,
-    height: '36px',
-    ...shorthands.padding('0', '14px'),
-    color: FEEDBACK,
-    backgroundColor: 'transparent',
-    ...shorthands.border('1.5px', 'solid', 'rgba(180, 35, 24, 0.45)'),
-    '&:hover': {
-      backgroundColor: 'rgba(180, 35, 24, 0.06)',
-      ...shorthands.borderColor(FEEDBACK),
-    },
-    '@media (max-width: 768px)': {
-      display: 'none',
-    },
-  },
-  feedbackLinkActive: {
-    ...pillBase,
-    height: '36px',
-    ...shorthands.padding('0', '14px'),
-    color: '#ffffff',
-    backgroundColor: FEEDBACK,
-    ...shorthands.border('1.5px', 'solid', FEEDBACK),
-    '@media (max-width: 768px)': {
-      display: 'none',
-    },
-  },
-  donateCta: {
-    ...pillBase,
-    backgroundColor: BLUE,
-    color: '#ffffff',
-    ...shorthands.border('none'),
-    boxShadow: '0 6px 16px -6px rgba(0, 71, 185, 0.55)',
-    '&:hover': {
-      backgroundColor: BLUE_DARK,
-      boxShadow: '0 10px 20px -8px rgba(0, 71, 185, 0.6)',
-    },
-    '@media (max-width: 768px)': {
-      display: 'none',
-    },
-  },
-  donateCtaActive: {
-    ...pillBase,
-    backgroundColor: BLUE_DARK,
-    color: '#ffffff',
-    ...shorthands.border('none'),
-    '@media (max-width: 768px)': {
-      display: 'none',
-    },
-  },
-  rightSection: {
+  right: {
     display: 'flex',
     alignItems: 'center',
     ...shorthands.gap('10px'),
+    marginLeft: 'auto',
     flexShrink: 0,
-    '@media (max-width: 768px)': {
-      ...shorthands.gap('4px'),
-      flexWrap: 'nowrap',
-    },
   },
-  mobileMenuButton: {
-    minWidth: '40px',
-    height: '40px',
-    ...shorthands.borderRadius('10px'),
-    '@media (max-width: 1024px)': {
-      display: 'flex',
-    },
-    '@media (min-width: 1025px)': {
-      display: 'none',
-    },
+  member: {
+    ...pill,
+    backgroundColor: 'transparent',
+    color: 'var(--blue-950)',
+    ...shorthands.border('1.5px', 'solid', 'var(--blue-950)'),
+    ':hover': { backgroundColor: 'var(--blue-950)', color: '#ffffff' },
+    '@media (max-width: 1200px)': { display: 'none' },
   },
-  languageSwitcher: {
-    display: 'flex',
-    alignItems: 'center',
-    ...shorthands.gap('8px'),
-    '@media (max-width: 768px)': {
-      ...shorthands.gap('2px'),
-    },
-  },
-  menuPopover: {
-    ...shorthands.borderRadius('12px'),
-    ...shorthands.padding('6px'),
-    boxShadow: '0 18px 40px -12px rgba(4, 26, 71, 0.28), 0 2px 6px rgba(4, 26, 71, 0.06)',
-    ...shorthands.border('1px', 'solid', '#DFE6F2'),
-    minWidth: '220px',
-  },
-  menuItem: {
-    ...shorthands.borderRadius('8px'),
-    fontSize: '14px',
-    minHeight: '38px',
-  },
-  mobileMenuItemActive: {
-    backgroundColor: '#EAF1FC',
-    color: BLUE,
-    fontWeight: '600',
-  },
-  mobileMenuGroupLabel: {
-    fontWeight: '600',
-    fontSize: '11px',
-    textTransform: 'uppercase',
-    letterSpacing: '0.12em',
-    color: '#4B7413',
-    opacity: 1,
-    minHeight: '30px',
-    marginTop: '6px',
-  },
-  mobileMenuItemFeedback: {
-    color: FEEDBACK,
-    fontWeight: '600',
-  },
-  mobileMenuItemFeedbackActive: {
-    backgroundColor: 'rgba(180, 35, 24, 0.08)',
-    color: FEEDBACK,
-    fontWeight: '600',
-  },
-  mobileMenuItemDonate: {
-    backgroundColor: BLUE,
+  donate: {
+    ...pill,
+    ...shorthands.border('none'),
+    backgroundColor: 'var(--blue-700)',
     color: '#ffffff',
-    fontWeight: '600',
-    ':hover': {
-      backgroundColor: BLUE_DARK,
-      color: '#ffffff',
+    ':hover': { backgroundColor: 'var(--blue-800)' },
+    '@media (max-width: 768px)': {
+      height: '40px',
+      ...shorthands.padding('0', '16px'),
+      fontSize: '14px',
     },
   },
-  mobileMenuItemDonateActive: {
-    backgroundColor: BLUE_DARK,
-    color: '#ffffff',
-    fontWeight: '600',
+  donateOn: {
+    backgroundColor: 'var(--blue-800)',
   },
-  mobileDonateCta: {
+  menuButton: {
     display: 'none',
-    '@media (max-width: 768px)': {
-      ...pillBase,
-      height: '36px',
-      ...shorthands.padding('0', '14px'),
-      ...shorthands.border('none'),
-      backgroundColor: BLUE,
-      color: '#ffffff',
-      fontSize: '13px',
+    '@media (max-width: 1024px)': {
+      display: 'inline-flex',
+      minWidth: '44px',
+      height: '44px',
+      ...shorthands.border('1.5px', 'solid', 'var(--line-warm)'),
+      ...shorthands.borderRadius('999px'),
+      color: 'var(--blue-950)',
     },
+  },
+  popover: {
+    minWidth: '240px',
+    ...shorthands.borderRadius('12px'),
+  },
+  itemOn: {
+    backgroundColor: 'var(--sun-50)',
+    color: 'var(--blue-950)',
+    fontWeight: 600,
+  },
+  groupLabel: {
+    fontSize: '11px',
+    fontWeight: 600,
+    letterSpacing: '0.14em',
+    textTransform: 'uppercase',
+    color: 'var(--leaf-700)',
+    minHeight: '28px',
+    marginTop: '6px',
+    cursor: 'default',
   },
 });
+
+/** The six menu sections of the revamp, each with the pages it groups. */
+export const NAV_SECTIONS = [
+  {
+    key: 'about',
+    labelKey: 'header.nav.about',
+    items: [
+      { path: '/about', labelKey: 'header.nav.aboutUs', action: 'about' },
+      { path: '/leadership', labelKey: 'header.nav.leadership', action: 'leadership' },
+      { path: '/privacy', labelKey: 'footer.privacyPolicy', action: 'privacy' },
+    ],
+  },
+  {
+    key: 'ministries',
+    labelKey: 'header.nav.ministries',
+    items: [
+      { path: '/fellowship-ministries', labelKey: 'header.nav.allMinistries', action: 'fellowship_ministries' },
+      { path: '/programs-activities', labelKey: 'header.nav.programs', action: 'programs_activities' },
+    ],
+    prefixes: ['/ministries/'],
+  },
+  {
+    key: 'events',
+    labelKey: 'header.nav.events',
+    items: [
+      { path: '/events', labelKey: 'header.nav.upcomingEvents', action: 'events' },
+      { path: '/2025', labelKey: 'header.nav.naacus2025', action: 'naacus_2025' },
+    ],
+  },
+  {
+    key: 'conference',
+    labelKey: 'header.nav.conference2027',
+    items: [
+      { path: '/2027', labelKey: 'header.nav.conferenceOverview', action: 'conference_2027' },
+      { path: '/convention-map', labelKey: 'header.nav.conferenceMap', action: 'conference_map' },
+    ],
+  },
+  {
+    key: 'resources',
+    labelKey: 'header.nav.resources',
+    items: [
+      { path: '/resources', labelKey: 'header.nav.resourcesLinks', action: 'resources' },
+      { path: '/prayer-library', labelKey: 'header.nav.prayers', action: 'prayer_library' },
+      { path: '/newsletters', labelKey: 'header.nav.newsletters', action: 'newsletters' },
+      { path: '/faq', labelKey: 'header.nav.faq', action: 'faq' },
+    ],
+  },
+  {
+    key: 'getInvolved',
+    labelKey: 'header.nav.getInvolved',
+    items: [
+      { path: '/membership', labelKey: 'header.nav.membership', action: 'membership' },
+      { path: '/dues-registration', labelKey: 'header.nav.duesRegistration', action: 'dues_registration' },
+      { path: '/volunteer', labelKey: 'header.nav.volunteer', action: 'volunteer' },
+      { path: '/donation', labelKey: 'header.donate', action: 'donation' },
+      { path: '/contact', labelKey: 'header.nav.contact', action: 'contact' },
+      { path: '/feedback', labelKey: 'header.nav.feedback', action: 'feedback' },
+    ],
+  },
+];
+
+export const isSectionActive = (section, pathname) =>
+  section.items.some((item) => isActivePath(item.path, pathname)) ||
+  (section.prefixes || []).some((prefix) => pathname.startsWith(prefix));
 
 function Header() {
   const { t } = useTranslation();
@@ -343,270 +269,108 @@ function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { trackCTA } = useAnalytics();
-  const [aboutMenuOpen, setAboutMenuOpen] = useState(false);
-  const [communityMenuOpen, setCommunityMenuOpen] = useState(false);
-  const [getInvolvedMenuOpen, setGetInvolvedMenuOpen] = useState(false);
-  const [resourcesMenuOpen, setResourcesMenuOpen] = useState(false);
+  const [openKey, setOpenKey] = useState(null);
 
-  const handleNavigationHelper = (path, sectionId, label = '') => {
-    if (label) {
-      trackCTA('navigation', 'header_menu', label);
-    }
-    handleNavigation({
-      path,
-      sectionId,
-      currentPathname: location.pathname,
-      navigate,
-    });
+  const go = (path, label) => {
+    if (label) trackCTA('navigation', 'header_menu', label);
+    handleNavigation({ path, sectionId: path ? null : 'home', currentPathname: location.pathname, navigate });
   };
 
-  const isActivePathHelper = (path) => isActivePath(path, location.pathname);
+  const isOn = (path) => isActivePath(path, location.pathname);
 
   return (
     <header className={styles.header}>
-      <div className={styles.headerContainer}>
-        {/* Left Section: Logo + Navigation */}
-        <div className={styles.leftSection}>
-          <button
-            type="button"
-            className={styles.logo}
-            onClick={() => handleNavigationHelper(null, 'home', 'logo_home')}
-            aria-label={t('header.goHome')}
-          >
-            <img
-              src="/images/naacus-logo.webp"
-              alt=""
-              aria-hidden="true"
-              className={styles.logoImage}
-              width="52"
-              height="52"
-            />
-            <span className={styles.logoText}>
-              <span className={styles.logoTitle}>{t('header.title')}</span>
-              <span className={styles.logoTagline}>{t('header.shortTagline')}</span>
-            </span>
-          </button>
-          
-          <nav className={styles.nav}>
-            <button 
-              onClick={() => handleNavigationHelper('/2027', null, 'convention_2027')}
-              className={mergeClasses(styles.navLink, isActivePathHelper('/2027') ? styles.navLinkActive : '')}
+      <div className={styles.inner}>
+        <button type="button" className={styles.brand} onClick={() => go(null, 'logo_home')} aria-label={t('header.goHome')}>
+          <img src="/images/naacus-logo.webp" alt="" aria-hidden="true" className={styles.logo} width="40" height="50" />
+          <span className={styles.words}>
+            <span className={styles.name}>{t('header.title')}</span>
+            <span className={styles.tagline}>{t('header.shortTagline')}</span>
+          </span>
+        </button>
+
+        <nav className={styles.nav} aria-label={t('header.mainNavigation')}>
+          {NAV_SECTIONS.map((section) => (
+            <Menu
+              key={section.key}
+              open={openKey === section.key}
+              onOpenChange={(_, data) => setOpenKey(data.open ? section.key : null)}
             >
-              {t('header.nav.convention2027')}
-            </button>
-
-            {/* About ▾ */}
-            <Menu open={aboutMenuOpen} onOpenChange={(_, data) => setAboutMenuOpen(data.open)}>
               <MenuTrigger disableButtonEnhancement>
                 <button
-                  className={mergeClasses(styles.navLink, (isActivePathHelper('/about') || isActivePathHelper('/leadership') || isActivePathHelper('/2025')) ? styles.navLinkActive : '')}
+                  type="button"
+                  className={mergeClasses(styles.navLink, isSectionActive(section, location.pathname) && styles.navLinkOn)}
+                  aria-current={isSectionActive(section, location.pathname) ? 'true' : undefined}
                 >
-                  {t('header.nav.about')} {aboutMenuOpen ? <ChevronUpFilled /> : <ChevronDownFilled />}
+                  {t(section.labelKey)} <ChevronDownFilled aria-hidden="true" />
                 </button>
               </MenuTrigger>
-              <MenuPopover className={styles.menuPopover}>
+              <MenuPopover className={styles.popover}>
                 <MenuList>
-                  <MenuItem
-                    className={isActivePathHelper('/about') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/about', null, 'about')}
-                  >
-                    {t('header.nav.about')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/leadership') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/leadership', null, 'leadership')}
-                  >
-                    {t('header.nav.leadership')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/2025') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/2025', null, 'past_conventions')}
-                  >
-                    {t('footer.pastConventions')}
-                  </MenuItem>
+                  {section.items.map((item) => (
+                    <MenuItem
+                      key={item.path}
+                      className={isOn(item.path) ? styles.itemOn : undefined}
+                      onClick={() => go(item.path, item.action)}
+                    >
+                      {t(item.labelKey)}
+                    </MenuItem>
+                  ))}
                 </MenuList>
               </MenuPopover>
             </Menu>
+          ))}
+        </nav>
 
-            {/* Community ▾ */}
-            <Menu open={communityMenuOpen} onOpenChange={(_, data) => setCommunityMenuOpen(data.open)}>
-              <MenuTrigger disableButtonEnhancement>
-                <button
-                  className={mergeClasses(styles.navLink, (isActivePathHelper('/fellowship-ministries') || isActivePathHelper('/programs-activities') || isActivePathHelper('/events')) ? styles.navLinkActive : '')}
-                >
-                  {t('header.nav.community')} {communityMenuOpen ? <ChevronUpFilled /> : <ChevronDownFilled />}
-                </button>
-              </MenuTrigger>
-              <MenuPopover className={styles.menuPopover}>
-                <MenuList>
-                  <MenuItem
-                    className={isActivePathHelper('/fellowship-ministries') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/fellowship-ministries', null, 'fellowship_ministries')}
-                  >
-                    {t('header.nav.ministries')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/programs-activities') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/programs-activities', null, 'programs_activities')}
-                  >
-                    {t('header.nav.programs')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/events') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/events', null, 'events')}
-                  >
-                    {t('header.nav.events')}
-                  </MenuItem>
-                </MenuList>
-              </MenuPopover>
-            </Menu>
-
-            {/* Get Involved ▾ */}
-            <Menu open={getInvolvedMenuOpen} onOpenChange={(_, data) => setGetInvolvedMenuOpen(data.open)}>
-              <MenuTrigger disableButtonEnhancement>
-                <button
-                  className={mergeClasses(styles.navLink, (isActivePathHelper('/membership') || isActivePathHelper('/volunteer') || isActivePathHelper('/dues-registration') || isActivePathHelper('/donation')) ? styles.navLinkActive : '')}
-                >
-                  {t('header.nav.getInvolved')} {getInvolvedMenuOpen ? <ChevronUpFilled /> : <ChevronDownFilled />}
-                </button>
-              </MenuTrigger>
-              <MenuPopover className={styles.menuPopover}>
-                <MenuList>
-                  <MenuItem
-                    className={isActivePathHelper('/membership') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/membership', null, 'membership')}
-                  >
-                    {t('header.nav.membership')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/volunteer') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/volunteer', null, 'volunteer')}
-                  >
-                    {t('header.nav.volunteer')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/dues-registration') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/dues-registration', null, 'dues_registration')}
-                  >
-                    {t('header.nav.duesRegistration')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/donation') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/donation', null, 'donation')}
-                  >
-                    {t('header.donate')}
-                  </MenuItem>
-                </MenuList>
-              </MenuPopover>
-            </Menu>
-
-            {/* Resources ▾ */}
-            <Menu open={resourcesMenuOpen} onOpenChange={(_, data) => setResourcesMenuOpen(data.open)}>
-              <MenuTrigger disableButtonEnhancement>
-                <button
-                  className={mergeClasses(styles.navLink, (isActivePathHelper('/resources') || isActivePathHelper('/prayer-library') || isActivePathHelper('/newsletters')) ? styles.navLinkActive : '')}
-                >
-                  {t('header.nav.resources')} {resourcesMenuOpen ? <ChevronUpFilled /> : <ChevronDownFilled />}
-                </button>
-              </MenuTrigger>
-              <MenuPopover className={styles.menuPopover}>
-                <MenuList>
-                  <MenuItem
-                    className={isActivePathHelper('/resources') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/resources', null, 'resources')}
-                  >
-                    {t('header.nav.resources')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/prayer-library') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/prayer-library', null, 'prayer_library')}
-                  >
-                    {t('header.nav.prayers')}
-                  </MenuItem>
-                  <MenuItem
-                    className={isActivePathHelper('/newsletters') ? styles.mobileMenuItemActive : undefined}
-                    onClick={() => handleNavigationHelper('/newsletters', null, 'newsletters')}
-                  >
-                    {t('header.nav.newsletters')}
-                  </MenuItem>
-                </MenuList>
-              </MenuPopover>
-            </Menu>
-
-            <button 
-              onClick={() => handleNavigationHelper('/contact', null, 'contact')}
-              className={mergeClasses(styles.navLink, isActivePathHelper('/contact') ? styles.navLinkActive : '')}
-            >
-              {t('header.nav.contact')}
-            </button>
-          </nav>
-        </div>
-
-        {/* Right Section: Search, Language, Sign In */}
-        <div className={styles.rightSection}>
-          <SearchInput />
-          <button
-            onClick={() => handleNavigationHelper('/donation', null, 'mobile_header_donate')}
-            className={styles.mobileDonateCta}
-            aria-label={t('header.donate')}
+        <div className={styles.right}>
+          <a
+            href="/membership"
+            className={styles.member}
+            onClick={(e) => { e.preventDefault(); go('/membership', 'become_member'); }}
           >
-            <Heart16Regular />
-            {t('header.donate')}
-          </button>
-          <button
-            onClick={() => handleNavigationHelper('/donation', null, 'donate')}
-            className={isActivePathHelper('/donation') ? styles.donateCtaActive : styles.donateCta}
+            {t('header.becomeMember')}
+          </a>
+          <a
+            href="/donation"
+            className={mergeClasses(styles.donate, isOn('/donation') && styles.donateOn)}
+            onClick={(e) => { e.preventDefault(); go('/donation', 'donate'); }}
           >
-            <Heart16Regular />
             {t('header.donate')}
-          </button>
-          <div className={styles.languageSwitcher}>
-            <LanguageSwitcher />
-          </div>
+          </a>
 
-          {/* Mobile Menu */}
           <Menu>
             <MenuTrigger disableButtonEnhancement>
-              <Button 
+              <Button
                 appearance="subtle"
                 icon={<Navigation24Regular />}
-                className={styles.mobileMenuButton}
+                className={styles.menuButton}
                 aria-label={t('header.openNavigationMenu')}
               />
             </MenuTrigger>
-            <MenuPopover className={styles.menuPopover}>
+            <MenuPopover className={styles.popover}>
               <MenuList>
-                <MenuItem onClick={() => handleNavigationHelper(null, 'home', 'mobile_home')}>{t('header.nav.home')}</MenuItem>
+                <MenuItem onClick={() => go(null, 'mobile_home')}>{t('header.nav.home')}</MenuItem>
                 <MenuItem
-                  className={isActivePathHelper('/donation') ? styles.mobileMenuItemDonateActive : styles.mobileMenuItemDonate}
-                  onClick={() => handleNavigationHelper('/donation', null, 'mobile_donation_primary')}
+                  className={isOn('/membership') ? styles.itemOn : undefined}
+                  onClick={() => go('/membership', 'mobile_become_member')}
                 >
-                  {t('header.donate')}
+                  {t('header.becomeMember')}
                 </MenuItem>
-                <MenuItem className={isActivePathHelper('/2027') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/2027', null, 'mobile_convention_2027')}>{t('header.nav.convention2027')}</MenuItem>
-                {/* About group */}
-                <MenuItem disabled className={styles.mobileMenuGroupLabel}>{t('header.nav.about')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/about') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/about', null, 'mobile_about')}>{t('header.nav.about')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/leadership') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/leadership', null, 'mobile_leadership')}>{t('header.nav.leadership')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/2025') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/2025', null, 'mobile_past_conventions')}>{t('footer.pastConventions')}</MenuItem>
-                {/* Community group */}
-                <MenuItem disabled className={styles.mobileMenuGroupLabel}>{t('header.nav.community')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/fellowship-ministries') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/fellowship-ministries', null, 'mobile_fellowship_ministries')}>{t('header.nav.ministries')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/programs-activities') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/programs-activities', null, 'mobile_programs_activities')}>{t('header.nav.programs')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/events') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/events', null, 'mobile_events')}>{t('header.nav.events')}</MenuItem>
-                {/* Get Involved group */}
-                <MenuItem disabled className={styles.mobileMenuGroupLabel}>{t('header.nav.getInvolved')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/membership') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/membership', null, 'mobile_membership')}>{t('header.nav.membership')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/volunteer') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/volunteer', null, 'mobile_volunteer')}>{t('header.nav.volunteer')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/dues-registration') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/dues-registration', null, 'mobile_dues_registration')}>{t('header.nav.duesRegistration')}</MenuItem>
-                {/* Resources group */}
-                <MenuItem disabled className={styles.mobileMenuGroupLabel}>{t('header.nav.resources')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/resources') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/resources', null, 'mobile_resources')}>{t('header.nav.resources')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/prayer-library') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/prayer-library', null, 'mobile_prayer_library')}>{t('header.nav.prayers')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/newsletters') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/newsletters', null, 'mobile_newsletters')}>{t('header.nav.newsletters')}</MenuItem>
-                {/* Standalone */}
-                <MenuItem className={isActivePathHelper('/contact') ? styles.mobileMenuItemActive : undefined} onClick={() => handleNavigationHelper('/contact', null, 'mobile_contact')}>{t('header.nav.contact')}</MenuItem>
-                <MenuItem className={isActivePathHelper('/feedback') ? styles.mobileMenuItemFeedbackActive : styles.mobileMenuItemFeedback} onClick={() => handleNavigationHelper('/feedback', null, 'mobile_feedback')}>{t('header.nav.feedback')}</MenuItem>
+                {NAV_SECTIONS.map((section) => (
+                  <React.Fragment key={section.key}>
+                    <MenuDivider />
+                    <MenuItem disabled className={styles.groupLabel}>{t(section.labelKey)}</MenuItem>
+                    {section.items.map((item) => (
+                      <MenuItem
+                        key={item.path}
+                        className={isOn(item.path) ? styles.itemOn : undefined}
+                        onClick={() => go(item.path, `mobile_${item.action}`)}
+                      >
+                        {t(item.labelKey)}
+                      </MenuItem>
+                    ))}
+                  </React.Fragment>
+                ))}
               </MenuList>
             </MenuPopover>
           </Menu>

@@ -4,31 +4,30 @@
     "subtitle": "Association Nationale des Catholiques Africains aux États-Unis",
     "description": "L'Association Nationale des Catholiques Africains aux États-Unis (NAACUS) rassemble les personnes, les familles, le clergé, les religieux et les communautés pour grandir dans la foi, célébrer notre riche patrimoine culturel, former des dirigeants et servir l'Église et la société.",
     "slideLabel": "Afficher la photo {{number}} sur {{total}}",
-    "countdownText": "jours avant la convention nationale",
+    "countdownText": "jours avant la conférence nationale",
     "countdownLink": "{{city}} 2027",
     "eyebrow": "Unir les catholiques africains des États-Unis dans la foi, la fraternité et le service"
   },
   "heroButtons": {
     "becomeMember": "Devenir Membre",
     "exploreMinistries": "Découvrir Nos Ministères",
-    "convention2027": "Convention 2027"
+    "convention2027": "Conférence 2027"
   },
   "conference2027": {
-    "title": "Réservez la Date : Convention Nationale NAACUS et ACCCRUS",
+    "title": "Réservez la Date : Conférence Nationale NAACUS",
     "whenValue": "29 juillet-1er août 2027",
     "whereValue": "Philadelphie, Pennsylvanie",
     "targetLabel": "Partenaires",
-    "targetValue": "NAACUS et ACCCRUS",
+    "targetValue": "NAACUS",
     "schedule": {
-      "clergyReligious": "{{date}} | Rencontre du clergé et des religieux par ACCCRUS",
-      "nationalConvention": "{{date}} | Convention nationale par NAACUS et ACCCRUS"
+      "nationalConvention": "{{date}} | Conférence nationale NAACUS 2027"
     },
     "contactLine": "Plus de détails : {{email}}",
-    "flyerAlt": "Affiche reservez la date de la convention NAACUS et ACCCRUS 2027",
+    "flyerAlt": "Affiche reservez la date de la conférence NAACUS 2027",
     "flyerFallback": "L'affiche reservez la date apparaîtra ici après le téléversement.",
     "ctaButton": "Recevoir les Mises à Jour par Courriel",
     "eyebrow": "Réservez la date",
-    "detailsCta": "Voir les détails de la convention",
+    "detailsCta": "Voir les détails de la conférence",
     "featuredEyebrow": "Philadelphie 2027",
     "whenLabel": "Quand",
     "whereLabel": "Où",
@@ -37,10 +36,10 @@
     "countdownDays_one": "{{count}} jour",
     "lead": "Quatre jours de prière, de fraternité et de formation pour les familles, le clergé, les religieux et les jeunes catholiques africains de tous les États-Unis.",
     "updatesCta": "Recevoir les nouvelles",
-    "visualEyebrow": "Convention nationale",
+    "visualEyebrow": "Conférence nationale",
     "visualUntil": "au {{date}}",
     "visualMotto": "Ensemble avec le Christ",
-    "visualAlt": "Convention nationale NAACUS et ACCCRUS, {{place}}, {{dates}}",
+    "visualAlt": "Conférence nationale NAACUS 2027, {{place}}, {{dates}}",
     "tagline": "Ensemble dans la foi, l’unité et la mission"
   },
   "mission": {
@@ -194,16 +193,18 @@
     "messageLabel": "Message",
     "messagePlaceholder": "Dites-nous comment nous pouvons vous aider...",
     "sendButton": "Envoyer le Message",
-    "eyebrow": "Contact"
+    "eyebrow": "Contact",
+    "heroTitle": "Nous serions heureux de vous lire",
+    "heroLede": "Des questions sur NAACUS, l’adhésion, la conférence ou nos ministères ? Écrivez-nous et la bonne personne vous répondra."
   },
   "communityGallery": {
     "eyebrow": "La vie de notre communauté",
     "title": "Notre communauté en action",
     "lead": "Prière, célébration, formation et service : des moments des rassemblements de NAACUS à travers les États-Unis.",
-    "cta": "Voir la galerie de la convention 2025",
+    "cta": "Voir la galerie de la conférence 2025",
     "quote": "Ensemble avec le Christ, nous célébrons notre héritage et servons le peuple de Dieu.",
     "categories": {
-      "convention": "Convention nationale",
+      "convention": "Conférence nationale",
       "prayer": "Rassemblements de prière",
       "youth": "Événements jeunesse",
       "culture": "Célébrations culturelles",
@@ -238,14 +239,14 @@
   "stayConnected": {
     "eyebrow": "Restons en contact",
     "title": "Les nouvelles de NAACUS, une fois par mois",
-    "lead": "Actualités de la convention, prochains rassemblements et témoignages de nos communautés. Pas de spam ; désabonnement à tout moment.",
+    "lead": "Actualités de la conférence, prochains rassemblements et témoignages de nos communautés. Pas de spam ; désabonnement à tout moment.",
     "placeholder": "Votre adresse e-mail",
     "subscribe": "S’abonner",
     "follow": "Suivre NAACUS",
     "whatsappNote": "Rejoignez notre communauté WhatsApp pour les intentions de prière et les annonces."
   },
   "homeContact": {
-    "text": "Des questions sur NAACUS, l’adhésion ou la convention ? Écrivez-nous.",
+    "text": "Des questions sur NAACUS, l’adhésion ou la conférence ? Écrivez-nous.",
     "contactCta": "Nous écrire"
   },
   "homeDonate": {

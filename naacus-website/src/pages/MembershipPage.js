@@ -412,14 +412,16 @@ function MembershipPage() {
   };
 
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.nav.membership'),
+        title: t('membership.heroTitle'),
+        lede: t('membership.subtitle'),
+        photo: '/images/hero/921e3ed.webp',
+        photoAlt: t('membership.heroPhotoAlt'),
+      }}
+    >
       <div className={styles.container}>
-        <div className={styles.header}>
-          <Text as="h1" className={styles.title}>{t('membership.title')}</Text>
-          <Text className={styles.subtitle}>
-            {t('membership.subtitle')}
-          </Text>
-        </div>
 
         <MembershipCanDo formId="membership-form" />
 

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   makeStyles,
@@ -427,7 +426,6 @@ function loadMapsScript(apiKey) {
 function ConventionMapPage() {
   const styles = useStyles();
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { trackPageViewEvent, trackCTA } = useAnalytics();
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -832,33 +830,16 @@ function ConventionMapPage() {
   ]);
 
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.nav.conference2027'),
+        crumb: t('events.mapHub.title'),
+        crumbs: [{ label: t('header.nav.conference2027'), to: '/2027' }],
+        title: t('events.mapHub.title'),
+        lede: t('events.mapHub.subtitle'),
+      }}
+    >
       <div className={styles.pageFrame}>
-        <div className={styles.pageIntro}>
-          <Text as="h1" className={styles.title}>{t('events.mapHub.title', { defaultValue: 'Convention Map Hub' })}</Text>
-          <Text as="p" className={styles.subtitle}>
-            {t('events.mapHub.subtitle', {
-              defaultValue: 'Find convention venues, nearby churches, hotels, airports, parking, transit, and essential services. Use category filters to focus your planning and open turn-by-turn directions instantly.',
-            })}
-          </Text>
-          <div className={styles.actionRow}>
-            <Button
-              appearance="primary"
-              className={styles.ctaButtonPrimary}
-              onClick={() => navigate('/membership')}
-            >
-              {t('events.mapHub.actions.registerMembership', { defaultValue: 'Register Membership' })}
-            </Button>
-            <Button
-              appearance="secondary"
-              className={styles.ctaButtonSecondary}
-              onClick={() => navigate('/events')}
-            >
-              {t('events.mapHub.actions.backToEvents', { defaultValue: 'Back to Events' })}
-            </Button>
-          </div>
-        </div>
-
         <Card className={styles.controlsCard}>
           <div className={styles.filters}>
             {categories.map((categoryKey) => {

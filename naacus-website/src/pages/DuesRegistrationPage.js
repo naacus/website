@@ -197,10 +197,16 @@ function DuesRegistrationPage() {
   };
 
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.nav.duesRegistration'),
+        title: t('donation.duesRegistrationPage.title'),
+        lede: t('donation.duesRegistrationPage.subtitle'),
+        photo: '/images/hero/0cddcc4.webp',
+        photoAlt: t('donation.duesRegistrationPage.heroPhotoAlt'),
+      }}
+    >
       <section className={styles.section}>
-        <Text as="h1" className={styles.heading}>{t('donation.duesRegistrationPage.title')}</Text>
-        <Text as="p" className={styles.subheading}>{t('donation.duesRegistrationPage.subtitle')}</Text>
 
         <div className={styles.grid}>
           {duesItems.map((item) => (

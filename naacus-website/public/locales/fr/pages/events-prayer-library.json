@@ -141,9 +141,18 @@
     "ctaTitle": "Rejoignez-nous pour NAACUS 2027 !",
     "ctaDescription": "Inspiré par le succès de NAACUS 2025 ? Faites partie du prochain chapitre à NAACUS 2027. Restez à jour avec les dernières nouvelles et détails de la conférence.",
     "ctaButton": "S'abonner aux Mises à Jour NAACUS 2027",
-    "galleryTitle": "📸 Galerie photo de la conférence",
+    "galleryTitle": "Galerie photo de la conférence",
     "galleryDescription": "Revivez les moments ! Parcourez les photos officielles de la conférence NAACUS 2025 prises par notre photographe.",
-    "galleryButton": "Voir la galerie photo"
+    "galleryButton": "Voir la galerie photo",
+    "heroEyebrow": "NAACUS 2025 · Columbus, Ohio",
+    "heroLede": "La conférence nationale NAACUS du 18 au 20 juillet 2025, organisée par la Région 6 à Columbus (Ohio), sur un thème tiré de 1 Corinthiens 1, 10-13.",
+    "factDates": "Dates",
+    "factLocation": "Lieu",
+    "factHost": "Organisateur",
+    "ctaBandTitle": "Rejoignez-nous à Philadelphie en 2027",
+    "ctaBandText": "La Conférence nationale NAACUS 2027 se tiendra du 29 juillet au 1er août 2027.",
+    "ctaBandPrimary": "Voir la conférence 2027",
+    "ctaBandSecondary": "Recevoir les nouvelles de la conférence"
   },
   "prayerLibrary": {
     "title": "Prières Catholiques Africaines",
@@ -209,6 +218,7 @@
         "cancel": "Annuler",
         "submit": "Soumettre"
       }
-    }
+    },
+    "heroEyebrow": "Prières catholiques africaines"
   }
 }

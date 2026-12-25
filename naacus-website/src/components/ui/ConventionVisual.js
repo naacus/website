@@ -169,7 +169,7 @@ function ConventionVisual({ event = convention2027, framed = false, className })
         </svg>
         <div className={styles.hosts} aria-hidden="true">
           <span className={styles.seal}><img src="/images/naacus-logo.webp" alt="" /></span>
-          NAACUS · ACCCRUS
+          NAACUS 2027
         </div>
         <div className={styles.date} aria-hidden="true">
           <span className={styles.day}>{start.getUTCDate()}</span>

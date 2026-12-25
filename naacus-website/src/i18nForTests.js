@@ -25,18 +25,18 @@ const resources = {
         title: "Together with Christ",
         subtitle: "National Association of African Catholics in the United States",
         eyebrow: "African Catholics in the United States",
-        countdownText: "days to the National Convention",
+        countdownText: "days to the National Conference",
         countdownLink: "{{city}} 2027",
         description: "The National Association of African Catholics in the United States (NAACUS) brings together individuals, families, clergy, religious, and communities to grow in faith, celebrate our rich cultural heritage, develop leaders, and serve the Church and society."
       },
       heroButtons: {
         becomeMember: "Become a Member",
         exploreMinistries: "Explore Our Ministries",
-        convention2027: "Convention 2027"
+        convention2027: "Conference 2027"
       },
       conference2027: {
-        ctaButton: "Email for Convention Updates",
-        detailsCta: "View convention details",
+        ctaButton: "Email for Conference Updates",
+        detailsCta: "View conference details",
         updatesCta: "Get updates"
       },
       mission: {

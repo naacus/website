@@ -9,7 +9,7 @@ import { trackPageRefresh, trackScrollDepth, resetScrollDepthTracking, trackPage
 import { initializeTelemetry, setTelemetryAttributes, trackRouteTelemetry, startSpan } from './services/telemetryService';
 import ErrorBoundary from './components/ErrorBoundary';
 import Header from './components/Header';
-import AnnouncementBar from './components/AnnouncementBar';
+import SiteTopBar from './components/SiteTopBar';
 import HomePage from './pages/HomePage';
 import Event2025Page from './pages/Event2025Page';
 import EventsPage from './pages/EventsPage';
@@ -119,7 +119,7 @@ function AppContent() {
   return (
     <div className="App">
       <a href="#main-content" className="skip-link">Skip to main content</a>
-      <AnnouncementBar />
+      <SiteTopBar />
       <Header />
       <main id="main-content">
         <Routes>

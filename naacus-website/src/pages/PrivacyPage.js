@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   makeStyles,
   shorthands,
@@ -103,15 +104,12 @@ const useStyles = makeStyles({
 });
 
 function PrivacyPage() {
+  const { t } = useTranslation();
   const styles = useStyles();
 
   return (
-    <PageWrapper className={styles.wrapper}>
+    <PageWrapper hero={{ eyebrow: t('footer.privacyPolicy'), title: t('footer.privacyPolicy'), lede: t('footer.privacyLede') }}>
       <div className={styles.container}>
-        <Text className={styles.title}>Privacy Policy</Text>
-        <Text className={`${styles.subtitle} ${styles.subtitleSpacing}`}>
-          Last Updated: December 24, 2025
-        </Text>
 
         {/* Section 1 */}
         <div className={styles.section}>

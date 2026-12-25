@@ -14,9 +14,17 @@
       "title": "Notre Devise",
       "description": "Guidés par le Christ, nous unissons les catholiques africains des États-Unis par la foi, la fraternité, le leadership, la célébration culturelle et le service, en bâtissant des communautés accueillantes qui fortifient l'Église et servent le bien commun."
     },
-    "ctaTitle": "Prêt à Rejoindre la Communauté NAACUS ?",
+    "ctaTitle": "Prêt à rejoindre la communauté NAACUS ?",
     "ctaText": "Devenez membre et connectez-vous avec les catholiques africains à travers les États-Unis.",
-    "ctaButton": "Devenir Membre"
+    "ctaButton": "Devenir Membre",
+    "heroTitle": "Une maison nationale pour les catholiques africains",
+    "heroLede": "L'Association nationale des catholiques africains aux États-Unis rassemble les catholiques africains et leurs familles pour favoriser la foi, le leadership et la pleine participation à la vie de l'Église.",
+    "heroPhotoAlt": "Membres de NAACUS en tenue africaine traditionnelle réunis pour une photo de groupe",
+    "pillarsLabel": "Mission, vision et devise",
+    "workTitle": "Comment nous vivons la mission",
+    "serveTitle": "De tout le continent, une seule famille dans la foi",
+    "objectivesEyebrow": "Ce vers quoi nous travaillons",
+    "ctaSecondary": "Devenir bénévole"
   },
   "whatWeDo": {
     "title": "Ce Que Nous Faisons",
@@ -40,11 +48,24 @@
     "ministryCoordinations": "Coordination Ministériel/Commissions",
     "trainingProgramsTitle": "Programmes de Formation",
     "trainingProgramsIntro": "La direction a demandé une section dédiée aux programmes de formation. Les détails officiels seront publiés dès réception.",
-    "ctaTitle": "Diriger et Servir avec NAACUS",
+    "ctaTitle": "Diriger et servir avec NAACUS",
     "ctaText": "Passez à l'étape suivante dans la foi et le service en rejoignant notre communauté nationale comme membre ou bénévole.",
     "ctaPrimary": "Rejoindre comme Membre",
     "ctaSecondary": "Rejoindre comme Bénévole",
     "nationalAdvisoryBoard": "Conseil Consultatif National",
-    "close": "Fermer"
+    "close": "Fermer",
+    "heroTitle": "Des leaders au service",
+    "readBio": "Lire la biographie",
+    "readBioOf": "Lire la biographie de {{name}}",
+    "onThisPage": "Sur cette page",
+    "coordinatorsShort": "Coordinateurs des ministères",
+    "coordinatorsTitle": "Coordinateurs des ministères et comités",
+    "advisersTitle": "Conseillers spirituels",
+    "advisersText": "Prêtres et religieux qui accompagnent NAACUS par la prière et l'accompagnement pastoral.",
+    "openRole": "Poste à pourvoir",
+    "openRolesNote_one": "Appelé à servir ? Un poste de responsabilité est à pourvoir.",
+    "openRolesNote_other": "Appelé à servir ? {{count}} postes de responsabilité sont à pourvoir.",
+    "openRolesSubject": "Servir dans un poste NAACUS à pourvoir",
+    "writeToExecutive": "Écrire au Bureau exécutif"
   }
 }

@@ -25,7 +25,7 @@ const useStyles = makeStyles({
     background: `linear-gradient(135deg, #1a3a52 0%, #2d5a7b 50%, #3d6fa8 100%)`,
     color: tokens.colorNeutralForegroundInverted,
     ...shorthands.padding('80px', '20px'),
-    paddingTop: 'calc(120px + var(--announcement-height, 0px))',
+    paddingTop: '48px',
     textAlign: 'center',
     marginBottom: '40px',
     overflow: 'hidden',

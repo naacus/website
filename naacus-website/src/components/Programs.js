@@ -178,10 +178,6 @@ function Programs() {
 
   return (
     <section id="programs" className={styles.programs}>
-      <Text as="h1" className={styles.sectionTitle}>{t('programs.title')}</Text>
-      <Text as="p" className={styles.sectionSubtitle}>
-        {t('programs.subtitle')}
-      </Text>
       <div className={styles.content}>
         <Card className={styles.highlightCard}>
           <Text as="h3" className={styles.highlightTitle}>{t('programs.activitiesTitle')}</Text>
