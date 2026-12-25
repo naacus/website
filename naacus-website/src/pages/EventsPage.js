@@ -107,7 +107,7 @@ const useStyles = makeStyles({
     alignItems: 'center',
     ...shorthands.padding('26px', '0'),
     borderBottom: '1px solid var(--line-warm)',
-    '@media (max-width: 900px)': { gridTemplateColumns: '88px minmax(0,1fr)', ...shorthands.gap('12px', '20px') },
+    '@media (max-width: 900px)': { gridTemplateColumns: '88px minmax(0,1fr)', ...shorthands.gap('20px', '12px') },
   },
   date: { display: 'flex', flexDirection: 'column' },
   month: { fontSize: '13px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--leaf-700)' },

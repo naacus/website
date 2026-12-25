@@ -41,7 +41,7 @@ const useStyles = makeStyles({
   },
   h1: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.5rem, 6.5vw, 4.5rem)', lineHeight: 1.02, maxWidth: '940px', color: '#ffffff' },
   lede: { ...shorthands.margin('0'), fontSize: '19px', lineHeight: 1.65, color: 'var(--blue-100)', maxWidth: '680px' },
-  stats: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', ...shorthands.gap('24px', '48px'), marginTop: '12px', ...shorthands.padding('0'), listStyleType: 'none' },
+  stats: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', ...shorthands.gap('48px', '24px'), marginTop: '12px', ...shorthands.padding('0'), listStyleType: 'none' },
   statValue: { ...serif, display: 'block', fontSize: '44px', lineHeight: 1.15, color: 'var(--sun-300)' },
   statLabel: { fontSize: '14px', color: '#c9d4ea' },
 

@@ -606,7 +606,10 @@
       "title": "Belong to a national family of faith",
       "text": "Membership is $20 a year for individuals. Parishes and associations can join as a group.",
       "give": "Give to NAACUS"
-    }
+    },
+    "phoneAboutLabel": "About NAACUS",
+    "phoneEyebrow": "African Catholics in the U.S.",
+    "phoneText": "Individuals, families, clergy, religious and communities growing in faith and serving the Church."
   },
   "heroButtons": {
     "becomeMember": "Become a Member",
@@ -667,7 +670,8 @@
         "title": "Sponsor",
         "text": "Help bring families to Philadelphia"
       }
-    }
+    },
+    "phoneMapLink": "Map, hotel and travel"
   },
   "mission": {
     "title": "Our Mission",

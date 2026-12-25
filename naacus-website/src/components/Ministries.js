@@ -66,7 +66,7 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    ...shorthands.gap('8px', '24px'),
+    ...shorthands.gap('24px', '8px'),
     marginBottom: '28px',
   },
   h2: {

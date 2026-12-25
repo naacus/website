@@ -43,6 +43,7 @@ const h2 = {
   fontSize: 'clamp(2.25rem, 4vw, 3rem)',
   lineHeight: 1.08,
   color: 'var(--blue-950)',
+  '@media (max-width: 768px)': { fontSize: '30px', lineHeight: 1.1 },
 };
 const SUNBURST =
   'M1000 1000L869 8L1130 8ZM1000 1000L1382 76L1608 206ZM1000 1000L1793 391L1923 617ZM1000 1000L1991 869L1991 1130ZM1000 1000L1923 1382L1793 1608ZM1000 1000L1608 1793L1382 1923ZM1000 1000L1130 1991L869 1991ZM1000 1000L617 1923L391 1793ZM1000 1000L206 1608L76 1382ZM1000 1000L8 1130L8 869ZM1000 1000L76 617L206 391ZM1000 1000L391 206L617 76Z';
@@ -63,11 +64,17 @@ const useStyles = makeStyles({
     height: '100%',
     objectFit: 'cover',
     objectPosition: '50% 65%',
+    '@media (max-width: 768px)': { bottom: 'auto', height: '380px', objectPosition: '60% center' },
   },
   openShade: {
     position: 'absolute',
     inset: 0,
     background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.12) 130px, rgba(4,26,71,.84) 235px, rgba(4,26,71,.93) 100%)',
+    '@media (max-width: 768px)': {
+      bottom: 'auto',
+      height: '380px',
+      background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.15) 105px, rgba(4,26,71,.82) 165px, rgba(4,26,71,.9) 260px, rgb(4,26,71) 380px)',
+    },
   },
   openInner: {
     ...wrap,
@@ -79,6 +86,27 @@ const useStyles = makeStyles({
     paddingTop: '184px',
     paddingBottom: '32px',
     '@media (max-width: 960px)': { gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('40px'), ...shorthands.padding('160px', '20px', '32px') },
+    '@media (max-width: 768px)': { ...shorthands.gap('14px'), ...shorthands.padding('134px', '20px', '12px') },
+  },
+  // On phones the welcome copy and member actions move below the opening screen
+  desktopOnly: { '@media (max-width: 768px)': { display: 'none' } },
+  phoneOnly: { display: 'none', '@media (max-width: 768px)': { display: 'flex' } },
+  phoneAbout: {
+    flexDirection: 'column',
+    ...shorthands.gap('14px'),
+    backgroundColor: 'var(--surface-paper)',
+    color: 'var(--ink-body)',
+    ...shorthands.padding('32px', '20px'),
+  },
+  phoneAboutText: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.6 },
+  stackActions: { '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'stretch', marginTop: 0 } },
+  phoneMapLink: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '44px',
+    color: '#ffffff',
+    fontWeight: 600,
+    textUnderlineOffset: '4px',
   },
   welcome: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), minWidth: 0 },
   heroTitle: {
@@ -86,6 +114,7 @@ const useStyles = makeStyles({
     ...shorthands.margin('0'),
     fontSize: 'clamp(2.75rem, 5.4vw, 4.5rem)',
     lineHeight: 0.98,
+    '@media (max-width: 768px)': { fontSize: '36px', lineHeight: 1 },
     color: '#ffffff',
     '& i': { fontWeight: 400 },
   },
@@ -102,12 +131,13 @@ const useStyles = makeStyles({
     ...shorthands.gap('12px'),
     marginTop: '4px',
   },
-  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0 },
+  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0, '@media (max-width: 768px)': { ...shorthands.gap('10px') } },
   confTitle: {
     ...serif,
     ...shorthands.margin('0'),
     fontSize: 'clamp(2.125rem, 3.4vw, 2.875rem)',
     lineHeight: 1.03,
+    '@media (max-width: 768px)': { fontSize: '29px', lineHeight: 1.05 },
     color: '#ffffff',
   },
   // Date card: sun yellow with rays, blue countdown strip
@@ -129,35 +159,44 @@ const useStyles = makeStyles({
   confDateBody: {
     position: 'relative',
     ...shorthands.padding('22px', '26px', '18px'),
+    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.padding('16px', '20px', '10px'), ...shorthands.gap('12px') },
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    ...shorthands.gap('14px', '20px'),
+    ...shorthands.gap('20px', '14px'),
   },
   bigDay: { ...shorthands.margin('0'), display: 'flex', alignItems: 'flex-end', ...shorthands.gap('12px') },
-  bigDayNum: { ...serif, fontSize: 'clamp(5.5rem, 9vw, 7.75rem)', lineHeight: 0.78, letterSpacing: '-0.05em' },
+  bigDayNum: { ...serif, fontSize: 'clamp(5.5rem, 9vw, 7.75rem)', lineHeight: 0.78, letterSpacing: '-0.05em', '@media (max-width: 768px)': { fontSize: '100px' } },
   bigDayMonth: { display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
-  month: { ...serif, fontSize: '38px', lineHeight: 1, color: 'var(--blue-700)' },
+  month: { ...serif, fontSize: '38px', lineHeight: 1, color: 'var(--blue-700)', '@media (max-width: 768px)': { fontSize: '32px' } },
   until: { fontSize: '16px', fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' },
-  place: { ...shorthands.margin('0'), display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
-  city: { ...serif, fontSize: '38px', lineHeight: 1 },
+  place: {
+    ...shorthands.margin('0'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('4px'),
+    '@media (max-width: 768px)': { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', ...shorthands.gap('10px', '0') },
+  },
+  city: { ...serif, fontSize: '38px', lineHeight: 1, '@media (max-width: 768px)': { fontSize: '32px', lineHeight: 1.05 } },
   region: { fontSize: '16px', fontWeight: 600, lineHeight: 1.2 },
   confFoot: {
     position: 'relative',
     backgroundColor: 'var(--blue-700)',
     color: '#ffffff',
     ...shorthands.padding('3px', '26px'),
+    '@media (max-width: 768px)': { ...shorthands.padding('3px', '20px') },
     display: 'flex',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    ...shorthands.gap('0', '16px'),
+    ...shorthands.gap('16px', '0'),
   },
   daysLeft: { display: 'flex', alignItems: 'baseline', ...shorthands.gap('10px'), fontSize: '16px', fontWeight: 600 },
   daysNum: { ...serif, fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)' },
   calLink: {
     display: 'inline-flex',
+    '@media (max-width: 768px)': { display: 'none' },
     alignItems: 'center',
     minHeight: '44px',
     color: '#ffffff',
@@ -168,7 +207,12 @@ const useStyles = makeStyles({
     ':focus-visible': { outline: '3px solid var(--sun-300)', outlineOffset: '2px', borderRadius: '4px' },
   },
   // Conference links strip under the opening screen
-  confStrip: { backgroundColor: 'var(--sun-50)', color: 'var(--blue-950)', borderBottom: '1px solid var(--line-warm)' },
+  confStrip: {
+    backgroundColor: 'var(--sun-50)',
+    color: 'var(--blue-950)',
+    borderBottom: '1px solid var(--line-warm)',
+    '@media (max-width: 768px)': { display: 'none' },
+  },
   confNav: {
     ...wrap,
     paddingTop: '4px',
@@ -195,7 +239,7 @@ const useStyles = makeStyles({
   arrow: { flex: 'none', fontSize: '20px', color: 'var(--blue-700)' },
 
   // Mission
-  mission: { ...shorthands.padding('120px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('72px', '0', '64px') } },
+  mission: { ...shorthands.padding('120px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('48px', '0', '0') } },
   missionGrid: {
     ...wrap,
     display: 'grid',
@@ -205,7 +249,7 @@ const useStyles = makeStyles({
     '@media (max-width: 900px)': { gridTemplateColumns: '1fr', ...shorthands.gap('24px') },
   },
   stack: { display: 'flex', flexDirection: 'column', ...shorthands.gap('18px') },
-  missionTitle: { ...h2, fontSize: 'clamp(2.25rem, 4.2vw, 3.25rem)', lineHeight: 1.06, '& i': { fontWeight: 400 } },
+  missionTitle: { ...h2, fontSize: 'clamp(2.25rem, 4.2vw, 3.25rem)', lineHeight: 1.06, '& i': { fontWeight: 400 }, '@media (max-width: 768px)': { fontSize: '32px', lineHeight: 1.1 } },
   missionRight: {
     display: 'flex',
     flexDirection: 'column',
@@ -219,12 +263,13 @@ const useStyles = makeStyles({
     fontSize: 'clamp(1.25rem, 2vw, 1.625rem)',
     lineHeight: 1.5,
     color: 'var(--ink-body)',
+    '@media (max-width: 768px)': { fontSize: '19px' },
   },
   textLink,
   pillars: {
     ...wrap,
     marginTop: '72px',
-    '@media (max-width: 768px)': { marginTop: '48px' },
+    '@media (max-width: 768px)': { display: 'none' },
   },
   pillarList: {
     listStyleType: 'none',
@@ -242,13 +287,24 @@ const useStyles = makeStyles({
   pillarText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
 
   // Ministries mosaic
-  ministries: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('104px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('72px', '0') } },
+  ministries: {
+    backgroundColor: 'var(--surface-paper)',
+    ...shorthands.padding('104px', '0'),
+    '@media (max-width: 768px)': { backgroundColor: 'transparent', ...shorthands.padding('48px', '0', '0') },
+  },
+  // Phone: Women's tile full width, Youth and Young Adults side by side, the rest behind "All ministries"
+  phoneHide: { '@media (max-width: 768px)': { display: 'none' } },
+  tilePhoneWide: { '@media (max-width: 768px)': { gridColumn: '1 / -1', minHeight: '220px', height: '220px', ...shorthands.padding('16px', '18px') } },
+  tilePhoneSmall: { '@media (max-width: 768px)': { height: '160px', minHeight: '160px', boxSizing: 'border-box', ...shorthands.padding('12px', '14px'), justifyContent: 'flex-end', ...shorthands.borderRadius('18px') } },
+  tilePhoneTitle: { '@media (max-width: 768px)': { fontSize: '17px' } },
+  tilePhoneTitleLg: { '@media (max-width: 768px)': { fontSize: '22px' } },
+  phoneAllMinistries: { display: 'none', marginTop: '14px', '@media (max-width: 768px)': { display: 'flex' } },
   head: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     flexWrap: 'wrap',
-    ...shorthands.gap('16px', '32px'),
+    ...shorthands.gap('32px', '16px'),
     marginBottom: '44px',
   },
   headText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), maxWidth: '640px' },
@@ -260,7 +316,7 @@ const useStyles = makeStyles({
     gridTemplateRows: '260px 260px',
     ...shorthands.gap('20px'),
     '@media (max-width: 1024px)': { gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'auto' },
-    '@media (max-width: 600px)': { gridTemplateColumns: '1fr' },
+    '@media (max-width: 768px)': { ...shorthands.gap('12px') },
   },
   tile: {
     ...shorthands.borderRadius('24px'),
@@ -361,7 +417,7 @@ const useStyles = makeStyles({
   stats: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('40px'), marginTop: '6px', ...shorthands.margin('6px', '0', '0'), ...shorthands.padding('0'), listStyleType: 'none' },
   statNum: { ...serif, display: 'block', fontSize: '40px', color: 'var(--blue-950)' },
   statLabel: { fontSize: '14px', color: 'var(--ink-muted)' },
-  prayerActions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('12px', '20px'), marginTop: '6px' },
+  prayerActions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('20px', '12px'), marginTop: '6px' },
 
   // Testimonials
   stories: {
@@ -375,6 +431,8 @@ const useStyles = makeStyles({
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     ...shorthands.gap('24px'),
     '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
+    // Phone: one story at a time
+    '@media (max-width: 768px)': { '& > figure:nth-of-type(n+2)': { display: 'none' } },
   },
   quote: {
     ...shorthands.margin('0'),
@@ -560,12 +618,12 @@ function HomePage() {
         <div className={styles.openShade} aria-hidden="true" />
         <div className={styles.openInner}>
           <section className={styles.welcome} aria-labelledby="home-title">
-            <Eyebrow as="span" tone="light">{t('hero.revampEyebrow')}</Eyebrow>
+            <span className={styles.desktopOnly}><Eyebrow as="span" tone="light">{t('hero.revampEyebrow')}</Eyebrow></span>
             <h1 id="home-title" className={styles.heroTitle}>
               {t('hero.titleStart')} <i>{t('hero.titleWith')}</i> {t('hero.titleEnd')}
             </h1>
-            <p className={styles.heroText}>{t('hero.revampText')}</p>
-            <div className={styles.actions}>
+            <p className={mergeClasses(styles.heroText, styles.desktopOnly)}>{t('hero.revampText')}</p>
+            <div className={mergeClasses(styles.actions, styles.desktopOnly)}>
               <Button variant="outlineLight" size="lg" href="/membership" onClick={go('/membership')}>{t('hero.ctaMember')}</Button>
               <Button variant="outlineLight" size="lg" href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>{t('hero.ctaMinistries')}</Button>
             </div>
@@ -607,7 +665,7 @@ function HomePage() {
                 </a>
               </div>
             </div>
-            <div className={styles.actions}>
+            <div className={mergeClasses(styles.actions, styles.stackActions)}>
               {registrationUrl ? (
                 <Button variant="sun" size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConventionCTA('register', 'home')}>
                   {t('conference2027.registerNow')}
@@ -620,10 +678,20 @@ function HomePage() {
               <Button variant="outlineLight" size="lg" href={convention2027.pagePath} onClick={(e) => { trackConventionCTA('details', 'home'); go(convention2027.pagePath)(e); }}>
                 {t('conference2027.detailsShort')}
               </Button>
+              <a className={mergeClasses(styles.phoneOnly, styles.phoneMapLink)} href="/convention-map" onClick={go('/convention-map')}>
+                {t('conference2027.phoneMapLink')}
+              </a>
             </div>
           </section>
         </div>
       </div>
+
+      <section className={mergeClasses(styles.phoneOnly, styles.phoneAbout)} aria-label={t('hero.phoneAboutLabel')}>
+        <Eyebrow as="span">{t('hero.phoneEyebrow')}</Eyebrow>
+        <p className={styles.phoneAboutText}>{t('hero.phoneText')}</p>
+        <Button variant="primary" block href="/membership" onClick={go('/membership')}>{t('hero.ctaMember')}</Button>
+        <Button variant="secondary" block href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>{t('hero.ctaMinistries')}</Button>
+      </section>
 
       <div className={styles.confStrip}>
         <nav className={styles.confNav} aria-label={t('header.nav.conference2027')}>
@@ -681,42 +749,42 @@ function HomePage() {
               <Eyebrow as="span">{t('homeMinistries.eyebrowRevamp')}</Eyebrow>
               <h2 id="home-ministries" className={styles.h2}>{t('homeMinistries.titleRevamp')}</h2>
             </div>
-            <a className={styles.textLink} href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
+            <a className={mergeClasses(styles.textLink, styles.phoneHide)} href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
               {t('homeMinistries.allCount', { count: ministryCount })} <span aria-hidden="true">→</span>
             </a>
           </div>
           <div className={styles.mosaic}>
-            <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tileTall)} href="/ministries/women" onClick={go('/ministries/women')}>
+            <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tileTall, styles.tilePhoneWide)} href="/ministries/women" onClick={go('/ministries/women')}>
               <img className={styles.tileImg} src="/images/hero/921e3ed.webp" alt="" loading="lazy" />
               <span className={styles.tileShade} aria-hidden="true" />
               <span className={styles.tileText}>
-                <b className={styles.tileTitleLg}>{ministryById.women?.title || t('homeMinistries.tiles.women.title')}</b>
-                <span className={styles.tileSubLg}>{t('homeMinistries.tiles.women.text')}</span>
+                <b className={mergeClasses(styles.tileTitleLg, styles.tilePhoneTitleLg)}>{ministryById.women?.title || t('homeMinistries.tiles.women.title')}</b>
+                <span className={mergeClasses(styles.tileSubLg, styles.phoneHide)}>{t('homeMinistries.tiles.women.text')}</span>
               </span>
             </a>
-            <a className={mergeClasses(styles.tile, styles.tilePhoto)} href="/ministries/youth" onClick={go('/ministries/youth')}>
+            <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tilePhoneSmall)} href="/ministries/youth" onClick={go('/ministries/youth')}>
               <img className={styles.tileImg} src="/images/hero/2074c6e.webp" alt="" loading="lazy" />
               <span className={styles.tileShade} aria-hidden="true" />
               <span className={styles.tileText}>
-                <b className={styles.tileTitle}>{ministryById.youth?.title || t('homeMinistries.tiles.youth.title')}</b>
-                <span className={styles.tileSub}>{t('homeMinistries.tiles.youth.text')}</span>
+                <b className={mergeClasses(styles.tileTitle, styles.tilePhoneTitle)}>{ministryById.youth?.title || t('homeMinistries.tiles.youth.title')}</b>
+                <span className={mergeClasses(styles.tileSub, styles.phoneHide)}>{t('homeMinistries.tiles.youth.text')}</span>
               </span>
             </a>
-            <a className={mergeClasses(styles.tile, styles.tileNavy)} href="/ministries/youngAdults" onClick={go('/ministries/youngAdults')}>
-              <span className={mergeClasses(styles.tileIcon, styles.tileIconNavy)} aria-hidden="true"><MinistryIcon kind="person" /></span>
+            <a className={mergeClasses(styles.tile, styles.tileNavy, styles.tilePhoneSmall)} href="/ministries/youngAdults" onClick={go('/ministries/youngAdults')}>
+              <span className={mergeClasses(styles.tileIcon, styles.tileIconNavy, styles.phoneHide)} aria-hidden="true"><MinistryIcon kind="person" /></span>
               <span className={styles.tileText}>
-                <b className={styles.tileTitle}>{ministryById.youngAdults?.title || t('homeMinistries.tiles.youngAdults.title')}</b>
-                <span className={styles.subNavy}>{t('homeMinistries.tiles.youngAdults.text')}</span>
+                <b className={mergeClasses(styles.tileTitle, styles.tilePhoneTitle)}>{ministryById.youngAdults?.title || t('homeMinistries.tiles.youngAdults.title')}</b>
+                <span className={mergeClasses(styles.subNavy, styles.phoneHide)}>{t('homeMinistries.tiles.youngAdults.text')}</span>
               </span>
             </a>
-            <a className={mergeClasses(styles.tile, styles.tileSun)} href="/ministries/men" onClick={go('/ministries/men')}>
+            <a className={mergeClasses(styles.tile, styles.tileSun, styles.phoneHide)} href="/ministries/men" onClick={go('/ministries/men')}>
               <span className={mergeClasses(styles.tileIcon, styles.tileIconSun)} aria-hidden="true"><MinistryIcon kind="group" /></span>
               <span className={styles.tileText}>
                 <b className={styles.tileTitle}>{ministryById.men?.title || t('homeMinistries.tiles.men.title')}</b>
                 <span className={styles.subMuted}>{t('homeMinistries.tiles.men.text')}</span>
               </span>
             </a>
-            <a className={mergeClasses(styles.tile, styles.tileWhite)} href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
+            <a className={mergeClasses(styles.tile, styles.tileWhite, styles.phoneHide)} href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
               <span className={styles.chips}>
                 {otherMinistries.map((m) => (
                   <span key={m.id} className={styles.chip}>{(m.title || '').replace(/^Ministry for /, '').replace(/ Ministry$/, '')}</span>
@@ -724,6 +792,11 @@ function HomePage() {
               </span>
               <span className={styles.seeAll}>{t('homeMinistries.seeAll')} <span aria-hidden="true">→</span></span>
             </a>
+          </div>
+          <div className={styles.phoneAllMinistries}>
+            <Button variant="secondary" block href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
+              {t('homeMinistries.allCount', { count: ministryCount })}
+            </Button>
           </div>
         </div>
       </section>

@@ -126,7 +126,7 @@ const useStyles = makeStyles({
     display: 'flex',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    ...shorthands.gap('4px', '16px'),
+    ...shorthands.gap('16px', '4px'),
     ...shorthands.padding('14px', '24px'),
     borderBottom: '1px solid #f0ece0',
     fontSize: '16px',

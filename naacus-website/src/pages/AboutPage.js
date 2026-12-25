@@ -145,7 +145,7 @@ const useStyles = makeStyles({
     ...shorthands.padding('0'),
     display: 'grid',
     gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    ...shorthands.gap('28px', '20px'),
+    ...shorthands.gap('20px', '28px'),
     '@media (max-width: 900px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
   },
   serveItem: {

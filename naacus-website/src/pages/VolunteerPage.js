@@ -116,7 +116,7 @@ const useStyles = makeStyles({
   checkboxGroup: {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, 1fr)',
-    ...shorthands.gap('8px', '16px'),
+    ...shorthands.gap('16px', '8px'),
     '@media (max-width: 1024px)': {
       gridTemplateColumns: 'repeat(2, 1fr)',
     },

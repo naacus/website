@@ -606,7 +606,10 @@
       "title": "Rejoignez une famille de foi nationale",
       "text": "L’adhésion individuelle coûte 20 $ par an. Les paroisses et associations peuvent adhérer en groupe.",
       "give": "Faire un don à NAACUS"
-    }
+    },
+    "phoneAboutLabel": "À propos de NAACUS",
+    "phoneEyebrow": "Catholiques africains aux États-Unis",
+    "phoneText": "Des personnes, des familles, des prêtres, des religieux et des communautés qui grandissent dans la foi et servent l’Église."
   },
   "heroButtons": {
     "becomeMember": "Devenir Membre",
@@ -667,7 +670,8 @@
         "title": "Parrainer",
         "text": "Aidez des familles à venir à Philadelphie"
       }
-    }
+    },
+    "phoneMapLink": "Plan, hôtel et transport"
   },
   "mission": {
     "title": "Notre Mission",

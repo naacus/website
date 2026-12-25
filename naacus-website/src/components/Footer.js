@@ -180,7 +180,7 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    ...shorthands.gap('12px', '24px'),
+    ...shorthands.gap('24px', '12px'),
     ...shorthands.padding('20px', '0', '28px'),
     borderTop: '1px solid rgba(255, 255, 255, 0.14)',
     fontSize: '13.5px',
@@ -191,7 +191,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    ...shorthands.gap('8px', '20px'),
+    ...shorthands.gap('20px', '8px'),
   },
   small: { fontSize: '13.5px' },
   lang: {
