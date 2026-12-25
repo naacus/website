@@ -21,6 +21,10 @@ const useStyles = makeStyles({
     fontWeight: '600',
     lineHeight: '1',
     whiteSpace: 'nowrap',
+    maxWidth: '100%',
+    boxSizing: 'border-box',
+    // Long labels (often French) wrap on narrow screens instead of being clipped
+    '@media (max-width: 640px)': { whiteSpace: 'normal', textAlign: 'center', lineHeight: '1.25' },
     textDecoration: 'none',
     cursor: 'pointer',
     transitionProperty: 'background-color, color, border-color, box-shadow, transform',

@@ -41,10 +41,10 @@ const useStyles = makeStyles({
   },
 });
 
-export default function Eyebrow({ tone = 'default', centered = false, as = 'p', className, children }) {
+export default function Eyebrow({ tone = 'default', centered = false, as = 'p', className, children, ...rest }) {
   const styles = useStyles();
   return (
-    <Text as={as} className={mergeClasses(styles.base, centered && styles.centered, tone === 'light' && styles.light, className)}>
+    <Text as={as} {...rest} className={mergeClasses(styles.base, centered && styles.centered, tone === 'light' && styles.light, className)}>
       {children}
     </Text>
   );

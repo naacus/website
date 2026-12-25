@@ -1,104 +1,96 @@
 import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { 
-  makeStyles,
-  shorthands,
-  tokens,
-  Text
-} from '@fluentui/react-components';
+import { makeStyles, shorthands } from '@fluentui/react-components';
+import { ChatRegular } from '@fluentui/react-icons';
 import PageWrapper from '../components/PageWrapper';
+import { Button, IconTile, Weave } from '../components/ui';
 import { trackPageView, trackFormEvent } from '../services/analyticsService';
+import { isModifiedClick } from '../utils/linkClicks';
+
+// The Microsoft Form collects and stores the responses; the page frames it.
+const FORM_URL = 'https://forms.office.com/r/kEXvM7iXAq?embed=true';
+
+const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' };
 
 const useStyles = makeStyles({
-  feedbackSection: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    ...shorthands.padding('60px', '20px'),
-    '@media (max-width: 768px)': {
-      padding: '40px 20px',
-    },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,1fr) 320px',
+    ...shorthands.gap('40px'),
+    alignItems: 'start',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
   },
-  feedbackContent: {
-    maxWidth: '800px',
-    ...shorthands.margin('0', 'auto'),
+  formCard: {
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.padding('12px'),
+    backgroundColor: '#ffffff',
+    boxShadow: '0 28px 56px -32px rgba(4,26,71,.3)',
+    overflow: 'hidden',
   },
-  feedbackTitle: {
-    fontSize: '2.75rem',
-    textAlign: 'center',
-    marginBottom: '16px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
-    display: 'block',
-    letterSpacing: '-0.02em',
-    '@media (max-width: 768px)': {
-      fontSize: '1.75rem',
-    },
+  iframe: { display: 'block', width: '100%', height: '720px', ...shorthands.border('0'), ...shorthands.borderRadius('16px') },
+  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px') },
+  navy: {
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('34px', '28px', '28px'),
   },
-  feedbackSubtitle: {
-    fontSize: '1.125rem',
-    lineHeight: '1.7',
-    color: tokens.colorNeutralForeground2,
-    textAlign: 'center',
-    marginBottom: '40px',
-    display: 'block',
+  navyWeave: { position: 'absolute', left: 0, right: 0, top: 0 },
+  navyTitle: { ...serif, ...shorthands.margin('0', '0', '12px'), fontSize: '24px', lineHeight: 1.2, color: '#ffffff' },
+  navyText: { ...shorthands.margin('0'), fontSize: '15px', lineHeight: 1.65, color: 'var(--blue-100)' },
+  card: {
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('28px'),
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    ...shorthands.gap('10px'),
   },
-  formContainer: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    ...shorthands.borderRadius('8px'),
-    ...shorthands.padding('20px'),
-  },
-  formIframe: {
-    width: '100%',
-    border: 'none',
-    maxWidth: '100%',
-    maxHeight: '100vh',
-  },
+  cardTitle: { ...serif, ...shorthands.margin('6px', '0', '0'), fontSize: '20px', color: 'var(--blue-950)' },
+  cardText: { ...shorthands.margin('0', '0', '6px'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)' },
 });
 
 function FeedbackPage() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    // Track page view for feedback page
     trackPageView('Feedback');
-    
-    // Track that user started feedback form
     trackFormEvent('feedback_form', 'start');
   }, []);
 
-  const handleFormLoad = () => {
-    // Track when the iframe has fully loaded
-    trackFormEvent('feedback_form');
-  };
-
   return (
-    <PageWrapper title={t('feedback.title')} description={t('feedback.description')}>
-      <section className={styles.feedbackSection}>
-        <div className={styles.feedbackContent}>
-          <Text as="h1" className={styles.feedbackTitle}>
-            {t('feedback.title')}
-          </Text>
-          <Text as="p" className={styles.feedbackSubtitle}>
-            {t('feedback.subtitle')}
-          </Text>
-          
-          <div className={styles.formContainer}>
-            <iframe 
-              title="Feedback Form"
-              width="100%" 
-              height="480px" 
-              src="https://forms.office.com/r/kEXvM7iXAq?embed=true"
-              className={styles.formIframe}
-              allowFullScreen 
-              webkitAllowFullScreen 
-              mozAllowFullScreen 
-              msAllowFullScreen
-              onLoad={handleFormLoad}
-            >
-            </iframe>
-          </div>
+    <PageWrapper hero={{ eyebrow: t('header.nav.feedback'), title: t('feedback.title'), lede: t('feedback.subtitle') }}>
+      <div className={styles.grid}>
+        <div className={styles.formCard}>
+          <iframe
+            title={t('feedback.formTitle')}
+            src={FORM_URL}
+            className={styles.iframe}
+            allowFullScreen
+            onLoad={() => trackFormEvent('feedback_form')}
+          />
         </div>
-      </section>
+        <aside className={styles.aside}>
+          <div className={styles.navy}>
+            <div className={styles.navyWeave} aria-hidden="true"><Weave height={10} /></div>
+            <h2 className={`kit-label kit-serif ${styles.navyTitle}`}>{t('feedback.nextTitle')}</h2>
+            <p className={styles.navyText}>{t('feedback.nextText')}</p>
+          </div>
+          <div className={styles.card}>
+            <IconTile tone="leaf" size="md"><ChatRegular /></IconTile>
+            <h2 className={`kit-label kit-serif ${styles.cardTitle}`}>{t('feedback.answerTitle')}</h2>
+            <p className={styles.cardText}>{t('feedback.answerText')}</p>
+            <Button variant="link" href="/contact" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/contact'); }}>{t('feedback.answerCta')}</Button>
+          </div>
+        </aside>
+      </div>
     </PageWrapper>
   );
 }

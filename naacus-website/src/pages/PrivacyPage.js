@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   makeStyles,
   shorthands,
@@ -7,15 +8,54 @@ import {
 } from "@fluentui/react-components";
 import PageWrapper from "../components/PageWrapper";
 
+const SECTIONS = [
+  { id: 'privacy-1', title: 'Introduction' },
+  { id: 'privacy-2', title: 'Information we collect' },
+  { id: 'privacy-3', title: 'How we use your information' },
+  { id: 'privacy-4', title: 'Sharing your information' },
+  { id: 'privacy-5', title: 'Cookies and tracking technologies' },
+  { id: 'privacy-6', title: 'Data security' },
+  { id: 'privacy-7', title: 'Data retention' },
+  { id: 'privacy-8', title: 'Your privacy rights' },
+  { id: 'privacy-9', title: 'Children’s privacy' },
+  { id: 'privacy-10', title: 'Contact information' },
+  { id: 'privacy-11', title: 'California privacy rights (CCPA)' },
+  { id: 'privacy-12', title: 'Policy changes' },
+];
+
 const useStyles = makeStyles({
   wrapper: {
     width: "100%",
   },
   container: {
-    maxWidth: "900px",
-    ...shorthands.margin("0", "auto"),
-    ...shorthands.padding("80px", "20px"),
+    display: "grid",
+    gridTemplateColumns: "240px minmax(0, 1fr)",
+    ...shorthands.gap("56px"),
+    alignItems: "start",
+    "@media (max-width: 960px)": { gridTemplateColumns: "1fr", ...shorthands.gap("32px") },
   },
+  toc: {
+    position: "sticky",
+    top: "calc(var(--header-height) + 24px)",
+    ...shorthands.border("1px", "solid", "var(--line-warm)"),
+    ...shorthands.borderRadius("18px"),
+    ...shorthands.padding("16px", "10px"),
+    backgroundColor: "#ffffff",
+    "@media (max-width: 960px)": { position: "static" },
+  },
+  tocTitle: { display: "block", ...shorthands.padding("0", "10px", "8px"), fontSize: "12px", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--leaf-700)" },
+  tocList: { listStyleType: "none", ...shorthands.margin("0"), ...shorthands.padding("0") },
+  tocLink: {
+    display: "block",
+    ...shorthands.padding("7px", "10px"),
+    ...shorthands.borderRadius("10px"),
+    fontSize: "14px",
+    color: "var(--ink-body)",
+    textDecoration: "none",
+    ":hover": { backgroundColor: "var(--sun-50)", color: "var(--blue-950)" },
+    ":focus-visible": { outline: "3px solid var(--blue-500)" },
+  },
+  body: { maxWidth: "760px", minWidth: 0 },
   title: {
     fontSize: "32px",
     fontWeight: "600",
@@ -29,23 +69,30 @@ const useStyles = makeStyles({
     marginBottom: "20px",
   },
   section: {
-    marginBottom: "20px",
+    ...shorthands.padding("28px", "0"),
+    borderBottom: "1px solid var(--line-warm)",
+    scrollMarginTop: "24px",
   },
   sectionTitle: {
-    fontSize: "20px",
-    fontWeight: "600",
-    color: tokens.colorBrandForeground1,
-    marginBottom: "16px",
-    marginTop: "24px",
+    display: "block",
+    fontFamily: "var(--font-serif)",
+    fontSize: "26px",
+    fontWeight: 600,
+    letterSpacing: "-0.01em",
+    color: "var(--blue-950)",
+    ...shorthands.margin("4px", "0", "12px"),
   },
   sectionNumber: {
-    fontWeight: "600",
-    color: tokens.colorBrandForeground1,
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "var(--leaf-700)",
   },
   paragraph: {
-    fontSize: "14px",
-    lineHeight: "1.6",
-    color: tokens.colorNeutralForeground1,
+    display: "block",
+    fontSize: "15.5px",
+    lineHeight: "1.7",
+    color: "var(--ink-body)",
     marginBottom: "12px",
   },
   list: {
@@ -53,9 +100,9 @@ const useStyles = makeStyles({
     marginBottom: "12px",
   },
   listItem: {
-    fontSize: "14px",
-    lineHeight: "1.6",
-    color: tokens.colorNeutralForeground1,
+    fontSize: "15.5px",
+    lineHeight: "1.7",
+    color: "var(--ink-body)",
     marginBottom: "8px",
   },
   bold: {
@@ -103,22 +150,26 @@ const useStyles = makeStyles({
 });
 
 function PrivacyPage() {
+  const { t } = useTranslation();
   const styles = useStyles();
 
   return (
-    <PageWrapper className={styles.wrapper}>
+    <PageWrapper hero={{ eyebrow: t('footer.privacyPolicy'), title: t('footer.privacyPolicy'), lede: t('footer.privacyLede') }}>
       <div className={styles.container}>
-        <Text className={styles.title}>Privacy Policy</Text>
-        <Text className={`${styles.subtitle} ${styles.subtitleSpacing}`}>
-          Last Updated: December 24, 2025
-        </Text>
+        <nav className={styles.toc} aria-labelledby="privacy-toc">
+          <span id="privacy-toc" className={styles.tocTitle}>{t('footer.onThisPage')}</span>
+          <ol className={styles.tocList}>
+            {SECTIONS.map((section) => (
+              <li key={section.id}><a className={styles.tocLink} href={`#${section.id}`}>{section.title}</a></li>
+            ))}
+          </ol>
+        </nav>
+        <div className={styles.body}>
 
         {/* Section 1 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>1.&nbsp;</span>
-            <span>Introduction</span>
-          </Text>
+        <section className={styles.section} id="privacy-1" aria-labelledby="privacy-1-title">
+          <span className={styles.sectionNumber} aria-hidden="true">01</span>
+          <h2 id="privacy-1-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Introduction</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               Welcome to the National Association of African Catholics in the
@@ -133,14 +184,12 @@ function PrivacyPage() {
               with our policies and practices, please do not use our website.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Section 2 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>2.&nbsp;</span>
-            <span>Information We Collect</span>
-          </Text>
+        <section className={styles.section} id="privacy-2" aria-labelledby="privacy-2-title">
+          <span className={styles.sectionNumber} aria-hidden="true">02</span>
+          <h2 id="privacy-2-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Information we collect</h2>
           <div style={{ marginTop: "12px" }}>
             <Text
               className={`${styles.sectionTitle} ${styles.subsectionTitle}`}
@@ -222,14 +271,12 @@ function PrivacyPage() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Section 3 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>3.&nbsp;</span>
-            <span>How We Use Your Information</span>
-          </Text>
+        <section className={styles.section} id="privacy-3" aria-labelledby="privacy-3-title">
+          <span className={styles.sectionNumber} aria-hidden="true">03</span>
+          <h2 id="privacy-3-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>How we use your information</h2>
           <div style={{ marginTop: "12px" }}>
             <Text
               className={styles.paragraph}
@@ -277,14 +324,12 @@ function PrivacyPage() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Section 4 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>4.&nbsp;</span>
-            <span>Sharing Your Information</span>
-          </Text>
+        <section className={styles.section} id="privacy-4" aria-labelledby="privacy-4-title">
+          <span className={styles.sectionNumber} aria-hidden="true">04</span>
+          <h2 id="privacy-4-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Sharing your information</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               We do not sell, trade, or rent your personal information to third
@@ -296,14 +341,12 @@ function PrivacyPage() {
               your information.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Section 5 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>5.&nbsp;</span>
-            <span>Cookies and Tracking Technologies</span>
-          </Text>
+        <section className={styles.section} id="privacy-5" aria-labelledby="privacy-5-title">
+          <span className={styles.sectionNumber} aria-hidden="true">05</span>
+          <h2 id="privacy-5-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Cookies and tracking technologies</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               We use cookies to enhance your experience and collect analytics
@@ -313,14 +356,12 @@ function PrivacyPage() {
               cookie preferences in your browser settings.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Section 6 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>6.&nbsp;</span>
-            <span>Data Security</span>
-          </Text>
+        <section className={styles.section} id="privacy-6" aria-labelledby="privacy-6-title">
+          <span className={styles.sectionNumber} aria-hidden="true">06</span>
+          <h2 id="privacy-6-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Data security</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               We take the security of your personal information seriously and
@@ -351,14 +392,12 @@ function PrivacyPage() {
               guarantee absolute security.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Section 7 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>7.&nbsp;</span>
-            <span>Data Retention</span>
-          </Text>
+        <section className={styles.section} id="privacy-7" aria-labelledby="privacy-7-title">
+          <span className={styles.sectionNumber} aria-hidden="true">07</span>
+          <h2 id="privacy-7-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Data retention</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               We retain your personal information for as long as necessary to
@@ -384,14 +423,12 @@ function PrivacyPage() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Section 8 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>8.&nbsp;</span>
-            <span>Your Privacy Rights</span>
-          </Text>
+        <section className={styles.section} id="privacy-8" aria-labelledby="privacy-8-title">
+          <span className={styles.sectionNumber} aria-hidden="true">08</span>
+          <h2 id="privacy-8-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Your privacy rights</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>You have the right to:</Text>
             <div className={styles.list}>
@@ -416,14 +453,12 @@ function PrivacyPage() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Section 9 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>9.&nbsp;</span>
-            <span>Children's Privacy</span>
-          </Text>
+        <section className={styles.section} id="privacy-9" aria-labelledby="privacy-9-title">
+          <span className={styles.sectionNumber} aria-hidden="true">09</span>
+          <h2 id="privacy-9-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Children’s privacy</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               Our website is not directed to individuals under the age of 13. We
@@ -433,14 +468,12 @@ function PrivacyPage() {
               information promptly.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Section 10 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>10.&nbsp;</span>
-            <span>Contact Information</span>
-          </Text>
+        <section className={styles.section} id="privacy-10" aria-labelledby="privacy-10-title">
+          <span className={styles.sectionNumber} aria-hidden="true">10</span>
+          <h2 id="privacy-10-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Contact information</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               If you have questions about this Privacy Policy or wish to
@@ -471,14 +504,12 @@ function PrivacyPage() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Section 11 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>11.&nbsp;</span>
-            <span>California Privacy Rights (CCPA)</span>
-          </Text>
+        <section className={styles.section} id="privacy-11" aria-labelledby="privacy-11-title">
+          <span className={styles.sectionNumber} aria-hidden="true">11</span>
+          <h2 id="privacy-11-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>California privacy rights (CCPA)</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               If you are a California resident, you have additional rights under
@@ -489,14 +520,12 @@ function PrivacyPage() {
               please contact us using the information above.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Section 12 */}
-        <div className={styles.section}>
-          <Text className={styles.sectionTitle}>
-            <span className={styles.sectionNumber}>12.&nbsp;</span>
-            <span>Policy Changes</span>
-          </Text>
+        <section className={styles.section} id="privacy-12" aria-labelledby="privacy-12-title">
+          <span className={styles.sectionNumber} aria-hidden="true">12</span>
+          <h2 id="privacy-12-title" className={`kit-label kit-serif ${styles.sectionTitle}`}>Policy changes</h2>
           <div style={{ marginTop: "12px" }}>
             <Text className={styles.paragraph}>
               We may update this Privacy Policy from time to time to reflect
@@ -507,7 +536,7 @@ function PrivacyPage() {
               acceptance of the updated Privacy Policy.
             </Text>
           </div>
-        </div>
+        </section>
 
         {/* Footer */}
         <div
@@ -526,6 +555,7 @@ function PrivacyPage() {
               integrity.
             </span>
           </Text>
+        </div>
         </div>
       </div>
     </PageWrapper>

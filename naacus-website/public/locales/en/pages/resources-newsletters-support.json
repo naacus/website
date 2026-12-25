@@ -23,38 +23,130 @@
         "primary": "Join as a Member",
         "events": "Browse Upcoming Events",
         "support": "Request Ministry Support"
-      }
+      },
+      "heroTitle": "Tools for faith at home and in the parish",
+      "heroPhotoAlt": "Children gathered in a church during a NAACUS celebration",
+      "ctaTitle": "Ready to take the next step?",
+      "ctaText": "Join NAACUS as a member or volunteer and help strengthen African Catholic communities across the United States."
     },
-    "ctaTitle": "Ready to Take the Next Step?",
+    "ctaTitle": "Ready to take the next step?",
     "ctaText": "Join NAACUS as a member or volunteer and help strengthen African Catholic communities across the United States.",
     "ctaPrimary": "Become a Member",
-    "ctaSecondary": "Become a Volunteer",
+    "ctaSecondary": "Become a volunteer",
     "partners": {
       "title": "Partner Organizations",
       "description": "NAACUS collaborates with various Catholic organizations, dioceses, and ministries to support African Catholics throughout the United States.",
       "organizations": {}
-    }
+    },
+    "heroTitle": "Tools for faith at home and in the parish",
+    "heroLede": "Formation tools, ministry contacts, newsletters and trusted help, ready to use for parish life, family faith formation and community service.",
+    "heroPhotoAlt": "Youth Ministry activity",
+    "areasLabel": "Resource areas",
+    "areas": {
+      "formation": {
+        "title": "Formation and prayer",
+        "text": "Prayer resources and Catholic tools for individuals, families and youth leaders.",
+        "links": {
+          "prayers": "African Catholic prayers",
+          "readings": "Daily Mass readings (USCCB)",
+          "documents": "Brochures and advocacy documents"
+        }
+      },
+      "contacts": {
+        "title": "Ministry contacts",
+        "text": "Reach ministry coordinators directly for collaboration, mentorship and service.",
+        "links": {
+          "women": "Women’s Ministry",
+          "youth": "Youth Ministry",
+          "coordinators": "All coordinators"
+        }
+      },
+      "help": {
+        "title": "Safe and trusted help",
+        "text": "Vetted support links, including immediate crisis help, with NAACUS pastoral options.",
+        "links": {
+          "crisis": "Crisis help: call or text 988",
+          "support": "Request ministry support",
+          "advisers": "Religious and spiritual advisers"
+        }
+      }
+    },
+    "allIssues": "All issues",
+    "read": "Read",
+    "faqEyebrow": "FAQ",
+    "faqTitle": "Questions, answered",
+    "faqSearchLabel": "Search frequently asked questions",
+    "faqSearchPlaceholder": "Search FAQs",
+    "allQuestions": "See all questions",
+    "noMatch": "No question matches that search yet. Try another word or see all questions.",
+    "subscribe": "Subscribe",
+    "newsNote": "Newsletter issues are shared on the newsletters page as soon as they are published. Subscribe to get each one by email."
   },
   "newsletters": {
     "title": "Stay Updated with NAACUS",
     "subtitle": "Get the latest news, events, and updates from our community",
     "archive": "Newsletter Archive",
     "downloadButton": "Download Latest Newsletter",
-    "viewButton": "View Newsletter"
+    "viewButton": "View Newsletter",
+    "heroTitle": "Stay updated with NAACUS"
   },
   "faq": {
-    "title": "Frequently Asked Questions",
-    "subtitle": "Find answers to common questions about NAACUS, membership, events, and more",
+    "title": "Frequently asked questions",
+    "subtitle": "Answers to common questions about NAACUS, membership, events and more.",
     "searchPlaceholder": "Search FAQs...",
-    "noResults": "No FAQs found matching your search",
-    "clearFilters": "Clear Filters",
+    "noResults": "No question matches that search yet. Try another word.",
+    "clearFilters": "Clear filters",
     "searchInputLabel": "Search frequently asked questions",
     "clearSearch": "Clear FAQ search",
-    "filterByCategory": "Filter by Category"
+    "filterByCategory": "Categories",
+    "categories": {
+      "About": "About NAACUS",
+      "Membership": "Membership",
+      "Events": "Events and the conference",
+      "Programs": "Programs",
+      "Contact": "Contact and newsletter",
+      "General": "General"
+    },
+    "revamp": {
+      "searchLabel": "Search the questions",
+      "searchPlaceholder": "For example: dues, conference, newsletter",
+      "all": "All questions",
+      "questions": "Questions",
+      "stillTitle": "Still have a question?",
+      "stillText": "Write to us and a member of the team will answer.",
+      "contact": "Contact us",
+      "newTitle": "New to NAACUS?",
+      "newText": "Membership is $20 to register, then $10 a year."
+    }
   },
   "feedback": {
-    "title": "Send Us Your Feedback",
-    "subtitle": "We value your input and would love to hear your thoughts on how we can improve our website and services. Please share your feedback with us below.",
-    "description": "Website feedback form"
+    "title": "Send us your feedback",
+    "subtitle": "We value your input and would love to hear how we can improve our website and services.",
+    "description": "Website feedback form",
+    "formTitle": "Website feedback form",
+    "nextTitle": "What happens to your feedback",
+    "nextText": "The website team reads every message. Ideas that help members most go into the next update of naacus.org.",
+    "answerTitle": "Need an answer?",
+    "answerText": "For questions about membership, events or giving, use the contact page.",
+    "answerCta": "Contact NAACUS"
+  },
+  "newslettersPage": {
+    "lede": "Get the latest news, events and updates from our community, in English and French.",
+    "kicker": "NAACUS newsletter",
+    "motto": "Together with Christ.",
+    "latest": "Latest issue",
+    "readOnline": "Read online",
+    "archiveEyebrow": "Archive",
+    "archiveTitle": "Past issues",
+    "yearLabel": "Year",
+    "allYears": "All years",
+    "readIssue": "Read this issue",
+    "soonTitle": "Issues will be posted here",
+    "soonText": "Newsletter issues are shared here as soon as they are published. Subscribe to get each one by email.",
+    "subscribe": "Subscribe",
+    "nextIssue": "Get the next issue by email",
+    "cadence": "Unsubscribe any time.",
+    "email": "Email",
+    "subscribeBody": "Please add this address to the NAACUS newsletter:"
   }
 }

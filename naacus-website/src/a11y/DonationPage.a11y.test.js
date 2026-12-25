@@ -15,7 +15,7 @@ describe('Donation page accessibility', () => {
       </FluentProvider>,
     );
 
-    const heading = await screen.findByRole('heading', { name: /donation\.initiativesPage\.title|donate to naacus/i });
+    const heading = await screen.findByRole('heading', { name: /donation\.initiativesPage\.revamp\.title|complete your gift/i });
     expect(heading).toBeInTheDocument();
 
     const results = await axe(container, {

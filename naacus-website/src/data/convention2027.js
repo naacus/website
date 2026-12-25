@@ -1,10 +1,10 @@
-// Canonical record for the NAACUS & ACCCRUS National Convention 2027.
+// Canonical record for the NAACUS 2027 National Conference.
 // Every surface (homepage, /2027, /events, announcement bar, JSON-LD, .ics) reads from here.
 // Optional blocks stay null/empty until owners supply verified content; the page renders a
 // block only when its data exists AND its readiness flag in src/config/featureFlags.js is on.
 export const convention2027 = {
   id: 'upcoming-2027-convention',
-  title: 'NAACUS & ACCCRUS National Convention',
+  title: 'NAACUS 2027 National Conference',
   pagePath: '/2027',
   startDate: '2027-07-29',
   endDate: '2027-08-01',
@@ -18,7 +18,6 @@ export const convention2027 = {
   registrationUrl: null,
   // Image used for link previews and structured data. Replace with the 1200x630 event banner when exported.
   shareImage: '/images/naacus-logo.jpg',
-  // The ACCCRUS clergy and religious gathering is not listed until its dates are confirmed.
   schedule: [
     {
       id: 'national-convention',
@@ -66,7 +65,7 @@ export const getConventionRegistrationUrl = (event = convention2027) => {
 };
 
 export const getConventionUpdatesMailto = (event = convention2027) =>
-  `mailto:${event.contactEmail}?subject=${encodeURIComponent('NAACUS Convention 2027 updates')}`;
+  `mailto:${event.contactEmail}?subject=${encodeURIComponent('NAACUS 2027 National Conference updates')}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const localDate = (value) => {
@@ -101,7 +100,7 @@ export const buildConventionIcs = (event = convention2027, { url = 'https://www.
   [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//NAACUS//Convention 2027//EN',
+    'PRODID:-//NAACUS//Conference 2027//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${event.id}@naacus.org`,
@@ -144,7 +143,6 @@ export const buildConventionJsonLd = (event = convention2027, { url = 'https://w
     },
     organizer: [
       { '@type': 'Organization', name: 'National Association of African Catholics in the United States (NAACUS)', url: 'https://www.naacus.org' },
-      { '@type': 'Organization', name: 'ACCCRUS' },
     ],
     ...(registrationUrl ? { offers: { '@type': 'Offer', url: registrationUrl, availability: 'https://schema.org/InStock' } } : {}),
   };

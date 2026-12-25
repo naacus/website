@@ -115,7 +115,41 @@
     "priceLabel": "Adhésion individuelle",
     "perPerson": "par personne · inscription",
     "start": "Commencer votre adhésion",
-    "startNote": "Environ 3 minutes. Vous pourrez compléter votre profil plus tard."
+    "startNote": "Environ 3 minutes. Vous pourrez compléter votre profil plus tard.",
+    "heroTitle": "Appartenir à une famille de foi nationale",
+    "heroPhotoAlt": "Religieuses et membres en procession avec des fleurs",
+    "plans": {
+      "eyebrow": "Choisir sa formule",
+      "title": "Une adhésion simple et abordable",
+      "badge": "Pour les paroisses",
+      "individual": {
+        "name": "Individuelle",
+        "per": "par personne · inscription",
+        "text": "Plus 10 $ de cotisation annuelle. Pour chaque personne et chaque membre d’une famille.",
+        "cta": "Adhérer à titre individuel"
+      },
+      "groupSmall": {
+        "name": "Groupe · 2 à 100 membres",
+        "per": "paiement unique",
+        "text": "Pour les communautés catholiques africaines, les associations et les groupes paroissiaux. Tous les membres du groupe sont inclus.",
+        "cta": "Inscrire un groupe"
+      },
+      "groupLarge": {
+        "name": "Groupe · plus de 100",
+        "per": "paiement unique",
+        "text": "Pour les grandes communautés et les apostolats catholiques africains diocésains.",
+        "cta": "Inscrire un grand groupe"
+      },
+      "already": "Déjà membre ?",
+      "payDues": "Réglez votre cotisation annuelle",
+      "stepsTitle": "Trois étapes pour adhérer",
+      "step1Title": "Présentez-vous",
+      "step1Text": "Nom, coordonnées, paroisse et ministères qui vous intéressent.",
+      "step2Title": "Payez en toute sécurité",
+      "step2Text": "Carte, Apple Pay ou Google Pay via Stripe.",
+      "step3Title": "Bienvenue dans la famille",
+      "step3Text": "Un courriel de bienvenue, la lettre d’information et une invitation à votre ministère."
+    }
   },
   "volunteer": {
     "title": "Bénévolat avec NAACUS",
@@ -200,7 +234,18 @@
     "submitButton": "Soumettre la Demande de Bénévolat",
     "submitting": "Envoi à Microsoft 365...",
     "errorLabel": "Erreur: ",
-    "required": "*"
+    "required": "*",
+    "heroPhotoAlt": "Membres de NAACUS discutant lors d’un rassemblement communautaire en plein air",
+    "revamp": {
+      "kicker": "Comment ça marche",
+      "nextTitle": "La suite",
+      "step1Title": "Postulez en 10 minutes environ",
+      "step1Text": "Dites-nous ce que vous aimez faire et quand vous êtes disponible.",
+      "step2Title": "Notre coordinateur vous contacte",
+      "step2Text": "Le coordinateur des bénévoles vous appelle pour parler des missions qui vous correspondent.",
+      "step3Title": "Servez là où on a besoin de vous",
+      "step3Text": "Lors des événements nationaux, dans un ministère ou depuis chez vous."
+    }
   },
   "donation": {
     "title": "Faire un Don",
@@ -276,7 +321,7 @@
         {
           "id": "convention",
           "title": "",
-          "description": "Aidez a financer la formation de la convention, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
+          "description": "Aidez a financer la formation de la conférence, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
           "buyButtonId": "buy_btn_1TumHEL5FQlMr7HPsf4vAey5",
           "stripeUrl": "https://donate.naacus.org"
         },
@@ -305,7 +350,7 @@
       "items": {
         "convention": {
           "title": "",
-          "description": "Aidez a financer la formation de la convention, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
+          "description": "Aidez a financer la formation de la conférence, la coordination liturgique, la participation des jeunes et les couts du rassemblement national.",
           "buyButtonId": "buy_btn_1TumHEL5FQlMr7HPsf4vAey5"
         },
         "annualFund": {
@@ -326,13 +371,26 @@
         "annualDues": {
           "title": "Cotisations annuelles individuelles NAACUS",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an"
+          "amountLabel": "10,00 $ USD / an"
         },
         "membershipRegistration": {
           "title": "Inscription individuelle des membres NAACUS",
           "description": "Soutenez l'accueil et l'inscription des membres afin de garder notre communaute ouverte et accueillante.",
           "amountLabel": "20,00 $ USD"
         }
+      },
+      "revamp": {
+        "title": "Faire un don",
+        "chooseTitle": "Choisissez la destination de votre don",
+        "chooseText": "Choisissez une initiative, saisissez le montant de votre choix et payez en toute sécurité. Chaque initiative ouvre son propre paiement Stripe.",
+        "secureNote": "Les informations de carte sont saisies sur la page sécurisée de Stripe et ne sont jamais conservées par NAACUS.",
+        "giftKicker": "Votre don",
+        "giftTitle": "Chaque don fortifie la mission",
+        "giftText": "Les dons financent l’évangélisation, la formation, la participation des jeunes et les rassemblements nationaux de notre communauté.",
+        "duesTitle": "Vous réglez une cotisation ou une inscription ?",
+        "duesText": "Les paiements fixes ont leur propre page : cotisation 10 $, inscription 20 $, groupe 200 $ ou 300 $.",
+        "duesCta": "Cotisations et inscription",
+        "otherTitle": "Un autre moyen de donner ?"
       }
     },
     "duesRegistrationPage": {
@@ -347,7 +405,7 @@
           "id": "annualDues",
           "title": "",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an",
+          "amountLabel": "10,00 $ USD / an",
           "buyButtonId": "buy_btn_1TueYZL5FQlMr7HPliBQuUMh",
           "stripeUrl": "https://donate.naacus.org"
         },
@@ -380,7 +438,7 @@
         "annualDues": {
           "title": "",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an",
+          "amountLabel": "10,00 $ USD / an",
           "buyButtonId": "buy_btn_1TueYZL5FQlMr7HPliBQuUMh"
         },
         "membershipRegistration": {
@@ -400,6 +458,25 @@
           "description": "Payez les frais uniques d'adhesion de groupe pour les organisations de plus de 100 membres.",
           "amountLabel": "300,00 $ paiement unique",
           "buyButtonId": ""
+        }
+      },
+      "heroPhotoAlt": "Membres de NAACUS en tenue africaine traditionnelle réunis pour une photo de groupe",
+      "revamp": {
+        "eyebrow": "Choisir un paiement",
+        "title": "Que souhaitez-vous régler ?",
+        "subtitle": "Les membres individuels paient une inscription de 20 $ une fois, puis une cotisation de 10 $ par an. Les groupes paient un forfait unique.",
+        "helpLabel": "Aide au paiement",
+        "secure": {
+          "title": "Paiement sécurisé",
+          "text": "Carte, Apple Pay ou Google Pay via Stripe."
+        },
+        "receipt": {
+          "title": "Reçu par courriel",
+          "text": "Envoyé dès que le paiement est validé."
+        },
+        "other": {
+          "title": "Un autre moyen de paiement ?",
+          "text": "Écrivez à info@naacus.org."
         }
       }
     }

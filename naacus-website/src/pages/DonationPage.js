@@ -1,13 +1,15 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { makeStyles, shorthands, Text, tokens } from '@fluentui/react-components';
+import { makeStyles, shorthands, tokens } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
+import { Button, Weave } from '../components/ui';
 import PaymentItemCard from '../components/PaymentItemCard';
 import paymentConfig from '../config/paymentConfig';
 import { useAnalytics } from '../hooks/useAnalytics';
 import useStripeBuyButtonScript from '../hooks/useStripeBuyButtonScript';
 import { startSpan } from '../services/telemetryService';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const useStyles = makeStyles({
   section: {
@@ -101,19 +103,37 @@ const useStyles = makeStyles({
       justifySelf: 'center',
     },
   },
-  note: {
-    marginTop: '0',
-    paddingTop: '0',
-    color: tokens.colorNeutralForeground2,
-    fontSize: '0.95rem',
-    textAlign: 'center',
+  layout: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,1fr) 320px',
+    ...shorthands.gap('32px'),
+    alignItems: 'start',
+    '@media (max-width: 1024px)': { gridTemplateColumns: '1fr' },
   },
-  noteLine: {
-    display: 'block',
+  main: {
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.padding('32px'),
+    backgroundColor: '#ffffff',
+    boxShadow: '0 28px 56px -32px rgba(4,26,71,.3)',
+    '@media (max-width: 560px)': { ...shorthands.padding('22px', '16px') },
   },
+  mainTitle: { fontFamily: 'var(--font-serif)', fontWeight: 600, ...shorthands.margin('0', '0', '6px'), fontSize: '24px', color: 'var(--blue-950)' },
+  mainText: { ...shorthands.margin('0', '0', '24px'), fontSize: '15.5px', lineHeight: 1.6, color: 'var(--ink-muted)' },
+  mainNote: { ...shorthands.margin('20px', '0', '0'), fontSize: '13px', color: 'var(--ink-muted)', textAlign: 'center' },
+  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px'), position: 'sticky', top: 'calc(var(--header-height) + 24px)', '@media (max-width: 1024px)': { position: 'static' } },
+  navy: { position: 'relative', overflow: 'hidden', backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.borderRadius('22px'), ...shorthands.padding('34px', '26px', '26px') },
+  navyWeave: { position: 'absolute', left: 0, right: 0, top: 0 },
+  navyKicker: { fontSize: '12px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)' },
+  navyTitle: { fontFamily: 'var(--font-serif)', fontWeight: 600, ...shorthands.margin('8px', '0'), fontSize: '26px', lineHeight: 1.15, color: 'var(--sun-300)' },
+  navyText: { ...shorthands.margin('0'), fontSize: '14.5px', lineHeight: 1.6, color: 'var(--blue-100)' },
+  sideCard: { ...shorthands.border('1px', 'solid', 'var(--line-warm)'), ...shorthands.borderRadius('22px'), ...shorthands.padding('24px'), backgroundColor: 'var(--surface-paper)', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('8px') },
+  cardTitle: { ...shorthands.margin('0'), fontSize: '17px', fontWeight: 700, color: 'var(--blue-950)' },
+  cardText: { ...shorthands.margin('0'), fontSize: '14.5px', lineHeight: 1.6, color: 'var(--ink-muted)' },
 });
 
 function DonationPage() {
+  const navigate = useNavigate();
   const styles = useStyles();
   const { t } = useTranslation();
   const { trackCTA } = useAnalytics();
@@ -197,16 +217,18 @@ function DonationPage() {
   };
 
   return (
-    <PageWrapper>
+    <PageWrapper
+      hero={{
+        eyebrow: t('header.donate'),
+        title: t('donation.initiativesPage.revamp.title'),
+        lede: t('donation.initiativesPage.subtitle'),
+      }}
+    >
       <section className={styles.section}>
-        <Text as="h1" className={styles.heading}>
-          {t('donation.initiativesPage.title')}
-        </Text>
-        <Text as="p" className={styles.subheading}>
-          {t('donation.initiativesPage.subtitle')}
-        </Text>
-
-        <div className={styles.sectionWrap}>
+        <div className={styles.layout}>
+        <div className={styles.main}>
+          <h2 className={`kit-label kit-serif ${styles.mainTitle}`}>{t('donation.initiativesPage.revamp.chooseTitle')}</h2>
+          <p className={styles.mainText}>{t('donation.initiativesPage.revamp.chooseText')}</p>
           <div className={styles.grid}>
             {openDonationItems.map((initiative) => (
               <PaymentItemCard
@@ -226,13 +248,31 @@ function DonationPage() {
               />
             ))}
           </div>
+          <p className={styles.mainNote}>{t('donation.initiativesPage.revamp.secureNote')}</p>
         </div>
-
-        <Text as="p" className={styles.note}>
-          <span className={styles.noteLine}>
-            {t('donation.initiativesPage.helpText')} <Link to="/contact">{t('donation.initiativesPage.contactLinkText')}</Link>.
-          </span>
-        </Text>
+        <aside className={styles.aside}>
+          <div className={styles.navy}>
+            <div className={styles.navyWeave} aria-hidden="true"><Weave height={10} /></div>
+            <span className={styles.navyKicker}>{t('donation.initiativesPage.revamp.giftKicker')}</span>
+            <p className={styles.navyTitle}>{t('donation.initiativesPage.revamp.giftTitle')}</p>
+            <p className={styles.navyText}>{t('donation.initiativesPage.revamp.giftText')}</p>
+          </div>
+          <div className={styles.sideCard}>
+            <h3 className={`kit-label ${styles.cardTitle}`}>{t('donation.initiativesPage.revamp.duesTitle')}</h3>
+            <p className={styles.cardText}>{t('donation.initiativesPage.revamp.duesText')}</p>
+            <Button variant="link" href="/dues-registration" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/dues-registration'); }}>
+              {t('donation.initiativesPage.revamp.duesCta')}
+            </Button>
+          </div>
+          <div className={styles.sideCard}>
+            <h3 className={`kit-label ${styles.cardTitle}`}>{t('donation.initiativesPage.revamp.otherTitle')}</h3>
+            <p className={styles.cardText}>{t('donation.initiativesPage.helpText')}</p>
+            <Button variant="link" href="/contact" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); navigate('/contact'); }}>
+              {t('donation.initiativesPage.contactLinkText')}
+            </Button>
+          </div>
+        </aside>
+        </div>
       </section>
     </PageWrapper>
   );

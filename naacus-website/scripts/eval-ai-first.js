@@ -48,7 +48,11 @@ function extractNextStepPaths(intentSource) {
 }
 
 function extractHeaderNavigationTargets(headerSource) {
-  return unique([...headerSource.matchAll(/handleNavigationHelper\('([^']+)'/g)].map((m) => m[1]));
+  // Older headers called handleNavigationHelper('/path'); the current header
+  // declares its menus as NAV_SECTIONS items: { path: '/path', ... }.
+  const helperCalls = [...headerSource.matchAll(/handleNavigationHelper\('([^']+)'/g)].map((m) => m[1]);
+  const navItems = [...headerSource.matchAll(/\{\s*path:\s*'([^']+)'/g)].map((m) => m[1]);
+  return unique([...helperCalls, ...navItems]);
 }
 
 function run() {

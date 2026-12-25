@@ -1,38 +1,914 @@
-import React, { useEffect } from 'react';
-import Hero from '../components/Hero';
-import Conference2027Teaser from '../components/Conference2027Teaser';
-import HomeMission from '../components/HomeMission';
-import WhyJoin from '../components/WhyJoin';
-import MemberBenefits from '../components/MemberBenefits';
-import HomeMinistries from '../components/HomeMinistries';
-import Testimonials from '../components/Testimonials';
-import CommunityGallery from '../components/home/CommunityGallery';
-import HomeGatherings from '../components/home/HomeGatherings';
-import StayConnected from '../components/home/StayConnected';
-import HomeContactDonate from '../components/home/HomeContactDonate';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
+import { Button, CtaBand, Eyebrow } from '../components/ui';
+import {
+  convention2027,
+  buildConventionIcs,
+  getConventionRegistrationUrl,
+  getConventionUpdatesMailto,
+  getDaysUntilConvention,
+} from '../data/convention2027';
+import { eventsData } from '../data/eventsData';
+import { gatherings } from '../data/gatherings';
+import { getCountriesWithPrayers, getLanguagesWithPrayers, getPrayerTypes, getPrayerVideos } from '../data/prayerLibraryData';
 import { featureFlags } from '../config/featureFlags';
-import { siteLinks } from '../config/siteLinks';
+import dataService from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { isModifiedClick } from '../utils/linkClicks';
+
+const wrap = {
+  maxWidth: '1264px',
+  ...shorthands.margin('0', 'auto'),
+  ...shorthands.padding('0', '32px'),
+  boxSizing: 'border-box',
+  '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
+};
+const serif = {
+  fontFamily: 'var(--font-serif)',
+  fontWeight: 600,
+  letterSpacing: '-0.02em',
+  textWrap: 'balance',
+};
+const textLink = {
+  fontWeight: 600,
+  color: 'var(--blue-700)',
+  textDecoration: 'none',
+  ':hover': { color: 'var(--blue-800)', textDecoration: 'underline', textUnderlineOffset: '4px' },
+  ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '3px', borderRadius: '4px' },
+};
+const h2 = {
+  ...serif,
+  ...shorthands.margin('0'),
+  fontSize: 'clamp(2.25rem, 4vw, 3rem)',
+  lineHeight: 1.08,
+  color: 'var(--blue-950)',
+  '@media (max-width: 768px)': { fontSize: '30px', lineHeight: 1.1 },
+};
+const SUNBURST =
+  'M1000 1000L869 8L1130 8ZM1000 1000L1382 76L1608 206ZM1000 1000L1793 391L1923 617ZM1000 1000L1991 869L1991 1130ZM1000 1000L1923 1382L1793 1608ZM1000 1000L1608 1793L1382 1923ZM1000 1000L1130 1991L869 1991ZM1000 1000L617 1923L391 1793ZM1000 1000L206 1608L76 1382ZM1000 1000L8 1130L8 869ZM1000 1000L76 617L206 391ZM1000 1000L391 206L617 76Z';
+
+const useStyles = makeStyles({
+  wrap,
+  // Opening screen: one photo behind both the welcome and NAACUS 2027
+  open: {
+    position: 'relative',
+    overflow: 'hidden',
+    color: '#ffffff',
+    backgroundColor: 'var(--blue-950)',
+  },
+  openImg: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    objectPosition: '50% 65%',
+    '@media (max-width: 768px)': { bottom: 'auto', height: '380px', objectPosition: '60% center' },
+  },
+  openShade: {
+    position: 'absolute',
+    inset: 0,
+    background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.12) 130px, rgba(4,26,71,.84) 235px, rgba(4,26,71,.93) 100%)',
+    '@media (max-width: 768px)': {
+      bottom: 'auto',
+      height: '380px',
+      background: 'linear-gradient(180deg, rgba(4,26,71,.05) 0px, rgba(4,26,71,.15) 105px, rgba(4,26,71,.82) 165px, rgba(4,26,71,.9) 260px, rgb(4,26,71) 380px)',
+    },
+  },
+  openInner: {
+    ...wrap,
+    position: 'relative',
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,.9fr) minmax(0,1.1fr)',
+    ...shorthands.gap('56px'),
+    alignItems: 'end',
+    paddingTop: '184px',
+    paddingBottom: '32px',
+    '@media (max-width: 960px)': { gridTemplateColumns: 'minmax(0,1fr)', ...shorthands.gap('40px'), ...shorthands.padding('160px', '20px', '32px') },
+    '@media (max-width: 768px)': { ...shorthands.gap('14px'), ...shorthands.padding('134px', '20px', '12px') },
+  },
+  // On phones the welcome copy and member actions move below the opening screen
+  desktopOnly: { '@media (max-width: 768px)': { display: 'none' } },
+  phoneOnly: { display: 'none', '@media (max-width: 768px)': { display: 'flex' } },
+  phoneAbout: {
+    flexDirection: 'column',
+    ...shorthands.gap('14px'),
+    backgroundColor: 'var(--surface-paper)',
+    color: 'var(--ink-body)',
+    ...shorthands.padding('32px', '20px'),
+  },
+  phoneAboutText: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.6 },
+  stackActions: { '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'stretch', marginTop: 0 } },
+  phoneMapLink: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '44px',
+    color: '#ffffff',
+    fontWeight: 600,
+    textUnderlineOffset: '4px',
+  },
+  welcome: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), minWidth: 0 },
+  heroTitle: {
+    ...serif,
+    ...shorthands.margin('0'),
+    fontSize: 'clamp(2.75rem, 5.4vw, 4.5rem)',
+    lineHeight: 0.98,
+    '@media (max-width: 768px)': { fontSize: '36px', lineHeight: 1 },
+    color: '#ffffff',
+    '& i': { fontWeight: 400 },
+  },
+  heroText: {
+    ...shorthands.margin('0'),
+    fontSize: '17px',
+    lineHeight: 1.6,
+    maxWidth: '480px',
+    color: '#e6ecf8',
+  },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    ...shorthands.gap('12px'),
+    marginTop: '4px',
+  },
+  conf: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), minWidth: 0, '@media (max-width: 768px)': { ...shorthands.gap('10px') } },
+  confTitle: {
+    ...serif,
+    ...shorthands.margin('0'),
+    fontSize: 'clamp(2.125rem, 3.4vw, 2.875rem)',
+    lineHeight: 1.03,
+    '@media (max-width: 768px)': { fontSize: '29px', lineHeight: 1.05 },
+    color: '#ffffff',
+  },
+  // Date card: sun yellow with rays, blue countdown strip
+  confDate: {
+    position: 'relative',
+    backgroundColor: 'var(--sun-300)',
+    color: 'var(--blue-950)',
+    ...shorthands.borderRadius('22px'),
+    overflow: 'hidden',
+    boxShadow: 'var(--shadow-feature)',
+  },
+  confRays: {
+    position: 'absolute',
+    inset: 0,
+    overflow: 'hidden',
+    pointerEvents: 'none',
+    '& svg': { position: 'absolute', width: '1500px', height: '1500px', left: '-660px', top: '-680px' },
+  },
+  confDateBody: {
+    position: 'relative',
+    ...shorthands.padding('22px', '26px', '18px'),
+    '@media (max-width: 768px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.padding('16px', '20px', '10px'), ...shorthands.gap('12px') },
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    ...shorthands.gap('20px', '14px'),
+  },
+  bigDay: { ...shorthands.margin('0'), display: 'flex', alignItems: 'flex-end', ...shorthands.gap('12px') },
+  bigDayNum: { ...serif, fontSize: 'clamp(5.5rem, 9vw, 7.75rem)', lineHeight: 0.78, letterSpacing: '-0.05em', '@media (max-width: 768px)': { fontSize: '100px' } },
+  bigDayMonth: { display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
+  month: { ...serif, fontSize: '38px', lineHeight: 1, color: 'var(--blue-700)', '@media (max-width: 768px)': { fontSize: '32px' } },
+  until: { fontSize: '16px', fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' },
+  place: {
+    ...shorthands.margin('0'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('4px'),
+    '@media (max-width: 768px)': { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', ...shorthands.gap('10px', '0') },
+  },
+  city: { ...serif, fontSize: '38px', lineHeight: 1, '@media (max-width: 768px)': { fontSize: '32px', lineHeight: 1.05 } },
+  region: { fontSize: '16px', fontWeight: 600, lineHeight: 1.2 },
+  confFoot: {
+    position: 'relative',
+    backgroundColor: 'var(--blue-700)',
+    color: '#ffffff',
+    ...shorthands.padding('3px', '26px'),
+    '@media (max-width: 768px)': { ...shorthands.padding('3px', '20px') },
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    ...shorthands.gap('16px', '0'),
+  },
+  daysLeft: { display: 'flex', alignItems: 'baseline', ...shorthands.gap('10px'), fontSize: '16px', fontWeight: 600 },
+  daysNum: { ...serif, fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)' },
+  calLink: {
+    display: 'inline-flex',
+    '@media (max-width: 768px)': { display: 'none' },
+    alignItems: 'center',
+    minHeight: '44px',
+    color: '#ffffff',
+    fontSize: '15px',
+    fontWeight: 600,
+    textUnderlineOffset: '4px',
+    ':hover': { color: 'var(--sun-300)' },
+    ':focus-visible': { outline: '3px solid var(--sun-300)', outlineOffset: '2px', borderRadius: '4px' },
+  },
+  // Conference links strip under the opening screen
+  confStrip: {
+    backgroundColor: 'var(--sun-50)',
+    color: 'var(--blue-950)',
+    borderBottom: '1px solid var(--line-warm)',
+    '@media (max-width: 768px)': { display: 'none' },
+  },
+  confNav: {
+    ...wrap,
+    paddingTop: '4px',
+    paddingBottom: '4px',
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+    columnGap: '40px',
+    '@media (max-width: 768px)': { ...shorthands.padding('4px', '20px') },
+  },
+  confNavLink: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    ...shorthands.gap('16px'),
+    ...shorthands.padding('12px', '0'),
+    textDecoration: 'none',
+    color: 'var(--blue-950)',
+    ':hover b': { textDecoration: 'underline', textUnderlineOffset: '4px' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px', borderRadius: '6px' },
+  },
+  confNavText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
+  confNavTitle: { ...serif, fontSize: '22px', lineHeight: 1.2 },
+  confNavSub: { fontSize: '15px', lineHeight: 1.4, color: 'var(--ink-body)' },
+  arrow: { flex: 'none', fontSize: '20px', color: 'var(--blue-700)' },
+
+  // Mission
+  mission: { ...shorthands.padding('120px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('48px', '0', '0') } },
+  missionGrid: {
+    ...wrap,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)',
+    ...shorthands.gap('96px'),
+    alignItems: 'start',
+    '@media (max-width: 900px)': { gridTemplateColumns: '1fr', ...shorthands.gap('24px') },
+  },
+  stack: { display: 'flex', flexDirection: 'column', ...shorthands.gap('18px') },
+  missionTitle: { ...h2, fontSize: 'clamp(2.25rem, 4.2vw, 3.25rem)', lineHeight: 1.06, '& i': { fontWeight: 400 }, '@media (max-width: 768px)': { fontSize: '32px', lineHeight: 1.1 } },
+  missionRight: {
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('22px'),
+    paddingTop: '36px',
+    '@media (max-width: 900px)': { paddingTop: 0 },
+  },
+  missionQuote: {
+    fontFamily: 'var(--font-serif)',
+    ...shorthands.margin('0'),
+    fontSize: 'clamp(1.25rem, 2vw, 1.625rem)',
+    lineHeight: 1.5,
+    color: 'var(--ink-body)',
+    '@media (max-width: 768px)': { fontSize: '19px' },
+  },
+  textLink,
+  pillars: {
+    ...wrap,
+    marginTop: '72px',
+    '@media (max-width: 768px)': { display: 'none' },
+  },
+  pillarList: {
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+    borderTop: '1px solid var(--line-warm)',
+    '@media (max-width: 1024px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+    '@media (max-width: 600px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+  },
+  pillar: { ...shorthands.padding('28px', '24px', '0', '0'), display: 'flex', flexDirection: 'column', ...shorthands.gap('10px') },
+  pillarNum: { fontFamily: 'var(--font-serif)', fontSize: '15px', fontWeight: 600, color: 'var(--leaf-700)' },
+  pillarTitle: { fontSize: '19px', fontWeight: 600, color: 'var(--blue-950)' },
+  pillarText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
+
+  // Ministries mosaic
+  ministries: {
+    backgroundColor: 'var(--surface-paper)',
+    ...shorthands.padding('104px', '0'),
+    '@media (max-width: 768px)': { backgroundColor: 'transparent', ...shorthands.padding('48px', '0', '0') },
+  },
+  // Phone: Women's tile full width, Youth and Young Adults side by side, the rest behind "All ministries"
+  phoneHide: { '@media (max-width: 768px)': { display: 'none' } },
+  tilePhoneWide: { '@media (max-width: 768px)': { gridColumn: '1 / -1', minHeight: '220px', height: '220px', ...shorthands.padding('16px', '18px') } },
+  tilePhoneSmall: { '@media (max-width: 768px)': { height: '160px', minHeight: '160px', boxSizing: 'border-box', ...shorthands.padding('12px', '14px'), justifyContent: 'flex-end', ...shorthands.borderRadius('18px') } },
+  tilePhoneTitle: { '@media (max-width: 768px)': { fontSize: '17px' } },
+  tilePhoneTitleLg: { '@media (max-width: 768px)': { fontSize: '22px' } },
+  phoneAllMinistries: { display: 'none', marginTop: '14px', '@media (max-width: 768px)': { display: 'flex' } },
+  head: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+    ...shorthands.gap('32px', '16px'),
+    marginBottom: '44px',
+  },
+  headText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), maxWidth: '640px' },
+  h2,
+  h2Light: { ...h2, color: '#ffffff' },
+  mosaic: {
+    display: 'grid',
+    gridTemplateColumns: '1.25fr 1fr 1fr',
+    gridTemplateRows: '260px 260px',
+    ...shorthands.gap('20px'),
+    '@media (max-width: 1024px)': { gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'auto' },
+    '@media (max-width: 768px)': { ...shorthands.gap('12px') },
+  },
+  tile: {
+    ...shorthands.borderRadius('24px'),
+    position: 'relative',
+    overflow: 'hidden',
+    textDecoration: 'none',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    ...shorthands.padding('26px'),
+    minHeight: '220px',
+    boxSizing: 'border-box',
+    transitionProperty: 'transform, box-shadow',
+    transitionDuration: '200ms',
+    ':hover': { transform: 'translateY(-2px)', boxShadow: '0 18px 36px -24px rgba(4,26,71,.45)' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '3px' },
+    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0ms', ':hover': { transform: 'none' } },
+  },
+  tilePhoto: { color: '#ffffff', justifyContent: 'flex-end' },
+  tileTall: { gridRow: 'span 2', ...shorthands.padding('30px', '32px'), '@media (max-width: 1024px)': { gridRow: 'auto', minHeight: '360px' } },
+  tileImg: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
+  tileShade: { position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(4,26,71,.9), rgba(4,26,71,0) 62%)' },
+  tileText: { position: 'relative', display: 'flex', flexDirection: 'column', ...shorthands.gap('6px') },
+  tileTitle: { ...serif, fontSize: '24px' },
+  tileTitleLg: { ...serif, fontSize: '32px' },
+  tileSub: { fontSize: '14.5px', lineHeight: 1.45, color: '#e6ecf8' },
+  tileSubLg: { fontSize: '16px', lineHeight: 1.5, color: '#e6ecf8' },
+  tileNavy: { backgroundColor: 'var(--blue-950)', color: '#ffffff' },
+  tileSun: { backgroundColor: 'var(--sun-50)', color: 'var(--blue-950)' },
+  tileWhite: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line-warm)'), color: 'var(--blue-950)' },
+  tileIcon: {
+    width: '48px',
+    height: '48px',
+    ...shorthands.borderRadius('14px'),
+    display: 'grid',
+    placeItems: 'center',
+  },
+  tileIconNavy: { backgroundColor: 'rgba(255,246,135,.14)', color: 'var(--sun-300)' },
+  tileIconSun: { backgroundColor: '#ffffff', color: 'var(--olive-700)' },
+  subNavy: { fontSize: '14.5px', lineHeight: 1.45, color: '#c9d4ea' },
+  subMuted: { fontSize: '14.5px', lineHeight: 1.45, color: 'var(--ink-muted)' },
+  chips: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('8px') },
+  chip: {
+    fontSize: '13.5px',
+    ...shorthands.padding('6px', '12px'),
+    ...shorthands.borderRadius('999px'),
+    backgroundColor: 'var(--leaf-50)',
+    color: '#3d5e10',
+    fontWeight: 500,
+  },
+  seeAll: { fontSize: '16px', fontWeight: 600, color: 'var(--blue-700)', marginTop: '20px' },
+
+  // Prayer library feature
+  prayer: { ...shorthands.padding('112px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('72px', '0') } },
+  prayerGrid: {
+    ...wrap,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,.9fr) minmax(0,1.1fr)',
+    ...shorthands.gap('80px'),
+    alignItems: 'center',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('40px') },
+  },
+  player: {
+    backgroundColor: 'var(--blue-950)',
+    ...shorthands.borderRadius('28px'),
+    ...shorthands.padding('40px'),
+    color: '#ffffff',
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('18px'),
+    '@media (max-width: 560px)': { ...shorthands.padding('28px') },
+  },
+  playerLabel: { fontSize: '13px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)' },
+  playerQuote: {
+    fontFamily: 'var(--font-serif)',
+    ...shorthands.margin('0'),
+    fontStyle: 'italic',
+    fontSize: 'clamp(1.375rem, 2.4vw, 1.875rem)',
+    lineHeight: 1.35,
+    color: '#ffffff',
+  },
+  playerMeta: { color: '#c9d4ea', fontSize: '15px' },
+  playerRow: { display: 'flex', alignItems: 'center', ...shorthands.gap('14px'), marginTop: '6px' },
+  playBtn: {
+    width: '56px',
+    height: '56px',
+    flex: 'none',
+    ...shorthands.borderRadius('50%'),
+    backgroundColor: 'var(--sun-300)',
+    color: 'var(--blue-950)',
+    display: 'grid',
+    placeItems: 'center',
+    ':hover': { backgroundColor: 'var(--sun-400, #fff15a)' },
+    ':focus-visible': { outline: '3px solid #ffffff', outlineOffset: '3px' },
+  },
+  playText: { fontSize: '15px', fontWeight: 600, color: '#ffffff' },
+  prayerLead: { ...shorthands.margin('0'), fontSize: '18px', lineHeight: 1.7, color: 'var(--ink-muted)' },
+  stats: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('40px'), marginTop: '6px', ...shorthands.margin('6px', '0', '0'), ...shorthands.padding('0'), listStyleType: 'none' },
+  statNum: { ...serif, display: 'block', fontSize: '40px', color: 'var(--blue-950)' },
+  statLabel: { fontSize: '14px', color: 'var(--ink-muted)' },
+  prayerActions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('20px', '12px'), marginTop: '6px' },
+
+  // Testimonials
+  stories: {
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
+    ...shorthands.padding('104px', '0'),
+    '@media (max-width: 768px)': { ...shorthands.padding('72px', '0') },
+  },
+  quotes: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    ...shorthands.gap('24px'),
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
+    // Phone: one story at a time
+    '@media (max-width: 768px)': { '& > figure:nth-of-type(n+2)': { display: 'none' } },
+  },
+  quote: {
+    ...shorthands.margin('0'),
+    backgroundColor: 'rgba(255,255,255,.06)',
+    ...shorthands.border('1px', 'solid', 'rgba(255,255,255,.12)'),
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('32px'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('22px'),
+  },
+  quoteMark: { fontFamily: 'var(--font-serif)', fontWeight: 600, fontSize: '64px', lineHeight: 0.6, color: 'var(--sun-300)' },
+  quoteText: {
+    fontFamily: 'var(--font-serif)',
+    ...shorthands.margin('0'),
+    fontSize: '20px',
+    lineHeight: 1.55,
+    color: '#eef2fb',
+    flexGrow: 1,
+    display: '-webkit-box',
+    WebkitLineClamp: 7,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+  },
+  quoteBy: {
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('2px'),
+    borderTop: '1px solid rgba(255,255,255,.14)',
+    paddingTop: '18px',
+  },
+  quoteName: { fontWeight: 600 },
+  quotePlace: { fontSize: '14px', color: '#aab8d8' },
+
+  // Coming up
+  upcoming: { ...shorthands.padding('104px', '0', '96px'), '@media (max-width: 768px)': { ...shorthands.padding('72px', '0', '64px') } },
+  events: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    ...shorthands.gap('24px'),
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
+  },
+  event: {
+    textDecoration: 'none',
+    color: 'inherit',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('26px'),
+    display: 'flex',
+    ...shorthands.gap('20px'),
+    alignItems: 'flex-start',
+    ':hover': { ...shorthands.borderColor('var(--blue-300, #9cb8ea)') },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '3px' },
+  },
+  dateBox: {
+    flex: 'none',
+    width: '72px',
+    ...shorthands.borderRadius('14px'),
+    backgroundColor: 'var(--surface-paper)',
+    textAlign: 'center',
+    ...shorthands.padding('10px', '0'),
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  dateMonth: { fontSize: '12px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--leaf-700)' },
+  dateDay: { ...serif, fontSize: '30px', color: 'var(--blue-950)', lineHeight: 1.1 },
+  dateIcon: { fontSize: '26px', lineHeight: 1.2, color: 'var(--blue-950)' },
+  eventText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('6px') },
+  eventKind: { fontSize: '12.5px', fontWeight: 600, color: 'var(--blue-700)' },
+  eventTitle: { fontSize: '18px', fontWeight: 600, color: 'var(--blue-950)', lineHeight: 1.3 },
+  eventWhere: { fontSize: '14.5px', color: 'var(--ink-muted)' },
+});
+
+const MinistryIcon = ({ kind }) =>
+  kind === 'person' ? (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7" />
+    </svg>
+  ) : (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5" />
+    </svg>
+  );
+
+const FEATURED_MINISTRIES = ['women', 'youth', 'youngAdults', 'men'];
+const toLocalDate = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value));
 
 function HomePage() {
-  const { trackPageViewEvent } = useAnalytics();
+  const { t, i18n } = useTranslation();
+  const styles = useStyles();
+  const navigate = useNavigate();
+  const { trackPageViewEvent, trackConventionCTA } = useAnalytics();
+  const [ministries, setMinistries] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
+
   useEffect(() => {
     trackPageViewEvent('HomePage');
   }, [trackPageViewEvent]);
 
+  useEffect(() => {
+    let alive = true;
+    dataService.getMinistries().then((data) => alive && setMinistries(Array.isArray(data) ? data : []));
+    dataService.getTestimonials().then((data) => alive && setTestimonials(Array.isArray(data) ? data : []));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
+  const go = (path) => (e) => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    navigate(path);
+  };
+  const start = toLocalDate(convention2027.startDate);
+  const end = toLocalDate(convention2027.endDate);
+  const daysLeft = getDaysUntilConvention();
+  const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
+  const updatesMailto = getConventionUpdatesMailto();
+  const icsHref = useMemo(
+    () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { description: t('conference2027.lead') }))}`,
+    [t]
+  );
+
+  const pillars = t('mission.pillars', { returnObjects: true });
+  const pillarList = Array.isArray(pillars) ? pillars : [];
+
+  const ministryById = Object.fromEntries(ministries.map((m) => [m.id, m]));
+  const otherMinistries = ministries.filter((m) => !FEATURED_MINISTRIES.includes(m.id));
+  const ministryCount = ministries.length || 12;
+
+  // Short stories read best in three equal cards.
+  const quotes = [...testimonials]
+    .filter((q) => q && q.text)
+    .sort((a, b) => a.text.length - b.text.length)
+    .slice(0, 3);
+
+  const prayerTypes = getPrayerTypes();
+  const languages = getLanguagesWithPrayers();
+  const countries = getCountriesWithPrayers();
+  const featuredPrayer = getPrayerVideos().find((v) => v.status === 'approved' && v.prayerText && v.videoUrl);
+  const prayerExcerpt = featuredPrayer
+    ? `${featuredPrayer.prayerText.split('\n')[0].trim().replace(/[,;:]$/, '')}…`
+    : null;
+  const prayerName = featuredPrayer ? t(prayerTypes.find((p) => p.id === featuredPrayer.prayerTypeId)?.nameKey || '') : '';
+
+  // Coming up: dated events first, then the recurring gatherings anyone can join.
+  const datedEvents = eventsData.upcomingEvents.slice(0, 3).map((event) => {
+    const date = toLocalDate(event.startDate);
+    const isConference = event.id === convention2027.id;
+    return {
+      key: event.id,
+      month: date.toLocaleDateString(locale, { month: 'short' }).replace('.', ''),
+      day: date.getDate(),
+      kind: isConference ? t('hero.comingUp.conferenceKind') : t('hero.comingUp.eventKind'),
+      title: isConference ? t('conference2027.title') : event.title,
+      where: isConference ? t('conference2027.whereValue') : event.location,
+      href: isConference ? convention2027.pagePath : '/events',
+    };
+  });
+  const recurring = gatherings.slice(0, Math.max(0, 3 - datedEvents.length)).map((g) => ({
+    key: g.id,
+    frequency: t(`gatherings.frequency.${g.frequency}`),
+    kind: t(`gatherings.ministry.${g.ministryId}`),
+    title: t(`gatherings.items.${g.id}`),
+    where: t(`gatherings.mode.${g.mode}`),
+    href: `/ministries/${g.ministryId}`,
+  }));
+
+  const confLinks = [
+    { key: 'programme', href: convention2027.pagePath },
+    { key: 'registration', href: registrationUrl || convention2027.pagePath, external: Boolean(registrationUrl) },
+    { key: 'travel', href: '/convention-map' },
+    { key: 'sponsor', href: '/donation' },
+  ];
+
   return (
     <>
-      <Hero />
-      <Conference2027Teaser />
-      <HomeMission />
-      <WhyJoin />
-      <MemberBenefits />
-      <HomeMinistries />
-      <Testimonials />
-      {featureFlags.showHomeGallery && <CommunityGallery />}
-      <HomeGatherings />
-      {featureFlags.showHomeNewsletter && siteLinks.newsletterSignupUrl && <StayConnected />}
-      <HomeContactDonate />
+      <div className={styles.open}>
+        <img className={styles.openImg} src="/images/hero/0cddcc4.webp" alt={t('hero.photoAlt')} fetchPriority="high" />
+        <div className={styles.openShade} aria-hidden="true" />
+        <div className={styles.openInner}>
+          <section className={styles.welcome} aria-labelledby="home-title">
+            <span className={styles.desktopOnly}><Eyebrow as="span" tone="light">{t('hero.revampEyebrow')}</Eyebrow></span>
+            <h1 id="home-title" className={styles.heroTitle}>
+              {t('hero.titleStart')} <i>{t('hero.titleWith')}</i> {t('hero.titleEnd')}
+            </h1>
+            <p className={mergeClasses(styles.heroText, styles.desktopOnly)}>{t('hero.revampText')}</p>
+            <div className={mergeClasses(styles.actions, styles.desktopOnly)}>
+              <Button variant="outlineLight" size="lg" href="/membership" onClick={go('/membership')}>{t('hero.ctaMember')}</Button>
+              <Button variant="outlineLight" size="lg" href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>{t('hero.ctaMinistries')}</Button>
+            </div>
+          </section>
+
+          <section className={styles.conf} aria-labelledby="home-conference">
+            <Eyebrow as="span" tone="light">{registrationUrl ? t('conference2027.registrationOpen') : t('conference2027.eyebrow')}</Eyebrow>
+            <h2 id="home-conference" className={styles.confTitle}>{t('conference2027.title')}</h2>
+            <div className={styles.confDate}>
+              <div className={styles.confRays} aria-hidden="true">
+                <svg viewBox="0 0 2000 2000"><path d={SUNBURST} fill="#fffbd1" /></svg>
+              </div>
+              <div className={styles.confDateBody}>
+                <p className={styles.bigDay}>
+                  <span className={styles.bigDayNum}>{start.getDate()}</span>
+                  <span className={styles.bigDayMonth}>
+                    <span className={styles.month}>{start.toLocaleDateString(locale, { month: 'long' })}</span>
+                    <span className={styles.until}>
+                      {t('conference2027.visualUntil', { date: end.toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' }) })}
+                    </span>
+                  </span>
+                </p>
+                <p className={styles.place}>
+                  <span className={styles.city}>{convention2027.city}</span>
+                  <span className={styles.region}>{t('conference2027.stateName')}</span>
+                </p>
+              </div>
+              <div className={styles.confFoot}>
+                {daysLeft > 0 ? (
+                  <span className={styles.daysLeft}>
+                    <span className={styles.daysNum}>{daysLeft}</span>
+                    {t('conference2027.daysToGo', { count: daysLeft })}
+                  </span>
+                ) : (
+                  <span className={styles.daysLeft}>{start.getFullYear()}</span>
+                )}
+                <a className={styles.calLink} href={icsHref} download="naacus-2027-national-conference.ics" onClick={() => trackConventionCTA('add_to_calendar', 'home')}>
+                  {t('conference2027.addToCalendar')}
+                </a>
+              </div>
+            </div>
+            <div className={mergeClasses(styles.actions, styles.stackActions)}>
+              {registrationUrl ? (
+                <Button variant="sun" size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConventionCTA('register', 'home')}>
+                  {t('conference2027.registerNow')}
+                </Button>
+              ) : (
+                <Button variant="sun" size="lg" href={updatesMailto} onClick={() => trackConventionCTA('updates', 'home')}>
+                  {t('conference2027.updatesCtaLong')}
+                </Button>
+              )}
+              <Button variant="outlineLight" size="lg" href={convention2027.pagePath} onClick={(e) => { trackConventionCTA('details', 'home'); go(convention2027.pagePath)(e); }}>
+                {t('conference2027.detailsShort')}
+              </Button>
+              <a className={mergeClasses(styles.phoneOnly, styles.phoneMapLink)} href="/convention-map" onClick={go('/convention-map')}>
+                {t('conference2027.phoneMapLink')}
+              </a>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section className={mergeClasses(styles.phoneOnly, styles.phoneAbout)} aria-label={t('hero.phoneAboutLabel')}>
+        <Eyebrow as="span">{t('hero.phoneEyebrow')}</Eyebrow>
+        <p className={styles.phoneAboutText}>{t('hero.phoneText')}</p>
+        <Button variant="primary" block href="/membership" onClick={go('/membership')}>{t('hero.ctaMember')}</Button>
+        <Button variant="secondary" block href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>{t('hero.ctaMinistries')}</Button>
+      </section>
+
+      <div className={styles.confStrip}>
+        <nav className={styles.confNav} aria-label={t('header.nav.conference2027')}>
+          {confLinks.map((link) => (
+            <a
+              key={link.key}
+              className={styles.confNavLink}
+              href={link.href}
+              {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : { onClick: go(link.href) })}
+            >
+              <span className={styles.confNavText}>
+                <b className={styles.confNavTitle}>{t(`conference2027.links.${link.key}.title`)}</b>
+                <span className={styles.confNavSub}>
+                  {t(`conference2027.links.${link.key}.${link.key === 'registration' && !registrationUrl ? 'soon' : 'text'}`)}
+                </span>
+              </span>
+              <span className={styles.arrow} aria-hidden="true">→</span>
+            </a>
+          ))}
+        </nav>
+      </div>
+
+      <section className={styles.mission} aria-labelledby="home-mission">
+        <div className={styles.missionGrid}>
+          <div className={styles.stack}>
+            <Eyebrow as="span">{t('mission.eyebrowShort')}</Eyebrow>
+            <h2 id="home-mission" className={styles.missionTitle}>
+              {t('mission.headStart')} <i>{t('mission.headServing')}</i> {t('mission.headEnd')}
+            </h2>
+          </div>
+          <div className={styles.missionRight}>
+            <p className={styles.missionQuote}>{t('mission.statement')}</p>
+            <a className={styles.textLink} href="/about" onClick={go('/about')}>{t('mission.readAbout')} <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        {pillarList.length > 0 && (
+          <div className={styles.pillars}>
+            <ol className={styles.pillarList}>
+              {pillarList.map((p, i) => (
+                <li key={p.title} className={styles.pillar}>
+                  <span className={styles.pillarNum}>{String(i + 1).padStart(2, '0')}</span>
+                  <b className={styles.pillarTitle}>{p.title}</b>
+                  <span className={styles.pillarText}>{p.text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </section>
+
+      <section className={styles.ministries} aria-labelledby="home-ministries">
+        <div className={styles.wrap}>
+          <div className={styles.head}>
+            <div className={styles.headText}>
+              <Eyebrow as="span">{t('homeMinistries.eyebrowRevamp')}</Eyebrow>
+              <h2 id="home-ministries" className={styles.h2}>{t('homeMinistries.titleRevamp')}</h2>
+            </div>
+            <a className={mergeClasses(styles.textLink, styles.phoneHide)} href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
+              {t('homeMinistries.allCount', { count: ministryCount })} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div className={styles.mosaic}>
+            <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tileTall, styles.tilePhoneWide)} href="/ministries/women" onClick={go('/ministries/women')}>
+              <img className={styles.tileImg} src="/images/hero/921e3ed.webp" alt="" loading="lazy" />
+              <span className={styles.tileShade} aria-hidden="true" />
+              <span className={styles.tileText}>
+                <b className={mergeClasses(styles.tileTitleLg, styles.tilePhoneTitleLg)}>{ministryById.women?.title || t('homeMinistries.tiles.women.title')}</b>
+                <span className={mergeClasses(styles.tileSubLg, styles.phoneHide)}>{t('homeMinistries.tiles.women.text')}</span>
+              </span>
+            </a>
+            <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tilePhoneSmall)} href="/ministries/youth" onClick={go('/ministries/youth')}>
+              <img className={styles.tileImg} src="/images/hero/2074c6e.webp" alt="" loading="lazy" />
+              <span className={styles.tileShade} aria-hidden="true" />
+              <span className={styles.tileText}>
+                <b className={mergeClasses(styles.tileTitle, styles.tilePhoneTitle)}>{ministryById.youth?.title || t('homeMinistries.tiles.youth.title')}</b>
+                <span className={mergeClasses(styles.tileSub, styles.phoneHide)}>{t('homeMinistries.tiles.youth.text')}</span>
+              </span>
+            </a>
+            <a className={mergeClasses(styles.tile, styles.tileNavy, styles.tilePhoneSmall)} href="/ministries/youngAdults" onClick={go('/ministries/youngAdults')}>
+              <span className={mergeClasses(styles.tileIcon, styles.tileIconNavy, styles.phoneHide)} aria-hidden="true"><MinistryIcon kind="person" /></span>
+              <span className={styles.tileText}>
+                <b className={mergeClasses(styles.tileTitle, styles.tilePhoneTitle)}>{ministryById.youngAdults?.title || t('homeMinistries.tiles.youngAdults.title')}</b>
+                <span className={mergeClasses(styles.subNavy, styles.phoneHide)}>{t('homeMinistries.tiles.youngAdults.text')}</span>
+              </span>
+            </a>
+            <a className={mergeClasses(styles.tile, styles.tileSun, styles.phoneHide)} href="/ministries/men" onClick={go('/ministries/men')}>
+              <span className={mergeClasses(styles.tileIcon, styles.tileIconSun)} aria-hidden="true"><MinistryIcon kind="group" /></span>
+              <span className={styles.tileText}>
+                <b className={styles.tileTitle}>{ministryById.men?.title || t('homeMinistries.tiles.men.title')}</b>
+                <span className={styles.subMuted}>{t('homeMinistries.tiles.men.text')}</span>
+              </span>
+            </a>
+            <a className={mergeClasses(styles.tile, styles.tileWhite, styles.phoneHide)} href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
+              <span className={styles.chips}>
+                {otherMinistries.map((m) => (
+                  <span key={m.id} className={styles.chip}>{(m.title || '').replace(/^Ministry for /, '').replace(/ Ministry$/, '')}</span>
+                ))}
+              </span>
+              <span className={styles.seeAll}>{t('homeMinistries.seeAll')} <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+          <div className={styles.phoneAllMinistries}>
+            <Button variant="secondary" block href="/fellowship-ministries" onClick={go('/fellowship-ministries')}>
+              {t('homeMinistries.allCount', { count: ministryCount })}
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.prayer} aria-labelledby="home-prayers">
+        <div className={styles.prayerGrid}>
+          {featuredPrayer && (
+            <div className={styles.player}>
+              <span className={styles.playerLabel}>{t('hero.prayer.featured', { prayer: prayerName })}</span>
+              <p className={styles.playerQuote} lang={featuredPrayer.languageId === 'swahili' ? 'sw' : undefined}>“{prayerExcerpt}”</p>
+              <span className={styles.playerMeta}>{featuredPrayer.language} · {featuredPrayer.parish}</span>
+              <a className={styles.playerRow} href="/prayer-library" onClick={go('/prayer-library')} style={{ textDecoration: 'none' }}>
+                <span className={styles.playBtn} aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                </span>
+                <span className={styles.playText}>{t('hero.prayer.watch')}</span>
+              </a>
+            </div>
+          )}
+          <div className={styles.stack}>
+            <Eyebrow as="span">{t('hero.prayer.eyebrow')}</Eyebrow>
+            <h2 id="home-prayers" className={styles.h2}>{t('hero.prayer.title')}</h2>
+            <p className={styles.prayerLead}>{t('hero.prayer.lead')}</p>
+            <ul className={styles.stats}>
+              <li><b className={styles.statNum}>{prayerTypes.length}</b><span className={styles.statLabel}>{t('hero.prayer.corePrayers')}</span></li>
+              <li><b className={styles.statNum}>{languages.length}</b><span className={styles.statLabel}>{t('hero.prayer.languages', { count: languages.length })}</span></li>
+              <li><b className={styles.statNum}>{countries.length}</b><span className={styles.statLabel}>{t('hero.prayer.countries', { count: countries.length })}</span></li>
+            </ul>
+            <div className={styles.prayerActions}>
+              <Button variant="primary" size="lg" href="/prayer-library" onClick={go('/prayer-library')}>{t('hero.prayer.open')}</Button>
+              <a className={styles.textLink} href="/prayer-library#submit" onClick={go('/prayer-library')}>{t('hero.prayer.submit')}</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {quotes.length > 0 && (
+        <section className={styles.stories} aria-labelledby="home-stories">
+          <div className={styles.wrap}>
+            <div className={styles.head}>
+              <div className={styles.headText}>
+                <Eyebrow as="span" tone="light">{t('testimonials.eyebrow')}</Eyebrow>
+                <h2 id="home-stories" className={styles.h2Light}>{t('testimonials.titleRevamp')}</h2>
+              </div>
+            </div>
+            <div className={styles.quotes}>
+              {quotes.map((q) => (
+                <figure key={q.id || q.author} className={styles.quote}>
+                  <span className={styles.quoteMark} aria-hidden="true">“</span>
+                  <blockquote className={styles.quoteText}>{q.text}</blockquote>
+                  <figcaption className={styles.quoteBy}>
+                    <span className={styles.quoteName}>{q.author}</span>
+                    {q.location && <span className={styles.quotePlace}>{q.location}</span>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className={styles.upcoming} aria-labelledby="home-upcoming">
+        <div className={styles.wrap}>
+          <div className={styles.head}>
+            <div className={styles.headText}>
+              <Eyebrow as="span">{t('gatherings.eyebrow')}</Eyebrow>
+              <h2 id="home-upcoming" className={styles.h2}>{t('hero.comingUp.title')}</h2>
+            </div>
+            <a className={styles.textLink} href="/events" onClick={go('/events')}>{t('gatherings.allEvents')} <span aria-hidden="true">→</span></a>
+          </div>
+          <div className={styles.events}>
+            {datedEvents.map((e) => (
+              <a key={e.key} className={styles.event} href={e.href} onClick={go(e.href)}>
+                <span className={styles.dateBox}>
+                  <span className={styles.dateMonth}>{e.month}</span>
+                  <b className={styles.dateDay}>{e.day}</b>
+                </span>
+                <span className={styles.eventText}>
+                  <span className={styles.eventKind}>{e.kind}</span>
+                  <b className={styles.eventTitle}>{e.title}</b>
+                  <span className={styles.eventWhere}>{e.where}</span>
+                </span>
+              </a>
+            ))}
+            {recurring.map((e) => (
+              <a key={e.key} className={styles.event} href={e.href} onClick={go(e.href)}>
+                <span className={styles.dateBox}>
+                  <span className={styles.dateMonth}>{e.frequency}</span>
+                  <b className={styles.dateIcon} aria-hidden="true">✝</b>
+                </span>
+                <span className={styles.eventText}>
+                  <span className={styles.eventKind}>{e.kind}</span>
+                  <b className={styles.eventTitle}>{e.title}</b>
+                  <span className={styles.eventWhere}>{e.where}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <CtaBand
+        ground="white"
+        title={t('hero.belong.title')}
+        text={t('hero.belong.text')}
+        primary={t('hero.ctaMember')}
+        primaryHref="/membership"
+        secondary={t('hero.belong.give')}
+        secondaryHref="/donation"
+      />
     </>
   );
 }

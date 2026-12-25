@@ -17,8 +17,8 @@ import { Button, Card, Container, Eyebrow, IconTile, Section, SectionHeading } f
  */
 const useStyles = makeStyles({
   hero: {
-    paddingTop: 'calc(160px + var(--announcement-height, 0px))',
-    '@media (max-width: 768px)': { paddingTop: 'calc(120px + var(--announcement-height, 0px))' },
+    paddingTop: '84px',
+    '@media (max-width: 768px)': { paddingTop: '56px' },
   },
   group: {
     marginBottom: '72px',

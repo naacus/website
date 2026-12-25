@@ -3,20 +3,74 @@
     "title": "About NAACUS",
     "intro": "The National Association of African Catholics in the United States (NAACUS) brings together African Catholics and their families to foster faith, leadership, and service in the Church across the United States. Rooted in the Gospel and our motto \"Together with Christ,\" we welcome members into an active community for fellowship, workshops, and collaborative ministries.",
     "mission": {
-      "title": "Our Mission",
+      "title": "Our mission",
       "description": "To gather African Catholic communities in the U.S., promote their faith, and ensure their full and active participation in the life of the Church."
     },
     "vision": {
-      "title": "Our Vision",
-      "description": "A vibrant, united, and visible community of African Catholics in the United States, growing together in faith, celebrating our rich heritage, developing leaders, and contributing our gifts in service to the Church and society."
+      "title": "Our vision",
+      "description": "A vibrant, united, and visible community of African Catholics in the United States, growing together in faith, celebrating our rich heritage, developing leaders and serving the Church."
     },
     "motto": {
-      "title": "Our Motto",
-      "description": "Guided by Christ, we unite African Catholics across the United States through faith, fellowship, leadership, cultural celebration, and service, building welcoming communities that strengthen the Church and advance the common good."
+      "title": "Our motto",
+      "description": "Guided by Christ, we unite African Catholics across the United States through faith, fellowship, leadership, cultural celebration and service."
     },
-    "ctaTitle": "Ready to Join the NAACUS Community?",
+    "ctaTitle": "Ready to join the NAACUS community?",
     "ctaText": "Become a member and connect with African Catholics across the United States.",
-    "ctaButton": "Become a Member"
+    "ctaButton": "Become a Member",
+    "heroTitle": "A national home for African Catholics",
+    "heroLede": "The National Association of African Catholics in the United States brings together African Catholics and their families to foster faith, leadership and full participation in the life of the Church.",
+    "heroPhotoAlt": "NAACUS members in traditional African attire gathered for a group photo",
+    "pillarsLabel": "Mission, vision and motto",
+    "workTitle": "Six ways we live the mission",
+    "serveTitle": "From across the continent, one family in faith",
+    "objectivesEyebrow": "What we work toward",
+    "ctaSecondary": "Volunteer with us",
+    "workSubtitle": "So that African Catholics in the United States can fully share their gifts, take an active part in the Church, and witness to the Gospel.",
+    "serveSubtitle": "People from across Africa and the diaspora who are building their lives in the United States and seeking a spiritual home that honors both their Catholic faith and their heritage.",
+    "work": [
+      {
+        "title": "Faith formation",
+        "description": "Prayer, catechesis and Bible study rooted in Catholic teaching."
+      },
+      {
+        "title": "Leadership development",
+        "description": "Training and mentorship for service in parishes, dioceses and NAACUS."
+      },
+      {
+        "title": "Cultural celebration",
+        "description": "Music, languages, liturgy and traditions from across Africa."
+      },
+      {
+        "title": "Evangelization",
+        "description": "Sharing the Gospel with joy, at home and in our communities."
+      },
+      {
+        "title": "Advocacy",
+        "description": "A voice for African Catholics in the Church and in society."
+      },
+      {
+        "title": "Service and outreach",
+        "description": "Caring for families, newcomers and people in need."
+      }
+    ],
+    "serve": [
+      {
+        "title": "Families",
+        "text": "Parents, children and grandparents growing in faith together."
+      },
+      {
+        "title": "Youth and young adults",
+        "text": "The next generation of African Catholic leaders."
+      },
+      {
+        "title": "Clergy and religious",
+        "text": "Priests, deacons, sisters and brothers serving in the U.S."
+      },
+      {
+        "title": "Communities and parishes",
+        "text": "African Catholic communities and associations in every region."
+      }
+    ]
   },
   "whatWeDo": {
     "title": "What We Do",
@@ -36,7 +90,7 @@
   "leadership": {
     "trainingProgramsIntro": "Leadership requested a dedicated training programs section. Official program details will be published once received.",
     "ctaSecondary": "Join as Volunteer",
-    "ctaTitle": "Lead and Serve with NAACUS",
+    "ctaTitle": "Lead and serve with NAACUS",
     "intro": "Our dedicated leaders serve the NAACUS community with commitment and passion, guiding our mission to unite African Catholic communities across the United States.",
     "trainingProgramsTitle": "Training Programs",
     "ctaPrimary": "Join as Member",
@@ -45,6 +99,19 @@
     "title": "Leadership",
     "ministryCoordinations": "Ministry/Committee Coordinations",
     "nationalAdvisoryBoard": "National Advisory Board",
-    "ctaText": "Take your next step in faith and service by joining our national community as a member or volunteer."
+    "ctaText": "Take your next step in faith and service by joining our national community as a member or volunteer.",
+    "heroTitle": "Servant leaders",
+    "readBio": "Read biography",
+    "readBioOf": "Read the biography of {{name}}",
+    "onThisPage": "On this page",
+    "coordinatorsShort": "Ministry coordinators",
+    "coordinatorsTitle": "Ministry and committee coordinators",
+    "advisersTitle": "Spiritual advisers",
+    "advisersText": "Priests and religious who accompany NAACUS in prayer and pastoral guidance.",
+    "openRole": "Open role",
+    "openRolesNote_one": "Called to serve? One leadership role is open.",
+    "openRolesNote_other": "Called to serve? {{count}} leadership roles are open.",
+    "openRolesSubject": "Serving in an open NAACUS role",
+    "writeToExecutive": "Write to the Executive"
   }
 }

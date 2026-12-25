@@ -4,7 +4,19 @@
     "subtitle": "NAACUS appelle ses membres à s'impliquer activement dans diverses activités, en maximisant leurs dons en tant que communauté de foi et de culte aux États-Unis. Par la fraternité, les ateliers et les programmes, nous accueillons les membres pour aider à former une communauté ecclésiale dynamique et active.",
     "getInvolved": "S'impliquer →",
     "ctaTitle": "Impliquez-vous",
-    "ctaText": "Rejoignez-nous dans la construction d'une meilleure communauté ecclésiale. Vos talents et votre expertise sont nécessaires dans divers ministères et comités. Ensemble, nous pouvons avoir un impact significatif en faisant progresser la mission de NAACUS et en servant les catholiques africains aux États-Unis."
+    "ctaText": "Rejoignez-nous dans la construction d'une meilleure communauté ecclésiale. Vos talents et votre expertise sont nécessaires dans divers ministères et comités. Ensemble, nous pouvons avoir un impact significatif en faisant progresser la mission de NAACUS et en servant les catholiques africains aux États-Unis.",
+    "heroTitle": "Apportez vos dons. Trouvez votre ministère.",
+    "heroLede": "NAACUS invite ses membres à s'impliquer activement en mettant leurs dons au service d'une communauté de foi et de prière aux États-Unis. Chaque ministère et comité est dirigé par un coordinateur.",
+    "heroPhotoAlt": "Membres de NAACUS réunis dans une église",
+    "pastoralTitle": "Ministères pastoraux",
+    "pastoralAside": "Pour les membres à chaque étape de la vie",
+    "committeesTitle": "Comités de service",
+    "committeesAside": "Les équipes qui font vivre NAACUS",
+    "coordinatorInPlace": "Coordinateur en place",
+    "coordinatorOpen": "Poste de coordinateur à pourvoir",
+    "visit": "Découvrir le ministère",
+    "ctaShort": "Vos talents et votre expertise sont nécessaires dans nos ministères et comités. Ensemble, nous pouvons avoir un impact réel.",
+    "ctaPrimary": "Devenir bénévole"
   },
   "programs": {
     "title": "Programmes et Activités",
@@ -20,7 +32,66 @@
     "ctaTitle": "Rejoignez la Mission",
     "ctaText": "Poursuivez votre parcours avec NAACUS en devenant membre ou benevole dans nos programmes et ministeres.",
     "ctaPrimary": "Devenir Membre",
-    "ctaSecondary": "Faire du Benevolat avec NAACUS"
+    "ctaSecondary": "Faire du Benevolat avec NAACUS",
+    "heroTitle": "Ce que fait NAACUS",
+    "ctaBandTitle": "Trouvez votre place dans la mission",
+    "ctaBandText": "Rejoignez un ministère, devenez bénévole lors d’un événement ou devenez membre de NAACUS.",
+    "ctaBandPrimary": "Découvrir les ministères",
+    "revamp": {
+      "eyebrow": "Programmes et activités",
+      "title": "Ce que fait NAACUS",
+      "lede": "Cinq domaines d’action portent notre mission : rassembler les communautés catholiques africaines, promouvoir leur foi et assurer leur pleine participation à la vie de l’Église.",
+      "areasEyebrow": "Notre action",
+      "areasTitle": "Cinq domaines de mission",
+      "areas": {
+        "pastoral": {
+          "title": "Pastorale et lien avec les paroisses",
+          "text": "Soutenir les communautés catholiques africaines et renforcer leurs liens avec les paroisses, les diocèses et les organisations catholiques nationales."
+        },
+        "heritage": {
+          "title": "Héritage et culture",
+          "text": "Faire connaître la présence, l’héritage et les cultures des catholiques africains aux États-Unis, et encourager une liturgie enracinée dans les langues et traditions."
+        },
+        "family": {
+          "title": "Vie familiale et vocations",
+          "text": "Fortifier la vie familiale et les vocations, et former des responsables parmi les laïcs, les jeunes, les jeunes adultes et ceux qui discernent la prêtrise ou la vie religieuse."
+        },
+        "evangelization": {
+          "title": "Évangélisation et catéchèse",
+          "text": "Promouvoir l’évangélisation, la catéchèse et le service, afin que les catholiques africains témoignent du Christ dans leurs paroisses et communautés."
+        },
+        "collaboration": {
+          "title": "Collaboration et plaidoyer",
+          "text": "Dialogue avec les services diocésains, les partenaires catholiques nationaux et d’autres communautés ecclésiales, et plaidoyer pour la justice sociale dans les communautés africaines."
+        }
+      },
+      "listEyebrow": "Programmes",
+      "listTitle": "Comment nous la vivons",
+      "listLead": "Des programmes nationaux et locaux tout au long de l’année.",
+      "seeEvents": "Voir les événements à venir",
+      "list": [
+        "Rassemblements et moments de fraternité",
+        "Ateliers sur la foi, la famille et le leadership",
+        "Conférences nationales célébrant la foi et la culture catholiques africaines",
+        "Formation au leadership et accompagnement",
+        "Célébrations culturelles et liturgiques",
+        "Ministère des jeunes et des jeunes adultes",
+        "Soutien au mariage et à la vie familiale",
+        "Projets de solidarité et de service"
+      ],
+      "servedEyebrow": "Ceux que nous servons",
+      "servedTitle": "Une communauté pour chaque catholique africain",
+      "groups": [
+        "Immigrés",
+        "Migrants",
+        "Réfugiés",
+        "Étudiants",
+        "Professionnels",
+        "Familles",
+        "Aînés",
+        "La diaspora africaine"
+      ]
+    }
   },
   "ministryDetail": {
     "breadcrumb": "Fil d'Ariane",
@@ -37,6 +108,19 @@
     "coordinatorOpen": "Poste de coordination à pourvoir",
     "email": "Écrire au ministère",
     "testimony": "Témoignage d'un membre",
-    "promoTitle": "Convention nationale de Philadelphie"
+    "promoTitle": "Conférence nationale de Philadelphie",
+    "howWeMeet": "Nos rencontres",
+    "emailLabel": "Courriel",
+    "support": "Soutenir le ministère",
+    "regularGathering": "Rencontre régulière",
+    "meets": {
+      "women": "Surtout en ligne, avec une retraite annuelle en présentiel"
+    },
+    "headlines": {
+      "women": "Des femmes qui prient, grandissent et servent ensemble",
+      "youth": "Des jeunes catholiques qui grandissent dans la foi et le leadership",
+      "youngAdults": "Des jeunes adultes qui cheminent ensemble dans la foi",
+      "men": "Des hommes qui bâtissent la fraternité dans la foi"
+    }
   }
 }

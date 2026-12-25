@@ -7,6 +7,7 @@
   --blue-800: #003A99;   /* hover */
   --blue-700: #0047B9;   /* logo globe blue */
   --blue-500: #2E6AD1;   /* focus ring */
+  --blue-100: #D6E3F8;   /* text on deep blue */
   --indigo-600: #3E4192; /* logo ring lettering */
   --leaf-500: #96C94A;   /* logo wordmark green (decorative) */
   --leaf-400: #AAD047;   /* logo Africa green (decorative) */
@@ -18,10 +19,15 @@
   --ink-body: #2E3450;
   --ink-muted: #5B6078;
   --surface-ivory: #FAFAF3;
+  --surface-paper: #FAF7EF; /* warm page-hero ground */
+  --surface-mist: #EAF1FC;
   --line: #E3E6DC;
+  --line-warm: #E6E1D3;     /* hairlines on paper */
+  --line-control: #85899F;  /* form-control borders (3.2:1 on paper) */
+  --error: #B42318;
 
-  --header-height: 76px;
-  --announcement-height: 0px; /* set by AnnouncementBar when visible */
+  --header-height: 84px;   /* sticky main bar; the top bar scrolls away above it */
+  --announcement-height: 0px; /* legacy offset, kept at 0 */
   --container: 1200px;
 
   /* Vertical rhythm — one scale for every page */
@@ -37,6 +43,7 @@
     --section-y-md: 48px;
     --block-gap: 40px;
     --intro-gap: 40px;
+    --header-height: 64px;
   }
 }
 

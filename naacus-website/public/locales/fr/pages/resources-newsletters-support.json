@@ -23,38 +23,130 @@
         "primary": "Adherer comme membre",
         "events": "Voir les evenements a venir",
         "support": "Demander un soutien ministeriel"
-      }
+      },
+      "heroTitle": "Des outils pour la foi, en famille et en paroisse",
+      "heroPhotoAlt": "Enfants réunis dans une église lors d'une célébration NAACUS",
+      "ctaTitle": "Prêt à passer à l’étape suivante ?",
+      "ctaText": "Rejoignez NAACUS comme membre ou bénévole et aidez à fortifier les communautés catholiques africaines à travers les États-Unis."
     },
-    "ctaTitle": "Pret a Passer a l'Etape Suivante ?",
-    "ctaText": "Rejoignez NAACUS comme membre ou benevole pour renforcer les communautes catholiques africaines a travers les Etats-Unis.",
+    "ctaTitle": "Prêt à passer à l’étape suivante ?",
+    "ctaText": "Rejoignez NAACUS comme membre ou bénévole et aidez à fortifier les communautés catholiques africaines à travers les États-Unis.",
     "ctaPrimary": "Devenir Membre",
-    "ctaSecondary": "Devenir Benevole",
+    "ctaSecondary": "Devenir bénévole",
     "partners": {
       "title": "Organisations Partenaires",
       "description": "NAACUS collabore avec diverses organisations catholiques, diocèses et ministères pour soutenir les catholiques africains aux États-Unis.",
       "organizations": {}
-    }
+    },
+    "heroTitle": "Des outils pour la foi, en famille et en paroisse",
+    "heroLede": "Outils de formation, contacts des ministères, bulletins et aide de confiance, prêts à servir la vie paroissiale, la formation familiale et le service communautaire.",
+    "heroPhotoAlt": "Activité du ministère des jeunes",
+    "areasLabel": "Domaines de ressources",
+    "areas": {
+      "formation": {
+        "title": "Formation et prière",
+        "text": "Ressources de prière et outils catholiques pour les personnes, les familles et les responsables de jeunes.",
+        "links": {
+          "prayers": "Prières catholiques africaines",
+          "readings": "Lectures de la messe du jour (USCCB)",
+          "documents": "Brochures et documents de plaidoyer"
+        }
+      },
+      "contacts": {
+        "title": "Contacts des ministères",
+        "text": "Joignez directement les coordinateurs des ministères pour collaborer, être accompagné et servir.",
+        "links": {
+          "women": "Ministère des femmes",
+          "youth": "Ministère des jeunes",
+          "coordinators": "Tous les coordinateurs"
+        }
+      },
+      "help": {
+        "title": "Aide sûre et de confiance",
+        "text": "Liens d’aide vérifiés, dont une aide immédiate en cas de crise, avec les ressources pastorales de NAACUS.",
+        "links": {
+          "crisis": "Aide en cas de crise : appelez ou textez le 988",
+          "support": "Demander un soutien",
+          "advisers": "Conseillers religieux et spirituels"
+        }
+      }
+    },
+    "allIssues": "Tous les numéros",
+    "read": "Lire",
+    "faqEyebrow": "FAQ",
+    "faqTitle": "Vos questions, nos réponses",
+    "faqSearchLabel": "Rechercher dans la foire aux questions",
+    "faqSearchPlaceholder": "Rechercher dans la FAQ",
+    "allQuestions": "Voir toutes les questions",
+    "noMatch": "Aucune question ne correspond encore à cette recherche. Essayez un autre mot ou consultez toutes les questions.",
+    "subscribe": "S’abonner",
+    "newsNote": "Les numéros du bulletin sont partagés sur la page des bulletins dès leur parution. Abonnez-vous pour recevoir chacun par courriel."
   },
   "newsletters": {
     "title": "Restez Informé avec NAACUS",
     "subtitle": "Obtenez les dernières nouvelles, événements et mises à jour de notre communauté",
     "archive": "Archives des Bulletins d'Information",
     "downloadButton": "Télécharger le Dernier Bulletin",
-    "viewButton": "Afficher le Bulletin"
+    "viewButton": "Afficher le Bulletin",
+    "heroTitle": "Restez informé avec NAACUS"
   },
   "faq": {
-    "title": "Questions Fréquemment Posées",
-    "subtitle": "Trouvez les réponses aux questions courantes sur NAACUS, l'adhésion, les événements, et plus",
+    "title": "Foire aux questions",
+    "subtitle": "Les réponses aux questions courantes sur NAACUS, l’adhésion, les événements et plus encore.",
     "searchPlaceholder": "Rechercher dans les FAQ...",
-    "noResults": "Aucune FAQ trouvée correspondant à votre recherche",
+    "noResults": "Aucune question ne correspond encore à cette recherche. Essayez un autre mot.",
     "clearFilters": "Effacer les filtres",
     "searchInputLabel": "Rechercher dans les questions fréquentes",
     "clearSearch": "Effacer la recherche dans la FAQ",
-    "filterByCategory": "Filtrer par catégorie"
+    "filterByCategory": "Catégories",
+    "categories": {
+      "About": "À propos de NAACUS",
+      "Membership": "Adhésion",
+      "Events": "Événements et conférence",
+      "Programs": "Programmes",
+      "Contact": "Contact et bulletin",
+      "General": "Général"
+    },
+    "revamp": {
+      "searchLabel": "Rechercher dans les questions",
+      "searchPlaceholder": "Par exemple : cotisation, conférence, bulletin",
+      "all": "Toutes les questions",
+      "questions": "Questions",
+      "stillTitle": "Vous avez encore une question ?",
+      "stillText": "Écrivez-nous et un membre de l’équipe vous répondra.",
+      "contact": "Nous contacter",
+      "newTitle": "Nouveau chez NAACUS ?",
+      "newText": "L’adhésion coûte 20 $ à l’inscription, puis 10 $ par an."
+    }
   },
   "feedback": {
-    "title": "Envoyez-nous Vos Commentaires",
-    "subtitle": "Nous apprécions votre opinion et aimerions entendre vos suggestions pour améliorer notre site Web et nos services. Veuillez partager vos commentaires ci-dessous.",
-    "description": "Formulaire de commentaires du site Web"
+    "title": "Donnez-nous votre avis",
+    "subtitle": "Votre avis compte : dites-nous comment améliorer notre site et nos services.",
+    "description": "Formulaire de commentaires du site Web",
+    "formTitle": "Formulaire d’avis sur le site",
+    "nextTitle": "Ce que devient votre avis",
+    "nextText": "L’équipe du site lit chaque message. Les idées les plus utiles aux membres entrent dans la prochaine mise à jour de naacus.org.",
+    "answerTitle": "Besoin d’une réponse ?",
+    "answerText": "Pour les questions sur l’adhésion, les événements ou les dons, utilisez la page de contact.",
+    "answerCta": "Contacter NAACUS"
+  },
+  "newslettersPage": {
+    "lede": "Recevez les dernières nouvelles, les événements et les actualités de notre communauté, en anglais et en français.",
+    "kicker": "Bulletin NAACUS",
+    "motto": "Ensemble avec le Christ.",
+    "latest": "Dernier numéro",
+    "readOnline": "Lire en ligne",
+    "archiveEyebrow": "Archives",
+    "archiveTitle": "Numéros précédents",
+    "yearLabel": "Année",
+    "allYears": "Toutes les années",
+    "readIssue": "Lire ce numéro",
+    "soonTitle": "Les numéros seront publiés ici",
+    "soonText": "Les numéros du bulletin sont partagés ici dès leur parution. Abonnez-vous pour recevoir chacun par courriel.",
+    "subscribe": "S’abonner",
+    "nextIssue": "Recevez le prochain numéro par courriel",
+    "cadence": "Désabonnement possible à tout moment.",
+    "email": "Courriel",
+    "subscribeBody": "Merci d’ajouter cette adresse au bulletin NAACUS :"
   }
 }

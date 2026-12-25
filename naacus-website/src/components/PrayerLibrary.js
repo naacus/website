@@ -1,918 +1,369 @@
-import React, { useState, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  makeStyles,
-  shorthands,
-  tokens,
-  Text,
-  Card,
-  Button,
-  Badge,
-  Dropdown,
-  Option,
-  TabList,
-  Tab,
-  Divider,
-  Textarea,
-  Input,
   Dialog,
-  DialogTrigger,
-  DialogSurface,
-  DialogTitle,
   DialogBody,
   DialogContent,
-  DialogActions,
-  Field,
+  DialogSurface,
+  DialogTitle,
+  makeStyles,
+  shorthands,
 } from '@fluentui/react-components';
-import {
-  Video24Regular,
-  Globe24Regular,
-  Play24Filled,
-  Filter24Regular,
-  Book24Regular,
-  Dismiss24Regular,
-  Send24Regular,
-} from '@fluentui/react-icons';
-import {
-  getPrayerVideos,
-  getPrayerTypes,
-  getAfricanCountries,
-  getLanguagesWithPrayers,
-} from '../data/prayerLibraryData';
+import { Dismiss24Regular } from '@fluentui/react-icons';
+import { getAfricanCountries, getPrayerTypes, getPrayerVideos } from '../data/prayerLibraryData';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { Button, Eyebrow, Weave } from './ui';
+
+const wrap = {
+  maxWidth: '1264px',
+  ...shorthands.margin('0', 'auto'),
+  ...shorthands.padding('0', '32px'),
+  boxSizing: 'border-box',
+  '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
+};
+const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' };
+const TILE = [['#041a47', '#fff687'], ['#0047b9', '#ffffff'], ['#4b7413', '#ffffff'], ['#fffbd1', '#6b5a00']];
+const SUBMIT_MAILTO = `mailto:info@naacus.org?subject=${encodeURIComponent('Prayer video submission')}`;
 
 const useStyles = makeStyles({
-  prayerLibrary: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    ...shorthands.padding('50px', '20px'),
-  },
-  sectionTitle: {
-    fontSize: '2rem',
-    textAlign: 'center',
-    marginBottom: '8px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
-    display: 'block',
-    letterSpacing: '-0.02em',
-    '@media (max-width: 768px)': {
-      fontSize: '1.5rem',
-    },
-  },
-  constitutionBadge: {
-    display: 'block',
-    textAlign: 'center',
-    marginBottom: '12px',
-  },
-  sectionSubtitle: {
-    fontSize: '1.125rem',
-    textAlign: 'center',
-    marginBottom: '16px',
-    color: tokens.colorNeutralForeground2,
-    maxWidth: '800px',
-    margin: '0 auto 16px',
-    lineHeight: '1.6',
-    display: 'block',
-    '@media (max-width: 768px)': {
-      fontSize: '1rem',
-      ...shorthands.padding('0', '10px'),
-    },
-  },
-  coordinatorNote: {
-    textAlign: 'center',
-    marginBottom: '40px',
-    fontSize: '0.95rem',
-    color: tokens.colorNeutralForeground3,
-    fontStyle: 'italic',
-    display: 'block',
-  },
-  content: {
-    maxWidth: '1200px',
-    ...shorthands.margin('0', 'auto'),
-  },
-
-  // Stats bar
-  statsBar: {
-    display: 'flex',
-    justifyContent: 'center',
-    ...shorthands.gap('40px'),
-    marginBottom: '40px',
-    flexWrap: 'wrap',
-    '@media (max-width: 768px)': {
-      ...shorthands.gap('20px'),
-    },
-  },
-  statItem: {
+  hero: { backgroundColor: 'var(--blue-950)', color: '#ffffff', position: 'relative', overflow: 'hidden' },
+  weave: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  heroInner: {
+    ...wrap,
+    paddingTop: '80px',
+    paddingBottom: '96px',
     display: 'flex',
     flexDirection: 'column',
+    ...shorthands.gap('20px'),
     alignItems: 'center',
-    ...shorthands.gap('8px'),
+    textAlign: 'center',
+    '@media (max-width: 768px)': { paddingTop: '56px', paddingBottom: '72px' },
   },
-  statIcon: {
-    color: tokens.colorBrandBackground,
-    fontSize: '1.5rem',
-  },
-  statNumber: {
-    fontSize: '1.5rem',
-    fontWeight: '700',
-    color: tokens.colorBrandBackground,
-    display: 'block',
-  },
-  statLabel: {
-    fontSize: '0.85rem',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-  },
+  h1: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.5rem, 6.5vw, 4.5rem)', lineHeight: 1.02, maxWidth: '940px', color: '#ffffff' },
+  lede: { ...shorthands.margin('0'), fontSize: '19px', lineHeight: 1.65, color: 'var(--blue-100)', maxWidth: '680px' },
+  stats: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', ...shorthands.gap('48px', '24px'), marginTop: '12px', ...shorthands.padding('0'), listStyleType: 'none' },
+  statValue: { ...serif, display: 'block', fontSize: '44px', lineHeight: 1.15, color: 'var(--sun-300)' },
+  statLabel: { fontSize: '14px', color: '#c9d4ea' },
 
-  // Tabs
-  tabSection: {
-    marginBottom: '32px',
-  },
-  tabList: {
-    justifyContent: 'center',
-    marginBottom: '24px',
-  },
-
-  // Filters
-  filterBar: {
-    display: 'flex',
-    ...shorthands.gap('16px'),
-    marginBottom: '32px',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    '@media (max-width: 768px)': {
-      flexDirection: 'column',
-      alignItems: 'stretch',
-    },
-  },
-  filterDropdown: {
-    minWidth: '200px',
-    '@media (max-width: 768px)': {
-      minWidth: 'unset',
-      width: '100%',
-    },
-  },
-  clearFiltersButton: {
-    fontSize: '0.85rem',
-  },
-
-  // Prayer grid
-  prayerGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-    ...shorthands.gap('24px'),
-    marginBottom: '40px',
-    '@media (max-width: 768px)': {
-      gridTemplateColumns: '1fr',
-    },
-  },
-  prayerCard: {
-    ...shorthands.padding('0'),
-    ...shorthands.overflow('hidden'),
-    ...shorthands.transition('all', '0.3s', 'ease'),
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    ...shorthands.borderRadius('12px'),
-    '&:hover': {
-      transform: 'translateY(-6px)',
-      boxShadow: tokens.shadow16,
-    },
-  },
-  videoThumbnail: {
-    width: '100%',
-    height: '200px',
-    backgroundColor: '#f0f7ff',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
+  library: { ...shorthands.padding('72px', '0', '96px'), '@media (max-width: 768px)': { ...shorthands.padding('56px', '0', '64px') } },
+  libInner: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('28px') },
+  libHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...shorthands.gap('20px'), flexWrap: 'wrap' },
+  h2: { ...serif, ...shorthands.margin('0'), fontSize: '36px', color: 'var(--blue-950)' },
+  filters: { display: 'flex', ...shorthands.gap('10px'), flexWrap: 'wrap' },
+  select: {
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 500,
+    color: 'var(--ink-body)',
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('999px'),
+    ...shorthands.padding('0', '36px', '0', '16px'),
+    minHeight: '44px',
     cursor: 'pointer',
-    ...shorthands.overflow('hidden'),
-    border: 'none',
-    ...shorthands.padding('0'),
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
-  thumbnailImg: {
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4,minmax(0,1fr))',
+    ...shorthands.gap('20px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    '@media (max-width: 1080px)': { gridTemplateColumns: 'repeat(3,minmax(0,1fr))' },
+    '@media (max-width: 768px)': { gridTemplateColumns: 'repeat(2,minmax(0,1fr))' },
+    '@media (max-width: 480px)': { gridTemplateColumns: '1fr' },
+  },
+  tile: {
     width: '100%',
     height: '100%',
-    objectFit: 'cover',
-    position: 'absolute',
-    top: '0',
-    left: '0',
-  },
-  videoEmbed: {
-    width: '100%',
-    height: '360px',
-    ...shorthands.border('0'),
-    display: 'block',
-    marginBottom: '12px',
-  },
-  playOverlay: {
-    position: 'absolute',
-    width: '64px',
-    height: '64px',
-    backgroundColor: 'rgba(0, 103, 184, 0.9)',
-    ...shorthands.borderRadius('50%'),
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: '#ffffff',
-    fontSize: '2rem',
-    ...shorthands.transition('all', '0.2s', 'ease'),
-    '&:hover': {
-      transform: 'scale(1.1)',
-      backgroundColor: 'rgba(0, 69, 120, 0.95)',
-    },
-  },
-  comingSoonOverlay: {
-    position: 'absolute',
-    top: '12px',
-    right: '12px',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    color: '#ffffff',
-    fontSize: '0.75rem',
-    fontWeight: '600',
-    ...shorthands.padding('4px', '10px'),
-    ...shorthands.borderRadius('12px'),
-  },
-  cardContent: {
-    ...shorthands.padding('20px'),
-  },
-  cardHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: '8px',
-  },
-  cardTitle: {
-    fontSize: '1.15rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-    marginBottom: '4px',
-  },
-  countryFlag: {
-    fontSize: '1.5rem',
-  },
-  cardMeta: {
-    display: 'flex',
-    ...shorthands.gap('12px'),
-    marginBottom: '12px',
-    flexWrap: 'wrap',
-  },
-  metaItem: {
-    fontSize: '0.85rem',
-    color: tokens.colorNeutralForeground2,
-    display: 'flex',
-    alignItems: 'center',
-    ...shorthands.gap('4px'),
-  },
-  cardDescription: {
-    fontSize: '0.95rem',
-    lineHeight: '1.6',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-    marginBottom: '12px',
-  },
-  prayerText: {
-    fontSize: '0.9rem',
-    lineHeight: '1.6',
-    color: tokens.colorNeutralForeground1,
-    whiteSpace: 'pre-line',
-    display: 'block',
-    marginBottom: '0',
-  },
-  prayerTextScroll: {
-    maxHeight: '320px',
-    overflowY: 'auto',
-    ...shorthands.padding('0', '4px', '0', '0'),
-  },
-  dialogHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    ...shorthands.gap('16px'),
-  },
-  dialogCloseButton: {
-    backgroundColor: 'transparent',
-    border: 'none',
-    cursor: 'pointer',
-    ...shorthands.padding('0'),
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: tokens.colorNeutralForeground2,
-    '&:hover': {
-      color: tokens.colorNeutralForeground1,
-    },
-    flexShrink: 0,
-  },
-  youthBadge: {
-    marginTop: '8px',
-  },
-
-  // Prayer list (tab view for browsing by prayer)
-  prayerListSection: {
-    marginBottom: '40px',
-  },
-  prayerTypeCard: {
-    ...shorthands.padding('24px'),
-    marginBottom: '16px',
-    ...shorthands.borderRadius('12px'),
-    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.05)',
-    ...shorthands.transition('all', '0.2s', 'ease'),
-    '&:hover': {
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-    },
-  },
-  prayerTypeHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '8px',
-  },
-  prayerTypeName: {
-    fontSize: '1.25rem',
-    fontWeight: '600',
-    color: tokens.colorBrandBackground,
-    display: 'block',
-  },
-  prayerTypeLatinName: {
-    fontSize: '0.9rem',
-    color: tokens.colorNeutralForeground3,
-    fontStyle: 'italic',
-    display: 'block',
-    marginBottom: '8px',
-  },
-  prayerTypeCount: {
-    fontSize: '0.85rem',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-  },
-
-  // Countries map section
-  countriesGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-    ...shorthands.gap('16px'),
-    marginBottom: '40px',
-    '@media (max-width: 768px)': {
-      gridTemplateColumns: 'repeat(2, 1fr)',
-    },
-  },
-  countryCard: {
-    ...shorthands.padding('16px'),
-    textAlign: 'center',
-    ...shorthands.borderRadius('8px'),
-    ...shorthands.transition('all', '0.2s', 'ease'),
-    cursor: 'pointer',
-    '&:hover': {
-      transform: 'translateY(-3px)',
-      boxShadow: tokens.shadow8,
-    },
-  },
-  countryFlag2: {
-    fontSize: '2rem',
-    marginBottom: '8px',
-    display: 'block',
-  },
-  countryName: {
-    fontSize: '0.95rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-    marginBottom: '4px',
-  },
-  countryLanguages: {
-    fontSize: '0.8rem',
-    color: tokens.colorNeutralForeground3,
-    display: 'block',
-    lineHeight: '1.4',
-  },
-
-  // Empty state
-  emptyState: {
-    textAlign: 'center',
-    ...shorthands.padding('60px', '20px'),
-  },
-  emptyStateText: {
-    fontSize: '1.1rem',
-    color: tokens.colorNeutralForeground3,
-    display: 'block',
-    marginBottom: '16px',
-  },
-
-  // Submit section (admin only)
-  submitSection: {
-    textAlign: 'center',
-    ...shorthands.padding('40px', '20px'),
-    backgroundColor: '#f0f7ff',
-    ...shorthands.borderRadius('16px'),
-    marginBottom: '40px',
-  },
-  submitTitle: {
-    fontSize: '1.5rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-    marginBottom: '12px',
-  },
-  submitText: {
-    fontSize: '1rem',
-    lineHeight: '1.6',
-    color: tokens.colorNeutralForeground2,
-    maxWidth: '700px',
-    ...shorthands.margin('0', 'auto', '20px'),
-    display: 'block',
-  },
-  submitGuidelines: {
+    fontFamily: 'inherit',
     textAlign: 'left',
-    maxWidth: '600px',
-    ...shorthands.margin('0', 'auto', '24px'),
-    listStyleType: 'none',
+    cursor: 'pointer',
     ...shorthands.padding('0'),
-  },
-  guidelineItem: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    ...shorthands.gap('8px'),
-    marginBottom: '8px',
-    fontSize: '0.95rem',
-    color: tokens.colorNeutralForeground2,
-  },
-  guidelineBullet: {
-    color: tokens.colorBrandBackground,
-    fontWeight: '700',
-    minWidth: '20px',
-  },
-  dialogForm: {
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
-    ...shorthands.gap('16px'),
+    backgroundColor: '#ffffff',
+    ':hover': { boxShadow: '0 18px 36px -26px rgba(4,26,71,.45)' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
-  formRow: {
+  tileTop: { height: '150px', width: '100%', position: 'relative', display: 'grid', placeItems: 'center', backgroundSize: 'cover', backgroundPosition: 'center' },
+  tileShade: { position: 'absolute', inset: 0, opacity: 0.82 },
+  tileLang: { ...serif, position: 'absolute', left: '18px', top: '14px', fontSize: '13px', letterSpacing: '0.06em', textTransform: 'uppercase', zIndex: 1 },
+  play: {
+    position: 'relative',
+    zIndex: 1,
+    width: '54px',
+    height: '54px',
+    ...shorthands.borderRadius('50%'),
+    backgroundColor: 'rgba(255,255,255,.92)',
+    color: 'var(--blue-950)',
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    placeItems: 'center',
+  },
+  youth: {
+    position: 'absolute',
+    right: '14px',
+    top: '12px',
+    zIndex: 1,
+    fontSize: '12px',
+    fontWeight: 700,
+    backgroundColor: 'var(--sun-300)',
+    color: 'var(--blue-950)',
+    ...shorthands.padding('3px', '10px'),
+    ...shorthands.borderRadius('999px'),
+  },
+  tileBody: { ...shorthands.padding('18px', '20px'), display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
+  tileTitle: { ...serif, fontSize: '20px', color: 'var(--blue-950)' },
+  tileMeta: { fontSize: '14px', color: 'var(--ink-muted)' },
+  empty: { ...shorthands.margin('0'), ...shorthands.padding('32px'), textAlign: 'center', color: 'var(--ink-muted)', ...shorthands.border('1px', 'dashed', 'var(--line-control)'), ...shorthands.borderRadius('22px') },
+  clear: { ...shorthands.margin('12px', 'auto', '0'), display: 'block' },
+
+  submit: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('88px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  submitGrid: {
+    ...wrap,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)',
+    ...shorthands.gap('64px'),
+    alignItems: 'center',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('32px') },
+  },
+  submitText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), alignItems: 'flex-start' },
+  submitTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.6vw, 2.75rem)', lineHeight: 1.08, color: 'var(--blue-950)' },
+  body: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.7, color: 'var(--ink-muted)' },
+  steps: { ...shorthands.margin('0'), ...shorthands.padding('0'), listStyleType: 'none', display: 'flex', flexDirection: 'column', ...shorthands.gap('12px') },
+  step: {
+    display: 'flex',
     ...shorthands.gap('16px'),
-    '@media (max-width: 600px)': {
-      gridTemplateColumns: '1fr',
-    },
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('16px'),
+    ...shorthands.padding('16px', '20px'),
+    fontSize: '16px',
+    color: 'var(--ink-body)',
   },
-  adminBadge: {
-    display: 'inline-flex',
-    marginBottom: '12px',
+  stepNum: {
+    ...serif,
+    flexShrink: 0,
+    width: '36px',
+    height: '36px',
+    ...shorthands.borderRadius('50%'),
+    backgroundColor: 'var(--blue-950)',
+    color: 'var(--sun-300)',
+    display: 'grid',
+    placeItems: 'center',
+    fontSize: '16px',
   },
+
+  dialogHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...shorthands.gap('12px') },
+  close: {
+    ...shorthands.border('0'),
+    backgroundColor: 'transparent',
+    cursor: 'pointer',
+    color: 'var(--ink-body)',
+    width: '44px',
+    height: '44px',
+    display: 'grid',
+    placeItems: 'center',
+    ...shorthands.borderRadius('12px'),
+    ':focus-visible': { outline: '3px solid var(--blue-500)' },
+  },
+  video: { width: '100%', aspectRatio: '16 / 9', ...shorthands.border('0'), ...shorthands.borderRadius('12px') },
+  prayerText: { marginTop: '16px', maxHeight: '240px', overflowY: 'auto', whiteSpace: 'pre-line', lineHeight: 1.7, color: 'var(--ink-body)' },
 });
+
+const PlayIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+);
+
+const youTubeEmbed = (url) => {
+  const match = url && url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
+  return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0` : null;
+};
 
 function PrayerLibrary() {
   const { t } = useTranslation();
   const styles = useStyles();
   const { trackCTA } = useAnalytics();
-  const location = useLocation();
-
-  // Admin gate: only show submit dialog when ?admin=true is in URL
-  const isAdmin = new URLSearchParams(location.search).get('admin') === 'true';
-
-  const [selectedTab, setSelectedTab] = useState('videos');
   const [filterPrayer, setFilterPrayer] = useState('all');
   const [filterLanguage, setFilterLanguage] = useState('all');
-  const [prayerTextDialogOpen, setPrayerTextDialogOpen] = useState(false);
-  const [selectedPrayerVideo, setSelectedPrayerVideo] = useState(null);
-  const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    parish: '',
-    country: '',
-    language: '',
-    prayerType: '',
-    description: '',
+  const [filterCountry, setFilterCountry] = useState('all');
+  const [selected, setSelected] = useState(null);
+
+  const prayerTypes = getPrayerTypes();
+  const countries = getAfricanCountries();
+  // Only videos the media team has published are shown or counted.
+  const published = useMemo(() => getPrayerVideos().filter((video) => Boolean(video.videoUrl)), []);
+  const languages = useMemo(() => [...new Set(published.map((v) => v.language))].sort(), [published]);
+  const countryOptions = useMemo(() => {
+    const ids = new Set(published.flatMap((v) => v.countryIds || []));
+    return countries.filter((country) => ids.has(country.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }, [published, countries]);
+
+  const prayerName = (id) => {
+    const prayer = prayerTypes.find((p) => p.id === id);
+    return prayer ? t(prayer.nameKey, { defaultValue: prayer.latinName || id }) : id;
+  };
+
+  const shown = published.filter((video) => {
+    if (filterPrayer !== 'all' && video.prayerTypeId !== filterPrayer) return false;
+    if (filterLanguage !== 'all' && video.language !== filterLanguage) return false;
+    if (filterCountry !== 'all' && !(video.countryIds || []).includes(filterCountry)) return false;
+    return true;
   });
-  const [formSubmitted, setFormSubmitted] = useState(false);
 
-  const allVideos = getPrayerVideos();
-  const allPrayerTypes = getPrayerTypes();
-  const allCountries = getAfricanCountries();
-  const allLanguages = getLanguagesWithPrayers();
-  const publishedVideos = useMemo(() => allVideos.filter((video) => Boolean(video.videoUrl)), [allVideos]);
-
-  // Filtered videos
-  const filteredVideos = useMemo(() => {
-    return publishedVideos.filter((video) => {
-      if (filterPrayer !== 'all' && video.prayerTypeId !== filterPrayer) return false;
-      if (filterLanguage !== 'all' && video.language !== filterLanguage) return false;
-      return true;
-    });
-  }, [publishedVideos, filterPrayer, filterLanguage]);
+  const stats = [
+    { key: 'prayers', value: prayerTypes.length, label: t('prayerLibrary.revamp.statPrayers') },
+    { key: 'languages', value: languages.length, label: t('prayerLibrary.revamp.statLanguages') },
+    { key: 'countries', value: countryOptions.length, label: t('prayerLibrary.revamp.statCountries') },
+    { key: 'youth', value: published.filter((v) => v.featuresYouth).length, label: t('prayerLibrary.revamp.statYouth') },
+  ].filter((stat) => stat.value > 0);
 
   const clearFilters = () => {
     setFilterPrayer('all');
     setFilterLanguage('all');
+    setFilterCountry('all');
     trackCTA('prayer_library', 'clear_filters', 'prayer_library');
   };
 
-  // Extract YouTube video ID and build embed URL
-  const getYouTubeEmbedUrl = (url) => {
-    if (!url) return null;
-    const match = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
-    return match ? `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0` : null;
-  };
-
-  const getCountryInfo = (countryId) => {
-    return allCountries.find((c) => c.id === countryId);
-  };
-
-  const getPrayerName = (prayerTypeId) => {
-    const prayer = allPrayerTypes.find((p) => p.id === prayerTypeId);
-    return prayer ? t(prayer.nameKey, { defaultValue: prayer.latinName || prayerTypeId }) : prayerTypeId;
-  };
-
-  // Count videos per prayer type
-  const videosPerPrayer = (prayerTypeId) => publishedVideos.filter((v) => v.prayerTypeId === prayerTypeId).length;
-  const videosPerLanguage = (language) => publishedVideos.filter((v) => v.language === language).length;
-
-  const handleSubmitOpen = () => {
-    setSubmitDialogOpen(true);
-    setFormSubmitted(false);
-    setFormData({ parish: '', country: '', language: '', prayerType: '', description: '' });
-    trackCTA('prayer_library', 'submit_open', 'prayer_submit_dialog');
-  };
-
-  const openPrayerTextDialog = (video) => {
-    setSelectedPrayerVideo(video);
-    setPrayerTextDialogOpen(true);
-    trackCTA('prayer_library', 'play_video', video.title);
-  };
-
-  const handleFormChange = (field) => (e) => {
-    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
-  };
-
-  const handleFormSubmit = () => {
-    setFormSubmitted(true);
-    trackCTA('prayer_library', 'submit_prayer', JSON.stringify(formData));
-  };
+  const filtered = filterPrayer !== 'all' || filterLanguage !== 'all' || filterCountry !== 'all';
 
   return (
-    <section id="prayer-library" className={styles.prayerLibrary}>
-      <Text as="h1" className={styles.sectionTitle}>
-        {t('prayerLibrary.title')}
-      </Text>
-      <Text as="p" className={styles.sectionSubtitle}>
-        {t('prayerLibrary.subtitle')}
-      </Text>
-
-      <div className={styles.content}>
-        {/* Tab Navigation */}
-        <div className={styles.tabSection}>
-          <TabList
-            className={styles.tabList}
-            selectedValue={selectedTab}
-            onTabSelect={(_, data) => {
-              setSelectedTab(data.value);
-              trackCTA('prayer_library', 'tab_switch', data.value);
-            }}
-          >
-            <Tab value="videos" icon={<Video24Regular />}>
-              {t('prayerLibrary.tabs.videos')}
-            </Tab>
-            <Tab value="prayers" icon={<Book24Regular />}>
-              {t('prayerLibrary.tabs.byPrayer')}
-            </Tab>
-            <Tab value="languages" icon={<Globe24Regular />}>
-              {t('prayerLibrary.tabs.byLanguage')}
-            </Tab>
-          </TabList>
+    <>
+      <section className={styles.hero} aria-labelledby="page-title">
+        <div className={styles.heroInner}>
+          <Eyebrow as="span" tone="light">{t('prayerLibrary.heroEyebrow')}</Eyebrow>
+          <h1 id="page-title" className={styles.h1}>{t('prayerLibrary.revamp.title')}</h1>
+          <p className={styles.lede}>{t('prayerLibrary.subtitle')}</p>
+          <ul className={styles.stats}>
+            {stats.map((stat) => (
+              <li key={stat.key}>
+                <b className={styles.statValue}>{stat.value}</b>
+                <span className={styles.statLabel}>{stat.label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
+        <div className={styles.weave} aria-hidden="true"><Weave height={12} /></div>
+      </section>
 
-        {/* -------- VIDEOS TAB -------- */}
-        {selectedTab === 'videos' && (
-          <>
-            {/* Filters */}
-            <div className={styles.filterBar}>
-              <Filter24Regular />
-              <Dropdown
-                className={styles.filterDropdown}
-                placeholder={t('prayerLibrary.filters.prayer')}
-                value={filterPrayer === 'all' ? t('prayerLibrary.filters.allPrayers') : getPrayerName(filterPrayer)}
-                onOptionSelect={(_, data) => {
-                  setFilterPrayer(data.optionValue);
-                  trackCTA('prayer_library', 'filter_prayer', data.optionValue);
-                }}
-              >
-                <Option value="all">{t('prayerLibrary.filters.allPrayers')}</Option>
-                {allPrayerTypes.map((pt) => (
-                  <Option key={pt.id} value={pt.id}>
-                    {t(pt.nameKey, { defaultValue: pt.latinName || pt.id })}
-                  </Option>
-                ))}
-              </Dropdown>
-
-              <Dropdown
-                className={styles.filterDropdown}
-                placeholder={t('prayerLibrary.filters.language')}
-                value={filterLanguage === 'all' ? t('prayerLibrary.filters.allLanguages') : filterLanguage}
-                onOptionSelect={(_, data) => {
-                  setFilterLanguage(data.optionValue);
-                  trackCTA('prayer_library', 'filter_language', data.optionValue);
-                }}
-              >
-                <Option value="all">{t('prayerLibrary.filters.allLanguages')}</Option>
-                {allLanguages.map((lang) => (
-                  <Option key={lang} value={lang}>
-                    {lang}
-                  </Option>
-                ))}
-              </Dropdown>
-
-              {(filterPrayer !== 'all' || filterLanguage !== 'all') && (
-                <Button
-                  appearance="subtle"
-                  className={styles.clearFiltersButton}
-                  icon={<Dismiss24Regular />}
-                  onClick={clearFilters}
-                >
-                  {t('prayerLibrary.filters.clear')}
-                </Button>
-              )}
+      <section id="prayer-library" className={styles.library} aria-labelledby="prayer-library-title">
+        <div className={styles.libInner}>
+          <div className={styles.libHead}>
+            <h2 id="prayer-library-title" className={styles.h2}>{t('prayerLibrary.revamp.browse')}</h2>
+            <div className={styles.filters}>
+              <label>
+                <span className="visually-hidden">{t('prayerLibrary.filters.prayer')}</span>
+                <select className={styles.select} value={filterPrayer} onChange={(e) => { setFilterPrayer(e.target.value); trackCTA('prayer_library', 'filter_prayer', e.target.value); }}>
+                  <option value="all">{t('prayerLibrary.filters.allPrayers')}</option>
+                  {prayerTypes.map((p) => <option key={p.id} value={p.id}>{prayerName(p.id)}</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="visually-hidden">{t('prayerLibrary.filters.language')}</span>
+                <select className={styles.select} value={filterLanguage} onChange={(e) => { setFilterLanguage(e.target.value); trackCTA('prayer_library', 'filter_language', e.target.value); }}>
+                  <option value="all">{t('prayerLibrary.filters.allLanguages')}</option>
+                  {languages.map((language) => <option key={language} value={language}>{language}</option>)}
+                </select>
+              </label>
+              <label>
+                <span className="visually-hidden">{t('prayerLibrary.filters.country')}</span>
+                <select className={styles.select} value={filterCountry} onChange={(e) => { setFilterCountry(e.target.value); trackCTA('prayer_library', 'filter_country', e.target.value); }}>
+                  <option value="all">{t('prayerLibrary.filters.allCountries')}</option>
+                  {countryOptions.map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
+                </select>
+              </label>
             </div>
-
-            {/* Video Grid */}
-            {filteredVideos.length > 0 ? (
-              <div className={styles.prayerGrid}>
-                {filteredVideos.map((video) => {
-                  const country = getCountryInfo(video.country);
-                  return (
-                    <Card key={video.id} className={styles.prayerCard}>
-                      <button
-                        type="button"
-                        className={styles.videoThumbnail}
-                        disabled={!video.videoUrl}
-                        onClick={() => {
-                          if (video.videoUrl) {
-                            openPrayerTextDialog(video);
-                          }
-                        }}
-                        aria-label={video.videoUrl ? t('prayerLibrary.openPrayer', { title: video.title }) : t('prayerLibrary.comingSoon')}
-                      >
-                        {video.thumbnailUrl && (
-                          <img
-                            src={video.thumbnailUrl}
-                            alt={video.title}
-                            className={styles.thumbnailImg}
-                          />
-                        )}
-                        <div className={styles.playOverlay}>
-                          <Play24Filled />
-                        </div>
-                        {!video.videoUrl && (
-                          <div className={styles.comingSoonOverlay}>
-                            {t('prayerLibrary.comingSoon')}
-                          </div>
-                        )}
-                      </button>
-                      <div className={styles.cardContent}>
-                        <div className={styles.cardHeader}>
-                          <Text className={styles.cardTitle}>{video.title}</Text>
-                          <span className={styles.countryFlag}>{country?.flag}</span>
-                        </div>
-                        <div className={styles.cardMeta}>
-                          <span className={styles.metaItem}>
-                            <Globe24Regular style={{ fontSize: '14px' }} />
-                            {video.language}
-                          </span>
-                          <span className={styles.metaItem}>
-                            <Book24Regular style={{ fontSize: '14px' }} />
-                            {getPrayerName(video.prayerTypeId)}
-                          </span>
-                        </div>
-                        <Text className={styles.cardDescription}>
-                          {video.description}
-                        </Text>
-                        {video.featuresYouth && (
-                          <div className={styles.youthBadge}>
-                            <Badge color="success" appearance="filled">
-                              {t('prayerLibrary.youthFeatured')}
-                            </Badge>
-                          </div>
-                        )}
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className={styles.emptyState}>
-                <Text className={styles.emptyStateText}>
-                  {t('prayerLibrary.noResults')}
-                </Text>
-                <Button appearance="primary" onClick={clearFilters}>
-                  {t('prayerLibrary.filters.clear')}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* -------- BY PRAYER TAB -------- */}
-        {selectedTab === 'prayers' && (
-          <div className={styles.prayerListSection}>
-            {allPrayerTypes.map((pt) => (
-              <Card key={pt.id} className={styles.prayerTypeCard}>
-                <div className={styles.prayerTypeHeader}>
-                  <div>
-                    <Text className={styles.prayerTypeName}>{t(pt.nameKey, { defaultValue: pt.latinName || pt.id })}</Text>
-                    <Text className={styles.prayerTypeLatinName}>{pt.latinName}</Text>
-                  </div>
-                  <Badge appearance="tint" color="brand" size="large">
-                    {videosPerPrayer(pt.id)} {t('prayerLibrary.stats.videos')}
-                  </Badge>
-                </div>
-                <Text className={styles.prayerTypeCount}>
-                  {videosPerPrayer(pt.id) > 0
-                    ? t('prayerLibrary.availableIn', { count: videosPerPrayer(pt.id) })
-                    : t('prayerLibrary.noSubmissionsYet')}
-                </Text>
-                {videosPerPrayer(pt.id) > 0 && (
-                  <Button
-                    appearance="subtle"
-                    style={{ marginTop: '8px', alignSelf: 'flex-start' }}
-                    onClick={() => {
-                      setFilterPrayer(pt.id);
-                      setSelectedTab('videos');
-                    }}
-                  >
-                    {t('prayerLibrary.viewVideos')}
-                  </Button>
-                )}
-              </Card>
-            ))}
           </div>
-        )}
 
-        {/* -------- BY LANGUAGE TAB -------- */}
-        {selectedTab === 'languages' && (
-          <div className={styles.countriesGrid}>
-            {allLanguages.map((language) => (
-              <Card
-                key={language}
-                className={styles.countryCard}
-                onClick={() => {
-                  setFilterLanguage(language);
-                  setSelectedTab('videos');
-                  trackCTA('prayer_library', 'language_filter_tab', language);
-                }}
-              >
-                <Text className={styles.countryName}>{language}</Text>
-                <Badge appearance="tint" color="brand" size="small" style={{ marginTop: '8px' }}>
-                  {videosPerLanguage(language)} {videosPerLanguage(language) === 1 ? 'video' : 'videos'}
-                </Badge>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        <Dialog
-          open={prayerTextDialogOpen}
-          onOpenChange={(_, data) => {
-            setPrayerTextDialogOpen(data.open);
-            if (!data.open) {
-              setSelectedPrayerVideo(null);
-            }
-          }}
-        >
-          <DialogSurface>
-            <DialogBody>
-              <DialogTitle>
-                <div className={styles.dialogHeader}>
-                  <span>{selectedPrayerVideo?.title}</span>
-                  <Button
-                    icon={<Dismiss24Regular />}
-                    appearance="subtle"
-                    className={styles.dialogCloseButton}
-                    onClick={() => {
-                      setPrayerTextDialogOpen(false);
-                      setSelectedPrayerVideo(null);
-                    }}
-                    aria-label="Close dialog"
-                  />
-                </div>
-              </DialogTitle>
-              <DialogContent>
-                {selectedPrayerVideo?.videoUrl && (
-                  <iframe
-                    className={styles.videoEmbed}
-                    src={getYouTubeEmbedUrl(selectedPrayerVideo.videoUrl)}
-                    title={selectedPrayerVideo.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                )}
-                {selectedPrayerVideo?.prayerText && (
-                  <div className={styles.prayerTextScroll}>
-                    <Text className={styles.prayerText}>
-                      {selectedPrayerVideo.prayerText}
-                    </Text>
-                  </div>
-                )}
-              </DialogContent>
-            </DialogBody>
-          </DialogSurface>
-        </Dialog>
-
-        {/* -------- SUBMIT SECTION (Admin Only) -------- */}
-        {isAdmin && (
-          <div className={styles.submitSection}>
-            <Badge className={styles.adminBadge} color="danger" appearance="filled" size="small">
-              Admin
-            </Badge>
-            <Text as="h3" className={styles.submitTitle}>
-              {t('prayerLibrary.submit.title')}
-            </Text>
-            <Text className={styles.submitText}>
-              {t('prayerLibrary.submit.description')}
-            </Text>
-            <ul className={styles.submitGuidelines}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <li key={n} className={styles.guidelineItem}>
-                  <span className={styles.guidelineBullet}>✦</span>
-                  {t(`prayerLibrary.submit.guideline${n}`)}
-                </li>
-              ))}
+          {shown.length > 0 ? (
+            <ul className={styles.grid}>
+              {shown.map((video, index) => {
+                const [bg, fg] = TILE[index % TILE.length];
+                return (
+                  <li key={video.id}>
+                    <button
+                      type="button"
+                      className={styles.tile}
+                      onClick={() => { setSelected(video); trackCTA('prayer_library', 'play_video', video.title); }}
+                      aria-label={t('prayerLibrary.openPrayer', { title: video.title })}
+                    >
+                      <span className={styles.tileTop} style={video.thumbnailUrl ? { backgroundImage: `url(${video.thumbnailUrl})` } : undefined}>
+                        <span className={styles.tileShade} style={{ backgroundColor: bg }} />
+                        <span className={styles.tileLang} style={{ color: fg }}>{video.language}</span>
+                        {video.featuresYouth && <span className={styles.youth}>{t('prayerLibrary.revamp.youth')}</span>}
+                        <span className={styles.play}><PlayIcon /></span>
+                      </span>
+                      <span className={styles.tileBody}>
+                        <b className={styles.tileTitle}>{prayerName(video.prayerTypeId)}</b>
+                        <span className={styles.tileMeta}>{video.parish || video.contributor}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
+          ) : (
+            <div>
+              <p className={styles.empty}>{published.length ? t('prayerLibrary.noResults') : t('prayerLibrary.revamp.none')}</p>
+              {filtered && <Button variant="secondary" className={styles.clear} onClick={clearFilters}>{t('prayerLibrary.filters.clear')}</Button>}
+            </div>
+          )}
+        </div>
+      </section>
 
-            <Dialog open={submitDialogOpen} onOpenChange={(_, data) => setSubmitDialogOpen(data.open)}>
-              <DialogTrigger>
-                <Button
-                  appearance="primary"
-                  size="large"
-                  icon={<Send24Regular />}
-                  onClick={handleSubmitOpen}
-                >
-                  {t('prayerLibrary.submit.button')}
-                </Button>
-              </DialogTrigger>
-              <DialogSurface>
-                <DialogBody>
-                  <DialogTitle>
-                    {formSubmitted ? t('prayerLibrary.submit.thankYou') : t('prayerLibrary.submit.dialogTitle')}
-                  </DialogTitle>
-                  <DialogContent>
-                    {formSubmitted ? (
-                      <Text style={{ lineHeight: '1.6' }}>
-                        {t('prayerLibrary.submit.thankYouMessage')}
-                      </Text>
-                    ) : (
-                      <div className={styles.dialogForm}>
-                        <div className={styles.formRow}>
-                          <Field label={t('prayerLibrary.submit.form.parish')}>
-                            <Input value={formData.parish} onChange={handleFormChange('parish')} />
-                          </Field>
-                          <Field label={t('prayerLibrary.submit.form.country')}>
-                            <Input value={formData.country} onChange={handleFormChange('country')} />
-                          </Field>
-                        </div>
-                        <div className={styles.formRow}>
-                          <Field label={t('prayerLibrary.submit.form.language')}>
-                            <Input
-                              value={formData.language}
-                              onChange={handleFormChange('language')}
-                              placeholder={t('prayerLibrary.submit.form.languagePlaceholder')}
-                            />
-                          </Field>
-                          <Field label={t('prayerLibrary.submit.form.prayerType')}>
-                            <Input value={formData.prayerType} onChange={handleFormChange('prayerType')} />
-                          </Field>
-                        </div>
-                        <Field label={t('prayerLibrary.submit.form.description')}>
-                          <Textarea
-                            value={formData.description}
-                            onChange={handleFormChange('description')}
-                            placeholder={t('prayerLibrary.submit.form.descriptionPlaceholder')}
-                            rows={3}
-                          />
-                        </Field>
-                      </div>
-                    )}
-                  </DialogContent>
-                  <DialogActions>
-                    <DialogTrigger>
-                      <Button appearance="secondary">
-                        {formSubmitted ? t('prayerLibrary.filters.clear') : t('prayerLibrary.submit.form.cancel')}
-                      </Button>
-                    </DialogTrigger>
-                    {!formSubmitted && (
-                      <Button appearance="primary" icon={<Send24Regular />} onClick={handleFormSubmit}>
-                        {t('prayerLibrary.submit.form.submit')}
-                      </Button>
-                    )}
-                  </DialogActions>
-                </DialogBody>
-              </DialogSurface>
-            </Dialog>
+      <section className={styles.submit} aria-labelledby="prayer-submit-title">
+        <div className={styles.submitGrid}>
+          <div className={styles.submitText}>
+            <Eyebrow as="span">{t('prayerLibrary.revamp.addVoice')}</Eyebrow>
+            <h2 id="prayer-submit-title" className={styles.submitTitle}>{t('prayerLibrary.submit.button')}</h2>
+            <p className={styles.body}>{t('prayerLibrary.revamp.submitText')}</p>
+            <Button size="lg" href={SUBMIT_MAILTO} onClick={() => trackCTA('prayer_library', 'submit_open', 'mailto')}>
+              {t('prayerLibrary.submit.button')}
+            </Button>
           </div>
-        )}
+          <ol className={styles.steps}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <li key={n} className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">{n}</span>
+                {t(`prayerLibrary.revamp.step${n}`)}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-        <Divider style={{ margin: '20px 0' }} />
-      </div>
-    </section>
+      <Dialog open={Boolean(selected)} onOpenChange={(_, data) => { if (!data.open) setSelected(null); }}>
+        <DialogSurface>
+          <DialogBody>
+            <DialogTitle>
+              <span className={styles.dialogHeader}>
+                <span>{selected?.title}</span>
+                <button type="button" className={styles.close} onClick={() => setSelected(null)} aria-label={t('prayerLibrary.revamp.close')}>
+                  <Dismiss24Regular />
+                </button>
+              </span>
+            </DialogTitle>
+            <DialogContent>
+              {selected?.videoUrl && youTubeEmbed(selected.videoUrl) && (
+                <iframe
+                  className={styles.video}
+                  src={youTubeEmbed(selected.videoUrl)}
+                  title={selected.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              )}
+              {selected?.prayerText && <p className={styles.prayerText}>{selected.prayerText}</p>}
+            </DialogContent>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+    </>
   );
 }
 

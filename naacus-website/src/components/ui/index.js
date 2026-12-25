@@ -13,3 +13,7 @@ export { default as Section } from './Section';
 export { default as SectionHeading } from './SectionHeading';
 export { default as ConventionVisual } from './ConventionVisual';
 export { default as SocialLinks } from './SocialLinks';
+export { default as Weave } from './Weave';
+export { default as PageHero } from './PageHero';
+export { default as CtaBand } from './CtaBand';
+export { default as Field } from './Field';

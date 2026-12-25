@@ -17,7 +17,7 @@ jest.mock('react-i18next', () => ({
       'events.registerNow': 'Register Now',
       'events.viewDetails': 'View Details',
       'events.whatToExpect': 'What to Expect',
-      'conference2027.schedule.nationalConvention': 'July 29-August 1, 2027 | National Convention by NAACUS and ACCCRUS',
+      'conference2027.schedule.nationalConvention': 'July 29-August 1, 2027 | NAACUS 2027 National Conference',
     }[key] || options?.defaultValue || key),
   }),
 }));
@@ -25,7 +25,7 @@ jest.mock('react-i18next', () => ({
 const convention = {
   id: 'convention-2027',
   year: 2027,
-  title: 'NAACUS & ACCCRUS National Convention',
+  title: 'NAACUS 2027 National Conference',
   description: 'Convention description',
   date: 'July 29-August 1, 2027',
   location: 'Philadelphia, Pennsylvania',
@@ -38,11 +38,11 @@ test('featured event omits absent attendees, translates highlights, and offers e
   render(<FeaturedEventCard event={convention} />);
 
   expect(screen.queryByText('Attendees')).not.toBeInTheDocument();
-  expect(screen.getByText('July 29-August 1, 2027 | National Convention by NAACUS and ACCCRUS')).toBeInTheDocument();
+  expect(screen.getByText('July 29-August 1, 2027 | NAACUS 2027 National Conference')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /register now/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /email for updates/i })).toHaveAttribute(
     'href',
-    'mailto:info@naacus.org?subject=NAACUS%20%26%20ACCCRUS%20National%20Convention%20updates',
+    'mailto:info@naacus.org?subject=NAACUS%202027%20National%20Conference%20updates',
   );
 });
 

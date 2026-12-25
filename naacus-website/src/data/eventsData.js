@@ -203,7 +203,7 @@ const allEventsSource = [
   },
   {
     ...convention2027,
-    description: 'Gather with NAACUS and ACCCRUS in Philadelphia for prayer, fellowship, and the national convention.',
+    description: 'Gather with African Catholics from across the United States in Philadelphia for prayer, fellowship, and formation.',
     status: 'upcoming',
   },
 ];

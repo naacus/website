@@ -43,7 +43,11 @@ const useStyles = makeStyles({
   },
 });
 
-function SearchInput() {
+/**
+ * renderTrigger: optional ({ onClick, label, title }) => element, for a trigger styled by the host
+ * (the top bar uses a text link). Defaults to the round icon button.
+ */
+function SearchInput({ renderTrigger }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const { trackCTA } = useAnalytics();
@@ -76,6 +80,7 @@ function SearchInput() {
 
   return (
     <>
+      {renderTrigger ? renderTrigger({ onClick: handleSearchOpen, label: t('search.search'), title: t('search.tooltip') }) : (
       <Button
         appearance="subtle"
         icon={<Search24Regular />}
@@ -83,8 +88,8 @@ function SearchInput() {
         className={styles.searchButton}
         aria-label={t('search.inputLabel')}
         title={t('search.tooltip')}
-      >
-      </Button>
+      />
+      )}
 
       <SearchModal open={searchOpen} onOpenChange={setSearchOpen} />
     </>

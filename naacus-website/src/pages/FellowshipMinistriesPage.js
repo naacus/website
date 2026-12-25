@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import Ministries from '../components/Ministries';
-import PageWrapper from '../components/PageWrapper';
+import { CtaBand, PageHero } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
 
 export default function FellowshipMinistriesPage() {
+  const { t } = useTranslation();
   const { trackPageViewEvent } = useAnalytics();
 
   useEffect(() => {
@@ -11,8 +13,24 @@ export default function FellowshipMinistriesPage() {
   }, [trackPageViewEvent]);
 
   return (
-    <PageWrapper>
+    <>
+      <PageHero
+        eyebrow={t('ministries.title')}
+        crumb={t('header.nav.ministries')}
+        title={t('ministries.heroTitle')}
+        lede={t('ministries.heroLede')}
+        photo="/images/hero/1ece201.webp"
+        photoAlt={t('ministries.heroPhotoAlt')}
+      />
       <Ministries />
-    </PageWrapper>
+      <CtaBand
+        title={t('ministries.ctaTitle')}
+        text={t('ministries.ctaShort')}
+        primary={t('ministries.ctaPrimary')}
+        primaryHref="/volunteer"
+        secondary={t('header.becomeMember')}
+        secondaryHref="/membership"
+      />
+    </>
   );
 }

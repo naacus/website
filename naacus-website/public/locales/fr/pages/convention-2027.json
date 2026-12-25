@@ -1,15 +1,15 @@
 {
   "convention2027Page": {
-    "eyebrow": "Convention nationale 2027",
-    "partners": "Organisée par NAACUS et ACCCRUS",
-    "lead": "Rejoignez à Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la convention nationale de NAACUS et ACCCRUS.",
-    "ctaUpdates": "Recevoir les nouvelles de la convention",
+    "eyebrow": "Conférence nationale 2027",
+    "partners": "Organisée par NAACUS",
+    "lead": "Rejoignez à Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la Conférence nationale NAACUS 2027.",
+    "ctaUpdates": "Recevoir les nouvelles de la conférence",
     "ctaRegister": "S'inscrire",
     "ctaCalendar": "Ajouter au calendrier",
     "countdownLabel": "Compte à rebours jusqu'à l'ouverture",
     "countdownDays": "jours restants",
     "countdownDays_one": "jour restant",
-    "countdownToday": "La convention s'ouvre aujourd'hui",
+    "countdownToday": "La conférence s'ouvre aujourd'hui",
     "liveNow": "En cours à Philadelphie",
     "pastEvent": "Merci de nous avoir rejoints à Philadelphie",
     "factsTitle": "L'essentiel",
@@ -21,33 +21,111 @@
     "factFormatValue": "En présentiel",
     "scheduleEyebrow": "Programme",
     "scheduleTitle": "Quatre jours à Philadelphie",
-    "scheduleLead": "La convention nationale de NAACUS et de l'ACCCRUS se tient du jeudi 29 juillet au dimanche 1er août 2027. Le programme détaillé jour par jour sera publié ici.",
+    "scheduleLead": "La Conférence nationale NAACUS 2027 se tient du jeudi 29 juillet au dimanche 1er août 2027. Le programme détaillé jour par jour sera publié ici.",
     "schedulePart1": "Partie 1",
     "schedulePart2": "Partie 2",
-    "scheduleClergyTitle": "Rencontre du clergé et des religieux",
-    "scheduleClergyHost": "Organisée par l'ACCCRUS",
-    "scheduleConventionTitle": "Convention nationale",
-    "scheduleConventionHost": "NAACUS et ACCCRUS",
+    "scheduleConventionTitle": "Conférence nationale",
+    "scheduleConventionHost": "NAACUS",
     "programmePending": "Le programme détaillé, les intervenants, le lieu et les inscriptions seront annoncés ici.",
     "involvedEyebrow": "S'impliquer",
     "involvedTitle": "Participez à Philadelphie 2027",
     "involvedUpdatesTitle": "Restez informé",
-    "involvedUpdatesText": "Écrivez à l'équipe de la convention pour recevoir les annonces d'inscription, d'hébergement et de programme dès leur publication.",
+    "involvedUpdatesText": "Écrivez à l'équipe de la conférence pour recevoir les annonces d'inscription, d'hébergement et de programme dès leur publication.",
     "involvedVolunteerTitle": "Bénévolat",
-    "involvedVolunteerText": "Aidez à accueillir les participants, à soutenir les liturgies et à servir pendant la semaine de la convention.",
+    "involvedVolunteerText": "Aidez à accueillir les participants, à soutenir les liturgies et à servir pendant la semaine de la conférence.",
     "involvedVolunteerCta": "Devenir bénévole",
     "involvedMemberTitle": "Devenir membre",
-    "involvedMemberText": "Les membres sont les premiers informés des nouvelles de la convention et des activités nationales de NAACUS.",
+    "involvedMemberText": "Les membres sont les premiers informés des nouvelles de la conférence et des activités nationales de NAACUS.",
     "involvedMemberCta": "Rejoindre NAACUS",
-    "pastEyebrow": "Convention précédente",
+    "pastEyebrow": "Conférence précédente",
     "pastTitle": "Revivez NAACUS 2025 à Columbus",
     "pastText": "Découvrez les temps forts, les conférences et les réalisations de notre dernier rassemblement national.",
     "pastCta": "Voir les temps forts 2025",
-    "contactTitle": "Des questions sur la convention ?",
-    "contactText": "Écrivez à l'équipe NAACUS au sujet de la convention.",
-    "detailsCta": "Voir les détails de la convention",
-    "flyerAlt": "Affiche « Réservez la date » de la convention NAACUS et ACCCRUS 2027",
+    "contactTitle": "Des questions sur la conférence ?",
+    "contactText": "Écrivez à l'équipe NAACUS au sujet de la conférence.",
+    "detailsCta": "Voir les détails de la conférence",
+    "flyerAlt": "Affiche « Réservez la date » de la conférence NAACUS 2027",
     "backToEvents": "Tous les événements",
-    "jsonLdDescription": "La convention nationale NAACUS et ACCCRUS à Philadelphie, Pennsylvanie, du 29 juillet au 1er août 2027."
+    "jsonLdDescription": "La conférence nationale NAACUS à Philadelphie, Pennsylvanie, du 29 juillet au 1er août 2027.",
+    "revamp": {
+      "eyebrowOpen": "Les inscriptions sont ouvertes",
+      "lede": "Rejoignez à Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la fête.",
+      "whereShort": "Philadelphie, PA",
+      "countdown": "Compte à rebours",
+      "earlyBird": "Tarif préférentiel",
+      "until": "Jusqu’au {{date}}",
+      "registrationLabel": "Inscriptions",
+      "open": "Ouvertes",
+      "openingSoon": "Ouverture prochaine",
+      "programmeEyebrow": "Programme",
+      "programmeTitle_one": "Une journée à Philadelphie",
+      "programmeTitle_other": "{{words}} à Philadelphie",
+      "day": {
+        "first": "Journée d’ouverture",
+        "middle": "Jour {{n}}",
+        "last": "Journée de clôture"
+      },
+      "programmeNote": "Le programme détaillé, les intervenants et les célébrants seront publiés ici dès que le comité de la conférence les aura annoncés.",
+      "registrationEyebrow": "Inscription",
+      "registrationTitle": "Une seule commande pour toute la famille",
+      "registrationText": "Inscrivez ensemble adultes, jeunes, enfants et membres du clergé, payez par carte en toute sécurité et recevez immédiatement votre confirmation par courriel.",
+      "registrationTextSoon": "À l’ouverture des inscriptions, vous inscrirez ensemble adultes, jeunes, enfants et membres du clergé en une seule commande, paierez par carte en toute sécurité et recevrez immédiatement votre confirmation par courriel.",
+      "startRegistration": "Commencer l’inscription",
+      "pricesTitle": "Tarifs préférentiels",
+      "categoriesTitle": "Qui peut s’inscrire",
+      "pricesSoon": "Tarifs annoncés à l’ouverture",
+      "categories": {
+        "adult": {
+          "label": "Adultes",
+          "note": "Conférence complète"
+        },
+        "youngAdult": {
+          "label": "Jeunes adultes",
+          "note": "Conférence complète"
+        },
+        "youth": {
+          "label": "Jeunes (13-17 ans)",
+          "note": "Avec un parent ou un accompagnateur"
+        },
+        "child": {
+          "label": "Enfants (5-12 ans)",
+          "note": "Avec un parent ou un tuteur"
+        },
+        "clergy": {
+          "label": "Clergé et religieux",
+          "note": "Conférence complète"
+        }
+      },
+      "planTitle": "Préparez votre voyage",
+      "plan": {
+        "venue": {
+          "title": "Lieux et plan",
+          "text": "Lieux, églises proches, stationnement et transports sur un seul plan."
+        },
+        "hotel": {
+          "title": "Hôtel",
+          "text": "Les détails du bloc de chambres à tarif de groupe seront communiqués à l’ouverture des inscriptions.",
+          "textKnown": "Bloc de chambres à tarif de groupe au {{name}}."
+        },
+        "travel": {
+          "title": "Transport",
+          "text": "Aéroport international de Philadelphie (PHL) et gare Amtrak de 30th Street."
+        }
+      },
+      "ctaTitle": "Aidez des familles à venir à Philadelphie",
+      "ctaText": "Soutenez la formation, la liturgie, la participation des jeunes et les frais de rassemblement de notre communauté nationale.",
+      "ctaPrimary": "Donner pour la conférence",
+      "ctaSecondary": "Des questions ? Écrivez-nous",
+      "countdownValue_one": "{{count}} jour",
+      "countdownValue_other": "{{count}} jours",
+      "countWords": [
+        "",
+        "Une journée",
+        "Deux jours",
+        "Trois jours",
+        "Quatre jours",
+        "Cinq jours"
+      ]
+    }
   }
 }

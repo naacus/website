@@ -5,7 +5,7 @@ import { colors } from '../../config/theme';
 /**
  * Page section with consistent vertical rhythm and background tones.
  *
- * tone:    'white' | 'ivory' | 'leaf' | 'mist' | 'navy' ('sand' = alias of 'leaf')
+ * tone:    'white' | 'paper' | 'ivory' | 'leaf' | 'mist' | 'navy' ('sand' = alias of 'leaf')
  * spacing: 'lg' (default, 96/64px) | 'md' (72/48px) | 'sm' (56/40px) | 'none'
  * Two adjacent sections with the same tone collapse to one gap plus a hairline (App.css).
  */
@@ -34,6 +34,7 @@ const useStyles = makeStyles({
   },
   none: {},
   white: { backgroundColor: '#ffffff' },
+  paper: { backgroundColor: colors.surface.paper },
   ivory: { backgroundColor: colors.surface.ivory },
   leaf: { backgroundColor: colors.surface.leaf },
   sand: { backgroundColor: colors.surface.leaf },

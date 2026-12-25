@@ -98,7 +98,7 @@ collections:
                   - label: Naacus2025
                     name: naacus2025
                     widget: string
-                  - label: Convention 2027
+                  - label: Conference 2027 (legacy)
                     name: convention2027
                     widget: string
                   - label: About
@@ -146,6 +146,30 @@ collections:
                   - label: Prayers
                     name: prayers
                     widget: string
+                  - label: About Us
+                    name: aboutUs
+                    widget: string
+                  - label: All Ministries
+                    name: allMinistries
+                    widget: string
+                  - label: Conference 2027
+                    name: conference2027
+                    widget: string
+                  - label: Conference Overview
+                    name: conferenceOverview
+                    widget: string
+                  - label: Conference Map
+                    name: conferenceMap
+                    widget: string
+                  - label: Resources and Links
+                    name: resourcesLinks
+                    widget: string
+                  - label: FAQ
+                    name: faq
+                    widget: string
+                  - label: Upcoming Events
+                    name: upcomingEvents
+                    widget: string
               - label: Donate
                 name: donate
                 widget: string
@@ -155,9 +179,44 @@ collections:
               - label: Open Navigation Menu
                 name: openNavigationMenu
                 widget: string
+              - label: Section Menu
+                name: sectionMenu
+                widget: string
               - label: AI Next Step Prefix
                 name: aiNextStepPrefix
                 widget: string
+              - label: Become a Member
+                name: becomeMember
+                widget: string
+              - label: Main Navigation
+                name: mainNavigation
+                widget: string
+              - label: Breadcrumb
+                name: breadcrumb
+                widget: string
+              - label: Top Bar
+                name: topBar
+                widget: object
+                collapsed: true
+                fields:
+                  - label: Conference
+                    name: conference
+                    widget: string
+                  - label: Conference (short)
+                    name: conferenceShort
+                    widget: string
+                  - label: Register
+                    name: register
+                    widget: string
+                  - label: Learn More
+                    name: learnMore
+                    widget: string
+                  - label: Language
+                    name: language
+                    widget: string
+                  - label: Prayer Library
+                    name: prayerLibrary
+                    widget: string
           - label: Footer
             name: footer
             widget: object
@@ -358,7 +417,7 @@ collections:
                   - label: Naacus2025
                     name: naacus2025
                     widget: string
-                  - label: Convention 2027
+                  - label: Conference 2027 (legacy)
                     name: convention2027
                     widget: string
                   - label: About
@@ -406,6 +465,30 @@ collections:
                   - label: Prayers
                     name: prayers
                     widget: string
+                  - label: About Us
+                    name: aboutUs
+                    widget: string
+                  - label: All Ministries
+                    name: allMinistries
+                    widget: string
+                  - label: Conference 2027
+                    name: conference2027
+                    widget: string
+                  - label: Conference Overview
+                    name: conferenceOverview
+                    widget: string
+                  - label: Conference Map
+                    name: conferenceMap
+                    widget: string
+                  - label: Resources and Links
+                    name: resourcesLinks
+                    widget: string
+                  - label: FAQ
+                    name: faq
+                    widget: string
+                  - label: Upcoming Events
+                    name: upcomingEvents
+                    widget: string
               - label: Donate
                 name: donate
                 widget: string
@@ -415,9 +498,44 @@ collections:
               - label: Open Navigation Menu
                 name: openNavigationMenu
                 widget: string
+              - label: Section Menu
+                name: sectionMenu
+                widget: string
               - label: Préfixe Étape Suivante IA
                 name: aiNextStepPrefix
                 widget: string
+              - label: Devenir membre
+                name: becomeMember
+                widget: string
+              - label: Navigation principale
+                name: mainNavigation
+                widget: string
+              - label: Fil d'Ariane
+                name: breadcrumb
+                widget: string
+              - label: Barre supérieure
+                name: topBar
+                widget: object
+                collapsed: true
+                fields:
+                  - label: Conférence
+                    name: conference
+                    widget: string
+                  - label: Conférence (court)
+                    name: conferenceShort
+                    widget: string
+                  - label: S'inscrire
+                    name: register
+                    widget: string
+                  - label: En savoir plus
+                    name: learnMore
+                    widget: string
+                  - label: Langue
+                    name: language
+                    widget: string
+                  - label: Bibliothèque de prières
+                    name: prayerLibrary
+                    widget: string
           - label: Footer
             name: footer
             widget: object

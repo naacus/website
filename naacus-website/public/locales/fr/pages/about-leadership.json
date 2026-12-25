@@ -3,20 +3,74 @@
     "title": "À Propos de NAACUS",
     "intro": "L'Association Nationale des Catholiques Africains aux États-Unis (NAACUS) rassemble les catholiques africains et leurs familles pour promouvoir la foi, le leadership et le service au sein de l'Église à travers les États-Unis. Enracinés dans l'Évangile et notre devise \"Ensemble avec le Christ\", nous accueillons les membres dans une communauté active de fraternité, d'ateliers et de ministères collaboratifs.",
     "mission": {
-      "title": "Notre Mission",
+      "title": "Notre mission",
       "description": "Rassembler les communautés catholiques africaines aux États-Unis, promouvoir leur foi et assurer leur participation pleine et active à la vie de l'Église."
     },
     "vision": {
-      "title": "Notre Vision",
-      "description": "Une communauté de catholiques africains aux États-Unis dynamique, unie et visible, qui grandit ensemble dans la foi, célèbre son riche héritage, forme des leaders et met ses dons au service de l'Église et de la société."
+      "title": "Notre vision",
+      "description": "Une communauté catholique africaine vivante, unie et visible aux États-Unis, qui grandit ensemble dans la foi, célèbre son riche héritage, forme des responsables et sert l’Église."
     },
     "motto": {
-      "title": "Notre Devise",
-      "description": "Guidés par le Christ, nous unissons les catholiques africains des États-Unis par la foi, la fraternité, le leadership, la célébration culturelle et le service, en bâtissant des communautés accueillantes qui fortifient l'Église et servent le bien commun."
+      "title": "Notre devise",
+      "description": "Guidés par le Christ, nous unissons les catholiques africains des États-Unis par la foi, la fraternité, le leadership, la célébration culturelle et le service."
     },
-    "ctaTitle": "Prêt à Rejoindre la Communauté NAACUS ?",
+    "ctaTitle": "Prêt à rejoindre la communauté NAACUS ?",
     "ctaText": "Devenez membre et connectez-vous avec les catholiques africains à travers les États-Unis.",
-    "ctaButton": "Devenir Membre"
+    "ctaButton": "Devenir Membre",
+    "heroTitle": "Une maison nationale pour les catholiques africains",
+    "heroLede": "L'Association nationale des catholiques africains aux États-Unis rassemble les catholiques africains et leurs familles pour favoriser la foi, le leadership et la pleine participation à la vie de l'Église.",
+    "heroPhotoAlt": "Membres de NAACUS en tenue africaine traditionnelle réunis pour une photo de groupe",
+    "pillarsLabel": "Mission, vision et devise",
+    "workTitle": "Six façons de vivre la mission",
+    "serveTitle": "De tout le continent, une seule famille dans la foi",
+    "objectivesEyebrow": "Ce vers quoi nous travaillons",
+    "ctaSecondary": "Devenir bénévole",
+    "workSubtitle": "Pour que les catholiques africains des États-Unis puissent partager pleinement leurs dons, participer activement à la vie de l’Église et témoigner de l’Évangile.",
+    "serveSubtitle": "Des personnes venues de toute l’Afrique et de la diaspora, qui construisent leur vie aux États-Unis et cherchent un foyer spirituel qui honore à la fois leur foi catholique et leur héritage.",
+    "work": [
+      {
+        "title": "Formation dans la foi",
+        "description": "Prière, catéchèse et étude biblique enracinées dans l’enseignement catholique."
+      },
+      {
+        "title": "Formation au leadership",
+        "description": "Formation et mentorat pour servir dans les paroisses, les diocèses et à NAACUS."
+      },
+      {
+        "title": "Célébration culturelle",
+        "description": "Musique, langues, liturgie et traditions de toute l’Afrique."
+      },
+      {
+        "title": "Évangélisation",
+        "description": "Annoncer l’Évangile avec joie, chez nous et dans nos communautés."
+      },
+      {
+        "title": "Plaidoyer",
+        "description": "Une voix pour les catholiques africains dans l’Église et dans la société."
+      },
+      {
+        "title": "Service et solidarité",
+        "description": "Prendre soin des familles, des nouveaux arrivants et des personnes dans le besoin."
+      }
+    ],
+    "serve": [
+      {
+        "title": "Familles",
+        "text": "Parents, enfants et grands-parents qui grandissent ensemble dans la foi."
+      },
+      {
+        "title": "Jeunes et jeunes adultes",
+        "text": "La prochaine génération de responsables catholiques africains."
+      },
+      {
+        "title": "Clergé et religieux",
+        "text": "Prêtres, diacres, sœurs et frères au service aux États-Unis."
+      },
+      {
+        "title": "Communautés et paroisses",
+        "text": "Communautés et associations catholiques africaines dans chaque région."
+      }
+    ]
   },
   "whatWeDo": {
     "title": "Ce Que Nous Faisons",
@@ -40,11 +94,24 @@
     "ministryCoordinations": "Coordination Ministériel/Commissions",
     "trainingProgramsTitle": "Programmes de Formation",
     "trainingProgramsIntro": "La direction a demandé une section dédiée aux programmes de formation. Les détails officiels seront publiés dès réception.",
-    "ctaTitle": "Diriger et Servir avec NAACUS",
+    "ctaTitle": "Diriger et servir avec NAACUS",
     "ctaText": "Passez à l'étape suivante dans la foi et le service en rejoignant notre communauté nationale comme membre ou bénévole.",
     "ctaPrimary": "Rejoindre comme Membre",
     "ctaSecondary": "Rejoindre comme Bénévole",
     "nationalAdvisoryBoard": "Conseil Consultatif National",
-    "close": "Fermer"
+    "close": "Fermer",
+    "heroTitle": "Des leaders au service",
+    "readBio": "Lire la biographie",
+    "readBioOf": "Lire la biographie de {{name}}",
+    "onThisPage": "Sur cette page",
+    "coordinatorsShort": "Coordinateurs des ministères",
+    "coordinatorsTitle": "Coordinateurs des ministères et comités",
+    "advisersTitle": "Conseillers spirituels",
+    "advisersText": "Prêtres et religieux qui accompagnent NAACUS par la prière et l'accompagnement pastoral.",
+    "openRole": "Poste à pourvoir",
+    "openRolesNote_one": "Appelé à servir ? Un poste de responsabilité est à pourvoir.",
+    "openRolesNote_other": "Appelé à servir ? {{count}} postes de responsabilité sont à pourvoir.",
+    "openRolesSubject": "Servir dans un poste NAACUS à pourvoir",
+    "writeToExecutive": "Écrire au Bureau exécutif"
   }
 }

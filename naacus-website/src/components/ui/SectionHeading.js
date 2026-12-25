@@ -18,8 +18,9 @@ const useStyles = makeStyles({
   },
   title: {
     display: 'block',
-    fontSize: 'clamp(2rem, 3.4vw, 2.75rem)',
-    lineHeight: '1.12',
+    fontSize: 'clamp(2rem, 3.6vw, 3rem)',
+    lineHeight: '1.08',
+    color: 'var(--blue-950)',
     fontWeight: '600',
     letterSpacing: '-0.02em',
     ...shorthands.margin('0'),

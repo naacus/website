@@ -26,45 +26,33 @@ afterAll(() => {
   global.Date = RealDate;
 });
 
-test('renders the approved homepage introduction in order', async () => {
-  render(<App />);
+test('renders the homepage sections in order, conference first', async () => {
+  const { container } = render(<App />);
 
-  const headings = await screen.findAllByRole('heading');
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('id', 'home-title');
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
 
-  const convention = headings.find((heading) => heading.textContent.includes('conference2027.title'));
-  const mission = screen.getByRole('heading', { name: 'Our Mission' });
-  const whyJoin = screen.getByRole('heading', { name: 'Why Join NAACUS' });
-  const benefits = screen.getByRole('heading', { name: 'Membership Benefits' });
-  const ministries = screen.getByRole('heading', { name: 'Ministries' });
-  const testimonials = screen.getByRole('heading', { name: 'What Our Members Say' });
-
-  expect(convention.compareDocumentPosition(mission) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(mission.compareDocumentPosition(whyJoin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(whyJoin.compareDocumentPosition(benefits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(benefits.compareDocumentPosition(ministries) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(ministries.compareDocumentPosition(testimonials) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const order = ['home-title', 'home-conference', 'home-mission', 'home-ministries', 'home-prayers', 'home-upcoming']
+    .map((id) => container.querySelector(`#${id}`));
+  order.forEach((heading) => expect(heading).toBeInTheDocument());
+  order.slice(1).forEach((heading, index) => {
+    expect(order[index].compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
-test('renders the three approved hero actions without unsupported scale claims', async () => {
+test('renders the hero actions and the conference block without unsupported scale claims', async () => {
   const { container } = render(<App />);
-  const hero = container.querySelector('#home');
+  const hero = (await screen.findByRole('heading', { level: 1 })).closest('section');
+  const conference = container.querySelector('#home-conference').closest('section');
 
-  expect(await within(hero).findByRole('button', { name: 'Become a Member' })).toBeInTheDocument();
-  expect(within(hero).getByRole('button', { name: 'Explore Our Ministries' })).toBeInTheDocument();
-  expect(within(hero).getByRole('link', { name: /days to the National Convention/i })).toHaveAttribute('href', '/2027');
-  expect(screen.getByRole('link', { name: /get updates/i })).toHaveAttribute(
+  expect(within(hero).getByRole('link', { name: 'hero.ctaMember' })).toHaveAttribute('href', '/membership');
+  expect(within(hero).getByRole('link', { name: 'hero.ctaMinistries' })).toHaveAttribute('href', '/fellowship-ministries');
+  expect(within(conference).getByRole('link', { name: 'conference2027.updatesCtaLong' })).toHaveAttribute(
     'href',
-    'mailto:info@naacus.org?subject=NAACUS%20Convention%202027%20updates',
+    'mailto:info@naacus.org?subject=NAACUS%202027%20National%20Conference%20updates',
   );
+  expect(within(conference).getByText(/conference2027\.daysToGo/)).toBeInTheDocument();
   expect(screen.queryByText(/thousands|10,000\+|50\+|100\+|25\+/i)).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: /stay updated/i })).not.toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /get in touch/i })).toBeInTheDocument();
-  expect(screen.getAllByRole('link', { name: 'info@naacus.org' })).not.toHaveLength(0);
-  screen.getAllByRole('link', { name: 'info@naacus.org' }).forEach((link) => {
-    expect(link).toHaveAttribute('href', 'mailto:info@naacus.org');
-  });
-  expect(screen.queryByRole('button', { name: /send message/i })).not.toBeInTheDocument();
 });
 
 test('renders website title', async () => {
@@ -73,24 +61,22 @@ test('renders website title', async () => {
   expect(titleElements.length).toBeGreaterThan(0);
 });
 
-describe('Convention 2027 entry points', () => {
+describe('Conference 2027 entry points', () => {
   afterEach(() => {
     window.history.pushState({}, '', '/');
   });
 
-  test('homepage band links to the convention page', async () => {
+  test('homepage band links to the conference page', async () => {
     render(<App />);
 
-    const detailsLinks = await screen.findAllByRole('link', { name: /view convention details/i });
-    expect(detailsLinks.length).toBeGreaterThan(0);
-    detailsLinks.forEach((link) => expect(link).toHaveAttribute('href', '/2027'));
+    const detailsLink = await screen.findByRole('link', { name: 'conference2027.detailsShort' });
+    expect(detailsLink).toHaveAttribute('href', '/2027');
   });
 
-  test('hero countdown badge opens /2027 with a single h1', async () => {
-    const { container } = render(<App />);
-    const hero = container.querySelector('#home');
+  test('conference details link opens /2027 with a single h1', async () => {
+    render(<App />);
 
-    fireEvent.click(await within(hero).findByRole('link', { name: /days to the National Convention/i }));
+    fireEvent.click(await screen.findByRole('link', { name: 'conference2027.detailsShort' }));
 
     expect(window.location.pathname).toBe('/2027');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('id', 'convention-2027-page-title');

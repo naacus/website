@@ -19,7 +19,7 @@
       "prayers": "Prayers",
       "about": "About",
       "programs": "Activities",
-      "naacus2025": "2025",
+      "naacus2025": "NAACUS 2025",
       "membership": "Membership",
       "duesRegistration": "Dues & Registration",
       "events": "Events",
@@ -27,13 +27,33 @@
       "getInvolved": "Get Involved",
       "ministries": "Ministries",
       "home": "Home",
-      "convention2027": "Convention 2027"
+      "convention2027": "Conference 2027",
+      "aboutUs": "About NAACUS",
+      "allMinistries": "All ministries",
+      "upcomingEvents": "Upcoming events",
+      "conference2027": "Conference 2027",
+      "conferenceOverview": "NAACUS 2027 National Conference",
+      "conferenceMap": "Conference map",
+      "resourcesLinks": "Resources & links",
+      "faq": "FAQ"
     },
     "donate": "Donate",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
+    "sectionMenu": "{{section}} pages",
     "aiNextStepPrefix": "Next Step",
-    "shortTagline": "African Catholics in the U.S."
+    "shortTagline": "African Catholics in the U.S.",
+    "becomeMember": "Become a member",
+    "mainNavigation": "Main navigation",
+    "topBar": {
+      "conference": "NAACUS 2027 National Conference · Philadelphia · {{date}}",
+      "conferenceShort": "2027 Conference · Philadelphia",
+      "register": "Register",
+      "learnMore": "Learn more",
+      "language": "Language",
+      "prayerLibrary": "Prayer library"
+    },
+    "breadcrumb": "Breadcrumb"
   },
   "footer": {
     "contact": "Contact",
@@ -51,13 +71,25 @@
     "membership": "Membership",
     "newsletter": "Newsletter",
     "events": "Events",
-    "privacyPolicy": "Privacy Policy",
+    "privacyPolicy": "Privacy policy",
     "getInvolved": "Get Involved",
     "contactUs": "Contact Us →",
     "home": "Home",
     "joinCommunity": "Join our community of African Catholics",
-    "pastConventions": "Past conventions",
-    "follow": "Follow NAACUS"
+    "pastConventions": "Past conferences",
+    "follow": "Follow NAACUS",
+    "motto": "Together with Christ.",
+    "missionVision": "Mission and vision",
+    "payDues": "Pay dues",
+    "newsletterTitle": "The NAACUS newsletter",
+    "newsletterPlaceholder": "you@example.com",
+    "subscribe": "Subscribe",
+    "newsletterNote": "Once a month. Unsubscribe any time.",
+    "newsletterRead": "News from the association, its ministries and the 2027 Conference.",
+    "readIssues": "Read recent issues",
+    "rights": "All rights reserved.",
+    "privacyLede": "How NAACUS collects, uses and protects your personal information. Last updated: December 24, 2025.",
+    "onThisPage": "On this page"
   },
   "backToTop": "Back to Top",
   "search": {
@@ -166,13 +198,13 @@
         "description": "Learn about NAACUS ministry programs, leadership contacts, and how to get involved with African Catholic community service."
       },
       "convention2027": {
-        "title": "NAACUS & ACCCRUS National Convention 2027 | Philadelphia, PA",
-        "description": "July 29-August 1, 2027 in Philadelphia, Pennsylvania: the NAACUS and ACCCRUS National Convention. Dates, schedule and updates."
+        "title": "NAACUS 2027 National Conference | Philadelphia, PA",
+        "description": "July 29-August 1, 2027 in Philadelphia, Pennsylvania: the NAACUS 2027 National Conference. Dates, schedule and updates."
       }
     }
   },
   "announcement": {
-    "text": "NAACUS & ACCCRUS National Convention · Philadelphia · {{date}}",
+    "text": "NAACUS 2027 National Conference · Philadelphia · {{date}}",
     "cta": "Learn more",
     "dismiss": "Dismiss announcement"
   }

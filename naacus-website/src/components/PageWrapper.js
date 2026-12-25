@@ -1,20 +1,23 @@
 import React from 'react';
-import { 
-  makeStyles,
-  shorthands,
-  tokens
-} from '@fluentui/react-components';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
+import { CtaBand, PageHero } from './ui';
 
 const useStyles = makeStyles({
   page: {
-    // Offset for the fixed 76px (64px mobile) header, the optional announcement bar, plus breathing room.
-    ...shorthands.padding('0', '32px', '96px'),
-    paddingTop: 'calc(124px + var(--announcement-height, 0px))',
-    backgroundColor: tokens.colorNeutralBackground1,
+    // The header is sticky and in flow, so this is breathing room only.
+    ...shorthands.padding('56px', '32px', '96px'),
+    backgroundColor: '#ffffff',
     '@media (max-width: 768px)': {
-      ...shorthands.padding('0', '20px', '64px'),
-      paddingTop: 'calc(96px + var(--announcement-height, 0px))',
+      ...shorthands.padding('40px', '20px', '64px'),
     },
+  },
+  // Below a page hero the body opens with a compact section gap (bodies often add their own).
+  afterHero: {
+    paddingTop: 'var(--section-y-md)',
+  },
+  // Followed by a CtaBand, which brings its own top edge and bottom padding.
+  beforeCta: {
+    paddingBottom: 'var(--section-y)',
   },
   container: {
     maxWidth: '1200px',
@@ -22,13 +25,22 @@ const useStyles = makeStyles({
   },
 });
 
-export default function PageWrapper({ children }) {
+/**
+ * Interior page layout.
+ * hero: PageHero props — renders the revamp page hero above the body (the body then omits its own h1)
+ * cta:  CtaBand props — renders the closing call to action below the body
+ */
+export default function PageWrapper({ hero, cta, children }) {
   const styles = useStyles();
   return (
-    <div className={`${styles.page} page-content`}>
-      <div className={styles.container}>
-        {children}
+    <>
+      {hero ? <PageHero {...hero} /> : null}
+      <div className={mergeClasses(styles.page, hero && styles.afterHero, cta && styles.beforeCta, 'page-content')}>
+        <div className={styles.container}>
+          {children}
+        </div>
       </div>
-    </div>
+      {cta ? <CtaBand {...cta} /> : null}
+    </>
   );
 }

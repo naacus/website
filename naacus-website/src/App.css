@@ -1,7 +1,8 @@
 /* Global styles for the App container */
 .App {
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  /* clip (not hidden): hidden makes .App a scroll container and breaks the sticky header */
+  overflow-x: clip;
 
   /* Design tokens for consistent styling */
   --card-hover-lift: -4px;
@@ -265,6 +266,7 @@ select:focus-visible {
    with a hairline aligned to the content column. */
 .kit-section.kit-tone-white + .kit-section.kit-tone-white,
 .kit-section.kit-tone-ivory + .kit-section.kit-tone-ivory,
+.kit-section.kit-tone-paper + .kit-section.kit-tone-paper,
 .kit-section.kit-tone-leaf + .kit-section.kit-tone-leaf,
 .kit-section.kit-tone-mist + .kit-section.kit-tone-mist {
   padding-top: 0;
@@ -272,6 +274,7 @@ select:focus-visible {
 
 .kit-section.kit-tone-white + .kit-section.kit-tone-white::before,
 .kit-section.kit-tone-ivory + .kit-section.kit-tone-ivory::before,
+.kit-section.kit-tone-paper + .kit-section.kit-tone-paper::before,
 .kit-section.kit-tone-leaf + .kit-section.kit-tone-leaf::before,
 .kit-section.kit-tone-mist + .kit-section.kit-tone-mist::before {
   content: "";
@@ -285,6 +288,7 @@ select:focus-visible {
 /* …and the section above it shortens its bottom to match */
 .kit-section.kit-tone-white:has(+ .kit-section.kit-tone-white),
 .kit-section.kit-tone-ivory:has(+ .kit-section.kit-tone-ivory),
+.kit-section.kit-tone-paper:has(+ .kit-section.kit-tone-paper),
 .kit-section.kit-tone-leaf:has(+ .kit-section.kit-tone-leaf),
 .kit-section.kit-tone-mist:has(+ .kit-section.kit-tone-mist) {
   padding-bottom: var(--section-y-md);

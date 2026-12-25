@@ -1,359 +1,204 @@
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Text, makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
-import {
-  ArrowRight20Regular,
-  Building24Regular,
-  CalendarAdd20Regular,
-  CalendarLtr24Regular,
-  ChevronLeft16Regular,
-  Heart24Regular,
-  Location24Regular,
-  Mail20Regular,
-  Mail24Regular,
-  PeopleCommunity24Regular,
-  PersonAdd24Regular,
-} from '@fluentui/react-icons';
-import { colors, fonts } from '../config/theme';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { featureFlags } from '../config/featureFlags';
 import {
   buildConventionIcs,
   buildConventionJsonLd,
   convention2027,
-  formatConventionDateRange,
   getConventionPhase,
   getConventionRegistrationUrl,
   getConventionUpdatesMailto,
   getDaysUntilConvention,
 } from '../data/convention2027';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { Button, Card, Container, ConventionVisual, Countdown, Eyebrow, IconTile, Section, SectionHeading } from '../components/ui';
+import { Button, CtaBand, Eyebrow } from '../components/ui';
+import { isModifiedClick } from '../utils/linkClicks';
 
 const PAGE_URL = 'https://www.naacus.org/2027';
 const JSON_LD_ID = 'convention-2027-jsonld';
+const DAY_MS = 86400000;
+
+const wrap = {
+  maxWidth: '1264px',
+  ...shorthands.margin('0', 'auto'),
+  ...shorthands.padding('0', '32px'),
+  boxSizing: 'border-box',
+  '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
+};
+const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' };
 
 const useStyles = makeStyles({
-  tagline: {
-    display: 'block',
-    fontFamily: fonts.serif,
-    fontStyle: 'italic',
-    fontSize: '1.5rem',
-    lineHeight: 1.35,
-    color: colors.sun.main,
-    margin: '0 0 12px',
-  },
-  // ── Event hero ──────────────────────────────────────────────
-  hero: {
-    position: 'relative',
-    overflow: 'hidden',
-    color: '#ffffff',
-    backgroundColor: colors.primary.darkest,
-    backgroundImage: `radial-gradient(ellipse 70% 80% at 80% 10%, rgba(0, 71, 185, 0.9) 0%, rgba(4, 26, 71, 0) 65%), radial-gradient(ellipse 50% 60% at 0% 100%, rgba(150, 201, 74, 0.16) 0%, rgba(4, 26, 71, 0) 60%)`,
-    ...shorthands.padding('0', '32px'),
-    paddingTop: 'calc(140px + var(--announcement-height, 0px))',
-    paddingBottom: '120px',
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('0', '20px'),
-      paddingTop: 'calc(104px + var(--announcement-height, 0px))',
-      paddingBottom: '96px',
-    },
-  },
-  rays: {
-    position: 'absolute',
-    top: '-120px',
-    right: '-160px',
-    width: '760px',
-    height: '760px',
-    opacity: 0.22,
-    pointerEvents: 'none',
-    '@media (max-width: 960px)': { right: '-320px', opacity: 0.14 },
-  },
+  hero: { backgroundColor: 'var(--blue-950)', color: '#ffffff', position: 'relative', overflow: 'hidden' },
+  rays: { position: 'absolute', right: '-120px', top: '-180px', width: '900px', height: '900px', opacity: 0.12, pointerEvents: 'none' },
   heroGrid: {
+    ...wrap,
     position: 'relative',
+    paddingTop: '88px',
+    paddingBottom: '104px',
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 0.8fr)',
-    alignItems: 'center',
-    ...shorthands.gap('72px'),
-    '@media (max-width: 960px)': {
-      gridTemplateColumns: '1fr',
-      ...shorthands.gap('56px'),
-    },
+    gridTemplateColumns: 'minmax(0,1.25fr) minmax(0,.75fr)',
+    ...shorthands.gap('64px'),
+    alignItems: 'end',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('40px'), paddingTop: '56px', paddingBottom: '64px' },
   },
-  backLink: {
-    display: 'flex',
-    width: 'fit-content',
-    alignItems: 'center',
-    ...shorthands.gap('6px'),
-    marginBottom: '28px',
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    color: 'rgba(255, 255, 255, 0.78)',
-    textDecorationLine: 'none',
-    ':hover': { color: '#ffffff', textDecorationLine: 'underline' },
+  heroText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('22px') },
+  crumbs: {
+    fontSize: '13px',
+    color: '#c9d4ea',
+    '& ol': { display: 'flex', flexWrap: 'wrap', listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), ...shorthands.gap('6px') },
+    '& li + li::before': { content: '"/"', marginRight: '6px' },
+    '& a': { color: '#c9d4ea', textDecoration: 'none' },
+    '& a:hover': { textDecoration: 'underline' },
   },
-  title: {
-    display: 'block',
-    fontFamily: fonts.serif,
-    fontSize: 'clamp(2.5rem, 5.2vw, 4.25rem)',
-    lineHeight: 1.04,
-    fontWeight: 600,
-    letterSpacing: '-0.02em',
-    color: '#ffffff',
-    ...shorthands.margin('0', '0', '16px'),
-  },
-  partners: {
-    display: 'block',
-    fontSize: '1.05rem',
-    fontWeight: 600,
-    color: colors.leaf.bright,
-    marginBottom: '24px',
-  },
-  lead: {
-    display: 'block',
-    maxWidth: '620px',
-    fontSize: '1.15rem',
-    lineHeight: 1.65,
-    color: 'rgba(255, 255, 255, 0.86)',
-    marginBottom: '32px',
-  },
-  heroMeta: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    ...shorthands.gap('16px', '28px'),
-    marginBottom: '36px',
-  },
-  heroFact: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    ...shorthands.gap('10px'),
-    fontSize: '1.05rem',
-    fontWeight: 600,
-    '& svg': { color: colors.sun.main },
-  },
-  ctaRow: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    ...shorthands.gap('14px'),
-  },
-  statusPill: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    ...shorthands.gap('10px'),
-    ...shorthands.padding('10px', '18px'),
-    ...shorthands.borderRadius('999px'),
-    backgroundColor: colors.sun.main,
-    color: colors.primary.darkest,
-    fontWeight: 700,
-  },
-  visual: {
-    justifySelf: 'center',
-    width: '100%',
-    maxWidth: '380px',
-  },
-
-  // ── Facts strip ─────────────────────────────────────────────
-  factsSection: {
-    position: 'relative',
-    zIndex: 1,
-    marginTop: '-56px',
-    ...shorthands.padding('0', '32px'),
-    '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
-  },
+  h1: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.75rem, 7vw, 5rem)', lineHeight: 1, color: '#ffffff' },
+  lede: { ...shorthands.margin('0'), fontSize: '20px', lineHeight: 1.6, color: '#e6ecf8', maxWidth: '620px' },
+  actions: { display: 'flex', ...shorthands.gap('12px'), flexWrap: 'wrap', marginTop: '6px' },
   facts: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    listStyleType: 'none',
     ...shorthands.margin('0'),
-    ...shorthands.padding('8px'),
-    backgroundColor: '#ffffff',
-    ...shorthands.borderRadius('20px'),
-    ...shorthands.border('1px', 'solid', colors.surface.lineCool),
-    boxShadow: '0 24px 48px -28px rgba(4, 26, 71, 0.35)',
-    '@media (max-width: 960px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
-    '@media (max-width: 560px)': { gridTemplateColumns: '1fr' },
-  },
-  fact: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    ...shorthands.gap('14px'),
-    ...shorthands.padding('20px'),
-  },
-  factLabel: {
-    display: 'block',
-    fontSize: '0.75rem',
-    fontWeight: 700,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase',
-    color: colors.leaf.text,
-    marginBottom: '4px',
-  },
-  factValue: {
-    display: 'block',
-    fontSize: '1rem',
-    fontWeight: 600,
-    lineHeight: 1.4,
-    color: colors.ink.strong,
-  },
-
-  // ── Schedule ────────────────────────────────────────────────
-  timeline: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-    ...shorthands.gap('24px'),
+    gridTemplateColumns: '1fr 1fr',
+    ...shorthands.gap('1px'),
+    backgroundColor: 'rgba(255,255,255,.18)',
+    ...shorthands.borderRadius('22px'),
+    overflow: 'hidden',
+  },
+  fact: { backgroundColor: '#0a2558', ...shorthands.padding('22px') },
+  factLabel: { fontSize: '12px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)', fontWeight: 600 },
+  factValue: { ...serif, ...shorthands.margin('6px', '0', '0'), fontSize: '22px', color: '#ffffff' },
+  factSun: { color: 'var(--sun-300)' },
+
+  days: { ...shorthands.padding('104px', '0', '88px'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  stack: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('36px') },
+  head: { display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), maxWidth: '720px' },
+  h2: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.25rem, 4vw, 3rem)', lineHeight: 1.08, color: 'var(--blue-950)' },
+  dayGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4,minmax(0,1fr))',
+    ...shorthands.gap('20px'),
     listStyleType: 'none',
     ...shorthands.margin('0'),
     ...shorthands.padding('0'),
-    '@media (max-width: 768px)': { gridTemplateColumns: '1fr' },
+    '@media (max-width: 960px)': { gridTemplateColumns: 'repeat(2,minmax(0,1fr))' },
+    '@media (max-width: 480px)': { gridTemplateColumns: '1fr' },
   },
-  part: {
-    position: 'relative',
-    height: '100%',
-    ...shorthands.padding('32px'),
-    backgroundColor: '#ffffff',
-    ...shorthands.borderRadius('16px'),
-    ...shorthands.border('1px', 'solid', colors.surface.line),
-    ...shorthands.borderTop('4px', 'solid', colors.leaf.main),
-  },
-  partFeatured: {
-    ...shorthands.borderTop('4px', 'solid', colors.primary.main),
-  },
-  partLabel: {
-    display: 'block',
-    fontSize: '0.75rem',
-    fontWeight: 700,
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase',
-    color: colors.ink.muted,
-    marginBottom: '12px',
-  },
-  partDate: {
-    display: 'block',
-    fontFamily: fonts.serif,
-    fontSize: '1.75rem',
-    fontWeight: 600,
-    lineHeight: 1.2,
-    color: colors.primary.main,
-    marginBottom: '12px',
-  },
-  partTitle: {
-    display: 'block',
-    fontSize: '1.2rem',
-    fontWeight: 700,
-    color: colors.ink.strong,
-    marginBottom: '6px',
-  },
-  partHost: {
-    display: 'block',
-    fontSize: '0.975rem',
-    color: colors.ink.muted,
-  },
-  pending: {
+  day: {
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('26px'),
     display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('10px'),
+    backgroundColor: '#ffffff',
+  },
+  dayLast: { backgroundColor: '#fffbd1' },
+  dayName: { fontSize: '13px', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--leaf-700)' },
+  dayDate: { ...serif, fontSize: '34px', color: 'var(--blue-950)', lineHeight: 1 },
+  dayNote: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
+  note: { ...shorthands.margin('0'), fontSize: '14px', color: 'var(--ink-muted)' },
+
+  reg: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('88px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  regGrid: {
+    ...wrap,
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0,.85fr) minmax(0,1.15fr)',
+    ...shorthands.gap('64px'),
+    alignItems: 'center',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('32px') },
+  },
+  regText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), alignItems: 'flex-start' },
+  regTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.6vw, 2.75rem)', lineHeight: 1.08, color: 'var(--blue-950)' },
+  body: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.7, color: 'var(--ink-muted)' },
+  table: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line-warm)'), ...shorthands.borderRadius('24px'), overflow: 'hidden' },
+  tableHead: {
+    display: 'flex',
+    justifyContent: 'space-between',
     alignItems: 'center',
     ...shorthands.gap('12px'),
-    marginTop: '28px',
-    ...shorthands.padding('16px', '20px'),
-    ...shorthands.borderRadius('12px'),
-    backgroundColor: colors.sun.light,
-    ...shorthands.border('1px', 'dashed', colors.sun.olive),
-    color: colors.ink.body,
-    fontSize: '0.975rem',
-    '& svg': { color: colors.sun.olive, flexShrink: 0 },
-  },
-
-  // ── Get involved ────────────────────────────────────────────
-  cards: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    ...shorthands.gap('24px'),
-    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
-  },
-  cardTitle: {
-    display: 'block',
-    fontSize: '1.2rem',
+    ...shorthands.padding('16px', '24px'),
+    borderBottom: '1px solid var(--line-warm)',
+    color: 'var(--blue-950)',
     fontWeight: 700,
-    color: colors.ink.strong,
-    ...shorthands.margin('20px', '0', '8px'),
   },
-  cardText: {
-    display: 'block',
-    fontSize: '0.975rem',
-    lineHeight: 1.6,
-    color: colors.ink.muted,
-    marginBottom: '20px',
-    flexGrow: 1,
-  },
-  cardInner: {
+  pill: { fontSize: '12.5px', fontWeight: 600, color: '#6b5a00', backgroundColor: 'var(--sun-50)', ...shorthands.padding('4px', '10px'), ...shorthands.borderRadius('999px'), whiteSpace: 'nowrap' },
+  rows: { listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0') },
+  row: {
     display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    ...shorthands.gap('16px', '4px'),
+    ...shorthands.padding('14px', '24px'),
+    borderBottom: '1px solid #f0ece0',
+    fontSize: '16px',
+    color: 'var(--ink-body)',
+    ':last-child': { borderBottom: 'none' },
   },
+  rowSub: { color: 'var(--ink-muted)', fontSize: '14px' },
+  rowValue: { color: 'var(--blue-950)', fontWeight: 700, whiteSpace: 'nowrap' },
 
-  // ── Past convention + contact ───────────────────────────────
-  closing: {
+  plan: { ...shorthands.padding('88px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  planStack: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('28px') },
+  planTitle: { ...serif, ...shorthands.margin('0'), fontSize: '40px', color: 'var(--blue-950)' },
+  planGrid: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 0.9fr)',
-    alignItems: 'stretch',
-    ...shorthands.gap('32px'),
-    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
+    gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
+    ...shorthands.gap('20px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    '@media (max-width: 900px)': { gridTemplateColumns: '1fr' },
   },
-  closingText: {
-    display: 'block',
-    fontSize: '1.05rem',
-    lineHeight: 1.65,
-    color: colors.ink.muted,
-    ...shorthands.margin('0', '0', '24px'),
-    maxWidth: '520px',
-  },
-  contactPanel: {
+  planCard: {
+    height: '100%',
+    boxSizing: 'border-box',
+    textDecoration: 'none',
+    color: 'inherit',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('28px'),
     display: 'flex',
     flexDirection: 'column',
-    justifyContent: 'center',
-    ...shorthands.padding('40px'),
-    ...shorthands.borderRadius('24px'),
-    backgroundColor: colors.primary.main,
-    backgroundImage: `linear-gradient(135deg, ${colors.primary.main} 0%, ${colors.primary.dark} 100%)`,
-    color: '#ffffff',
+    ...shorthands.gap('10px'),
   },
-  contactTitle: {
-    display: 'block',
-    fontFamily: fonts.serif,
-    fontSize: '1.6rem',
-    fontWeight: 600,
-    color: '#ffffff',
-    marginBottom: '8px',
+  planLink: {
+    ':hover': { borderColor: 'var(--blue-700)' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
-  contactText: {
-    display: 'block',
-    color: 'rgba(255, 255, 255, 0.82)',
-    marginBottom: '24px',
+  icon: {
+    width: '48px',
+    height: '48px',
+    ...shorthands.borderRadius('14px'),
+    backgroundColor: 'var(--surface-mist)',
+    color: 'var(--blue-700)',
+    display: 'grid',
+    placeItems: 'center',
   },
+  planName: { ...serif, fontSize: '22px', color: 'var(--blue-950)' },
+  planText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
 });
 
-/** The seal's sunburst: 16 rays around a sun disc, used as the event motif. */
 function Sunburst({ className }) {
-  const rays = Array.from({ length: 16 }, (_, i) => {
-    const angle = (i * Math.PI) / 8;
-    const inner = i % 2 === 0 ? 70 : 90;
-    return {
-      x1: 380 + Math.cos(angle) * inner,
-      y1: 380 + Math.sin(angle) * inner,
-      x2: 380 + Math.cos(angle) * 380,
-      y2: 380 + Math.sin(angle) * 380,
-    };
-  });
+  const rays = [[380, 0], [570, 51], [709, 190], [760, 380], [709, 570], [570, 709], [380, 760], [190, 709], [51, 570], [0, 380], [51, 190], [190, 51]];
   return (
     <svg className={className} viewBox="0 0 760 760" aria-hidden="true" focusable="false">
-      {rays.map((r, i) => (
-        <line key={i} {...r} stroke={colors.sun.main} strokeWidth={i % 2 === 0 ? 2.5 : 1.25} strokeLinecap="round" />
-      ))}
-      <circle cx="380" cy="380" r="44" fill={colors.sun.main} />
+      <g stroke="#fff687" strokeWidth="3">
+        {rays.map(([x, y]) => <line key={`${x}-${y}`} x1="380" y1="380" x2={x} y2={y} />)}
+      </g>
+      <circle cx="380" cy="380" r="44" fill="#fff687" />
     </svg>
   );
 }
+
+const PLAN_ICONS = {
+  venue: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7v5',
+  hotel: 'M3 21h18M5 21V10l7-5 7 5v11M10 21v-6h4v6',
+  travel: 'M2 16l20-6-20-6 4 6zM6 10h8',
+};
+const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
+const toDate = (value) => new Date(`${value}T00:00:00`);
+const isoDay = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 function Convention2027Page() {
   const { t, i18n } = useTranslation();
@@ -362,9 +207,13 @@ function Convention2027Page() {
   const { trackConventionCTA, trackPageViewEvent } = useAnalytics();
 
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
-  const dateRange = formatConventionDateRange(convention2027.startDate, convention2027.endDate, locale);
   const phase = getConventionPhase();
+  const days = getDaysUntilConvention();
   const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
+  const registration = convention2027.registration || {};
+  const tiers = Array.isArray(registration.tiers) ? registration.tiers : [];
+  const hotel = convention2027.hotel;
+  const programme = Array.isArray(convention2027.programme) ? convention2027.programme : [];
   const updatesMailto = getConventionUpdatesMailto();
   const description = t('convention2027Page.jsonLdDescription');
 
@@ -389,252 +238,220 @@ function Convention2027Page() {
   );
 
   const track = (action) => trackConventionCTA(action, 'page');
-  const go = (path, action) => {
-    track(action);
+  const go = (path, action) => (event) => {
+    if (action) track(action);
+    if (isModifiedClick(event)) return;
+    event.preventDefault();
     navigate(path);
   };
 
-  const scheduleCopy = {
-    'acccrus-gathering': {
-      title: t('convention2027Page.scheduleClergyTitle'),
-      host: t('convention2027Page.scheduleClergyHost'),
-    },
-    'national-convention': {
-      title: t('convention2027Page.scheduleConventionTitle'),
-      host: t('convention2027Page.scheduleConventionHost'),
-      featured: true,
-    },
-  };
-  const scheduleParts = convention2027.schedule.map((part, index) => ({
-    ...part,
-    ...scheduleCopy[part.id],
-    label: convention2027.schedule.length > 1 ? t(`convention2027Page.schedulePart${index + 1}`) : null,
-  }));
+  const shortDate = (date) => date.toLocaleDateString(locale, { month: 'short', day: 'numeric' }).replace('.', '');
+  const start = toDate(convention2027.startDate);
+  const end = toDate(convention2027.endDate);
+  const dayCount = Math.round((end - start) / DAY_MS) + 1;
+  const countWordsValue = t('convention2027Page.revamp.countWords', { returnObjects: true });
+  const countWords = Array.isArray(countWordsValue) ? countWordsValue : [];
+  const dayCards = Array.from({ length: dayCount }, (_, index) => {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+    const position = index === 0 ? 'first' : index === dayCount - 1 ? 'last' : 'middle';
+    const planned = programme.find((entry) => entry.date === isoDay(date));
+    return {
+      key: isoDay(date),
+      name: date.toLocaleDateString(locale, { weekday: 'long' }),
+      date: shortDate(date),
+      note: planned?.summary || t(`convention2027Page.revamp.day.${position}`, { n: index + 1 }),
+      last: position === 'last',
+    };
+  });
+
+  const countdown =
+    phase === 'live'
+      ? t('convention2027Page.liveNow')
+      : phase === 'past'
+        ? t('convention2027Page.pastEvent')
+        : days === 0
+          ? t('convention2027Page.countdownToday')
+          : t('convention2027Page.revamp.countdownValue', { count: days });
+
+  const registrationFact = registration.earlyBirdEnds
+    ? {
+      label: t('convention2027Page.revamp.earlyBird'),
+      value: t('convention2027Page.revamp.until', { date: shortDate(toDate(registration.earlyBirdEnds)) }),
+    }
+    : {
+      label: t('convention2027Page.revamp.registrationLabel'),
+      value: registrationUrl ? t('convention2027Page.revamp.open') : t('convention2027Page.revamp.openingSoon'),
+    };
 
   const facts = [
-    { icon: <CalendarLtr24Regular />, label: t('convention2027Page.factWhen'), value: dateRange },
-    { icon: <Location24Regular />, label: t('convention2027Page.factWhere'), value: convention2027.location },
-    { icon: <PeopleCommunity24Regular />, label: t('convention2027Page.factWho'), value: t('convention2027Page.factWhoValue') },
-    { icon: <Building24Regular />, label: t('convention2027Page.factFormat'), value: t('convention2027Page.factFormatValue') },
+    { key: 'when', label: t('convention2027Page.factWhen'), value: `${shortDate(start)} – ${shortDate(end)}` },
+    { key: 'where', label: t('convention2027Page.factWhere'), value: t('convention2027Page.revamp.whereShort') },
+    { key: 'countdown', label: t('convention2027Page.revamp.countdown'), value: countdown, sun: true },
+    { key: 'registration', ...registrationFact },
+  ];
+
+  const plan = [
+    { key: 'venue', href: '/convention-map', text: t('convention2027Page.revamp.plan.venue.text') },
+    {
+      key: 'hotel',
+      href: hotel?.bookingUrl || null,
+      text: hotel?.name
+        ? t('convention2027Page.revamp.plan.hotel.textKnown', { name: hotel.name })
+        : t('convention2027Page.revamp.plan.hotel.text'),
+    },
+    { key: 'travel', href: '/convention-map', text: t('convention2027Page.revamp.plan.travel.text') },
   ];
 
   return (
     <>
-      {/* Event hero */}
       <section className={styles.hero} aria-labelledby="convention-2027-page-title">
         <Sunburst className={styles.rays} />
-        <Container>
-          <div className={styles.heroGrid}>
-            <div>
-              <a
-                href="/events"
-                className={styles.backLink}
-                onClick={(event) => {
-                  event.preventDefault();
-                  go('/events', 'Back to events');
-                }}
-              >
-                <ChevronLeft16Regular aria-hidden="true" />
-                {t('convention2027Page.backToEvents')}
-              </a>
-              <Eyebrow tone="light">{t('convention2027Page.eyebrow')}</Eyebrow>
-              <Text as="h1" id="convention-2027-page-title" className={styles.title}>
-                {t('conference2027.title')}
-              </Text>
-              <Text as="p" className={styles.tagline}>{t('conference2027.tagline')}</Text>
-              <Text className={styles.partners}>{t('convention2027Page.partners')}</Text>
-              <Text as="p" className={styles.lead}>{t('convention2027Page.lead')}</Text>
-
-              <div className={styles.heroMeta}>
-                <span className={styles.heroFact}>
-                  <CalendarLtr24Regular aria-hidden="true" />
-                  {dateRange}
-                </span>
-                <span className={styles.heroFact}>
-                  <Location24Regular aria-hidden="true" />
-                  {convention2027.location}
-                </span>
-              </div>
-
-              <div className={styles.heroMeta}>
-                {phase === 'upcoming' && (
-                  <Countdown
-                    tone="light"
-                    getDays={(now) => getDaysUntilConvention(now)}
-                    ariaLabel={t('convention2027Page.countdownLabel')}
-                    formatLabel={(days) =>
-                      days === 0 ? t('convention2027Page.countdownToday') : t('convention2027Page.countdownDays', { count: days })
-                    }
-                  />
-                )}
-                {phase === 'live' && <span className={styles.statusPill}>{t('convention2027Page.liveNow')}</span>}
-                {phase === 'past' && <span className={styles.statusPill}>{t('convention2027Page.pastEvent')}</span>}
-              </div>
-
-              <div className={styles.ctaRow}>
-                {registrationUrl ? (
-                  <Button
-                    variant="sun"
-                    size="lg"
-                    href={registrationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    iconAfter={<ArrowRight20Regular />}
-                    onClick={() => track('Register')}
-                  >
-                    {t('convention2027Page.ctaRegister')}
-                  </Button>
-                ) : (
-                  <Button variant="sun" size="lg" href={updatesMailto} icon={<Mail20Regular />} onClick={() => track('Get updates')}>
-                    {t('convention2027Page.ctaUpdates')}
-                  </Button>
-                )}
-                {phase !== 'past' && (
-                  <Button
-                    variant="outlineLight"
-                    size="lg"
-                    href={icsHref}
-                    download="naacus-convention-2027.ics"
-                    icon={<CalendarAdd20Regular />}
-                    onClick={() => track('Add to calendar')}
-                  >
-                    {t('convention2027Page.ctaCalendar')}
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className={styles.visual}>
-              <ConventionVisual framed />
+        <div className={styles.heroGrid}>
+          <div className={styles.heroText}>
+            <nav className={styles.crumbs} aria-label={t('header.breadcrumb')}>
+              <ol>
+                <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
+                <li><a href="/events" onClick={go('/events', 'Back to events')}>{t('header.nav.events')}</a></li>
+                <li aria-current="page">{t('header.nav.conference2027')}</li>
+              </ol>
+            </nav>
+            <Eyebrow as="span" tone="light">
+              {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen') : t('convention2027Page.eyebrow')}
+            </Eyebrow>
+            <h1 id="convention-2027-page-title" className={styles.h1}>{t('conference2027.title')}</h1>
+            <p className={styles.lede}>{t('convention2027Page.revamp.lede')}</p>
+            <div className={styles.actions}>
+              {registrationUrl ? (
+                <Button variant="sun" size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => track('Register')}>
+                  {t('conference2027.registerNow')}
+                </Button>
+              ) : (
+                <Button variant="sun" size="lg" href={updatesMailto} onClick={() => track('Get updates')}>
+                  {t('convention2027Page.ctaUpdates')}
+                </Button>
+              )}
+              {phase !== 'past' && (
+                <Button variant="outlineLight" size="lg" href={icsHref} download="naacus-conference-2027.ics" onClick={() => track('Add to calendar')}>
+                  {t('convention2027Page.ctaCalendar')}
+                </Button>
+              )}
             </div>
           </div>
-        </Container>
+          <dl className={styles.facts}>
+            {facts.map((fact) => (
+              <div key={fact.key} className={styles.fact}>
+                <dt className={styles.factLabel}>{fact.label}</dt>
+                <dd className={mergeClasses(styles.factValue, fact.sun && styles.factSun)}>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
-      {/* Key facts */}
-      <div className={styles.factsSection}>
-        <Container>
-          <Text as="h2" className="visually-hidden">{t('convention2027Page.factsTitle')}</Text>
-          <ul className={styles.facts}>
-            {facts.map((fact) => (
-              <li key={fact.label} className={styles.fact}>
-                <IconTile tone="blue" size="md">{fact.icon}</IconTile>
-                <span>
-                  <span className={styles.factLabel}>{fact.label}</span>
-                  <span className={styles.factValue}>{fact.value}</span>
-                </span>
+      <section className={styles.days} aria-labelledby="convention-schedule-title">
+        <div className={styles.stack}>
+          <div className={styles.head}>
+            <Eyebrow as="span">{t('convention2027Page.revamp.programmeEyebrow')}</Eyebrow>
+            <h2 id="convention-schedule-title" className={styles.h2}>{t('convention2027Page.revamp.programmeTitle', { count: dayCount, words: countWords[dayCount] || dayCount })}</h2>
+          </div>
+          <ul className={styles.dayGrid}>
+            {dayCards.map((day) => (
+              <li key={day.key} className={mergeClasses(styles.day, day.last && styles.dayLast)}>
+                <span className={styles.dayName}>{day.name}</span>
+                <b className={styles.dayDate}>{day.date}</b>
+                <span className={styles.dayNote}>{day.note}</span>
               </li>
             ))}
           </ul>
-        </Container>
-      </div>
+          {programme.length === 0 && <p className={styles.note}>{t('convention2027Page.revamp.programmeNote')}</p>}
+        </div>
+      </section>
 
-      {/* Schedule */}
-      <Section tone="white" aria-labelledby="convention-schedule-title">
-        <Container>
-          <SectionHeading
-            id="convention-schedule-title"
-            eyebrow={t('convention2027Page.scheduleEyebrow')}
-            title={t('convention2027Page.scheduleTitle')}
-            subtitle={t('convention2027Page.scheduleLead')}
-          />
-          <ol className={styles.timeline}>
-            {scheduleParts.map((part) => (
-              <li key={part.id}>
-                <div className={mergeClasses(styles.part, part.featured && styles.partFeatured)}>
-                  {part.label && <span className={styles.partLabel}>{part.label}</span>}
-                  <span className={styles.partDate}>{formatConventionDateRange(part.startDate, part.endDate, locale)}</span>
-                  <span className={styles.partTitle}>{part.title}</span>
-                  <span className={styles.partHost}>{part.host}</span>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {!featureFlags.showConvention2027Programme && (
-            <p className={styles.pending}>
-              <CalendarLtr24Regular aria-hidden="true" />
-              {t('convention2027Page.programmePending')}
+      <section className={styles.reg} aria-labelledby="convention-registration-title">
+        <div className={styles.regGrid}>
+          <div className={styles.regText}>
+            <Eyebrow as="span">{t('convention2027Page.revamp.registrationEyebrow')}</Eyebrow>
+            <h2 id="convention-registration-title" className={styles.regTitle}>{t('convention2027Page.revamp.registrationTitle')}</h2>
+            <p className={styles.body}>
+              {registrationUrl ? t('convention2027Page.revamp.registrationText') : t('convention2027Page.revamp.registrationTextSoon')}
             </p>
-          )}
-        </Container>
-      </Section>
-
-      {/* Get involved */}
-      <Section tone="ivory" aria-labelledby="convention-involved-title">
-        <Container>
-          <SectionHeading
-            id="convention-involved-title"
-            eyebrow={t('convention2027Page.involvedEyebrow')}
-            title={t('convention2027Page.involvedTitle')}
-          />
-          <div className={styles.cards}>
-            <Card>
-              <div className={styles.cardInner}>
-                <IconTile tone="blue"><Mail24Regular /></IconTile>
-                <Text as="h3" className={styles.cardTitle}>{t('convention2027Page.involvedUpdatesTitle')}</Text>
-                <Text as="p" className={styles.cardText}>{t('convention2027Page.involvedUpdatesText')}</Text>
-                <div>
-                  <Button variant="link" href={updatesMailto} iconAfter={<ArrowRight20Regular />} onClick={() => track('Get updates (card)')}>
-                    {convention2027.contactEmail}
-                  </Button>
-                </div>
-              </div>
-            </Card>
-            <Card>
-              <div className={styles.cardInner}>
-                <IconTile tone="sun"><Heart24Regular /></IconTile>
-                <Text as="h3" className={styles.cardTitle}>{t('convention2027Page.involvedVolunteerTitle')}</Text>
-                <Text as="p" className={styles.cardText}>{t('convention2027Page.involvedVolunteerText')}</Text>
-                <div>
-                  <Button variant="link" href="/volunteer" iconAfter={<ArrowRight20Regular />} onClick={(event) => { event.preventDefault(); go('/volunteer', 'Volunteer'); }}>
-                    {t('convention2027Page.involvedVolunteerCta')}
-                  </Button>
-                </div>
-              </div>
-            </Card>
-            <Card>
-              <div className={styles.cardInner}>
-                <IconTile tone="leaf"><PersonAdd24Regular /></IconTile>
-                <Text as="h3" className={styles.cardTitle}>{t('convention2027Page.involvedMemberTitle')}</Text>
-                <Text as="p" className={styles.cardText}>{t('convention2027Page.involvedMemberText')}</Text>
-                <div>
-                  <Button variant="link" href="/membership" iconAfter={<ArrowRight20Regular />} onClick={(event) => { event.preventDefault(); go('/membership', 'Membership'); }}>
-                    {t('convention2027Page.involvedMemberCta')}
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          </div>
-        </Container>
-      </Section>
-
-      {/* Past convention + contact */}
-      <Section tone="white" aria-labelledby="convention-past-title">
-        <Container>
-          <div className={styles.closing}>
-            <div>
-              <SectionHeading
-                id="convention-past-title"
-                eyebrow={t('convention2027Page.pastEyebrow')}
-                title={t('convention2027Page.pastTitle')}
-              />
-              <Text as="p" className={styles.closingText}>{t('convention2027Page.pastText')}</Text>
-              <Button variant="secondary" href="/2025" iconAfter={<ArrowRight20Regular />} onClick={(event) => { event.preventDefault(); go('/2025', 'View 2025 highlights'); }}>
-                {t('convention2027Page.pastCta')}
+            {registrationUrl ? (
+              <Button size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => track('Register')}>
+                {t('convention2027Page.revamp.startRegistration')}
               </Button>
-            </div>
-            <div className={styles.contactPanel}>
-              <Text as="h2" className={styles.contactTitle}>{t('convention2027Page.contactTitle')}</Text>
-              <Text as="p" className={styles.contactText}>{t('convention2027Page.contactText')}</Text>
-              <div>
-                <Button variant="sun" href={updatesMailto} icon={<Mail20Regular />} onClick={() => track('Contact convention team')}>
-                  {convention2027.contactEmail}
-                </Button>
-              </div>
-            </div>
+            ) : (
+              <Button size="lg" href={updatesMailto} onClick={() => track('Get updates')}>
+                {t('conference2027.links.registration.soon')}
+              </Button>
+            )}
           </div>
-        </Container>
-      </Section>
+          <div className={styles.table}>
+            <div className={styles.tableHead}>
+              <span>{tiers.length ? t('convention2027Page.revamp.pricesTitle') : t('convention2027Page.revamp.categoriesTitle')}</span>
+              {!tiers.length && <span className={styles.pill}>{t('convention2027Page.revamp.pricesSoon')}</span>}
+            </div>
+            <ul className={styles.rows}>
+              {tiers.length
+                ? tiers.map((tier) => (
+                  <li key={tier.id || tier.label} className={styles.row}>
+                    <span>{tier.label} {tier.note && <span className={styles.rowSub}>· {tier.note}</span>}</span>
+                    <b className={styles.rowValue}>{tier.price}</b>
+                  </li>
+                ))
+                : CATEGORIES.map((key) => (
+                  <li key={key} className={styles.row}>
+                    <span>{t(`convention2027Page.revamp.categories.${key}.label`)}</span>
+                    <span className={styles.rowSub}>{t(`convention2027Page.revamp.categories.${key}.note`)}</span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.plan} aria-labelledby="convention-plan-title">
+        <div className={styles.planStack}>
+          <h2 id="convention-plan-title" className={styles.planTitle}>{t('convention2027Page.revamp.planTitle')}</h2>
+          <ul className={styles.planGrid}>
+            {plan.map((item) => {
+              const inner = (
+                <>
+                  <span className={styles.icon} aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={PLAN_ICONS[item.key]} /></svg>
+                  </span>
+                  <b className={styles.planName}>{t(`convention2027Page.revamp.plan.${item.key}.title`)}</b>
+                  <span className={styles.planText}>{item.text}</span>
+                </>
+              );
+              const external = Boolean(item.href) && /^https?:/.test(item.href);
+              return (
+                <li key={item.key}>
+                  {item.href ? (
+                    <a
+                      className={mergeClasses(styles.planCard, styles.planLink)}
+                      href={item.href}
+                      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : { onClick: go(item.href, `Plan: ${item.key}`) })}
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <div className={styles.planCard}>{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      <CtaBand
+        title={t('convention2027Page.revamp.ctaTitle')}
+        text={t('convention2027Page.revamp.ctaText')}
+        primary={t('convention2027Page.revamp.ctaPrimary')}
+        primaryHref="/donation"
+        secondary={t('convention2027Page.revamp.ctaSecondary')}
+        secondaryHref="/contact"
+      />
     </>
   );
 }

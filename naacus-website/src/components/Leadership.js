@@ -1,568 +1,682 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { 
-  makeStyles,
-  shorthands,
-  tokens,
-  Text,
-  Card,
+import { Link } from 'react-router-dom';
+import {
   Dialog,
   DialogSurface,
   DialogBody,
   DialogTitle,
-  Button
+  DialogContent,
+  DialogActions,
+  Button as FluentButton,
+  makeStyles,
+  mergeClasses,
+  shorthands,
 } from '@fluentui/react-components';
 import { Dismiss24Regular } from '@fluentui/react-icons';
 import { dataService } from '../services/dataService';
-import { handleNavigation } from '../services/navigationService';
+import { Button, Container, CtaBand, Eyebrow, Section } from './ui';
+
+const SUNBURST = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6;
+  return { x2: 380 + 380 * Math.sin(a), y2: 380 - 380 * Math.cos(a) };
+});
+
+// Avatar tints for people without a portrait, cycled for variety.
+const TINTS = [
+  { bg: 'var(--surface-mist)', fg: 'var(--blue-700)' },
+  { bg: 'var(--leaf-50)', fg: 'var(--leaf-700)' },
+  { bg: 'var(--sun-50)', fg: '#6B6D00' },
+];
+
+const isOpen = (member) => !member?.name || member.name.trim().toLowerCase() === 'open';
+
+const initialsOf = (name = '') => {
+  const words = name
+    .replace(/\b(Mrs?|Ms|Dr|Sr|Fr|Rev|Deacon|Mr)\.?\s+/gi, '')
+    .replace(/,.*$/, '')
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-zÀ-ÿ]/.test(w) && !/^\(/.test(w));
+  if (words.length === 0) return '';
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : '';
+  return `${first}${last}`.toUpperCase();
+};
+
+const focus = {
+  ':focus-visible': {
+    outlineStyle: 'solid',
+    outlineWidth: '3px',
+    outlineColor: 'var(--blue-500)',
+    outlineOffset: '2px',
+    ...shorthands.borderRadius('6px'),
+  },
+};
 
 const useStyles = makeStyles({
-  leadership: {
-    ...shorthands.padding('0'),
+  hero: {
+    position: 'relative',
+    ...shorthands.overflow('hidden'),
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
   },
-  leadershipTitle: {
-    fontSize: '2.75rem',
-    textAlign: 'center',
-    marginBottom: '16px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
-    display: 'block',
-    letterSpacing: '-0.02em',
-    '@media (max-width: 768px)': {
-      fontSize: '1.75rem',
+  heroSun: {
+    position: 'absolute',
+    right: '-160px',
+    top: '-260px',
+    width: '820px',
+    height: '820px',
+    opacity: 0.1,
+    pointerEvents: 'none',
+  },
+  heroInner: {
+    position: 'relative',
+    maxWidth: '1264px',
+    ...shorthands.margin('0', 'auto'),
+    ...shorthands.padding('72px', '32px', '80px'),
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    ...shorthands.gap('18px'),
+    '@media (max-width: 768px)': { ...shorthands.padding('40px', '20px', '56px') },
+  },
+  crumbList: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    ...shorthands.gap('6px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    fontSize: '13px',
+    color: '#AAB8D8',
+  },
+  crumbLink: {
+    color: '#AAB8D8',
+    textDecorationLine: 'none',
+    ':hover': { color: '#ffffff', textDecorationLine: 'underline' },
+    ':focus-visible': {
+      outlineStyle: 'solid',
+      outlineWidth: '3px',
+      outlineColor: 'var(--sun-300)',
+      outlineOffset: '2px',
     },
   },
-  leadershipContent: {
-    maxWidth: '1200px',
-    ...shorthands.margin('0', 'auto'),
+  heroTitle: {
+    ...shorthands.margin('0'),
+    fontFamily: 'var(--font-serif)',
+    fontWeight: 600,
+    letterSpacing: '-0.02em',
+    fontSize: '64px',
+    lineHeight: 1.04,
+    color: '#ffffff',
+    '@media (max-width: 768px)': { fontSize: '42px' },
   },
-  leadershipIntro: {
-    fontSize: '1.125rem',
-    lineHeight: '1.7',
-    color: tokens.colorNeutralForeground2,
-    textAlign: 'center',
-    marginBottom: '40px',
-    maxWidth: '800px',
-    ...shorthands.margin('0', 'auto', '40px'),
-    display: 'block',
+  heroLede: {
+    ...shorthands.margin('0'),
+    maxWidth: '640px',
+    fontSize: '19px',
+    lineHeight: 1.65,
+    color: 'var(--blue-100)',
   },
-  sectionTitle: {
-    fontSize: '1.75rem',
-    marginTop: '40px',
-    marginBottom: '24px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
-    textAlign: 'center',
-    display: 'block',
+  jump: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    ...shorthands.gap('10px'),
+    marginTop: '10px',
   },
-  boardGrid: {
+
+  headRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    ...shorthands.gap('12px'),
+    marginBottom: '36px',
+  },
+  h2: {
+    ...shorthands.margin('0'),
+    fontFamily: 'var(--font-serif)',
+    fontWeight: 600,
+    letterSpacing: '-0.02em',
+    fontSize: '40px',
+    lineHeight: 1.1,
+    color: 'var(--blue-950)',
+    '@media (max-width: 768px)': { fontSize: '32px' },
+  },
+  muted: {
+    ...shorthands.margin('0'),
+    fontSize: '15px',
+    lineHeight: 1.6,
+    color: 'var(--ink-muted)',
+  },
+
+  leadPair: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     ...shorthands.gap('24px'),
-    marginBottom: '40px',
+    marginBottom: '24px',
+    '@media (max-width: 900px)': { gridTemplateColumns: '1fr' },
   },
-  trainingIntro: {
-    fontSize: '1rem',
-    lineHeight: '1.65',
-    color: tokens.colorNeutralForeground2,
-    textAlign: 'center',
-    maxWidth: '840px',
-    ...shorthands.margin('0', 'auto', '24px'),
-    display: 'block',
-  },
-  trainingGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-    ...shorthands.gap('18px'),
-    marginBottom: '40px',
-  },
-  trainingCard: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    ...shorthands.borderRadius('8px'),
-    ...shorthands.padding('18px'),
-    borderLeft: '4px solid #0b57d0',
-  },
-  trainingHeader: {
+  leadCard: {
     display: 'flex',
     alignItems: 'center',
-    ...shorthands.gap('10px'),
-    marginBottom: '10px',
+    ...shorthands.gap('28px'),
+    ...shorthands.padding('32px'),
+    ...shorthands.borderRadius('24px'),
+    backgroundColor: 'var(--surface-paper)',
+    '@media (max-width: 560px)': { ...shorthands.gap('18px'), ...shorthands.padding('20px') },
   },
-  trainingIcon: {
-    fontSize: '1.25rem',
-    lineHeight: '1',
+  leadAvatar: {
+    width: '128px',
+    height: '128px',
+    fontSize: '42px',
+    boxShadow: '0 0 0 6px #ffffff, 0 0 0 8px var(--line-warm)',
+    '@media (max-width: 560px)': { width: '84px', height: '84px', fontSize: '28px', boxShadow: '0 0 0 4px #ffffff, 0 0 0 5px var(--line-warm)' },
   },
-  trainingName: {
-    fontSize: '1.08rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-  },
-  trainingDescription: {
-    fontSize: '0.95rem',
-    lineHeight: '1.55',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-    marginBottom: '0',
-  },
-  trainingPendingCard: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    ...shorthands.borderRadius('8px'),
-    ...shorthands.padding('20px'),
-    borderLeft: '4px solid #9aa7b8',
-    textAlign: 'left',
-  },
-  trainingPendingTitle: {
-    fontSize: '1rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    marginBottom: '8px',
-    display: 'block',
-  },
-  trainingPendingText: {
-    fontSize: '0.95rem',
-    lineHeight: '1.55',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-  },
-  boardMember: {
-    ...shorthands.transition('all', '0.3s', 'ease'),
-    backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    ...shorthands.borderRadius('8px'),
-    ...shorthands.overflow('hidden'),
-    textAlign: 'center',
-    '--fui-Card--size': '0px',
-    '&:hover': {
-      transform: 'translateY(-4px)',
-      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-    },
-  },
-  photo: {
-    width: '100%',
-    height: '220px',
-    objectFit: 'cover',
-    display: 'block',
-  },
-  photoPlaceholder: {
-    width: '100%',
-    height: '220px',
-    background: 'linear-gradient(180deg, #e6f0ff 0%, #cbd5e1 100%)',
-    display: 'block',
-  },
-  memberBody: {
-    ...shorthands.padding('16px', '16px', '16px'),
+  leadBody: {
     display: 'flex',
     flexDirection: 'column',
-    flexGrow: 1,
-    '& > :nth-last-child(2)': { marginBottom: '16px' },
-  },
-  memberName: {
-    fontSize: '1.125rem',
-    marginBottom: '8px',
-    color: tokens.colorNeutralForeground1,
-    fontWeight: '600',
-    display: 'block',
-  },
-  memberTitle: {
-    fontSize: '0.9rem',
-    lineHeight: '1.5',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-  },
-  memberContact: {
-    fontSize: '0.9rem',
-    lineHeight: '1.5',
-    color: tokens.colorNeutralForeground2,
-    display: 'block',
-    marginTop: '6px',
-  },
-  readMoreBtn: {
-    marginTop: 'auto',
-    width: '100%',
-  },
-  dialogTitle: {
-    fontSize: '1.5rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-  },
-  dialogSurface: {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
-    maxWidth: '600px',
-    '@media (max-width: 768px)': {
-      maxWidth: '95vw',
-    },
-  },
-  dialogHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-    ...shorthands.padding('20px', '24px'),
-    borderBottom: '1px solid #e5e5e5',
-    flex: 'none',
-    gap: '16px',
+    ...shorthands.gap('6px'),
   },
-  dialogHeaderLeft: {
+  role: {
+    fontSize: '13px',
+    fontWeight: 600,
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+    color: 'var(--leaf-700)',
+  },
+  leadName: {
+    ...shorthands.margin('0'),
+    fontFamily: 'var(--font-serif)',
+    fontWeight: 600,
+    fontSize: '28px',
+    '@media (max-width: 560px)': { fontSize: '22px' },
+    lineHeight: 1.2,
+    color: 'var(--blue-950)',
+  },
+
+  grid: {
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+    ...shorthands.gap('20px'),
+    '@media (max-width: 1024px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+    '@media (max-width: 760px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@media (max-width: 460px)': { gridTemplateColumns: '1fr' },
+  },
+  card: {
+    height: '100%',
+    boxSizing: 'border-box',
     display: 'flex',
     flexDirection: 'column',
-    gap: '0',
+    alignItems: 'flex-start',
+    ...shorthands.gap('14px'),
+    ...shorthands.padding('24px'),
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('20px'),
+    backgroundColor: '#ffffff',
+  },
+  cardAvatar: {
+    width: '72px',
+    height: '72px',
+    fontSize: '24px',
+  },
+  cardText: {
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('4px'),
     flex: 1,
   },
-  dialogHeaderRight: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '12px',
-    flexShrink: 0,
+  name: {
+    ...shorthands.margin('0'),
+    fontFamily: 'var(--font-sans)',
+    fontSize: '17px',
+    fontWeight: 600,
+    lineHeight: 1.35,
+    color: 'var(--blue-950)',
   },
-  dialogCloseButton: {
+  smallRole: {
+    fontSize: '14px',
+    lineHeight: 1.45,
+    color: 'var(--ink-muted)',
+  },
+  bioLink: {
+    ...shorthands.padding('0'),
+    ...shorthands.border('none'),
     backgroundColor: 'transparent',
-    border: 'none',
+    color: 'var(--blue-700)',
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 600,
+    textAlign: 'left',
     cursor: 'pointer',
-    padding: '0',
+    ':hover': { color: 'var(--blue-800)', textDecorationLine: 'underline' },
+    ...focus,
+  },
+  avatar: {
+    flexShrink: 0,
+    display: 'grid',
+    placeItems: 'center',
+    ...shorthands.borderRadius('50%'),
+    ...shorthands.overflow('hidden'),
+    fontFamily: 'var(--font-serif)',
+    fontWeight: 600,
+    backgroundColor: 'var(--blue-950)',
+    color: 'var(--sun-300)',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+  },
+
+  table: {
+    listStyleType: 'none',
+    ...shorthands.margin('0', '0', '24px'),
+    ...shorthands.padding('0'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.overflow('hidden'),
+    '@media (max-width: 900px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@media (max-width: 560px)': { gridTemplateColumns: '1fr' },
+  },
+  row: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    color: tokens.colorNeutralForeground2,
-    '&:hover': {
-      color: tokens.colorNeutralForeground1,
-    },
-    flexShrink: 0,
+    ...shorthands.gap('14px'),
+    ...shorthands.padding('18px', '22px'),
+    // Inner hairlines: drawn on every cell, the outer ones hidden by the table's own border.
+    boxShadow: '1px 1px 0 var(--line-warm)',
   },
-  dialogContentBody: {
+  rowAvatar: {
+    width: '44px',
+    height: '44px',
+    fontSize: '16px',
+  },
+  openAvatar: {
+    backgroundColor: 'transparent',
+    ...shorthands.border('1.5px', 'dashed', 'var(--line-control)'),
+  },
+  rowText: {
     display: 'flex',
     flexDirection: 'column',
-    flex: '1',
-    overflowY: 'auto',
+    alignItems: 'flex-start',
+    ...shorthands.gap('2px'),
+    minWidth: 0,
+  },
+  rowRole: {
+    fontSize: '13.5px',
+    lineHeight: 1.4,
+    color: 'var(--ink-muted)',
+  },
+  rowName: {
+    fontSize: '16.5px',
+    fontWeight: 600,
+    color: 'var(--blue-950)',
+  },
+  rowNameBtn: {
+    ...shorthands.padding('0'),
+    ...shorthands.border('none'),
+    backgroundColor: 'transparent',
+    fontFamily: 'inherit',
+    textAlign: 'left',
+    color: 'var(--blue-700)',
+    textDecorationLine: 'underline',
+    textDecorationColor: 'rgba(0, 71, 185, 0.35)',
+    textUnderlineOffset: '3px',
+    cursor: 'pointer',
+    ':hover': { color: 'var(--blue-800)', textDecorationColor: 'currentColor' },
+    ...focus,
+  },
+  rowOpen: {
+    fontSize: '16.5px',
+    fontWeight: 500,
+    fontStyle: 'italic',
+    color: 'var(--ink-muted)',
+  },
+  inlineLink: {
+    fontWeight: 600,
+    color: 'var(--blue-700)',
+  },
+
+  split: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 0.8fr) minmax(0, 1.2fr)',
+    ...shorthands.gap('64px'),
+    alignItems: 'start',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('32px') },
+  },
+  splitHead: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    ...shorthands.gap('14px'),
+  },
+  eyebrow: { ...shorthands.margin('0') },
+  adviserGrid: {
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    ...shorthands.gap('20px'),
+    '@media (max-width: 560px)': { gridTemplateColumns: '1fr' },
+  },
+  adviser: {
+    height: '100%',
+    boxSizing: 'border-box',
+    display: 'flex',
+    alignItems: 'center',
     ...shorthands.gap('16px'),
     ...shorthands.padding('24px'),
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('20px'),
   },
-  dialogActions: {
+  adviserAvatar: {
+    width: '60px',
+    height: '60px',
+    fontSize: '20px',
+    backgroundColor: 'var(--sun-50)',
+    color: '#6B5A00',
+  },
+
+  dialog: {
+    maxWidth: '640px',
+    ...shorthands.borderRadius('24px'),
+    '@media (max-width: 768px)': { maxWidth: '95vw' },
+  },
+  dialogHead: {
     display: 'flex',
-    ...shorthands.gap('12px'),
-    justifyContent: 'flex-end',
-    ...shorthands.padding('24px'),
-    borderTop: '1px solid #e5e5e5',
-    flex: 'none',
+    alignItems: 'center',
+    ...shorthands.gap('16px'),
   },
-  dialogContent: {
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  dialogMemberTitle: {
-    fontSize: '1rem',
-    fontWeight: '500',
-    color: tokens.colorNeutralForeground1,
-  },
-  dialogSectionTitle: {
-    fontSize: '0.95rem',
-    fontWeight: '600',
-    marginBottom: '12px',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
+  dialogTitle: {
+    fontFamily: 'var(--font-serif)',
+    fontWeight: 600,
+    fontSize: '26px',
+    lineHeight: 1.2,
+    color: 'var(--blue-950)',
   },
   dialogText: {
-    fontSize: '0.9rem',
-    lineHeight: '1.6',
-    color: tokens.colorNeutralForeground2,
-    marginBottom: '0px',
-    display: 'block',
-  },
-  dialogContactLabel: {
-    fontSize: '0.95rem',
-    fontWeight: '600',
-    marginBottom: '8px',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-  },
-  dialogContactItem: {
-    fontSize: '0.9rem',
-    color: tokens.colorNeutralForeground2,
-    marginBottom: '4px',
-    display: 'block',
-  },
-  contactLink: {
-    color: '#0047B9',
-    textDecoration: 'none',
-    '&:hover': {
-      textDecoration: 'underline',
-    },
-  },
-  ctaSection: {
-    marginTop: '12px',
-    ...shorthands.padding('28px', '22px'),
-    backgroundColor: '#f7f9fc',
-    ...shorthands.borderRadius('12px'),
-    textAlign: 'center',
-  },
-  ctaTitle: {
-    fontSize: '1.55rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForeground1,
-    marginBottom: '10px',
-    display: 'block',
-  },
-  ctaText: {
-    fontSize: '1rem',
-    lineHeight: '1.6',
-    color: tokens.colorNeutralForeground2,
-    marginBottom: '16px',
-    display: 'block',
-  },
-  ctaActions: {
-    display: 'flex',
-    justifyContent: 'center',
-    ...shorthands.gap('12px'),
-    flexWrap: 'wrap',
+    ...shorthands.margin('0', '0', '14px'),
+    fontSize: '16px',
+    lineHeight: 1.7,
+    color: 'var(--ink-body)',
   },
 });
+
+function Avatar({ member, className, index = 0, tinted = false }) {
+  const styles = useStyles();
+  const tint = TINTS[index % TINTS.length];
+  if (member.photo) {
+    return (
+      <span className={mergeClasses(styles.avatar, className)} aria-hidden="true">
+        <img src={member.photo} alt="" className={styles.avatarImg} width="128" height="128" loading="lazy" decoding="async" />
+      </span>
+    );
+  }
+  return (
+    <span
+      className={mergeClasses(styles.avatar, className)}
+      style={tinted ? { backgroundColor: tint.bg, color: tint.fg } : undefined}
+      aria-hidden="true"
+    >
+      {initialsOf(member.name)}
+    </span>
+  );
+}
 
 function Leadership() {
   const { t } = useTranslation();
   const styles = useStyles();
-  const navigate = useNavigate();
-  const [selectedMember, setSelectedMember] = useState(null);
-  const [executiveBoard, setExecutiveBoard] = useState([]);
-  const [spiritualAdvisers, setSpiritualAdvisers] = useState([]);
-  const [ministryCoordinations, setMinistryCoordinations] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [board, setBoard] = useState([]);
+  const [advisers, setAdvisers] = useState([]);
+  const [coordinations, setCoordinations] = useState([]);
   const [trainingPrograms, setTrainingPrograms] = useState([]);
 
   useEffect(() => {
-    let isMounted = true;
-
-    const loadLeadership = async () => {
-      const [board, advisers, coordinations, programs] = await Promise.all([
-        dataService.getLeadershipBoard(),
-        dataService.getLeadershipAdvisers(),
-        dataService.getLeadershipCoordinations(),
-        dataService.getLeadershipTrainingPrograms()
-      ]);
-
-      if (!isMounted) {
-        return;
-      }
-
-      setExecutiveBoard(Array.isArray(board) ? board : []);
-      setSpiritualAdvisers(Array.isArray(advisers) ? advisers : []);
-      setMinistryCoordinations(Array.isArray(coordinations) ? coordinations : []);
-      setTrainingPrograms(Array.isArray(programs) ? programs : []);
-    };
-
-    loadLeadership();
-
-    return () => {
-      isMounted = false;
-    };
+    let alive = true;
+    Promise.all([
+      dataService.getLeadershipBoard(),
+      dataService.getLeadershipAdvisers(),
+      dataService.getLeadershipCoordinations(),
+      dataService.getLeadershipTrainingPrograms(),
+    ]).then(([b, a, c, p]) => {
+      if (!alive) return;
+      setBoard(Array.isArray(b) ? b : []);
+      setAdvisers(Array.isArray(a) ? a : []);
+      setCoordinations(Array.isArray(c) ? c : []);
+      setTrainingPrograms(Array.isArray(p) ? p : []);
+    });
+    return () => { alive = false; };
   }, []);
 
-  const isProfileReady = (member) =>
-    Boolean(member?.name && member.name !== 'Open' && member.photo && member.bio);
+  const officers = board.filter((m) => !isOpen(m));
+  const lead = officers.slice(0, 2);
+  const rest = officers.slice(2);
+  const namedAdvisers = advisers.filter((m) => !isOpen(m));
+  const openRoles = coordinations.filter(isOpen).length + board.filter(isOpen).length;
+  const email = t('contact.emailValue');
 
-  const readyExecutiveBoard = executiveBoard.filter(isProfileReady);
-  const readyMinistryCoordinations = ministryCoordinations.filter(isProfileReady);
-  const readySpiritualAdvisers = spiritualAdvisers.filter(isProfileReady);
-
-  const handleCtaNavigate = (path) => {
-    handleNavigation({ path, sectionId: null, currentPathname: window.location.pathname, navigate });
-  };
+  const bioButton = (member, className) =>
+    member.bio ? (
+      <button
+        type="button"
+        className={className || styles.bioLink}
+        onClick={() => setSelected(member)}
+        aria-label={t('leadership.readBioOf', { name: member.name })}
+      >
+        {t('leadership.readBio')} <span aria-hidden="true">→</span>
+      </button>
+    ) : null;
 
   return (
-    <section id="leadership" className={styles.leadership}>
-      <Text as="h1" className={styles.leadershipTitle}>{t('leadership.title')}</Text>
-      <div className={styles.leadershipContent}>
-        <Text as="p" className={styles.leadershipIntro}>
-          {t('leadership.intro')}
-        </Text>
-
-        <Text as="h3" className={styles.sectionTitle}>{t('leadership.nationalExecutiveOfficers')}</Text>
-        <div className={styles.boardGrid}>
-          {readyExecutiveBoard.map((member) => (
-            <Card key={member.name} className={styles.boardMember}>
-              {member.photo ? (
-                <img
-                  src={member.photo}
-                  alt={member.name}
-                  className={styles.photo}
-                  width="400"
-                  height="400"
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                />
-              ) : (
-                <div className={styles.photoPlaceholder} />
-              )}
-              <div className={styles.memberBody}>
-                <Text className={styles.memberName}>{member.name}</Text>
-                <Text className={styles.memberTitle}>{member.title}</Text>
-                {member.email && <Text className={styles.memberContact}><a href={`mailto:${member.email}`} className={styles.contactLink}>{member.email}</a></Text>}
-                <Button
-                  className={styles.readMoreBtn}
-                  appearance="primary"
-                  onClick={() => setSelectedMember(member)}
-                >
-                  Read More
-                </Button>
-              </div>
-            </Card>
-          ))}
+    <>
+      <section className={styles.hero} aria-labelledby="leadership-title">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 760 760" className={styles.heroSun}>
+          <g stroke="#FFF687" strokeWidth="3">
+            {SUNBURST.map((r, i) => <line key={i} x1="380" y1="380" x2={r.x2} y2={r.y2} />)}
+          </g>
+          <circle cx="380" cy="380" r="44" fill="#FFF687" />
+        </svg>
+        <div className={styles.heroInner}>
+          <nav aria-label={t('header.breadcrumb')}>
+            <ol className={styles.crumbList}>
+              <li><Link to="/" className={styles.crumbLink}>{t('header.nav.home')}</Link></li>
+              <li><span aria-hidden="true">/ </span><Link to="/about" className={styles.crumbLink}>{t('header.nav.about')}</Link></li>
+              <li aria-current="page"><span aria-hidden="true">/ </span>{t('leadership.title')}</li>
+            </ol>
+          </nav>
+          <h1 id="leadership-title" className={styles.heroTitle}>{t('leadership.heroTitle')}</h1>
+          <p className={styles.heroLede}>{t('leadership.intro')}</p>
+          <nav aria-label={t('leadership.onThisPage')} className={styles.jump}>
+            <Button variant="sun" size="md" href="#officers">{t('leadership.nationalExecutiveOfficers')}</Button>
+            {coordinations.length > 0 && (
+              <Button variant="outlineLight" size="md" href="#coordinators">{t('leadership.coordinatorsShort')}</Button>
+            )}
+            {namedAdvisers.length > 0 && (
+              <Button variant="outlineLight" size="md" href="#advisers">{t('leadership.advisersTitle')}</Button>
+            )}
+          </nav>
         </div>
+      </section>
 
-        <Text as="h3" className={styles.sectionTitle}>{t('leadership.ministryCoordinations')}</Text>
-        <div className={styles.boardGrid}>
-          {readyMinistryCoordinations.map((member) => (
-            <Card key={`${member.title}-${member.name}`} className={styles.boardMember}>
-              {member.photo ? (
-                <img
-                  src={member.photo}
-                  alt={member.name}
-                  className={styles.photo}
-                  width="400"
-                  height="400"
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                />
-              ) : (
-                <div className={styles.photoPlaceholder} />
-              )}
-              <div className={styles.memberBody}>
-                <Text className={styles.memberName}>{member.name}</Text>
-                <Text className={styles.memberTitle}>{member.title}</Text>
-                {member.location && (
-                  <Text className={styles.memberContact}>{member.location}</Text>
-                )}
-                {member.email && (
-                  <Text className={styles.memberContact}>
-                    <a href={`mailto:${member.email}`} className={styles.contactLink}>{member.email}</a>
-                  </Text>
-                )}
-                <Button
-                  className={styles.readMoreBtn}
-                  appearance="primary"
-                  onClick={() => setSelectedMember(member)}
-                >
-                  Read More
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-
-        {trainingPrograms.length > 0 && (
-          <>
-            <Text as="h3" className={styles.sectionTitle}>{t('leadership.trainingProgramsTitle')}</Text>
-            <Text as="p" className={styles.trainingIntro}>{t('leadership.trainingProgramsIntro')}</Text>
-            <div className={styles.trainingGrid}>
-              {trainingPrograms.map((program) => (
-                <Card key={program.id} className={styles.trainingCard}>
-                  <div className={styles.trainingHeader}>
-                    <span className={styles.trainingIcon}>{program.icon}</span>
-                    <Text className={styles.trainingName}>{t(`leadership.trainingPrograms.items.${program.id}.title`)}</Text>
+      {officers.length > 0 && (
+        <Section tone="white" id="officers" aria-labelledby="officers-title">
+          <Container>
+            <div className={styles.headRow}>
+              <h2 id="officers-title" className={styles.h2}>{t('leadership.nationalExecutiveOfficers')}</h2>
+            </div>
+            <div className={styles.leadPair}>
+              {lead.map((member) => (
+                <article key={member.name} className={styles.leadCard}>
+                  <Avatar member={member} className={styles.leadAvatar} />
+                  <div className={styles.leadBody}>
+                    <span className={styles.role}>{member.title}</span>
+                    <h3 className={styles.leadName}>{member.name}</h3>
+                    {bioButton(member)}
                   </div>
-                  <Text className={styles.trainingDescription}>{t(`leadership.trainingPrograms.items.${program.id}.description`)}</Text>
-                </Card>
+                </article>
               ))}
             </div>
-          </>
-        )}
-
-        <Text as="h3" className={styles.sectionTitle}>{t('leadership.nationalAdvisoryBoard')}</Text>
-        <div id="national-advisory-board" className={styles.boardGrid}>
-          {readySpiritualAdvisers.map((member) => (
-            <Card key={member.name} className={styles.boardMember}>
-              {member.photo ? (
-                <img
-                  src={member.photo}
-                  alt={member.name}
-                  className={styles.photo}
-                  width="400"
-                  height="400"
-                  loading="lazy"
-                  decoding="async"
-                  fetchPriority="low"
-                />
-              ) : (
-                <div className={styles.photoPlaceholder} />
-              )}
-              <div className={styles.memberBody}>
-                <Text className={styles.memberName}>{member.name}</Text>
-                <Text className={styles.memberTitle}>{member.title}</Text>
-                {member.email && <Text className={styles.memberContact}><a href={`mailto:${member.email}`} className={styles.contactLink}>{member.email}</a></Text>}
-                <Button
-                  className={styles.readMoreBtn}
-                  appearance="primary"
-                  onClick={() => setSelectedMember(member)}
-                >
-                  Read More
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-
-        <div className={styles.ctaSection}>
-          <Text as="h3" className={styles.ctaTitle}>{t('leadership.ctaTitle')}</Text>
-          <Text as="p" className={styles.ctaText}>{t('leadership.ctaText')}</Text>
-          <div className={styles.ctaActions}>
-            <Button appearance="primary" onClick={() => handleCtaNavigate('/membership')}>
-              {t('leadership.ctaPrimary')}
-            </Button>
-            <Button appearance="secondary" onClick={() => handleCtaNavigate('/volunteer')}>
-              {t('leadership.ctaSecondary')}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {selectedMember && (
-        <Dialog open={true} onOpenChange={(event, data) => !data.open && setSelectedMember(null)}>
-          <DialogSurface className={styles.dialogSurface}>
-            <div className={styles.dialogHeader}>
-              <div className={styles.dialogHeaderLeft}>
-                <DialogTitle className={styles.dialogTitle}>
-                  {selectedMember.name}
-                </DialogTitle>
-              </div>
-              <Button
-                icon={<Dismiss24Regular />}
-                appearance="subtle"
-                onClick={() => setSelectedMember(null)}
-                className={styles.dialogCloseButton}
-              />
-            </div>
-            <DialogBody className={styles.dialogContentBody}>
-              <div className={styles.dialogContent}>
-                <div>
-                  <Text as="p" className={styles.dialogMemberTitle}>
-                    {selectedMember.title}
-                  </Text>
-                </div>
-
-                {selectedMember.bio && (
-                  <>
-                    {selectedMember.bio.split('\n').filter(paragraph => paragraph.trim() !== '').map((paragraph, index) => (
-                      <Text key={index} as="p" className={styles.dialogText}>
-                        {paragraph}
-                      </Text>
-                    ))}
-                  </>
-                )}
-              </div>
-            </DialogBody>
-            <div className={styles.dialogActions}>
-              <Button appearance="secondary" onClick={() => setSelectedMember(null)}>
-                {t('leadership.close')}
-              </Button>
-            </div>
-          </DialogSurface>
-        </Dialog>
+            {rest.length > 0 && (
+              <ul className={styles.grid}>
+                {rest.map((member, index) => (
+                  <li key={member.name}>
+                    <article className={styles.card}>
+                      <Avatar member={member} className={styles.cardAvatar} index={index} tinted />
+                      <div className={styles.cardText}>
+                        <h3 className={styles.name}>{member.name}</h3>
+                        <span className={styles.smallRole}>{member.title}</span>
+                      </div>
+                      {bioButton(member)}
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Container>
+        </Section>
       )}
-    </section>
+
+      {coordinations.length > 0 && (
+        <Section tone="paper" id="coordinators" aria-labelledby="coordinators-title">
+          <Container>
+            <div className={styles.headRow}>
+              <h2 id="coordinators-title" className={styles.h2}>{t('leadership.coordinatorsTitle')}</h2>
+            </div>
+            <ul className={styles.table}>
+              {coordinations.map((member, index) => (
+                <li key={`${member.title}-${index}`} className={styles.row}>
+                  {isOpen(member)
+                    ? <span className={mergeClasses(styles.avatar, styles.rowAvatar, styles.openAvatar)} aria-hidden="true" />
+                    : <Avatar member={member} className={styles.rowAvatar} index={index} tinted />}
+                  <span className={styles.rowText}>
+                    <span className={styles.rowRole}>{member.title}</span>
+                    {isOpen(member) ? (
+                      <span className={styles.rowOpen}>{t('leadership.openRole')}</span>
+                    ) : member.bio ? (
+                      <button
+                        type="button"
+                        className={mergeClasses(styles.rowName, styles.rowNameBtn)}
+                        onClick={() => setSelected(member)}
+                        aria-label={t('leadership.readBioOf', { name: member.name })}
+                      >
+                        {member.name}
+                      </button>
+                    ) : (
+                      <span className={styles.rowName}>{member.name}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {openRoles > 0 && (
+              <p className={styles.muted}>
+                {t('leadership.openRolesNote', { count: openRoles })}{' '}
+                <a className={styles.inlineLink} href={`mailto:${email}?subject=${encodeURIComponent(t('leadership.openRolesSubject'))}`}>
+                  {t('leadership.writeToExecutive')}
+                </a>
+              </p>
+            )}
+          </Container>
+        </Section>
+      )}
+
+      {trainingPrograms.length > 0 && (
+        <Section tone="white" aria-labelledby="training-title">
+          <Container>
+            <div className={styles.headRow}>
+              <h2 id="training-title" className={styles.h2}>{t('leadership.trainingProgramsTitle')}</h2>
+            </div>
+            <ul className={styles.grid}>
+              {trainingPrograms.map((program) => (
+                <li key={program.id}>
+                  <article className={styles.card}>
+                    <h3 className={styles.name}>{t(`leadership.trainingPrograms.items.${program.id}.title`)}</h3>
+                    <p className={styles.muted}>{t(`leadership.trainingPrograms.items.${program.id}.description`)}</p>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </Section>
+      )}
+
+      {namedAdvisers.length > 0 && (
+        <Section tone="white" id="advisers" aria-labelledby="advisers-title">
+          <Container>
+            <div className={styles.split}>
+              <div className={styles.splitHead}>
+                <Eyebrow as="span" className={styles.eyebrow}>{t('leadership.nationalAdvisoryBoard')}</Eyebrow>
+                <h2 id="advisers-title" className={styles.h2}>{t('leadership.advisersTitle')}</h2>
+                <p className={styles.muted} style={{ fontSize: '17px', lineHeight: 1.7 }}>{t('leadership.advisersText')}</p>
+              </div>
+              <ul className={styles.adviserGrid}>
+                {namedAdvisers.map((member) => (
+                  <li key={member.name}>
+                    <article className={styles.adviser}>
+                      <Avatar member={member} className={styles.adviserAvatar} />
+                      <div className={styles.cardText}>
+                        <h3 className={styles.name}>{member.name}</h3>
+                        <span className={styles.smallRole}>{member.title}</span>
+                        {bioButton(member)}
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      <CtaBand
+        title={t('leadership.ctaTitle')}
+        text={t('leadership.ctaText')}
+        primary={t('header.becomeMember')}
+        primaryHref="/membership"
+        secondary={t('about.ctaSecondary')}
+        secondaryHref="/volunteer"
+      />
+
+      <Dialog open={Boolean(selected)} onOpenChange={(_, data) => { if (!data.open) setSelected(null); }}>
+        <DialogSurface className={styles.dialog}>
+          {selected && (
+            <DialogBody>
+              <DialogTitle
+                action={
+                  <FluentButton appearance="subtle" icon={<Dismiss24Regular />} aria-label={t('leadership.close')} onClick={() => setSelected(null)} />
+                }
+              >
+                <span className={styles.dialogHead}>
+                  <Avatar member={selected} className={styles.rowAvatar} />
+                  <span>
+                    <span className={styles.dialogTitle}>{selected.name}</span>
+                    <span className={styles.smallRole} style={{ display: 'block' }}>{selected.title}</span>
+                  </span>
+                </span>
+              </DialogTitle>
+              <DialogContent>
+                {(selected.bio || '').split('\n').filter((p) => p.trim()).map((paragraph, index) => (
+                  <p key={index} className={styles.dialogText}>{paragraph}</p>
+                ))}
+              </DialogContent>
+              <DialogActions>
+                <Button variant="secondary" size="md" onClick={() => setSelected(null)}>{t('leadership.close')}</Button>
+              </DialogActions>
+            </DialogBody>
+          )}
+        </DialogSurface>
+      </Dialog>
+    </>
   );
 }
 

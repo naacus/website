@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import PrayerLibrary from '../components/PrayerLibrary';
-import PageWrapper from '../components/PageWrapper';
 import { useAnalytics } from '../hooks/useAnalytics';
 
 export default function PrayerLibraryPage() {
@@ -10,8 +9,6 @@ export default function PrayerLibraryPage() {
     trackPageViewEvent('PrayerLibraryPage');
   }, [trackPageViewEvent]);
   return (
-    <PageWrapper>
-      <PrayerLibrary />
-    </PageWrapper>
+    <PrayerLibrary />
   );
 }

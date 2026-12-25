@@ -11,7 +11,7 @@
     "tagline": "Association Nationale des Catholiques Africains aux États-Unis",
     "nav": {
       "home": "Accueil",
-      "naacus2025": "2025",
+      "naacus2025": "NAACUS 2025",
       "about": "À Propos",
       "leadership": "Direction",
       "ministries": "Ministères",
@@ -27,13 +27,33 @@
       "contact": "Contact",
       "feedback": "Commentaires",
       "prayers": "Prières",
-      "convention2027": "Convention 2027"
+      "convention2027": "Conférence 2027",
+      "aboutUs": "À propos de NAACUS",
+      "allMinistries": "Tous les ministères",
+      "upcomingEvents": "Événements à venir",
+      "conference2027": "Conférence 2027",
+      "conferenceOverview": "Conférence nationale NAACUS 2027",
+      "conferenceMap": "Plan de la conférence",
+      "resourcesLinks": "Ressources et liens",
+      "faq": "FAQ"
     },
     "donate": "Donner",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
+    "sectionMenu": "Pages : {{section}}",
     "aiNextStepPrefix": "Étape Suivante",
-    "shortTagline": "Catholiques africains aux États-Unis"
+    "shortTagline": "Catholiques africains aux États-Unis",
+    "becomeMember": "Devenir membre",
+    "mainNavigation": "Navigation principale",
+    "topBar": {
+      "conference": "Conférence nationale NAACUS 2027 · Philadelphie · {{date}}",
+      "conferenceShort": "Conférence 2027 · Philadelphie",
+      "register": "S'inscrire",
+      "learnMore": "En savoir plus",
+      "language": "Langue",
+      "prayerLibrary": "Bibliothèque de prières"
+    },
+    "breadcrumb": "Fil d'Ariane"
   },
   "footer": {
     "privacyPolicy": "Politique de Confidentialité",
@@ -56,8 +76,20 @@
     "joinCommunity": "Rejoignez notre communauté de catholiques africains",
     "participatePrograms": "Participez à nos programmes",
     "contactUs": "Contactez-Nous →",
-    "pastConventions": "Conventions passées",
-    "follow": "Suivre NAACUS"
+    "pastConventions": "Conférences passées",
+    "follow": "Suivre NAACUS",
+    "motto": "Ensemble avec le Christ.",
+    "missionVision": "Mission et vision",
+    "payDues": "Payer la cotisation",
+    "newsletterTitle": "Le bulletin de NAACUS",
+    "newsletterPlaceholder": "vous@exemple.com",
+    "subscribe": "S'abonner",
+    "newsletterNote": "Une fois par mois. Désabonnement à tout moment.",
+    "newsletterRead": "Les nouvelles de l'association, de ses ministères et de la Conférence 2027.",
+    "readIssues": "Lire les derniers numéros",
+    "rights": "Tous droits réservés.",
+    "privacyLede": "Comment NAACUS recueille, utilise et protège vos informations personnelles. Dernière mise à jour : 24 décembre 2025.",
+    "onThisPage": "Sur cette page"
   },
   "backToTop": "Retour en Haut",
   "search": {
@@ -166,13 +198,13 @@
         "description": "Decouvrez les programmes ministeriels NAACUS, les contacts de direction et comment s'impliquer dans le service communautaire catholique africain."
       },
       "convention2027": {
-        "title": "Convention nationale NAACUS et ACCCRUS 2027 | Philadelphie, PA",
-        "description": "Du 29 juillet au 1er août 2027 à Philadelphie, Pennsylvanie : la convention nationale NAACUS et ACCCRUS. Dates, programme et nouvelles."
+        "title": "Conférence nationale NAACUS 2027 | Philadelphie, PA",
+        "description": "Du 29 juillet au 1er août 2027 à Philadelphie, Pennsylvanie : la conférence nationale NAACUS. Dates, programme et nouvelles."
       }
     }
   },
   "announcement": {
-    "text": "Convention nationale NAACUS et ACCCRUS · Philadelphie · {{date}}",
+    "text": "Conférence nationale NAACUS 2027 · Philadelphie · {{date}}",
     "cta": "En savoir plus",
     "dismiss": "Masquer l'annonce"
   }
