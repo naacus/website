@@ -11,7 +11,6 @@ import {
   Option,
   Checkbox,
   Textarea,
-  Card,
   Spinner,
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
@@ -23,8 +22,38 @@ const useStyles = makeStyles({
     width: '100%',
   },
   container: {
-    maxWidth: '900px',
-    ...shorthands.margin('0', 'auto'),
+    display: 'grid',
+    gridTemplateColumns: '280px minmax(0, 1fr)',
+    ...shorthands.gap('40px'),
+    alignItems: 'start',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('28px') },
+  },
+  side: {
+    position: 'sticky',
+    top: '24px',
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
+    ...shorthands.borderRadius('22px'),
+    ...shorthands.padding('28px', '22px'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('18px'),
+    '@media (max-width: 960px)': { position: 'static' },
+  },
+  sideKicker: { fontSize: '12px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)' },
+  sideTitle: { fontFamily: 'var(--font-serif)', fontWeight: 600, ...shorthands.margin('0'), fontSize: '24px', lineHeight: 1.2, color: '#ffffff' },
+  steps: { listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), display: 'flex', flexDirection: 'column', ...shorthands.gap('16px') },
+  step: { display: 'flex', ...shorthands.gap('12px'), alignItems: 'flex-start' },
+  stepNum: { flexShrink: 0, width: '28px', height: '28px', ...shorthands.borderRadius('50%'), backgroundColor: 'var(--sun-300)', color: 'var(--blue-950)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: '13px' },
+  stepTitle: { display: 'block', fontSize: '14.5px', fontWeight: 700, color: '#ffffff' },
+  stepText: { display: 'block', fontSize: '13.5px', lineHeight: 1.5, color: 'var(--blue-100)' },
+  formShell: {
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.padding('8px', '36px', '36px'),
+    boxShadow: '0 28px 56px -32px rgba(4,26,71,.3)',
+    '@media (max-width: 768px)': { ...shorthands.padding('4px', '20px', '24px') },
   },
   header: {
     textAlign: 'center',
@@ -48,23 +77,16 @@ const useStyles = makeStyles({
     display: 'block',
   },
   formCard: {
-    ...shorthands.padding('40px'),
-    marginBottom: '30px',
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('24px'),
-    },
+    ...shorthands.padding('28px', '0'),
+    borderBottom: '1px solid var(--line-warm)',
   },
   sectionTitle: {
-    fontSize: '1.4rem',
-    fontWeight: '600',
-    color: '#0047B9',
-    marginBottom: '24px',
     display: 'block',
-    paddingBottom: '12px',
-    borderBottom: `1px solid #E3E6DC`,
-    '@media (max-width: 768px)': {
-      fontSize: '1.2rem',
-    },
+    fontFamily: 'var(--font-serif)',
+    fontSize: '22px',
+    fontWeight: 600,
+    color: 'var(--blue-950)',
+    marginBottom: '20px',
   },
   formGrid: {
     display: 'grid',
@@ -94,10 +116,7 @@ const useStyles = makeStyles({
   checkboxGroup: {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, 1fr)',
-    ...shorthands.gap('12px'),
-    ...shorthands.padding('12px'),
-    backgroundColor: tokens.colorNeutralBackground2,
-    ...shorthands.borderRadius('8px'),
+    ...shorthands.gap('8px', '16px'),
     '@media (max-width: 1024px)': {
       gridTemplateColumns: 'repeat(2, 1fr)',
     },
@@ -106,16 +125,14 @@ const useStyles = makeStyles({
     },
   },
   submitButton: {
-    marginTop: '32px',
-    marginBottom: '30px',
-    width: '100%',
-    height: '56px',
-    fontSize: '1.15rem',
+    marginTop: '28px',
+    minHeight: '52px',
+    ...shorthands.padding('0', '32px'),
+    ...shorthands.borderRadius('999px'),
+    fontSize: '16px',
     fontWeight: '600',
-    backgroundColor: '#0047B9',
-    '&:hover': {
-      backgroundColor: '#c23600',
-    },
+    backgroundColor: 'var(--blue-700)',
+    ':hover': { backgroundColor: 'var(--blue-950)' },
   },
   successMessage: {
     ...shorthands.padding('24px'),
@@ -290,11 +307,26 @@ function VolunteerPage() {
       }}
     >
       <div className={styles.container}>
+        <aside className={styles.side} aria-labelledby="volunteer-next">
+          <span className={styles.sideKicker}>{t('volunteer.revamp.kicker')}</span>
+          <h2 id="volunteer-next" className={`kit-label kit-serif ${styles.sideTitle}`}>{t('volunteer.revamp.nextTitle')}</h2>
+          <ol className={styles.steps}>
+            {[1, 2, 3].map((n) => (
+              <li key={n} className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">{n}</span>
+                <span>
+                  <b className={styles.stepTitle}>{t(`volunteer.revamp.step${n}Title`)}</b>
+                  <span className={styles.stepText}>{t(`volunteer.revamp.step${n}Text`)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </aside>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className={styles.formShell}>
           {/* Personal Information */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('volunteer.personalInfo')}</Text>
+          <section className={styles.formCard}>
+            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.personalInfo')}</Text>
             <div className={styles.formGrid}>
               <div className={styles.formField}>
                 <label className={styles.label}>
@@ -366,11 +398,11 @@ function VolunteerPage() {
                 />
               </div>
             </div>
-          </Card>
+          </section>
 
           {/* Skills & Background */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('volunteer.skillsExperience')}</Text>
+          <section className={styles.formCard}>
+            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.skillsExperience')}</Text>
             <div className={styles.formGrid}>
               <div className={`${styles.formField} ${styles.formFieldFull}`}>
                 <label className={styles.label}>{t('volunteer.languagesSpoken')}</label>
@@ -408,11 +440,11 @@ function VolunteerPage() {
                 />
               </div>
             </div>
-          </Card>
+          </section>
 
           {/* Volunteer Interests */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('volunteer.volunteerInterests')}</Text>
+          <section className={styles.formCard}>
+            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.volunteerInterests')}</Text>
             <div className={styles.formGrid}>
               <div className={`${styles.formField} ${styles.formFieldFull}`}>
                 <label className={styles.label}>
@@ -439,11 +471,11 @@ function VolunteerPage() {
                 />
               </div>
             </div>
-          </Card>
+          </section>
 
           {/* Availability */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('volunteer.availability')}</Text>
+          <section className={styles.formCard}>
+            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.availability')}</Text>
             <div className={styles.formGrid}>
               <div className={`${styles.formField} ${styles.formFieldFull}`}>
                 <label className={styles.label}>
@@ -490,11 +522,11 @@ function VolunteerPage() {
                 </Dropdown>
               </div>
             </div>
-          </Card>
+          </section>
 
           {/* Emergency Contact & Consent */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('volunteer.emergencyConsent')}</Text>
+          <section className={styles.formCard}>
+            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.emergencyConsent')}</Text>
             <div className={styles.formGrid}>
               <div className={styles.formField}>
                 <label className={styles.label}>
@@ -540,11 +572,11 @@ function VolunteerPage() {
                 />
               </div>
             </div>
-          </Card>
+          </section>
 
           {/* Why Volunteer */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('volunteer.tellUsMore')}</Text>
+          <section className={styles.formCard}>
+            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.tellUsMore')}</Text>
             <div className={styles.formGrid}>
               <div className={`${styles.formField} ${styles.formFieldFull}`}>
                 <label className={styles.label}>
@@ -559,7 +591,7 @@ function VolunteerPage() {
                 />
               </div>
             </div>
-          </Card>
+          </section>
 
           <Button
             appearance="primary"

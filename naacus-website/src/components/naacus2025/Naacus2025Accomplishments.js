@@ -1,380 +1,173 @@
-import React from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { 
-  makeStyles,
-  shorthands,
-  tokens,
-  Text,
-  Card,
-  Button
-} from '@fluentui/react-components';
-import { 
-  Calendar24Regular, 
-  People24Regular, 
-  Location24Regular,
-  Clock24Regular,
-} from '@fluentui/react-icons';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
 import { getConventionUpdatesMailto } from '../../data/convention2027';
-import { CtaBand, PageHero } from '../ui';
+import { Button, CtaBand, PageHero, SectionHeading } from '../ui';
+
+const GALLERY_URL = 'https://www.sikapalens.com/kwame-frimpong---family--kids-birthday-graduation';
+
+const wrap = {
+  maxWidth: '1264px',
+  ...shorthands.margin('0', 'auto'),
+  ...shorthands.padding('0', '32px'),
+  boxSizing: 'border-box',
+  '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
+};
+const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em' };
 
 const useStyles = makeStyles({
-  facts: {
+  glance: { paddingTop: '56px' },
+  wrap,
+  stats: {
+    listStyleType: 'none',
     ...shorthands.margin('0'),
-    display: 'flex',
-    flexDirection: 'column',
-    ...shorthands.gap('18px'),
-    ...shorthands.padding('32px'),
-    ...shorthands.borderRadius('24px'),
-    backgroundColor: '#ffffff',
-    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
-    boxShadow: '0 24px 48px -28px rgba(4, 26, 71, 0.35)',
+    ...shorthands.padding('0'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+    borderTop: '1px solid var(--line)',
+    borderBottom: '1px solid var(--line)',
+    '@media (max-width: 900px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@media (max-width: 480px)': { gridTemplateColumns: '1fr' },
   },
-  fact: {
+  stat: {
     display: 'flex',
     alignItems: 'flex-start',
     ...shorthands.gap('14px'),
-  },
-  factIcon: {
-    width: '44px',
-    height: '44px',
-    flexShrink: 0,
-    display: 'grid',
-    placeItems: 'center',
-    ...shorthands.borderRadius('12px'),
-    backgroundColor: 'var(--surface-mist)',
-    color: 'var(--blue-700)',
-  },
-  factLabel: {
-    fontSize: '12.5px',
+    ...shorthands.padding('24px', '24px', '24px', '0'),
+    fontSize: '16px',
     fontWeight: 600,
-    letterSpacing: '0.12em',
-    textTransform: 'uppercase',
-    color: 'var(--leaf-700)',
-  },
-  factValue: {
-    ...shorthands.margin('2px', '0', '0'),
-    fontSize: '16.5px',
-    fontWeight: 600,
-    lineHeight: 1.4,
-    color: 'var(--blue-950)',
-  },
-  factGoal: {
-    ...shorthands.margin('4px', '0', '0'),
-    ...shorthands.padding('16px', '0', '0'),
-    borderTop: '1px solid var(--line-warm)',
-    fontFamily: 'var(--font-serif)',
-    fontStyle: 'italic',
-    fontSize: '18px',
     lineHeight: 1.45,
-    color: 'var(--blue-950)',
-  },
-  accomplishments: {
-    backgroundColor: '#ffffff',
-    ...shorthands.padding('var(--section-y-md)', '32px', 'var(--section-y)'),
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('var(--section-y-md)', '20px', 'var(--section-y)'),
+    color: 'var(--ink-strong)',
+    '::before': {
+      content: '""',
+      flexShrink: 0,
+      width: '8px',
+      height: '8px',
+      marginTop: '8px',
+      transform: 'rotate(45deg)',
+      backgroundColor: 'var(--leaf-500)',
     },
   },
-  hero: {
-    position: 'relative',
-    background: `linear-gradient(135deg, #0d196b 0%, #1428A0 50%, #1e38c4 75%, #2d6b00 100%)`,
-    color: tokens.colorNeutralForegroundInverted,
-    ...shorthands.padding('20px', '20px'),
-    paddingTop: '30px',
-    textAlign: 'center',
-    marginBottom: '0px',
-    overflow: 'hidden',
-  },
-  heroContent: {
-    position: 'relative',
-    zIndex: 2,
-    maxWidth: '1000px',
-    margin: '0 auto',
-  },
-  badge: {
-    display: 'inline-block',
-    backgroundColor: '#E8D4C0',
-    color: '#1a3a52',
-    fontSize: '0.9rem',
-    fontWeight: '700',
-    ...shorthands.padding('8px', '20px'),
-    ...shorthands.borderRadius('30px'),
-    marginBottom: '20px',
-    letterSpacing: '1px',
-    textTransform: 'uppercase',
-    boxShadow: '0 4px 15px rgba(232, 212, 192, 0.35)',
-  },
-  title: {
-    fontSize: '3.5rem',
-    fontWeight: '700',
-    marginBottom: '16px',
-    color: tokens.colorNeutralForegroundInverted,
-    display: 'block',
-    textAlign: 'center',
-    lineHeight: '1.2',
-    letterSpacing: '-0.02em',
-    textShadow: '0 2px 10px rgba(0, 0, 0, 0.3)',
-    '@media (max-width: 768px)': {
-      fontSize: '1.9rem',
-    },
-  },
-  subtitle: {
-    fontSize: '1.5rem',
-    marginBottom: '24px',
-    fontWeight: '400',
-    color: tokens.colorNeutralForegroundInverted,
-    display: 'block',
-    textAlign: 'center',
-    lineHeight: '1.4',
-    opacity: 0.95,
-    '@media (max-width: 768px)': {
-      fontSize: '1.2rem',
-    },
-  },
-  conferenceInfo: {
-    maxWidth: '900px',
-    margin: '0 auto 40px',
-    ...shorthands.padding('30px'),
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    ...shorthands.borderRadius('12px'),
-    backdropFilter: 'blur(10px)',
-  },
-  infoGrid: {
+
+  programme: { ...shorthands.padding('88px', '0', '96px'), overflow: 'visible', '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  progGrid: {
+    ...wrap,
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-    ...shorthands.gap('20px'),
-    marginTop: '20px',
+    gridTemplateColumns: '360px minmax(0,1fr)',
+    ...shorthands.gap('72px'),
+    alignItems: 'start',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('32px') },
   },
-  infoItem: {
+  progSide: {
     display: 'flex',
     flexDirection: 'column',
-    alignItems: 'center',
-    ...shorthands.gap('8px'),
+    ...shorthands.gap('24px'),
+    position: 'sticky',
+    top: '24px',
+    '@media (max-width: 960px)': { position: 'static' },
   },
-  infoIcon: {
-    fontSize: '1.5rem',
-    color: '#E8D4C0',
-  },
-  infoLabel: {
-    fontSize: '0.9rem',
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.8)',
-    textTransform: 'uppercase',
-    letterSpacing: '1px',
-  },
-  infoValue: {
-    fontSize: '1.1rem',
-    fontWeight: '600',
-    color: tokens.colorNeutralForegroundInverted,
-    textAlign: 'center',
-  },
-  content: {
-    maxWidth: '1200px',
-    ...shorthands.margin('0', 'auto'),
-  },
-  sectionTitle: {
-    display: 'block',
-    ...shorthands.margin('0', '0', '16px'),
-    fontFamily: 'var(--font-serif)',
-    fontSize: 'clamp(2rem, 3.6vw, 2.5rem)',
-    lineHeight: 1.1,
-    fontWeight: 600,
-    letterSpacing: '-0.02em',
-    color: 'var(--blue-950)',
-  },
-  sectionDescription: {
-    display: 'block',
-    maxWidth: '760px',
-    ...shorthands.margin('0', '0', '40px'),
-    fontSize: '1.125rem',
-    lineHeight: 1.7,
-    color: 'var(--ink-muted)',
-  },
-  eventsContainer: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, 1fr)',
-    ...shorthands.gap('30px'),
-    marginBottom: '40px',
-    '@media (max-width: 768px)': {
-      gridTemplateColumns: '1fr',
-    },
-  },
-  eventCard: {
-    ...shorthands.padding('30px'),
-    ...shorthands.transition('all', '0.3s', 'ease'),
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
-    ...shorthands.borderRadius('12px'),
-    backgroundColor: tokens.colorNeutralBackground1,
-    ...shorthands.borderLeft('4px', 'solid', '#E8D4C0'),
-    '&:hover': {
-      transform: 'translateX(8px)',
-      boxShadow: tokens.shadow16,
-    },
-  },
-  eventCardMuted: {
-    ...shorthands.padding('16px', '24px'),
-    ...shorthands.transition('all', '0.3s', 'ease'),
-    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.04)',
-    ...shorthands.borderRadius('8px'),
-    backgroundColor: tokens.colorNeutralBackground3,
-    ...shorthands.borderLeft('3px', 'solid', tokens.colorNeutralStroke1),
-    '&:hover': {
-      transform: 'translateX(4px)',
-      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
-    },
-  },
-  eventHeader: {
+  tabs: { display: 'flex', flexDirection: 'column', ...shorthands.gap('8px') },
+  tab: {
+    fontFamily: 'inherit',
     display: 'flex',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: '20px',
-    ...shorthands.gap('20px'),
-    flexWrap: 'wrap',
-  },
-  eventTitleSection: {
-    flex: '1',
-    minWidth: '250px',
-  },
-  eventDay: {
-    fontSize: '0.9rem',
-    fontWeight: '700',
-    color: '#1a3a52',
-    textTransform: 'uppercase',
-    letterSpacing: '1px',
-    marginBottom: '8px',
-    display: 'block',
-  },
-  eventTitle: {
-    fontSize: '1.2rem',
-    fontWeight: '600',
-    marginBottom: '8px',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-    lineHeight: '1.3',
-  },
-  eventPresenter: {
-    fontSize: '1rem',
-    color: tokens.colorNeutralForeground2,
-    fontStyle: 'italic',
-    display: 'block',
-  },
-  eventMeta: {
-    display: 'flex',
-    flexDirection: 'column',
-    ...shorthands.gap('8px'),
-    alignItems: 'flex-end',
-  },
-  metaItem: {
-    display: 'flex',
     alignItems: 'center',
-    ...shorthands.gap('8px'),
-    fontSize: '0.95rem',
-    color: tokens.colorNeutralForeground2,
-  },
-  metaIcon: {
-    fontSize: '1.2rem',
-    color: '#1a3a52',
-  },
-  eventContent: {
-    marginTop: '20px',
-  },
-  eventDescription: {
-    fontSize: '1rem',
-    lineHeight: '1.6',
-    color: tokens.colorNeutralForeground2,
-    marginBottom: '20px',
-    display: 'block',
-  },
-  ctaSection: {
-    textAlign: 'center',
-    marginTop: '40px',
-  },
-  ctaTitle: {
-    fontSize: '1.5rem',
-    fontWeight: '600',
-    marginBottom: '20px',
-    color: tokens.colorNeutralForeground1,
-    display: 'block',
-    textAlign: 'center',
-  },
-  ctaDescription: {
-    fontSize: '1.2rem',
-    marginBottom: '30px',
-    color: tokens.colorNeutralForeground2,
-    maxWidth: '700px',
-    margin: '0 auto 30px',
-    lineHeight: '1.6',
-    display: 'block',
-    textAlign: 'center',
-  },
-  ctaButton: {
-    backgroundColor: '#E8D4C0',
-    color: '#1a3a52',
-    fontSize: '0.95rem',
-    fontWeight: '700',
-    ...shorthands.padding('12px', '28px'),
-    height: 'auto',
-    ...shorthands.borderRadius('30px'),
-    boxShadow: '0 4px 20px rgba(232, 212, 192, 0.35)',
-    ...shorthands.transition('all', '0.3s', 'ease'),
-    '&:hover': {
-      backgroundColor: '#F0E0D4',
-      transform: 'scale(1.05)',
-      boxShadow: '0 6px 25px rgba(232, 212, 192, 0.5)',
-    },
-  },
-  gallerySection: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) auto',
-    alignItems: 'center',
-    ...shorthands.gap('8px', '32px'),
-    ...shorthands.padding('32px', '36px'),
-    ...shorthands.borderRadius('24px'),
-    backgroundColor: 'var(--surface-paper)',
-    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
-    marginBottom: '40px',
-    '@media (max-width: 720px)': { gridTemplateColumns: '1fr' },
-  },
-  galleryTitle: {
-    display: 'block',
-    gridColumn: '1',
-    ...shorthands.margin('0'),
-    fontFamily: 'var(--font-serif)',
-    fontSize: '24px',
-    fontWeight: 600,
-    color: 'var(--blue-950)',
-  },
-  galleryDescription: {
-    display: 'block',
-    gridColumn: '1',
-    ...shorthands.margin('0'),
-    fontSize: '1rem',
-    lineHeight: 1.6,
-    color: 'var(--ink-muted)',
-  },
-  galleryButton: {
-    gridColumn: '2',
-    gridRow: '1 / span 2',
-    backgroundColor: 'var(--blue-700)',
-    color: '#ffffff',
-    fontWeight: 600,
-    fontSize: '0.95rem',
-    ...shorthands.padding('12px', '24px'),
-    height: '44px',
+    ...shorthands.gap('12px'),
+    textAlign: 'left',
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
     ...shorthands.borderRadius('999px'),
-    ':hover': { backgroundColor: 'var(--blue-800)', color: '#ffffff' },
-    '@media (max-width: 720px)': { gridColumn: '1', gridRow: 'auto', justifySelf: 'start' },
+    ...shorthands.padding('9px', '18px'),
+    minHeight: '48px',
+    fontSize: '15px',
+    fontWeight: 600,
+    color: 'var(--ink-body)',
+    backgroundColor: '#ffffff',
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
+  tabOn: { backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.borderColor('var(--blue-950)') },
+  tabMeta: { fontWeight: 400, color: 'var(--ink-muted)', fontSize: '14px' },
+  tabMetaOn: { color: 'var(--blue-100)' },
+  list: { listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), borderTop: '1px solid var(--line-warm)' },
+  item: {
+    display: 'grid',
+    gridTemplateColumns: '170px minmax(0,1fr)',
+    ...shorthands.gap('24px'),
+    alignItems: 'start',
+    ...shorthands.padding('20px', '0'),
+    borderBottom: '1px solid var(--line-warm)',
+    '@media (max-width: 560px)': { gridTemplateColumns: '1fr', ...shorthands.gap('6px') },
+  },
+  time: { ...serif, fontSize: '18px', lineHeight: 1.35, color: 'var(--blue-700)' },
+  what: { display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
+  title: { fontSize: '18px', color: 'var(--blue-950)' },
+  meta: { fontSize: '15px', lineHeight: 1.5, color: 'var(--ink-muted)' },
+
+  gallery: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('96px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  galInner: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('40px') },
+  galHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', ...shorthands.gap('32px'), flexWrap: 'wrap' },
+  mosaic: {
+    display: 'grid',
+    gridTemplateColumns: '2fr 1fr 1fr',
+    gridTemplateRows: '220px 220px',
+    ...shorthands.gap('16px'),
+    '@media (max-width: 768px)': { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '200px 160px 88px' },
+  },
+  photo: { width: '100%', height: '100%', objectFit: 'cover', display: 'block', ...shorthands.borderRadius('20px'), backgroundColor: 'var(--blue-950)' },
+  photoBig: { gridRow: 'span 2', '@media (max-width: 768px)': { gridRow: 'auto', gridColumn: 'span 2' } },
+  more: {
+    gridColumn: 'span 2',
+    ...shorthands.borderRadius('20px'),
+    ...shorthands.border('1.5px', 'solid', 'var(--line-warm)'),
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shorthands.gap('10px'),
+    color: 'var(--blue-700)',
+    fontWeight: 600,
+    backgroundColor: '#ffffff',
+    textDecoration: 'none',
+    ':hover': { borderColor: 'var(--blue-700)' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
+  },
+  ctaWrap: { paddingTop: '96px', '@media (max-width: 768px)': { paddingTop: '64px' } },
 });
+
+const dayLabel = (day) => day.replace(/,\s*\d{4}$/, '');
 
 function Naacus2025Accomplishments() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const tabRefs = useRef([]);
 
-  // Get conference events from data service
-  const events = getNaacus2025Events();
+  const days = useMemo(() => {
+    const groups = [];
+    getNaacus2025Events().forEach((event) => {
+      let group = groups.find((g) => g.day === event.day);
+      if (!group) {
+        group = { day: event.day, events: [] };
+        groups.push(group);
+      }
+      group.events.push(event);
+    });
+    return groups;
+  }, []);
+  // Open on the main conference day, as the mockup does.
+  const [active, setActive] = useState(Math.min(1, days.length - 1));
+  const current = days[active] || { day: '', events: [] };
 
+  const onTabKey = (event, index) => {
+    const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+    const back = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+    if (!forward && !back) return;
+    event.preventDefault();
+    const next = (index + (forward ? 1 : -1) + days.length) % days.length;
+    setActive(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  const facts = [t('naacus2025.dates'), t('naacus2025.revamp.city'), t('naacus2025.revamp.hostedBy'), t('naacus2025.revamp.themeFrom')];
 
   return (
     <>
@@ -384,105 +177,92 @@ function Naacus2025Accomplishments() {
         crumbs={[{ label: t('header.nav.events'), to: '/events' }]}
         title={t('naacus2025.subtitle')}
         lede={t('naacus2025.heroLede')}
-        aside={
-          <dl className={styles.facts}>
-            {[
-              [<Calendar24Regular key="i" />, t('naacus2025.factDates'), t('naacus2025.dates')],
-              [<Location24Regular key="i" />, t('naacus2025.factLocation'), t('naacus2025.location')],
-              [<People24Regular key="i" />, t('naacus2025.factHost'), t('naacus2025.host')],
-            ].map(([icon, label, value]) => (
-              <div key={label} className={styles.fact}>
-                <span className={styles.factIcon} aria-hidden="true">{icon}</span>
-                <div>
-                  <dt className={styles.factLabel}>{label}</dt>
-                  <dd className={styles.factValue}>{value}</dd>
-                </div>
-              </div>
+        photo="/images/hero/0cddcc4.webp"
+        photoAlt={t('hero.photoAlt')}
+      />
+
+      <section className={styles.glance} aria-label={t('naacus2025.revamp.atAGlance')}>
+        <div className={styles.wrap}>
+          <ul className={styles.stats}>
+            {facts.map((fact) => <li key={fact} className={styles.stat}>{fact}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section id="naacus2025" className={styles.programme} aria-labelledby="naacus2025-programme">
+        <div className={styles.progGrid}>
+          <div className={styles.progSide}>
+            <SectionHeading
+              id="naacus2025-programme"
+              eyebrow={t('naacus2025.revamp.programmeEyebrow')}
+              title={t('naacus2025.revamp.programmeTitle')}
+              subtitle={t('naacus2025.revamp.programmeLead')}
+            />
+            <div className={styles.tabs} role="tablist" aria-label={t('naacus2025.revamp.dayLabel')} aria-orientation="vertical">
+              {days.map((group, index) => (
+                <button
+                  key={group.day}
+                  ref={(node) => { tabRefs.current[index] = node; }}
+                  type="button"
+                  role="tab"
+                  id={`naacus2025-tab-${index}`}
+                  aria-selected={index === active}
+                  aria-controls="naacus2025-panel"
+                  tabIndex={index === active ? 0 : -1}
+                  className={mergeClasses(styles.tab, index === active && styles.tabOn)}
+                  onClick={() => setActive(index)}
+                  onKeyDown={(event) => onTabKey(event, index)}
+                >
+                  {dayLabel(group.day)}
+                  <span className={mergeClasses(styles.tabMeta, index === active && styles.tabMetaOn)}>
+                    {t('naacus2025.revamp.sessions', { count: group.events.length })}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <ol className={styles.list} role="tabpanel" id="naacus2025-panel" aria-labelledby={`naacus2025-tab-${active}`}>
+            {current.events.map((event) => (
+              <li key={event.id} className={styles.item}>
+                <span className={styles.time}>{event.time}</span>
+                <span className={styles.what}>
+                  <b className={styles.title}>{event.title}</b>
+                  <span className={styles.meta}>{[event.presenter, event.location].filter(Boolean).join(' · ')}</span>
+                  {event.summary && <span className={styles.meta}>{event.summary}</span>}
+                </span>
+              </li>
             ))}
-            <p className={styles.factGoal}>{t('naacus2025.goal')}</p>
-          </dl>
-        }
-      />
-
-      <div id="naacus2025" className={styles.accomplishments}>
-      <div className={styles.content}>
-        <Text as="h2" className={styles.sectionTitle}>
-          {t('naacus2025.scheduleTitle')}
-        </Text>
-        
-        <Text as="p" className={styles.sectionDescription}>
-          {t('naacus2025.scheduleDescription')}
-        </Text>
-
-        {/* Photo Gallery Callout */}
-        <div className={styles.gallerySection}>
-          <Text as="h3" className={styles.galleryTitle}>
-            {t('naacus2025.galleryTitle')}
-          </Text>
-          <Text as="p" className={styles.galleryDescription}>
-            {t('naacus2025.galleryDescription')}
-          </Text>
-          <Button
-            as="a"
-            href="https://www.sikapalens.com/kwame-frimpong---family--kids-birthday-graduation"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.galleryButton}
-          >
-            {t('naacus2025.galleryButton')}
-          </Button>
+          </ol>
         </div>
+      </section>
 
-        <div className={styles.eventsContainer}>
-          {events.map((event) => {
-            const hasPresenter = Boolean(event.presenter);
-            return (
-            <Card key={event.id} className={hasPresenter ? styles.eventCard : styles.eventCardMuted}>
-              <div className={styles.eventHeader}>
-                <div className={styles.eventTitleSection}>
-                  <Text className={styles.eventDay}>{event.day}</Text>
-                  <Text className={styles.eventTitle}>{event.title}</Text>
-                  {hasPresenter && (
-                    <Text className={styles.eventPresenter}>{t('naacus2025.presenter')} {event.presenter}</Text>
-                  )}
-                </div>
-                
-                <div className={styles.eventMeta}>
-                  <div className={styles.metaItem}>
-                    <Clock24Regular className={styles.metaIcon} />
-                    <span>{event.time}</span>
-                  </div>
-                  <div className={styles.metaItem}>
-                    <Location24Regular className={styles.metaIcon} />
-                    <span>{event.location}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Summaries, videos and photos appear only once real content is added
-                  to naacus2025EventsData (summary / videoUrl / photosUrl); no placeholders. */}
-              {event.summary && (
-                <div className={styles.eventContent}>
-                  <Text className={styles.eventDescription}>
-                    <strong>{t('naacus2025.summary')}</strong> {event.summary}
-                  </Text>
-                </div>
-              )}
-            </Card>
-            );
-          })}
+      <section id="gallery" className={styles.gallery} aria-labelledby="naacus2025-gallery">
+        <div className={styles.galInner}>
+          <div className={styles.galHead}>
+            <SectionHeading id="naacus2025-gallery" eyebrow={t('naacus2025.revamp.galleryEyebrow')} title={t('naacus2025.revamp.galleryTitle')} />
+            <Button variant="secondary" href={GALLERY_URL} target="_blank" rel="noopener noreferrer">{t('naacus2025.revamp.seeAll')}</Button>
+          </div>
+          <div className={styles.mosaic}>
+            <img className={mergeClasses(styles.photo, styles.photoBig)} src="/images/hero/0cddcc4.webp" alt={t('hero.photoAlt')} loading="lazy" />
+            <img className={styles.photo} src="/images/hero/921e3ed.webp" alt={t('naacus2025.revamp.photoWomen')} loading="lazy" />
+            <img className={styles.photo} src="/images/hero/2074c6e.webp" alt={t('naacus2025.revamp.photoYouth')} loading="lazy" />
+            <a className={styles.more} href={GALLERY_URL} target="_blank" rel="noopener noreferrer">
+              {t('naacus2025.revamp.browseGallery')} <span aria-hidden="true">→</span>
+            </a>
+          </div>
         </div>
+      </section>
+
+      <div className={styles.ctaWrap}>
+        <CtaBand
+          title={t('naacus2025.ctaBandTitle')}
+          text={t('naacus2025.ctaBandText')}
+          primary={t('naacus2025.ctaBandPrimary')}
+          primaryHref="/2027"
+          secondary={t('naacus2025.ctaBandSecondary')}
+          secondaryHref={getConventionUpdatesMailto()}
+        />
       </div>
-      </div>
-      <CtaBand
-        ground="ivory"
-        title={t('naacus2025.ctaBandTitle')}
-        text={t('naacus2025.ctaBandText')}
-        primary={t('naacus2025.ctaBandPrimary')}
-        primaryHref="/2027"
-        secondary={t('naacus2025.ctaBandSecondary')}
-        secondaryHref={getConventionUpdatesMailto()}
-      />
     </>
   );
 }

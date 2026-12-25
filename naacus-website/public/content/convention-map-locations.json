@@ -1,81 +1,42 @@
 {
-  "lastUpdated": "2026-07-22",
-  "center": {
-    "lat": 39.9612,
-    "lng": -82.9988
-  },
+  "lastUpdated": "2026-12-24",
+  "center": { "lat": 39.9526, "lng": -75.1652 },
   "locations": [
     {
-      "id": "venue-main",
-      "name": "St. Francis DeSales Parish Campus",
-      "category": "venue",
-      "lat": 39.9657,
-      "lng": -82.9548,
-      "address": "4212 Karl Rd, Columbus, OH 43224",
-      "description": "Primary convention sessions, liturgy, and major gatherings."
-    },
-    {
-      "id": "church-nearby",
-      "name": "St. Joseph Cathedral",
+      "id": "church-cathedral",
+      "name": "Cathedral Basilica of Saints Peter and Paul",
       "category": "church",
-      "lat": 39.9625,
-      "lng": -82.9987,
-      "address": "212 E Broad St, Columbus, OH 43215",
-      "description": "Nearby Catholic church for additional prayer and mass options."
+      "lat": 39.9573,
+      "lng": -75.1690,
+      "address": "1723 Race St, Philadelphia, PA 19103",
+      "description": "Mother church of the Archdiocese of Philadelphia, on Logan Square."
     },
     {
-      "id": "hotel-downtown",
-      "name": "Hilton Columbus Downtown",
-      "category": "hotel",
-      "lat": 39.969,
-      "lng": -83.0042,
-      "address": "402 N High St, Columbus, OH 43215",
-      "description": "Recommended hotel option with central access to city amenities."
-    },
-    {
-      "id": "airport-cmh",
-      "name": "John Glenn Columbus International Airport",
+      "id": "airport-phl",
+      "name": "Philadelphia International Airport (PHL)",
       "category": "airport",
-      "lat": 39.998,
-      "lng": -82.8919,
-      "address": "4600 International Gateway, Columbus, OH 43219",
-      "description": "Primary airport for attendees traveling into Columbus."
+      "lat": 39.8744,
+      "lng": -75.2424,
+      "address": "8000 Essington Ave, Philadelphia, PA 19153",
+      "description": "The nearest airport. SEPTA's Airport Line runs to Center City."
     },
     {
-      "id": "parking-garage",
-      "name": "Convention Parking Garage",
-      "category": "parking",
-      "lat": 39.9668,
-      "lng": -82.9534,
-      "address": "4205 Karl Rd, Columbus, OH 43224",
-      "description": "Overflow parking area for conference and worship sessions."
-    },
-    {
-      "id": "transport-hub",
-      "name": "COTA Transit Center",
+      "id": "transport-30th-street",
+      "name": "30th Street Station",
       "category": "transport",
-      "lat": 39.9632,
-      "lng": -82.9998,
-      "address": "33 N High St, Columbus, OH 43215",
-      "description": "Downtown transit connection point for buses and local routes."
+      "lat": 39.9557,
+      "lng": -75.1820,
+      "address": "2955 Market St, Philadelphia, PA 19104",
+      "description": "Amtrak and SEPTA Regional Rail."
     },
     {
-      "id": "service-pharmacy",
-      "name": "CVS Pharmacy - Downtown",
-      "category": "service",
-      "lat": 39.9618,
-      "lng": -82.9999,
-      "address": "68 E Spring St, Columbus, OH 43215",
-      "description": "Nearby pharmacy for health and travel essentials."
-    },
-    {
-      "id": "service-atm",
-      "name": "Chase Bank ATM - High Street",
-      "category": "service",
-      "lat": 39.9651,
-      "lng": -83.0012,
-      "address": "150 N High St, Columbus, OH 43215",
-      "description": "Convenient ATM access near key event and hotel zones."
+      "id": "transport-jefferson",
+      "name": "Jefferson Station",
+      "category": "transport",
+      "lat": 39.9525,
+      "lng": -75.1581,
+      "address": "1101 Market St, Philadelphia, PA 19107",
+      "description": "SEPTA Regional Rail, including the Airport Line, in Center City."
     }
   ]
 }

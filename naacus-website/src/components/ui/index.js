@@ -16,3 +16,4 @@ export { default as SocialLinks } from './SocialLinks';
 export { default as Weave } from './Weave';
 export { default as PageHero } from './PageHero';
 export { default as CtaBand } from './CtaBand';
+export { default as Field } from './Field';

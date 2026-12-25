@@ -73,6 +73,33 @@
         "mapsScriptLoadFailed": "Google Maps script failed to load.",
         "mapsInitFailed": "Google Maps failed to initialize.",
         "mapDataLoadFailed": "Unable to load conference map data."
+      },
+      "revamp": {
+        "title": "Find your way in Philadelphia",
+        "lede": "Nearby churches, airports and transit for the NAACUS 2027 National Conference. Filter by category and open directions in one tap.",
+        "register": "Register for the conference",
+        "back": "Back to the conference",
+        "searchLabel": "Search near the conference",
+        "searchPlaceholder": "Restaurants, pharmacies, parishes…",
+        "categoriesLabel": "Categories",
+        "directions": "Directions",
+        "venuePending": "The conference venue and hotel will be added to the map as soon as the committee announces them.",
+        "travelEyebrow": "Getting there",
+        "travelTitle": "Travel to Philadelphia",
+        "travel": {
+          "air": {
+            "title": "By air",
+            "text": "Philadelphia International Airport (PHL) is the nearest airport. SEPTA’s Airport Line connects it to Center City."
+          },
+          "train": {
+            "title": "By train",
+            "text": "Amtrak and SEPTA Regional Rail stop at 30th Street Station, a short ride from Center City."
+          },
+          "car": {
+            "title": "By car",
+            "text": "Parking at or near the venue will be shared once the committee announces the venue."
+          }
+        }
       }
     },
     "support": {
@@ -121,7 +148,46 @@
     "firstName": "First Name",
     "email": "Email",
     "viewDetails": "View Details",
-    "highlights": "Highlights"
+    "highlights": "Highlights",
+    "page": {
+      "title": "Gather with us",
+      "lede": "Conferences, retreats and formation events that strengthen faith, leadership and family life across the United States.",
+      "featured": "Featured",
+      "featuredText": "Our signature biennial gathering: unity in Christ, evangelization and our shared heritage.",
+      "details": "Details",
+      "upcoming": "Upcoming",
+      "filterLabel": "Filter events",
+      "all": "All",
+      "viewDetails": "View details",
+      "none": "Nothing scheduled in this category yet.",
+      "lookBack": "Look back",
+      "pastTitle": "NAACUS 2025: a historic gathering",
+      "pastText": "Hosted by Region 6 in Columbus, Ohio, July 18–20, 2025. Three days of worship, formation and fellowship under the theme “United in Christ for Evangelization” (1 Cor 1:10–13).",
+      "relive": "Relive NAACUS 2025",
+      "gallery": "Photo gallery",
+      "facts": {
+        "theme": {
+          "label": "Theme",
+          "value": "United in Christ for Evangelization"
+        },
+        "goal": {
+          "label": "Goal",
+          "value": "African Catholics’ faith and culture in action"
+        },
+        "where": {
+          "label": "Where",
+          "value": "St. Francis DeSales, Columbus"
+        },
+        "host": {
+          "label": "Host",
+          "value": "Region 6"
+        }
+      },
+      "chapterTitle": "Planning a chapter event?",
+      "chapterText": "NAACUS can help with speakers, formation tracks, youth engagement and partnership with your local diocese.",
+      "chapterCta": "Contact event coordination",
+      "chapterVolunteer": "Join a volunteer team"
+    }
   },
   "naacus2025": {
     "photosToBeAdded": "Photos to be added",
@@ -152,7 +218,25 @@
     "ctaBandTitle": "Join us in Philadelphia in 2027",
     "ctaBandText": "The NAACUS 2027 National Conference takes place July 29 to August 1, 2027.",
     "ctaBandPrimary": "See the 2027 conference",
-    "ctaBandSecondary": "Get conference updates"
+    "ctaBandSecondary": "Get conference updates",
+    "revamp": {
+      "city": "Columbus, Ohio",
+      "hostedBy": "Hosted by Region 6",
+      "themeFrom": "Theme from 1 Corinthians 1:10–13",
+      "atAGlance": "At a glance",
+      "programmeEyebrow": "Programme",
+      "programmeTitle": "Three days in Columbus",
+      "programmeLead": "Retreats, Masses, a keynote, workshops in English and French, and a celebration.",
+      "dayLabel": "Day",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "galleryEyebrow": "Gallery",
+      "galleryTitle": "Photos from 2025",
+      "seeAll": "See all photos",
+      "photoWomen": "Women’s Ministry gathering",
+      "photoYouth": "Youth Ministry activity",
+      "browseGallery": "Browse the full photo gallery"
+    }
   },
   "prayerLibrary": {
     "youthFeatured": "★ Youth Featured",
@@ -183,7 +267,7 @@
       },
       "dialogTitle": "Submit Your Prayer Video",
       "thankYouMessage": "Your submission has been received. Our media team will review it and get back to you soon.",
-      "button": "Submit a Prayer Video",
+      "button": "Submit a prayer video",
       "guideline1": "Record one of the 7 standard Catholic prayers listed above",
       "guideline2": "Wear African attire to celebrate our cultural heritage",
       "guideline3": "Pray in your native African language",
@@ -196,13 +280,13 @@
     "subtitle": "A growing library of Catholic prayers recorded in African languages from communities across the United States. Celebrating our heritage, uniting our faith.",
     "title": "African Catholic Prayers",
     "filters": {
-      "prayer": "Filter by Prayer",
-      "country": "Filter by Country",
-      "language": "Filter by Language",
-      "allPrayers": "All Prayers",
-      "allCountries": "All Countries",
-      "allLanguages": "All Languages",
-      "clear": "Clear Filters"
+      "prayer": "Filter by prayer",
+      "country": "Filter by country",
+      "language": "Filter by language",
+      "allPrayers": "All prayers",
+      "allCountries": "All countries",
+      "allLanguages": "All languages",
+      "clear": "Clear filters"
     },
     "comingSoon": "Coming Soon",
     "viewVideos": "View Videos →",
@@ -219,6 +303,24 @@
       "youthFeatured": "Youth Featured",
       "videos": "videos"
     },
-    "heroEyebrow": "African Catholic prayers"
+    "heroEyebrow": "African Catholic prayers",
+    "revamp": {
+      "title": "The prayers of the Church, in the languages of home",
+      "statPrayers": "core prayers",
+      "statLanguages": "languages",
+      "statCountries": "countries",
+      "statYouth": "youth featured",
+      "browse": "Browse the library",
+      "youth": "Youth",
+      "none": "The first prayer videos are being reviewed by the media team and will appear here soon.",
+      "addVoice": "Add your voice",
+      "submitText": "Individuals, families and parish groups are invited to record a Catholic prayer in their native African language. Email your video link to info@naacus.org.",
+      "step1": "Record one of the 7 standard Catholic prayers",
+      "step2": "Wear African attire to celebrate our heritage",
+      "step3": "Pray in your native African language",
+      "step4": "Feature youth whenever possible",
+      "step5": "Include your parish and church community",
+      "close": "Close"
+    }
   }
 }

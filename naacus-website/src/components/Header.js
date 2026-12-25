@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -13,7 +13,7 @@ import {
   MenuDivider,
   Button,
 } from '@fluentui/react-components';
-import { Navigation24Regular, ChevronDownFilled } from '@fluentui/react-icons';
+import { Navigation24Regular } from '@fluentui/react-icons';
 import { handleNavigation, isActivePath } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
 
@@ -102,11 +102,12 @@ const useStyles = makeStyles({
     letterSpacing: '0.12em',
     textTransform: 'uppercase',
     color: 'var(--leaf-700)',
-    '@media (max-width: 1499px)': { display: 'none' },
+    '@media (max-width: 1279px)': { display: 'none' },
   },
   nav: {
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'center',
     ...shorthands.gap('2px'),
     flex: 1,
     minWidth: 0,
@@ -117,11 +118,12 @@ const useStyles = makeStyles({
     alignItems: 'center',
     ...shorthands.gap('4px'),
     height: '40px',
-    ...shorthands.padding('0', '10px'),
+    ...shorthands.padding('0', '11px'),
     ...shorthands.border('none'),
     ...shorthands.borderRadius('999px'),
     backgroundColor: 'transparent',
     color: 'var(--ink-body)',
+    textDecoration: 'none',
     fontFamily: 'inherit',
     fontSize: '15px',
     fontWeight: 500,
@@ -269,7 +271,6 @@ function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { trackCTA } = useAnalytics();
-  const [openKey, setOpenKey] = useState(null);
 
   const go = (path, label) => {
     if (label) trackCTA('navigation', 'header_menu', label);
@@ -290,36 +291,21 @@ function Header() {
         </button>
 
         <nav className={styles.nav} aria-label={t('header.mainNavigation')}>
-          {NAV_SECTIONS.map((section) => (
-            <Menu
-              key={section.key}
-              open={openKey === section.key}
-              onOpenChange={(_, data) => setOpenKey(data.open ? section.key : null)}
-            >
-              <MenuTrigger disableButtonEnhancement>
-                <button
-                  type="button"
-                  className={mergeClasses(styles.navLink, isSectionActive(section, location.pathname) && styles.navLinkOn)}
-                  aria-current={isSectionActive(section, location.pathname) ? 'true' : undefined}
-                >
-                  {t(section.labelKey)} <ChevronDownFilled aria-hidden="true" />
-                </button>
-              </MenuTrigger>
-              <MenuPopover className={styles.popover}>
-                <MenuList>
-                  {section.items.map((item) => (
-                    <MenuItem
-                      key={item.path}
-                      className={isOn(item.path) ? styles.itemOn : undefined}
-                      onClick={() => go(item.path, item.action)}
-                    >
-                      {t(item.labelKey)}
-                    </MenuItem>
-                  ))}
-                </MenuList>
-              </MenuPopover>
-            </Menu>
-          ))}
+          {NAV_SECTIONS.map((section) => {
+            const on = isSectionActive(section, location.pathname);
+            const target = section.items[0].path;
+            return (
+              <a
+                key={section.key}
+                href={target}
+                className={mergeClasses(styles.navLink, on && styles.navLinkOn)}
+                aria-current={on ? 'page' : undefined}
+                onClick={(e) => { e.preventDefault(); go(target, section.items[0].action); }}
+              >
+                {t(section.labelKey)}
+              </a>
+            );
+          })}
         </nav>
 
         <div className={styles.right}>

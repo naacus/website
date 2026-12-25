@@ -81,6 +81,33 @@
         "mapsScriptLoadFailed": "Le script Google Maps n'a pas pu etre charge.",
         "mapsInitFailed": "Google Maps n'a pas pu etre initialise.",
         "mapDataLoadFailed": "Impossible de charger les donnees de la carte du congres."
+      },
+      "revamp": {
+        "title": "Se repérer à Philadelphie",
+        "lede": "Églises proches, aéroports et transports pour la Conférence nationale NAACUS 2027. Filtrez par catégorie et ouvrez l’itinéraire en un geste.",
+        "register": "S’inscrire à la conférence",
+        "back": "Retour à la conférence",
+        "searchLabel": "Rechercher près de la conférence",
+        "searchPlaceholder": "Restaurants, pharmacies, paroisses…",
+        "categoriesLabel": "Catégories",
+        "directions": "Itinéraire",
+        "venuePending": "Le lieu de la conférence et l’hôtel seront ajoutés au plan dès que le comité les annoncera.",
+        "travelEyebrow": "S’y rendre",
+        "travelTitle": "Venir à Philadelphie",
+        "travel": {
+          "air": {
+            "title": "En avion",
+            "text": "L’aéroport international de Philadelphie (PHL) est le plus proche. La ligne Airport de SEPTA le relie au centre-ville."
+          },
+          "train": {
+            "title": "En train",
+            "text": "Amtrak et les trains régionaux SEPTA desservent la gare de 30th Street, à quelques minutes du centre-ville."
+          },
+          "car": {
+            "title": "En voiture",
+            "text": "Le stationnement sur place ou à proximité sera précisé dès que le comité annoncera le lieu."
+          }
+        }
       }
     },
     "moreUpcomingEvents": "Plus d'Événements à Venir",
@@ -121,7 +148,46 @@
       "title": "Avertissement"
     },
     "closeRegistrationDialog": "Fermer la fenêtre d'inscription",
-    "submitting": "Envoi..."
+    "submitting": "Envoi...",
+    "page": {
+      "title": "Rassemblons-nous",
+      "lede": "Conférences, retraites et formations qui fortifient la foi, le leadership et la vie familiale à travers les États-Unis.",
+      "featured": "À la une",
+      "featuredText": "Notre grand rassemblement biennal : l’unité dans le Christ, l’évangélisation et notre héritage commun.",
+      "details": "Détails",
+      "upcoming": "À venir",
+      "filterLabel": "Filtrer les événements",
+      "all": "Tous",
+      "viewDetails": "Voir les détails",
+      "none": "Rien n’est encore prévu dans cette catégorie.",
+      "lookBack": "Retour sur",
+      "pastTitle": "NAACUS 2025 : un rassemblement historique",
+      "pastText": "Organisée par la Région 6 à Columbus (Ohio), du 18 au 20 juillet 2025. Trois jours de prière, de formation et de fraternité sur le thème « Unis dans le Christ pour l’évangélisation » (1 Co 1, 10-13).",
+      "relive": "Revivre NAACUS 2025",
+      "gallery": "Galerie photos",
+      "facts": {
+        "theme": {
+          "label": "Thème",
+          "value": "Unis dans le Christ pour l’évangélisation"
+        },
+        "goal": {
+          "label": "Objectif",
+          "value": "La foi et la culture des catholiques africains en action"
+        },
+        "where": {
+          "label": "Lieu",
+          "value": "St. Francis DeSales, Columbus"
+        },
+        "host": {
+          "label": "Hôte",
+          "value": "Région 6"
+        }
+      },
+      "chapterTitle": "Vous organisez un événement local ?",
+      "chapterText": "NAACUS peut vous aider avec des intervenants, des parcours de formation, l’engagement des jeunes et le partenariat avec votre diocèse.",
+      "chapterCta": "Contacter la coordination",
+      "chapterVolunteer": "Rejoindre une équipe de bénévoles"
+    }
   },
   "naacus2025": {
     "title": "NAACUS 2025 : Un Rassemblement Historique",
@@ -152,7 +218,25 @@
     "ctaBandTitle": "Rejoignez-nous à Philadelphie en 2027",
     "ctaBandText": "La Conférence nationale NAACUS 2027 se tiendra du 29 juillet au 1er août 2027.",
     "ctaBandPrimary": "Voir la conférence 2027",
-    "ctaBandSecondary": "Recevoir les nouvelles de la conférence"
+    "ctaBandSecondary": "Recevoir les nouvelles de la conférence",
+    "revamp": {
+      "city": "Columbus (Ohio)",
+      "hostedBy": "Organisée par la Région 6",
+      "themeFrom": "Thème tiré de 1 Corinthiens 1, 10-13",
+      "atAGlance": "En bref",
+      "programmeEyebrow": "Programme",
+      "programmeTitle": "Trois jours à Columbus",
+      "programmeLead": "Retraites, messes, une conférence principale, des ateliers en anglais et en français, et une fête.",
+      "dayLabel": "Jour",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "galleryEyebrow": "Galerie",
+      "galleryTitle": "Photos de 2025",
+      "seeAll": "Voir toutes les photos",
+      "photoWomen": "Rencontre du ministère des femmes",
+      "photoYouth": "Activité du ministère des jeunes",
+      "browseGallery": "Parcourir toute la galerie photos"
+    }
   },
   "prayerLibrary": {
     "title": "Prières Catholiques Africaines",
@@ -219,6 +303,24 @@
         "submit": "Soumettre"
       }
     },
-    "heroEyebrow": "Prières catholiques africaines"
+    "heroEyebrow": "Prières catholiques africaines",
+    "revamp": {
+      "title": "Les prières de l’Église, dans les langues de chez nous",
+      "statPrayers": "prières essentielles",
+      "statLanguages": "langues",
+      "statCountries": "pays",
+      "statYouth": "avec des jeunes",
+      "browse": "Parcourir la bibliothèque",
+      "youth": "Jeunes",
+      "none": "Les premières vidéos de prière sont en cours de validation par l’équipe média et apparaîtront ici bientôt.",
+      "addVoice": "Ajoutez votre voix",
+      "submitText": "Les personnes, familles et groupes paroissiaux sont invités à enregistrer une prière catholique dans leur langue africaine maternelle. Envoyez le lien de votre vidéo à info@naacus.org.",
+      "step1": "Enregistrez l’une des 7 prières catholiques essentielles",
+      "step2": "Portez une tenue africaine pour célébrer notre héritage",
+      "step3": "Priez dans votre langue africaine maternelle",
+      "step4": "Faites participer des jeunes autant que possible",
+      "step5": "Associez votre paroisse et votre communauté",
+      "close": "Fermer"
+    }
   }
 }

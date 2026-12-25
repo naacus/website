@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { makeStyles, shorthands, Text, tokens, mergeClasses } from '@fluentui/react-components';
+import { makeStyles, shorthands, tokens, mergeClasses } from '@fluentui/react-components';
+import { ChatRegular, LockClosedRegular, MailRegular } from '@fluentui/react-icons';
 import PageWrapper from '../components/PageWrapper';
+import { Button, IconTile, SectionHeading } from '../components/ui';
 import PaymentItemCard from '../components/PaymentItemCard';
 import paymentConfig from '../config/paymentConfig';
 import { useAnalytics } from '../hooks/useAnalytics';
@@ -106,20 +108,34 @@ const useStyles = makeStyles({
       justifySelf: 'center',
     },
   },
-  note: {
-    marginTop: '0',
-    paddingTop: '0',
-    color: tokens.colorNeutralForeground2,
-    fontSize: '0.95rem',
-    textAlign: 'center',
+  help: {
+    listStyleType: 'none',
+    ...shorthands.margin('48px', '0', '0'),
+    ...shorthands.padding('24px', '28px'),
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) auto',
+    ...shorthands.gap('24px'),
+    alignItems: 'center',
+    backgroundColor: 'var(--surface-paper)',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('22px'),
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
   },
-  noteLine: {
-    display: 'block',
-  },
+  helpItem: { display: 'flex', alignItems: 'center', ...shorthands.gap('14px') },
+  helpTitle: { display: 'block', fontSize: '15px', color: 'var(--blue-950)' },
+  helpText: { display: 'block', fontSize: '13.5px', lineHeight: 1.5, color: 'var(--ink-muted)' },
+  helpAction: { justifySelf: 'end', '@media (max-width: 960px)': { justifySelf: 'start' } },
 });
+
+const HELP = [
+  { key: 'secure', tone: 'blue', icon: <LockClosedRegular /> },
+  { key: 'receipt', tone: 'sun', icon: <MailRegular /> },
+  { key: 'other', tone: 'leaf', icon: <ChatRegular /> },
+];
 
 function DuesRegistrationPage() {
   const styles = useStyles();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const { trackCTA } = useAnalytics();
   const stripePublishableKey = paymentConfig.stripe.publishableKey;
@@ -207,6 +223,11 @@ function DuesRegistrationPage() {
       }}
     >
       <section className={styles.section}>
+        <SectionHeading
+          eyebrow={t('donation.duesRegistrationPage.revamp.eyebrow')}
+          title={t('donation.duesRegistrationPage.revamp.title')}
+          subtitle={t('donation.duesRegistrationPage.revamp.subtitle')}
+        />
 
         <div className={styles.grid}>
           {duesItems.map((item) => (
@@ -230,11 +251,22 @@ function DuesRegistrationPage() {
           ))}
         </div>
 
-        <Text as="p" className={styles.note}>
-          <span className={styles.noteLine}>
-            {t('donation.duesRegistrationPage.helpText')} <Link to="/contact">{t('donation.duesRegistrationPage.contactLinkText')}</Link>.
-          </span>
-        </Text>
+        <ul className={styles.help} aria-label={t('donation.duesRegistrationPage.revamp.helpLabel')}>
+          {HELP.map((item) => (
+            <li key={item.key} className={styles.helpItem}>
+              <IconTile tone={item.tone} size="md">{item.icon}</IconTile>
+              <span>
+                <b className={styles.helpTitle}>{t(`donation.duesRegistrationPage.revamp.${item.key}.title`)}</b>
+                <span className={styles.helpText}>{t(`donation.duesRegistrationPage.revamp.${item.key}.text`)}</span>
+              </span>
+            </li>
+          ))}
+          <li className={styles.helpAction}>
+            <Button variant="secondary" href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>
+              {t('donation.duesRegistrationPage.contactLinkText')}
+            </Button>
+          </li>
+        </ul>
       </section>
     </PageWrapper>
   );

@@ -196,12 +196,11 @@ export default function SiteTopBar() {
             renderTrigger={({ onClick, label, title }) => (
               <button type="button" className={mergeClasses(styles.utilLink, styles.searchBtn, styles.focus)} onClick={onClick} title={title} aria-label={label}>
                 <Search16Regular aria-hidden="true" />
-                <span className={styles.searchText}>{label}</span>
               </button>
             )}
           />
           <a href="/prayer-library" className={mergeClasses(styles.utilLink, styles.focus)} onClick={(e) => go(e, '/prayer-library')}>
-            {t('header.nav.prayers')}
+            {t('header.topBar.prayerLibrary')}
           </a>
           <a href="/contact" className={mergeClasses(styles.utilLink, styles.focus)} onClick={(e) => go(e, '/contact')}>
             {t('header.nav.contact')}

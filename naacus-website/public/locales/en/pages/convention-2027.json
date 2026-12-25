@@ -46,6 +46,86 @@
     "detailsCta": "View conference details",
     "flyerAlt": "NAACUS 2027 National Conference save the date flyer",
     "backToEvents": "All events",
-    "jsonLdDescription": "The NAACUS 2027 National Conference in Philadelphia, Pennsylvania, July 29-August 1, 2027."
+    "jsonLdDescription": "The NAACUS 2027 National Conference in Philadelphia, Pennsylvania, July 29-August 1, 2027.",
+    "revamp": {
+      "eyebrowOpen": "Registration is open",
+      "lede": "Join African Catholics from across the United States in Philadelphia for prayer, fellowship, formation and celebration.",
+      "whereShort": "Philadelphia, PA",
+      "countdown": "Countdown",
+      "earlyBird": "Early bird",
+      "until": "Until {{date}}",
+      "registrationLabel": "Registration",
+      "open": "Open now",
+      "openingSoon": "Opening soon",
+      "programmeEyebrow": "Programme",
+      "programmeTitle_one": "One day in Philadelphia",
+      "programmeTitle_other": "{{words}} days in Philadelphia",
+      "day": {
+        "first": "Opening day",
+        "middle": "Day {{n}}",
+        "last": "Closing day"
+      },
+      "programmeNote": "The full day-by-day programme, speakers and celebrants appear here once the conference committee publishes them.",
+      "registrationEyebrow": "Registration",
+      "registrationTitle": "One order for the whole family",
+      "registrationText": "Register adults, young people, children and clergy together, pay securely by card, and get your confirmation by email straight away.",
+      "registrationTextSoon": "When registration opens you will register adults, young people, children and clergy together in one order, pay securely by card and get your confirmation by email straight away.",
+      "startRegistration": "Start registration",
+      "pricesTitle": "Early-bird prices",
+      "categoriesTitle": "Who can register",
+      "pricesSoon": "Prices announced at opening",
+      "categories": {
+        "adult": {
+          "label": "Adults",
+          "note": "Full conference"
+        },
+        "youngAdult": {
+          "label": "Young adults",
+          "note": "Full conference"
+        },
+        "youth": {
+          "label": "Youth (13–17)",
+          "note": "With a parent or chaperone"
+        },
+        "child": {
+          "label": "Children (5–12)",
+          "note": "With a parent or guardian"
+        },
+        "clergy": {
+          "label": "Clergy and religious",
+          "note": "Full conference"
+        }
+      },
+      "planTitle": "Plan your trip",
+      "plan": {
+        "venue": {
+          "title": "Venue and map",
+          "text": "Venues, nearby churches, parking and transit on one map."
+        },
+        "hotel": {
+          "title": "Hotel",
+          "text": "Room block details at a group rate are shared when registration opens.",
+          "textKnown": "{{name}} room block at a group rate."
+        },
+        "travel": {
+          "title": "Travel",
+          "text": "Philadelphia International Airport (PHL) and Amtrak 30th Street Station."
+        }
+      },
+      "ctaTitle": "Help bring families to Philadelphia",
+      "ctaText": "Sponsor conference formation, liturgy, youth participation and the costs of gathering our national community.",
+      "ctaPrimary": "Give to the conference",
+      "ctaSecondary": "Questions? Contact us",
+      "countdownValue_one": "{{count}} day",
+      "countdownValue_other": "{{count}} days",
+      "countWords": [
+        "",
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five"
+      ]
+    }
   }
 }

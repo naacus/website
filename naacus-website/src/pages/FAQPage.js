@@ -1,454 +1,251 @@
-/**
- * FAQ Page
- * Displays frequently asked questions organized by category
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams, useLocation } from 'react-router-dom';
-import {
-  makeStyles,
-  shorthands,
-  Accordion,
-  AccordionItem,
-  AccordionHeader,
-  AccordionPanel,
-} from '@fluentui/react-components';
-import { Search24Regular, Dismiss24Regular } from '@fluentui/react-icons';
-import PageWrapper from '../components/PageWrapper';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
+import { ChatHelpRegular, PeopleAddRegular } from '@fluentui/react-icons';
+import { Button, Card, Eyebrow, Field, IconTile } from '../components/ui';
 import { faqData, faqCategories } from '../data/faqData';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { highlightText, getSearchQueryFromUrl } from '../utils/highlightUtils';
+import { getSearchQueryFromUrl } from '../utils/highlightUtils';
+
+const wrap = {
+  maxWidth: '1264px',
+  ...shorthands.margin('0', 'auto'),
+  ...shorthands.padding('0', '32px'),
+  boxSizing: 'border-box',
+  '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
+};
+const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' };
 
 const useStyles = makeStyles({
-  container: {
-    maxWidth: '1200px',
-    ...shorthands.margin('0', 'auto'),
-    ...shorthands.padding('30px', '20px'),
-    '@media (max-width: 768px)': {
-      ...shorthands.padding('20px', '16px'),
-    },
-  },
-  header: {
-    maxWidth: '760px',
-    ...shorthands.margin('0', '0', '32px', '0'),
-  },
-  title: {
-    fontSize: '38px',
-    fontWeight: '700',
-    ...shorthands.margin('0', '0', '8px', '0'),
-    '@media (max-width: 768px)': {
-      fontSize: '28px',
-    },
-  },
-  subtitle: {
-    fontSize: '16px',
-    fontWeight: '400',
-    ...shorthands.margin('0'),
-    maxWidth: '640px',
-    lineHeight: '1.6',
-  },
-  searchContainer: {
-    maxWidth: '640px',
-    ...shorthands.margin('0', '0', '24px', '0'),
-    position: 'relative',
-  },
-  searchInputWrapper: {
-    position: 'relative',
-    ...shorthands.borderRadius('10px'),
-    overflow: 'hidden',
-    boxShadow: '0 4px 20px rgba(0, 103, 184, 0.15)',
-    backgroundColor: '#ffffff',
-  },
-  searchInput: {
-    width: '100%',
-    ...shorthands.padding('16px', '20px'),
-    fontSize: '16px',
-    ...shorthands.border('2px', 'solid', '#e5e5e5'),
-    ...shorthands.borderRadius('10px'),
-    backgroundColor: '#ffffff',
-    color: '#262626',
-    transition: 'all 0.3s ease',
-
-    '&:focus': {
-      outline: 'none',
-      borderColor: '#0047B9',
-      boxShadow: '0 0 0 3px rgba(0, 103, 184, 0.1), 0 4px 20px rgba(0, 103, 184, 0.15)',
-    },
-
-    '&::placeholder': {
-      color: '#999999',
-    },
-  },
-  categoryContainer: {
-    ...shorthands.margin('0', '0', '24px', '0'),
-  },
-  categoryLabel: {
+  hero: { backgroundColor: 'var(--surface-paper)', borderBottom: '1px solid var(--line-warm)' },
+  heroInner: { ...wrap, paddingTop: '56px', paddingBottom: '56px', display: 'flex', flexDirection: 'column', ...shorthands.gap('16px') },
+  crumbs: {
     fontSize: '13px',
-    fontWeight: '700',
-    color: '#0047B9',
-    textTransform: 'uppercase',
-    letterSpacing: '2px',
-    ...shorthands.margin('0', '0', '10px', '0'),
+    color: 'var(--ink-muted)',
+    '& ol': { display: 'flex', listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), ...shorthands.gap('6px') },
+    '& li + li::before': { content: '"/"', marginRight: '6px' },
+    '& a': { color: 'var(--ink-muted)', textDecoration: 'none' },
   },
-  categoryGrid: {
+  h1: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', lineHeight: 1.05, color: 'var(--blue-950)', maxWidth: '860px' },
+  lede: { ...shorthands.margin('0'), fontSize: '19px', lineHeight: 1.65, color: 'var(--ink-muted)', maxWidth: '720px' },
+  tools: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), marginTop: '8px', maxWidth: '720px' },
+  chips: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('8px') },
+  chip: {
+    fontFamily: 'inherit',
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('999px'),
+    ...shorthands.padding('0', '16px'),
+    minHeight: '44px',
+    fontSize: '14.5px',
+    fontWeight: 500,
+    color: 'var(--ink-body)',
+    backgroundColor: '#ffffff',
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
+  },
+  chipOn: { backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.borderColor('var(--blue-950)') },
+
+  body: { ...shorthands.padding('72px', '0', '96px'), overflow: 'visible', '@media (max-width: 768px)': { ...shorthands.padding('48px', '0', '64px') } },
+  grid: {
+    ...wrap,
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-    ...shorthands.gap('8px'),
+    gridTemplateColumns: 'minmax(0,1fr) 360px',
+    ...shorthands.gap('64px'),
+    alignItems: 'start',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('40px') },
   },
-  categoryButton: {
-    backgroundColor: '#f5f5f5',
-    color: '#262626',
-    border: '2px solid transparent',
-    ...shorthands.padding('11px', '14px'),
-    ...shorthands.borderRadius('8px'),
-    cursor: 'pointer',
-    fontSize: '13px',
-    fontWeight: '600',
-    transition: 'all 0.3s ease',
-    textAlign: 'center',
+  groups: { display: 'flex', flexDirection: 'column', ...shorthands.gap('48px') },
+  group: { display: 'flex', flexDirection: 'column' },
+  groupTitle: { ...serif, ...shorthands.margin('0', '0', '8px'), fontSize: '28px', color: 'var(--blue-950)' },
+  details: {
+    borderBottom: '1px solid var(--line-warm)',
+    scrollMarginTop: '24px',
+    '& summary': {
+      listStyleType: 'none',
+      cursor: 'pointer',
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      ...shorthands.gap('24px'),
+      ...shorthands.padding('20px', '4px'),
+      fontSize: '18px',
+      fontWeight: 600,
+      color: 'var(--blue-950)',
+    },
+    '& summary::-webkit-details-marker': { display: 'none' },
+    '& summary:focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
+    '& summary::after': {
+      content: '"+"',
+      flexShrink: 0,
+      width: '32px',
+      height: '32px',
+      ...shorthands.borderRadius('50%'),
+      display: 'grid',
+      placeItems: 'center',
+      backgroundColor: 'var(--surface-mist)',
+      color: 'var(--blue-700)',
+      fontSize: '20px',
+      lineHeight: 1,
+    },
+    '&[open] summary::after': { content: '"−"', backgroundColor: 'var(--blue-950)', color: 'var(--sun-300)' },
+  },
+  answer: { ...shorthands.margin('0'), ...shorthands.padding('0', '4px', '22px'), fontSize: '16px', lineHeight: 1.7, color: 'var(--ink-muted)', maxWidth: '720px' },
+  mark: { backgroundColor: 'var(--sun-300)', color: 'inherit', ...shorthands.padding('0', '2px'), ...shorthands.borderRadius('3px') },
+  empty: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('16px'), color: 'var(--ink-muted)', fontSize: '17px' },
 
-    '&:hover': {
-      backgroundColor: '#0047B9',
-      color: '#ffffff',
-      borderColor: '#0047B9',
-      transform: 'translateY(-2px)',
-      boxShadow: '0 4px 12px rgba(0, 103, 184, 0.2)',
-    },
-
-    '&:active': {
-      backgroundColor: '#0047B9',
-      color: '#ffffff',
-      borderColor: '#0047B9',
-      transform: 'translateY(0)',
-    },
-  },
-  faqGrid: {
-    display: 'grid',
-    gridTemplateColumns: '1fr',
-    ...shorthands.gap('16px'),
-    '@media (min-width: 1024px)': {
-      gridTemplateColumns: '1fr 1fr',
-    },
-  },
-  categorySection: {
-    '@media (max-width: 768px)': {
-      gridColumn: '1 / -1',
-    },
-  },
-  categoryTitle: {
-    fontSize: '18px',
-    fontWeight: '700',
-    color: '#0047B9',
-    textTransform: 'capitalize',
-    ...shorthands.margin('0', '0', '10px', '0'),
-    paddingBottom: '8px',
-    borderBottom: '3px solid #0047B9',
-    position: 'relative',
-  },
-  accordion: {
-    width: '100%',
-  },
-  accordionItem: {
-    ...shorthands.margin('0', '0', '6px', '0'),
-    backgroundColor: '#ffffff',
-    ...shorthands.border('1px', 'solid', '#e5e5e5'),
-    ...shorthands.borderRadius('8px'),
-    overflow: 'hidden',
-    transition: 'all 0.3s ease',
-    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)',
-    scrollMarginTop: '54px',
-
-    '&:hover': {
-      borderColor: '#0047B9',
-      boxShadow: '0 4px 12px rgba(0, 103, 184, 0.1)',
-    },
-  },
-  accordionHeader: {
-    fontSize: '14px',
-    fontWeight: '600',
-    color: '#262626',
-    backgroundColor: '#fafafa',
-    cursor: 'pointer',
-    transition: 'all 0.2s ease',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    
-    '&:hover': {
-      backgroundColor: '#f0f7ff',
-      color: '#0047B9',
-    },
-  },
-  accordionPanel: {
-    ...shorthands.padding('12px', '14px'),
-    backgroundColor: '#ffffff',
-    color: '#555555',
-    lineHeight: '1.6',
-    fontSize: '14px',
-    borderTop: '1px solid #f0f0f0',
-  },
-  emptyState: {
-    textAlign: 'center',
-    ...shorthands.padding('60px', '40px'),
-    color: '#999999',
-    backgroundColor: '#f9f9f9',
-    ...shorthands.borderRadius('12px'),
-  },
-  emptyStateIcon: {
-    fontSize: '72px',
-    ...shorthands.margin('0', '0', '16px', '0'),
-  },
-  noResultsMessage: {
-    fontSize: '18px',
-    fontWeight: '600',
-    color: '#262626',
-    ...shorthands.margin('0', '0', '8px', '0'),
-  },
-  clearButton: {
-    backgroundColor: '#0047B9',
-    color: '#ffffff',
-    border: 'none',
-    ...shorthands.padding('10px', '24px'),
-    ...shorthands.borderRadius('6px'),
-    cursor: 'pointer',
-    fontSize: '13px',
-    fontWeight: '600',
-    transition: 'all 0.2s ease',
-    marginTop: '12px',
-
-    '&:hover': {
-      backgroundColor: '#004578',
-      transform: 'translateY(-2px)',
-      boxShadow: '0 4px 12px rgba(0, 103, 184, 0.2)',
-    },
-  },
+  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px'), position: 'sticky', top: '24px', '@media (max-width: 960px)': { position: 'static' } },
+  asideCard: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('12px') },
+  asideTitle: { ...serif, ...shorthands.margin('8px', '0', '0'), fontSize: '22px', color: 'var(--blue-950)' },
+  asideText: { ...shorthands.margin('0', '0', '8px'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)' },
 });
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Wraps search matches in <mark> as React nodes: no HTML strings, so a search can never inject markup. */
+function Highlight({ text, query, className }) {
+  const q = query.trim();
+  if (!q) return text;
+  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, 'gi'));
+  return parts.map((part, index) =>
+    part.toLowerCase() === q.toLowerCase() ? <mark key={index} className={className}>{part}</mark> : <React.Fragment key={index}>{part}</React.Fragment>
+  );
+}
 
 function FAQPage() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const navigate = useNavigate();
   const { trackCTA } = useAnalytics();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [openItems, setOpenItems] = useState([]);
-
-  // Get search query from URL parameters (from global search)
   const urlSearchQuery = getSearchQueryFromUrl(location);
+  const [searchTerm, setSearchTerm] = useState(urlSearchQuery || '');
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [openIds, setOpenIds] = useState(() => (searchParams.get('id') ? [searchParams.get('id')] : ['about-1']));
 
-  // Get FAQ ID from URL params and auto-expand it
+  // Deep links (?id=) open and scroll to their question; a global search (?q=) pre-fills the box.
   useEffect(() => {
     const faqId = searchParams.get('id');
     if (faqId) {
-      setOpenItems([faqId]);
-      // Scroll to the FAQ item after a short delay to allow render
-      setTimeout(() => {
-        const element = document.getElementById(`faq-${faqId}`);
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 100);
+      setOpenIds([faqId]);
+      const timer = setTimeout(() => document.getElementById(`faq-${faqId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+      return () => clearTimeout(timer);
     }
+    return undefined;
+  }, [searchParams]);
 
-    // If search query from global search, set it as search term
-    if (urlSearchQuery) {
-      setSearchTerm(urlSearchQuery);
-      // Find and expand FAQs matching the search query
-      const matchingIds = faqData
-        .filter(faq => 
-          faq.question.toLowerCase().includes(urlSearchQuery.toLowerCase()) ||
-          faq.answer.toLowerCase().includes(urlSearchQuery.toLowerCase())
-        )
-        .map(faq => faq.id);
-      setOpenItems(matchingIds);
-    }
-  }, [searchParams, urlSearchQuery]);
+  useEffect(() => {
+    if (urlSearchQuery) setSearchTerm(urlSearchQuery);
+  }, [urlSearchQuery]);
 
-  // Filter FAQs based on search term and selected category
-  const filteredFAQs = faqData.filter(faq => {
-    const matchesSearch =
-      faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      faq.answer.toLowerCase().includes(searchTerm.toLowerCase());
+  const query = searchTerm.trim().toLowerCase();
+  const groups = useMemo(() => {
+    const matches = faqData.filter((faq) => {
+      if (selectedCategory && faq.category !== selectedCategory) return false;
+      return !query || faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query);
+    });
+    return Object.values(faqCategories)
+      .map((category) => ({ category, items: matches.filter((faq) => faq.category === category) }))
+      .filter((group) => group.items.length > 0);
+  }, [query, selectedCategory]);
 
-    const matchesCategory = !selectedCategory || faq.category === selectedCategory;
+  const categories = Object.values(faqCategories).filter((category) => faqData.some((faq) => faq.category === category));
 
-    return matchesSearch && matchesCategory;
-  });
-
-  // Group FAQs by category
-  const groupedFAQs = Object.values(faqCategories).reduce((acc, category) => {
-    const categoryFAQs = filteredFAQs.filter(faq => faq.category === category);
-    if (categoryFAQs.length > 0) {
-      acc[category] = categoryFAQs;
-    }
-    return acc;
-  }, {});
-
-  const handleCategoryFilter = (category) => {
-    setSelectedCategory(selectedCategory === category ? null : category);
-    trackCTA('faq', 'category_filter', category);
+  const toggle = (faq) => (event) => {
+    const open = event.currentTarget.open;
+    setOpenIds((prev) => (open ? [...new Set([...prev, faq.id])] : prev.filter((id) => id !== faq.id)));
+    if (open) trackCTA('faq', 'faq_opened', faq.question);
   };
 
-  const handleFAQClick = (faqId, question) => {
-    setOpenItems(prev => 
-      prev.includes(faqId) 
-        ? prev.filter(id => id !== faqId)
-        : [...prev, faqId]
-    );
-    trackCTA('faq', 'faq_opened', question);
+  const go = (path) => (event) => {
+    event.preventDefault();
+    navigate(path);
   };
 
-  const handleOpenChange = (item) => {
-    setOpenItems(item);
-  };
+  const categoryLabel = (category) => t(`faq.categories.${category}`, { defaultValue: category });
 
   return (
-    <PageWrapper hero={{ eyebrow: t('header.nav.faq'), title: t('faq.title'), lede: t('faq.subtitle') }}>
-      <div className={styles.container}>
-
-        {/* Search Box */}
-        <div className={styles.searchContainer}>
-          <div className={styles.searchInputWrapper}>
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <Search24Regular
-                style={{
-                  position: 'absolute',
-                  left: '16px',
-                  color: '#0047B9',
-                  pointerEvents: 'none',
-                }}
-              />
-              <input
-                type="text"
-                placeholder={t('faq.searchPlaceholder')}
-                aria-label={t('faq.searchInputLabel')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className={styles.searchInput}
-                style={{
-                  paddingLeft: '48px',
-                  width: '100%',
-                }}
-              />
-              {searchTerm && (
+    <>
+      <section className={styles.hero} aria-labelledby="page-title">
+        <div className={styles.heroInner}>
+          <nav className={styles.crumbs} aria-label={t('header.breadcrumb')}>
+            <ol>
+              <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
+              <li aria-current="page">{t('header.nav.faq')}</li>
+            </ol>
+          </nav>
+          <Eyebrow as="span">{t('header.nav.faq')}</Eyebrow>
+          <h1 id="page-title" className={styles.h1}>{t('faq.title')}</h1>
+          <p className={styles.lede}>{t('faq.subtitle')}</p>
+          <div className={styles.tools}>
+            <Field
+              label={t('faq.revamp.searchLabel')}
+              type="search"
+              placeholder={t('faq.revamp.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
+            <div className={styles.chips} role="group" aria-label={t('faq.filterByCategory')}>
+              {[null, ...categories].map((category) => (
                 <button
+                  key={category || 'all'}
                   type="button"
-                  onClick={() => setSearchTerm('')}
-                  aria-label={t('faq.clearSearch')}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    color: '#999999',
+                  aria-pressed={selectedCategory === category}
+                  className={mergeClasses(styles.chip, selectedCategory === category && styles.chipOn)}
+                  onClick={() => {
+                    setSelectedCategory(category);
+                    trackCTA('faq', 'category_filter', category || 'all');
                   }}
                 >
-                  <Dismiss24Regular style={{ fontSize: '18px' }} />
+                  {category ? categoryLabel(category) : t('faq.revamp.all')}
                 </button>
-              )}
+              ))}
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Category Filter */}
-        {filteredFAQs.length > 0 && (
-          <div className={styles.categoryContainer}>
-            <div className={styles.categoryLabel}>{t('faq.filterByCategory')}</div>
-            <div className={styles.categoryGrid}>
-              {Object.entries(faqCategories).map(([key, category]) => {
-                const count = faqData.filter(faq => faq.category === category).length;
-                return (
-                  <button
-                    key={category}
-                    className={styles.categoryButton}
-                    onClick={() => handleCategoryFilter(category)}
-                    style={{
-                      backgroundColor: selectedCategory === category ? '#0047B9' : '#f5f5f5',
-                      color: selectedCategory === category ? '#ffffff' : '#262626',
-                      borderColor: selectedCategory === category ? '#0047B9' : '#e5e5e5',
-                    }}
-                  >
-                    {category} ({count})
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* FAQs Grid */}
-        {Object.keys(groupedFAQs).length > 0 ? (
-          <div className={styles.faqGrid}>
-            {Object.entries(groupedFAQs).map(([category, categoryFAQs]) => (
-              <div key={category} className={styles.categorySection}>
-                <h2 className={styles.categoryTitle}>{category}</h2>
-                <Accordion 
-                  className={styles.accordion} 
-                  collapsible
-                  openItems={openItems}
-                  onOpenChange={(_, data) => handleOpenChange(data.openItems)}
-                >
-                  {categoryFAQs.map(faq => (
-                    <AccordionItem 
-                      key={faq.id} 
-                      value={faq.id} 
-                      className={styles.accordionItem}
-                      id={`faq-${faq.id}`}
-                    >
-                      <AccordionHeader
-                        onClick={() => handleFAQClick(faq.id, faq.question)}
-                        className={styles.accordionHeader}
-                      >
-                        <span style={{ flex: 1, textAlign: 'left' }}>
-                          {searchTerm ? (
-                            <span dangerouslySetInnerHTML={{ __html: highlightText(faq.question, searchTerm) }} />
-                          ) : (
-                            faq.question
-                          )}
-                        </span>
-                        <span style={{ marginLeft: '16px', fontSize: '18px' }}>▾</span>
-                      </AccordionHeader>
-                      <AccordionPanel className={styles.accordionPanel}>
-                        {searchTerm ? (
-                          <div dangerouslySetInnerHTML={{ __html: highlightText(faq.answer, searchTerm) }} />
-                        ) : (
-                          faq.answer
-                        )}
-                      </AccordionPanel>
-                    </AccordionItem>
+      <section className={styles.body} aria-label={t('faq.revamp.questions')}>
+        <div className={styles.grid}>
+          <div className={styles.groups} aria-live="polite">
+            {groups.length > 0 ? (
+              groups.map((group) => (
+                <section key={group.category} className={styles.group} aria-labelledby={`faq-group-${group.category}`}>
+                  <h2 id={`faq-group-${group.category}`} className={styles.groupTitle}>{categoryLabel(group.category)}</h2>
+                  {group.items.map((faq) => (
+                    <details key={faq.id} id={`faq-${faq.id}`} className={styles.details} open={Boolean(query) || openIds.includes(faq.id)} onToggle={toggle(faq)}>
+                      <summary><span><Highlight text={faq.question} query={searchTerm} className={styles.mark} /></span></summary>
+                      <p className={styles.answer}><Highlight text={faq.answer} query={searchTerm} className={styles.mark} /></p>
+                    </details>
                   ))}
-                </Accordion>
+                </section>
+              ))
+            ) : (
+              <div className={styles.empty}>
+                <p style={{ margin: 0 }}>{t('faq.noResults')}</p>
+                <Button variant="secondary" onClick={() => { setSearchTerm(''); setSelectedCategory(null); }}>{t('faq.clearFilters')}</Button>
               </div>
-            ))}
+            )}
           </div>
-        ) : (
-          <div className={styles.emptyState}>
-            <div className={styles.emptyStateIcon}>🔍</div>
-            <p className={styles.noResultsMessage}>
-              {t('faq.noResults')}
-            </p>
-            <p style={{ fontSize: '14px', color: '#999999', margin: '8px 0 0 0' }}>
-              Try different keywords or clear the filters below
-            </p>
-            <button
-              onClick={() => {
-                setSearchTerm('');
-                setSelectedCategory(null);
-              }}
-              className={styles.clearButton}
-            >
-              {t('faq.clearFilters')}
-            </button>
-          </div>
-        )}
-      </div>
-    </PageWrapper>
+
+          <aside className={styles.aside}>
+            <Card variant="tinted" className={styles.asideCard}>
+              <IconTile tone="blue" size="lg"><ChatHelpRegular /></IconTile>
+              <h3 className={styles.asideTitle}>{t('faq.revamp.stillTitle')}</h3>
+              <p className={styles.asideText}>{t('faq.revamp.stillText')}</p>
+              <Button href="/contact" onClick={go('/contact')} block>{t('faq.revamp.contact')}</Button>
+            </Card>
+            <Card variant="outline" className={styles.asideCard}>
+              <IconTile tone="sun" size="lg"><PeopleAddRegular /></IconTile>
+              <h3 className={styles.asideTitle}>{t('faq.revamp.newTitle')}</h3>
+              <p className={styles.asideText}>{t('faq.revamp.newText')}</p>
+              <Button variant="link" href="/membership" onClick={go('/membership')}>{t('header.becomeMember')}</Button>
+            </Card>
+          </aside>
+        </div>
+      </section>
+    </>
   );
 }
 

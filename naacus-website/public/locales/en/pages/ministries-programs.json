@@ -36,7 +36,62 @@
     "heroTitle": "What NAACUS does",
     "ctaBandTitle": "Find your place in the mission",
     "ctaBandText": "Join a ministry, volunteer at an event, or become a member of NAACUS.",
-    "ctaBandPrimary": "Explore ministries"
+    "ctaBandPrimary": "Explore ministries",
+    "revamp": {
+      "eyebrow": "Programs and activities",
+      "title": "What NAACUS does",
+      "lede": "Five areas of work carry our mission: gathering African Catholic communities, promoting their faith, and ensuring their full and active participation in the life of the Church.",
+      "areasEyebrow": "Our work",
+      "areasTitle": "Five areas of mission",
+      "areas": {
+        "pastoral": {
+          "title": "Pastoral care and parish connection",
+          "text": "Supporting African Catholic communities and strengthening their connection with parishes, dioceses and national Catholic organizations."
+        },
+        "heritage": {
+          "title": "Heritage and culture awareness",
+          "text": "Raising awareness of the presence, heritage and cultures of African Catholics in the U.S., and encouraging culturally rooted liturgy in ethnic languages and traditions."
+        },
+        "family": {
+          "title": "Family life and vocations",
+          "text": "Building up family life and vocations, and nurturing leadership among laity, youth, young adults and those discerning priesthood and religious life."
+        },
+        "evangelization": {
+          "title": "Evangelization and catechesis",
+          "text": "Promoting evangelization, catechesis and service, so that African Catholics witness to Christ in their parishes and communities."
+        },
+        "collaboration": {
+          "title": "Collaboration and advocacy",
+          "text": "Dialogue with diocesan offices, national Catholic partners and other ecclesial communities, and advocacy for social justice in African communities."
+        }
+      },
+      "listEyebrow": "Programs",
+      "listTitle": "How we live it out",
+      "listLead": "Programs run nationally and in local communities all year.",
+      "seeEvents": "See upcoming events",
+      "list": [
+        "Community gatherings and fellowship events",
+        "Workshops on faith, family and leadership",
+        "National conferences celebrating African Catholic faith and culture",
+        "Leadership formation and mentorship",
+        "Cultural celebrations and liturgical events",
+        "Youth and young adult ministry",
+        "Marriage and family life support",
+        "Outreach and service projects"
+      ],
+      "servedEyebrow": "Who we serve",
+      "servedTitle": "A community for every African Catholic",
+      "groups": [
+        "Immigrants",
+        "Migrants",
+        "Refugees",
+        "Students",
+        "Professionals",
+        "Families",
+        "Older adults",
+        "The African diaspora"
+      ]
+    }
   },
   "ministryDetail": {
     "breadcrumb": "Breadcrumb",
@@ -53,6 +108,19 @@
     "coordinatorOpen": "Coordinator role open",
     "email": "Email the ministry",
     "testimony": "Member testimony",
-    "promoTitle": "Philadelphia National Conference"
+    "promoTitle": "Philadelphia National Conference",
+    "howWeMeet": "How we meet",
+    "emailLabel": "Email",
+    "support": "Support the ministry",
+    "regularGathering": "Regular gathering",
+    "meets": {
+      "women": "Mostly online, with an annual in-person retreat"
+    },
+    "headlines": {
+      "women": "Women who pray, grow and serve together",
+      "youth": "Young Catholics growing in faith and leadership",
+      "youngAdults": "Young adults walking in faith together",
+      "men": "Men building brotherhood in faith"
+    }
   }
 }

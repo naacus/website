@@ -49,7 +49,8 @@
       "conferenceShort": "Conférence 2027 · Philadelphie",
       "register": "S'inscrire",
       "learnMore": "En savoir plus",
-      "language": "Langue"
+      "language": "Langue",
+      "prayerLibrary": "Bibliothèque de prières"
     },
     "breadcrumb": "Fil d'Ariane"
   },
@@ -86,7 +87,8 @@
     "newsletterRead": "Les nouvelles de l'association, de ses ministères et de la Conférence 2027.",
     "readIssues": "Lire les derniers numéros",
     "rights": "Tous droits réservés.",
-    "privacyLede": "Comment NAACUS recueille, utilise et protège vos informations personnelles. Dernière mise à jour : 24 décembre 2025."
+    "privacyLede": "Comment NAACUS recueille, utilise et protège vos informations personnelles. Dernière mise à jour : 24 décembre 2025.",
+    "onThisPage": "Sur cette page"
   },
   "backToTop": "Retour en Haut",
   "search": {

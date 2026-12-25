@@ -9,8 +9,7 @@ describe('App accessibility baseline', () => {
     async () => {
       const { container } = render(<App />);
 
-      const heroTexts = await screen.findAllByText(/National Association of African Catholics in the United States/i);
-      expect(heroTexts.length).toBeGreaterThan(0);
+      expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('id', 'home-title');
 
       const results = await axe(container, {
         rules: {

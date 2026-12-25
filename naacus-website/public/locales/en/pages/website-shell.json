@@ -49,7 +49,8 @@
       "conferenceShort": "2027 Conference · Philadelphia",
       "register": "Register",
       "learnMore": "Learn more",
-      "language": "Language"
+      "language": "Language",
+      "prayerLibrary": "Prayer library"
     },
     "breadcrumb": "Breadcrumb"
   },
@@ -69,7 +70,7 @@
     "membership": "Membership",
     "newsletter": "Newsletter",
     "events": "Events",
-    "privacyPolicy": "Privacy Policy",
+    "privacyPolicy": "Privacy policy",
     "getInvolved": "Get Involved",
     "contactUs": "Contact Us →",
     "home": "Home",
@@ -86,7 +87,8 @@
     "newsletterRead": "News from the association, its ministries and the 2027 Conference.",
     "readIssues": "Read recent issues",
     "rights": "All rights reserved.",
-    "privacyLede": "How NAACUS collects, uses and protects your personal information. Last updated: December 24, 2025."
+    "privacyLede": "How NAACUS collects, uses and protects your personal information. Last updated: December 24, 2025.",
+    "onThisPage": "On this page"
   },
   "backToTop": "Back to Top",
   "search": {

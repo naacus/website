@@ -1,14 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { makeStyles, mergeClasses, shorthands, Text } from '@fluentui/react-components';
-import {
-  ArrowRight20Regular,
-  Mail20Regular,
-  CheckmarkCircle20Regular,
-} from '@fluentui/react-icons';
+import { makeStyles, shorthands, Text } from '@fluentui/react-components';
 import { getMinistryById } from '../data/ministriesData';
-import { convention2027, formatConventionDateRange } from '../data/convention2027';
+import { gatherings } from '../data/gatherings';
 import { dataService } from '../services/dataService';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { featureFlags } from '../config/featureFlags';
@@ -16,6 +11,14 @@ import { colors, fonts } from '../config/theme';
 import { highlightText, getSearchQueryFromUrl } from '../utils/highlightUtils';
 import PageWrapper from './PageWrapper';
 import { Button, Card, Eyebrow } from './ui';
+
+const DEFAULT_HERO_PHOTO = '/images/hero/1ece201.webp';
+const HERO_PHOTOS = {
+  women: '/images/hero/921e3ed.webp',
+  youth: '/images/hero/2074c6e.webp',
+  youngAdults: '/images/hero/2074c6e.webp',
+  men: '/images/hero/0cddcc4.webp',
+};
 
 /**
  * Splits a ministry's fullDescription into paragraphs and titled lists.
@@ -121,13 +124,12 @@ const useStyles = makeStyles({
   },
   listItem: {
     display: 'grid',
-    gridTemplateColumns: '20px minmax(0, 1fr)',
+    gridTemplateColumns: '5px minmax(0, 1fr)',
     ...shorthands.gap('10px'),
     fontSize: '0.95rem',
     lineHeight: 1.55,
     color: colors.ink.body,
   },
-  listIcon: { color: colors.leaf.text, marginTop: '1px' },
   chips: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -181,36 +183,59 @@ const useStyles = makeStyles({
   },
   figure: {
     ...shorthands.margin('0'),
+    ...shorthands.padding('32px', '36px'),
+    ...shorthands.borderRadius('24px'),
     backgroundColor: 'var(--blue-950)',
-    ...shorthands.borderColor('var(--blue-950)'),
-    color: '#C9D4EA',
-    '& span': { color: 'var(--sun-300)' },
-    '& p, & .fui-Text': { color: '#C9D4EA' },
   },
   quote: {
-    ...shorthands.margin('0', '0', '14px'),
+    ...shorthands.margin('0', '0', '18px'),
     fontFamily: fonts.serif,
     fontStyle: 'italic',
-    fontSize: '1.15rem',
+    fontSize: '1.3rem',
     lineHeight: 1.55,
     color: '#ffffff',
   },
-  promo: {
-    backgroundColor: colors.primary.darkest,
-    color: '#ffffff',
-    ...shorthands.borderColor(colors.primary.darkest),
+  figcaption: { fontSize: '15px', color: '#C9D4EA', '& b': { color: '#ffffff' } },
+  bullet: {
+    width: '5px',
+    height: '5px',
+    marginTop: '9px',
+    ...shorthands.borderRadius('50%'),
+    backgroundColor: 'var(--ink-muted)',
   },
-  promoLabel: { color: colors.sun.main },
-  promoTitle: {
+  facts: {
+    ...shorthands.margin('0', '0', '20px'),
+    display: 'grid',
+    ...shorthands.gap('16px'),
+    '& dd': { ...shorthands.margin('0') },
+    '& a': { color: 'var(--blue-700)', fontWeight: 600 },
+  },
+  support: {
     display: 'block',
-    fontFamily: fonts.serif,
-    fontSize: '1.5rem',
-    lineHeight: 1.2,
+    marginTop: '14px',
+    textAlign: 'center',
     fontWeight: 600,
-    color: '#ffffff',
-    marginBottom: '6px',
+    color: 'var(--blue-700)',
+    textDecoration: 'none',
+    ':hover': { textDecoration: 'underline', textUnderlineOffset: '4px' },
   },
-  promoText: { display: 'block', color: '#d6e3f8', marginBottom: '18px' },
+  gathering: {
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('4px'),
+    ...shorthands.padding('20px', '22px'),
+    ...shorthands.borderRadius('20px'),
+    backgroundColor: 'var(--sun-50)',
+  },
+  gatheringLabel: { fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#6B6D00' },
+  gatheringTitle: { fontSize: '1rem', color: 'var(--blue-950)' },
+  gatheringMeta: { fontSize: '0.9rem', color: colors.ink.muted },
+  back: {
+    fontWeight: 600,
+    color: 'var(--blue-700)',
+    textDecoration: 'none',
+    ':hover': { textDecoration: 'underline', textUnderlineOffset: '4px' },
+  },
 });
 
 function ministryKey(ministry) {
@@ -221,13 +246,12 @@ function MinistryDetail() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const styles = useStyles();
-  const { trackCTA, trackConventionCTA } = useAnalytics();
+  const { trackCTA } = useAnalytics();
   const searchQuery = getSearchQueryFromUrl(location);
   const ministry = useMemo(() => getMinistryById(id), [id]);
   const [testimony, setTestimony] = useState(null);
-  const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -265,29 +289,23 @@ function MinistryDetail() {
   const rich = (text) =>
     searchQuery ? <span dangerouslySetInnerHTML={{ __html: highlightText(text, searchQuery) }} /> : text;
   const joinMailto = `mailto:${ministry.email}?subject=${encodeURIComponent(`${ministry.title} – ${t('ministryDetail.joinSubject')}`)}`;
-  const showPhoto = featureFlags.showMinistryPhotos && ministry.photo;
+  const photo = featureFlags.showMinistryPhotos && ministry.photo ? ministry.photo : HERO_PHOTOS[ministry.id] || DEFAULT_HERO_PHOTO;
+  const meets = t(`ministryDetail.meets.${ministry.id}`, { defaultValue: '' });
+  const gathering = gatherings.find((g) => g.ministryId === ministry.id);
+  const quoteText = testimony && (testimony.text.length > 260 ? `${testimony.text.slice(0, 257).trim()}…` : testimony.text);
 
   return (
     <PageWrapper
       hero={{
-        eyebrow: t('ministryDetail.eyebrow'),
+        eyebrow: ministry.title,
         crumb: ministry.title,
-        title: ministry.title,
-        lede: ministry.description,
         crumbs: [{ label: t('header.nav.ministries'), to: '/fellowship-ministries' }],
-        photo: showPhoto ? ministry.photo : undefined,
-        children: (
-          <Button
-            href={joinMailto}
-            icon={<Mail20Regular />}
-            onClick={() => trackCTA('ministry', 'join_ministry', ministry.id)}
-          >
-            {t('ministryDetail.join')}
-          </Button>
-        ),
+        title: t(`ministryDetail.headlines.${ministry.id}`, { defaultValue: ministry.title }),
+        lede: paragraphs[0] || ministry.description,
+        photo,
+        photoAlt: '',
       }}
     >
-
       <div className={styles.layout}>
         <div className={styles.main}>
           {ministry.mission && (
@@ -295,33 +313,6 @@ function MinistryDetail() {
               <Eyebrow as="h2" id="ministry-mission" className="kit-label">{t('ministryDetail.mission')}</Eyebrow>
               <blockquote className={styles.missionQuote}>{rich(ministry.mission)}</blockquote>
             </section>
-          )}
-
-          {paragraphs.length > 0 && (
-            <section aria-labelledby="ministry-about">
-              <Text as="h2" id="ministry-about" className={styles.h2}>{t('ministryDetail.about')}</Text>
-              {paragraphs.map((paragraph) => (
-                <Text as="p" key={paragraph.slice(0, 40)} className={styles.paragraph}>{rich(paragraph)}</Text>
-              ))}
-            </section>
-          )}
-
-          {lists.length > 0 && (
-            <div className={styles.listGrid}>
-              {lists.map((list) => (
-                <div key={list.title} className={styles.listCard}>
-                  <Text as="h3" className={styles.listTitle}>{list.title}</Text>
-                  <ul className={styles.list}>
-                    {list.items.map((item) => (
-                      <li key={item} className={styles.listItem}>
-                        <CheckmarkCircle20Regular className={styles.listIcon} aria-hidden="true" />
-                        <span>{rich(item)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
           )}
 
           {ministry.programs?.length > 0 && (
@@ -334,57 +325,85 @@ function MinistryDetail() {
               </ul>
             </section>
           )}
+
+          {lists.length > 0 && (
+            <div className={styles.listGrid}>
+              {lists.map((list) => (
+                <div key={list.title} className={styles.listCard}>
+                  <Text as="h3" className={styles.listTitle}>{list.title}</Text>
+                  <ul className={styles.list}>
+                    {list.items.map((item) => (
+                      <li key={item} className={styles.listItem}>
+                        <span className={styles.bullet} aria-hidden="true" />
+                        <span>{rich(item)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {paragraphs.slice(1).map((paragraph) => (
+            <Text as="p" key={paragraph.slice(0, 40)} className={styles.paragraph}>{rich(paragraph)}</Text>
+          ))}
+
+          {testimony && (
+            <figure className={styles.figure}>
+              <blockquote className={styles.quote}>“{quoteText}”</blockquote>
+              <figcaption className={styles.figcaption}>
+                <b>{testimony.author}</b>
+                {testimony.location && <span> · {testimony.location}</span>}
+              </figcaption>
+            </figure>
+          )}
         </div>
 
         <aside className={styles.aside} aria-label={t('ministryDetail.getInvolved')}>
           <Card variant="outline" className={styles.contactCard}>
-            <span className={styles.asideLabel}>{t('ministryDetail.coordinator')}</span>
-            {ministry.coordinator ? (
-              <Text className={styles.asideName}>{ministry.coordinator}</Text>
-            ) : (
-              <Text className={styles.asideName}>{t('ministryDetail.coordinatorOpen')}</Text>
-            )}
-            <Text className={styles.asideText}>{ministry.email}</Text>
-            <Button
-              variant="secondary"
-              href={`mailto:${ministry.email}`}
-              icon={<Mail20Regular />}
-              onClick={() => trackCTA('ministry', 'email_coordinator', ministry.id)}
-            >
-              {t('ministryDetail.email')}
+            <dl className={styles.facts}>
+              <div>
+                <dt className={styles.asideLabel}>{t('ministryDetail.coordinator')}</dt>
+                <dd className={styles.asideName}>{ministry.coordinator || t('ministryDetail.coordinatorOpen')}</dd>
+              </div>
+              {meets && (
+                <div>
+                  <dt className={styles.asideLabel}>{t('ministryDetail.howWeMeet')}</dt>
+                  <dd className={styles.asideName}>{meets}</dd>
+                </div>
+              )}
+              <div>
+                <dt className={styles.asideLabel}>{t('ministryDetail.emailLabel')}</dt>
+                <dd className={styles.asideText}><a href={`mailto:${ministry.email}`} onClick={() => trackCTA('ministry', 'email_coordinator', ministry.id)}>{ministry.email}</a></dd>
+              </div>
+            </dl>
+            <Button href={joinMailto} block onClick={() => trackCTA('ministry', 'join_ministry', ministry.id)}>
+              {t('ministryDetail.join')}
             </Button>
+            <a
+              className={styles.support}
+              href="/donation"
+              onClick={(event) => { event.preventDefault(); trackCTA('ministry', 'support_ministry', ministry.id); navigate('/donation'); }}
+            >
+              {t('ministryDetail.support')}
+            </a>
           </Card>
 
-          {testimony && (
-            <Card as="figure" variant="outline" className={mergeClasses('on-dark', styles.figure)}>
-              <span className={styles.asideLabel}>{t('ministryDetail.testimony')}</span>
-              <blockquote className={styles.quote}>“{testimony.text.length > 260 ? `${testimony.text.slice(0, 257).trim()}…` : testimony.text}”</blockquote>
-              <figcaption>
-                <Text className={styles.asideName}>{testimony.author}</Text>
-                {testimony.location && <Text className={styles.asideText}>{testimony.location}</Text>}
-              </figcaption>
-            </Card>
+          {gathering && (
+            <div className={styles.gathering}>
+              <span className={styles.gatheringLabel}>{t('ministryDetail.regularGathering')}</span>
+              <b className={styles.gatheringTitle}>{t(`gatherings.items.${gathering.id}`)}</b>
+              <span className={styles.gatheringMeta}>{t(`gatherings.mode.${gathering.mode}`)}</span>
+            </div>
           )}
 
-          <Card className={`on-dark ${styles.promo}`}>
-            <span className={mergeClasses(styles.asideLabel, styles.promoLabel)}>{t('conference2027.featuredEyebrow')}</span>
-            <Text as="h2" className={`kit-label kit-serif ${styles.promoTitle}`}>{t('ministryDetail.promoTitle')}</Text>
-            <Text className={styles.promoText}>
-              {formatConventionDateRange(convention2027.startDate, convention2027.endDate, locale)}
-            </Text>
-            <Button
-              variant="sun"
-              href={convention2027.pagePath}
-              iconAfter={<ArrowRight20Regular />}
-              onClick={(event) => {
-                event.preventDefault();
-                trackConventionCTA('View details', 'ministry_aside');
-                navigate(convention2027.pagePath);
-              }}
-            >
-              {t('conference2027.detailsCta')}
-            </Button>
-          </Card>
+          <a
+            className={styles.back}
+            href="/fellowship-ministries"
+            onClick={(event) => { event.preventDefault(); navigate('/fellowship-ministries'); }}
+          >
+            <span aria-hidden="true">←</span> {t('ministryDetail.allMinistries')}
+          </a>
         </aside>
       </div>
     </PageWrapper>

@@ -6,7 +6,39 @@
     "slideLabel": "Afficher la photo {{number}} sur {{total}}",
     "countdownText": "jours avant la conférence nationale",
     "countdownLink": "{{city}} 2027",
-    "eyebrow": "Unir les catholiques africains des États-Unis dans la foi, la fraternité et le service"
+    "eyebrow": "Unir les catholiques africains des États-Unis dans la foi, la fraternité et le service",
+    "revampEyebrow": "Les catholiques africains aux États-Unis",
+    "titleStart": "Ensemble",
+    "titleWith": "avec le",
+    "titleEnd": "Christ",
+    "revampText": "Personnes, familles, clergé, religieux et communautés qui grandissent dans la foi, célèbrent leur héritage, forment des responsables et servent l’Église.",
+    "photoAlt": "Membres de NAACUS réunis",
+    "ctaMember": "Devenir membre",
+    "ctaMinistries": "Découvrir nos ministères",
+    "prayer": {
+      "featured": "À l’honneur · {{prayer}}",
+      "watch": "Regarder dans la bibliothèque de prières",
+      "eyebrow": "Prières catholiques africaines",
+      "title": "Les prières de l’Église, dans les langues de chez nous",
+      "lead": "Une bibliothèque grandissante de prières catholiques enregistrées en langues africaines par des communautés de tous les États-Unis. Familles, paroisses et groupes de jeunes sont invités à ajouter les leurs.",
+      "corePrayers": "prières essentielles",
+      "languages_one": "langue",
+      "languages_other": "langues",
+      "countries_one": "pays",
+      "countries_other": "pays",
+      "open": "Ouvrir la bibliothèque de prières",
+      "submit": "Proposer une vidéo de prière"
+    },
+    "comingUp": {
+      "title": "À venir",
+      "conferenceKind": "Conférence nationale",
+      "eventKind": "Événement"
+    },
+    "belong": {
+      "title": "Rejoignez une famille de foi nationale",
+      "text": "L’adhésion individuelle coûte 20 $ par an. Les paroisses et associations peuvent adhérer en groupe.",
+      "give": "Faire un don à NAACUS"
+    }
   },
   "heroButtons": {
     "becomeMember": "Devenir Membre",
@@ -40,12 +72,67 @@
     "visualUntil": "au {{date}}",
     "visualMotto": "Ensemble avec le Christ",
     "visualAlt": "Conférence nationale NAACUS 2027, {{place}}, {{dates}}",
-    "tagline": "Ensemble dans la foi, l’unité et la mission"
+    "tagline": "Ensemble dans la foi, l’unité et la mission",
+    "registrationOpen": "Les inscriptions sont ouvertes",
+    "registerNow": "S’inscrire",
+    "updatesCtaLong": "Recevoir les nouvelles de la conférence",
+    "detailsShort": "Détails de la conférence",
+    "stateName": "Pennsylvanie",
+    "daysToGo_one": "jour restant",
+    "daysToGo_other": "jours restants",
+    "addToCalendar": "Ajouter au calendrier",
+    "links": {
+      "programme": {
+        "title": "Programme",
+        "text": "Quatre jours, du jeudi au dimanche"
+      },
+      "registration": {
+        "title": "Inscription",
+        "text": "Une seule commande pour toute la famille",
+        "soon": "Bientôt ouverte : soyez prévenu"
+      },
+      "travel": {
+        "title": "Plan et transport",
+        "text": "Lieux, hôtel, stationnement et transports"
+      },
+      "sponsor": {
+        "title": "Parrainer",
+        "text": "Aidez des familles à venir à Philadelphie"
+      }
+    }
   },
   "mission": {
     "title": "Notre Mission",
     "description": "NAACUS existe pour unir les catholiques africains à travers les États-Unis par la formation dans la foi, le développement du leadership, la célébration culturelle, l'évangélisation et le service à l'Église et à la société.",
-    "cta": "En Savoir Plus sur NAACUS"
+    "cta": "En Savoir Plus sur NAACUS",
+    "eyebrowShort": "Notre mission",
+    "headStart": "Enracinés dans la foi,",
+    "headServing": "au service",
+    "headEnd": "de l’Église",
+    "statement": "Rassembler les communautés catholiques africaines des États-Unis, promouvoir leur foi et assurer leur pleine et active participation à la vie de l’Église.",
+    "readAbout": "En savoir plus sur NAACUS",
+    "pillars": [
+      {
+        "title": "Grandir dans la foi",
+        "text": "Prière, étude biblique et formation pour tous les âges."
+      },
+      {
+        "title": "Créer des liens",
+        "text": "Des communautés catholiques africaines dans les 50 États."
+      },
+      {
+        "title": "Célébrer notre héritage",
+        "text": "Nos langues, notre musique, notre liturgie et nos traditions."
+      },
+      {
+        "title": "Former des responsables",
+        "text": "Formation et mentorat pour le service paroissial et national."
+      },
+      {
+        "title": "Servir l’Église",
+        "text": "Évangélisation, solidarité et plaidoyer."
+      }
+    ]
   },
   "whyJoin": {
     "title": "Pourquoi Rejoindre NAACUS",
@@ -151,14 +238,38 @@
         "description": "Développer la fraternité et fortifier la foi des hommes catholiques africains."
       }
     },
-    "eyebrow": "Fraternité et ministères"
+    "eyebrow": "Fraternité et ministères",
+    "eyebrowRevamp": "Fraternité et ministères",
+    "titleRevamp": "Une place pour chaque membre",
+    "allCount_one": "Le {{count}} ministère",
+    "allCount_other": "Les {{count}} ministères",
+    "seeAll": "Voir tous les ministères",
+    "tiles": {
+      "women": {
+        "title": "Ministère des femmes",
+        "text": "Accompagner les femmes par des retraites, des ateliers et la fraternité."
+      },
+      "youth": {
+        "title": "Ministère des jeunes",
+        "text": "Formation dans la foi et leadership pour les jeunes catholiques."
+      },
+      "youngAdults": {
+        "title": "Ministère des jeunes adultes",
+        "text": "Accompagner les jeunes adultes dans leur cheminement spirituel."
+      },
+      "men": {
+        "title": "Ministère des hommes",
+        "text": "Bâtir la fraternité et fortifier la foi des hommes."
+      }
+    }
   },
   "testimonials": {
     "title": "Ce Que Disent Nos Membres",
     "subtitle": "Écoutez les membres qui ont trouvé communauté, foi et but à travers NAACUS.",
     "eyebrow": "Témoignages",
     "readMore": "Lire plus de témoignages",
-    "showFewer": "Afficher moins de témoignages"
+    "showFewer": "Afficher moins de témoignages",
+    "titleRevamp": "Dans leurs propres mots"
   },
   "newsletter": {
     "title": "Restez Informé avec NAACUS",
@@ -192,10 +303,49 @@
     "parishPlaceholder": "Votre paroisse ou organisation",
     "messageLabel": "Message",
     "messagePlaceholder": "Dites-nous comment nous pouvons vous aider...",
-    "sendButton": "Envoyer le Message",
+    "sendButton": "Envoyer le message",
     "eyebrow": "Contact",
     "heroTitle": "Nous serions heureux de vous lire",
-    "heroLede": "Des questions sur NAACUS, l’adhésion, la conférence ou nos ministères ? Écrivez-nous et la bonne personne vous répondra."
+    "heroLede": "Des questions sur NAACUS, l’adhésion, la conférence ou nos ministères ? Écrivez-nous et la bonne personne vous répondra.",
+    "generalQuestions": "Questions générales",
+    "quickAnswers": "Réponses rapides",
+    "readFaq": "Lire la FAQ",
+    "formTitle": "Envoyer un message",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "emailHint": "Nous répondons à cette adresse.",
+    "topic": "Sujet",
+    "topics": [
+      "Adhésion",
+      "Conférence nationale NAACUS 2027",
+      "Ministères",
+      "Bénévolat",
+      "Dons",
+      "Autre chose"
+    ],
+    "mailSubjectPrefix": "Message du site web",
+    "formNote": "L’envoi ouvre votre application de courriel avec votre message prêt à partir vers info@naacus.org.",
+    "sentNote": "Votre application de courriel devrait être ouverte avec votre message. Appuyez sur Envoyer pour nous joindre.",
+    "volunteerTitle": "Partagez votre temps et vos talents",
+    "volunteerLead": "Faites la différence dans la communauté catholique africaine. Choisissez les domaines où vous aimeriez aider et notre coordinateur des bénévoles vous contactera.",
+    "volunteerCta": "Devenir bénévole",
+    "volunteerAreas": [
+      "Organisation d’événements",
+      "Accueil",
+      "Musique et liturgie",
+      "Programmes jeunesse",
+      "Programmes jeunes adultes",
+      "Programmes pour les femmes",
+      "Programmes pour les hommes",
+      "Prière et soutien spirituel",
+      "Éducation et tutorat",
+      "Traduction",
+      "Communication et réseaux sociaux",
+      "Technologie et site web",
+      "Collecte de fonds",
+      "Solidarité",
+      "Soutien administratif"
+    ]
   },
   "communityGallery": {
     "eyebrow": "La vie de notre communauté",

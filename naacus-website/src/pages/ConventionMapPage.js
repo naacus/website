@@ -1,21 +1,125 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  makeStyles,
-  shorthands,
-  tokens,
-  Text,
-  Card,
-  Button,
-  Input,
-  Spinner,
-} from '@fluentui/react-components';
-import PageWrapper from '../components/PageWrapper';
+import { useNavigate } from 'react-router-dom';
+import { makeStyles, mergeClasses, shorthands, tokens, Text, Spinner } from '@fluentui/react-components';
+import { AirplaneRegular, VehicleCarRegular, VehicleSubwayRegular } from '@fluentui/react-icons';
+import { Button as UiButton, Card, Eyebrow, Field, IconTile, SectionHeading } from '../components/ui';
+import { featureFlags } from '../config/featureFlags';
+import { getConventionRegistrationUrl, getConventionUpdatesMailto } from '../data/convention2027';
 import { useAnalytics } from '../hooks/useAnalytics';
 import {
+  buildGoogleDirectionsUrl,
   getMapsApiKey,
   getDefaultMapCenter,
 } from '../config/mapsConfig';
+
+const PIN_COLORS = { venue: 'var(--blue-950)', hotel: 'var(--blue-700)', church: 'var(--sun-300)', airport: 'var(--leaf-500)', transport: 'var(--leaf-500)', parking: 'var(--leaf-500)', service: 'var(--blue-700)', search: 'var(--blue-700)' };
+const PIN_TEXT = { venue: 'var(--sun-300)', church: 'var(--blue-950)', airport: 'var(--blue-950)', transport: 'var(--blue-950)', parking: 'var(--blue-950)' };
+const TRAVEL = [
+  { key: 'air', tone: 'blue', icon: <AirplaneRegular /> },
+  { key: 'train', tone: 'sun', icon: <VehicleSubwayRegular /> },
+  { key: 'car', tone: 'leaf', icon: <VehicleCarRegular /> },
+];
+
+const lwrap = {
+  maxWidth: '1264px',
+  ...shorthands.margin('0', 'auto'),
+  ...shorthands.padding('0', '32px'),
+  boxSizing: 'border-box',
+  '@media (max-width: 768px)': { ...shorthands.padding('0', '20px') },
+};
+const lserif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' };
+const useLayoutStyles = makeStyles({
+  hero: { backgroundColor: 'var(--surface-paper)', borderBottom: '1px solid var(--line-warm)' },
+  heroInner: { ...lwrap, paddingTop: '56px', paddingBottom: '56px', display: 'flex', flexDirection: 'column', ...shorthands.gap('16px') },
+  crumbs: {
+    fontSize: '13px',
+    color: 'var(--ink-muted)',
+    '& ol': { display: 'flex', flexWrap: 'wrap', listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), ...shorthands.gap('6px') },
+    '& li + li::before': { content: '"/"', marginRight: '6px' },
+    '& a': { color: 'var(--ink-muted)', textDecoration: 'none' },
+  },
+  h1: { ...lserif, ...shorthands.margin('0'), fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', lineHeight: 1.05, color: 'var(--blue-950)', maxWidth: '860px' },
+  lede: { ...shorthands.margin('0'), fontSize: '19px', lineHeight: 1.65, color: 'var(--ink-muted)', maxWidth: '720px' },
+  actions: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('12px'), marginTop: '8px' },
+  mapSection: { ...shorthands.padding('64px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('40px', '0') } },
+  mapGrid: {
+    ...lwrap,
+    display: 'grid',
+    gridTemplateColumns: '400px minmax(0,1fr)',
+    ...shorthands.gap('24px'),
+    alignItems: 'stretch',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr' },
+  },
+  panel: {
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.padding('24px'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('16px'),
+    backgroundColor: '#ffffff',
+  },
+  chips: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('6px') },
+  chip: {
+    fontFamily: 'inherit',
+    display: 'inline-flex',
+    alignItems: 'center',
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('999px'),
+    ...shorthands.padding('0', '14px'),
+    minHeight: '40px',
+    fontSize: '14px',
+    fontWeight: 500,
+    color: 'var(--ink-body)',
+    backgroundColor: '#ffffff',
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
+  },
+  chipOn: { backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.borderColor('var(--blue-950)') },
+  count: { fontSize: '13px', color: 'var(--ink-muted)' },
+  list: { listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), borderTop: '1px solid var(--line-warm)' },
+  item: { display: 'flex', ...shorthands.gap('14px'), ...shorthands.padding('14px', '0'), borderBottom: '1px solid var(--line-warm)' },
+  num: { flexShrink: 0, width: '32px', height: '32px', ...shorthands.borderRadius('50%'), display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: '14px' },
+  itemText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('2px'), flexGrow: 1, minWidth: 0 },
+  itemName: { color: 'var(--blue-950)' },
+  itemMeta: { fontSize: '14px', color: 'var(--ink-muted)' },
+  directions: {
+    alignSelf: 'center',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: 'var(--blue-700)',
+    textDecoration: 'none',
+    ...shorthands.padding('10px', '4px'),
+    ':hover': { textDecoration: 'underline' },
+  },
+  pending: { ...shorthands.margin('0'), fontSize: '14px', lineHeight: 1.55, color: 'var(--ink-muted)' },
+  mapBox: {
+    position: 'relative',
+    minHeight: '640px',
+    ...shorthands.borderRadius('24px'),
+    overflow: 'hidden',
+    backgroundColor: '#eef1e6',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    display: 'flex',
+    flexDirection: 'column',
+    '@media (max-width: 960px)': { minHeight: '420px' },
+  },
+  travel: { ...shorthands.padding('32px', '0', '96px') },
+  travelInner: { ...lwrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('8px') },
+  travelGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
+    ...shorthands.gap('20px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    '@media (max-width: 900px)': { gridTemplateColumns: '1fr' },
+  },
+  travelCard: { height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', ...shorthands.gap('12px') },
+  travelTitle: { ...lserif, ...shorthands.margin('8px', '0', '0'), fontSize: '22px', color: 'var(--blue-950)' },
+  travelText: { ...shorthands.margin('0'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)' },
+});
 
 const CATEGORY_META = {
   all: { labelKey: 'events.mapHub.categories.all', defaultLabel: 'All', color: '#0047B9' },
@@ -161,22 +265,18 @@ const useStyles = makeStyles({
   },
   mapShell: {
     width: '100%',
-    minHeight: '430px',
-    backgroundColor: '#f5f6f8',
-    ...shorthands.borderRadius('14px'),
+    flexGrow: 1,
+    minHeight: '640px',
+    backgroundColor: '#eef1e6',
     overflow: 'hidden',
     position: 'relative',
-    ...shorthands.border('1px', 'solid', '#d8e5f2'),
-    '@media (max-width: 768px)': {
-      minHeight: '330px',
+    '@media (max-width: 960px)': {
+      minHeight: '420px',
     },
   },
   mapCanvas: {
-    width: '100%',
-    height: '430px',
-    '@media (max-width: 768px)': {
-      height: '330px',
-    },
+    position: 'absolute',
+    inset: 0,
   },
   mapOverlay: {
     position: 'absolute',
@@ -425,6 +525,8 @@ function loadMapsScript(apiKey) {
 
 function ConventionMapPage() {
   const styles = useStyles();
+  const layout = useLayoutStyles();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const { trackPageViewEvent, trackCTA } = useAnalytics();
   const mapRef = useRef(null);
@@ -499,17 +601,6 @@ function ConventionMapPage() {
     const available = new Set(locations.map((location) => location.category));
     return ['all', ...Object.keys(CATEGORY_META).filter((key) => key !== 'all' && available.has(key))];
   }, [locations]);
-
-  const activeFilterClassNames = {
-    all: styles.filterAll,
-    venue: styles.filterVenue,
-    church: styles.filterChurch,
-    hotel: styles.filterHotel,
-    airport: styles.filterAirport,
-    parking: styles.filterParking,
-    transport: styles.filterTransport,
-    service: styles.filterService,
-  };
 
   const openExternalNavigation = () => {
     if (!activeRoute || !activeRoute.destination) {
@@ -829,144 +920,188 @@ function ConventionMapPage() {
     styles.infoWindowTitle,
   ]);
 
-  return (
-    <PageWrapper
-      hero={{
-        eyebrow: t('header.nav.conference2027'),
-        crumb: t('events.mapHub.title'),
-        crumbs: [{ label: t('header.nav.conference2027'), to: '/2027' }],
-        title: t('events.mapHub.title'),
-        lede: t('events.mapHub.subtitle'),
-      }}
-    >
-      <div className={styles.pageFrame}>
-        <Card className={styles.controlsCard}>
-          <div className={styles.filters}>
-            {categories.map((categoryKey) => {
-              const meta = CATEGORY_META[categoryKey] || { defaultLabel: categoryKey, color: '#0047B9' };
-              const isActive = activeCategory === categoryKey;
-              const label = meta.labelKey
-                ? t(meta.labelKey, { defaultValue: meta.defaultLabel || categoryKey })
-                : (meta.defaultLabel || categoryKey);
+  const go = (path) => (event) => {
+    event.preventDefault();
+    navigate(path);
+  };
+  const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
+  const categoryLabel = (key) => {
+    const meta = CATEGORY_META[key] || {};
+    return meta.labelKey ? t(meta.labelKey, { defaultValue: meta.defaultLabel || key }) : (meta.defaultLabel || key);
+  };
 
-              return (
-                <Button
+  return (
+    <>
+      <section className={layout.hero} aria-labelledby="page-title">
+        <div className={layout.heroInner}>
+          <nav className={layout.crumbs} aria-label={t('header.breadcrumb')}>
+            <ol>
+              <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
+              <li><a href="/2027" onClick={go('/2027')}>{t('header.nav.conference2027')}</a></li>
+              <li aria-current="page">{t('header.nav.conferenceMap')}</li>
+            </ol>
+          </nav>
+          <Eyebrow as="span">{t('header.nav.conferenceMap')}</Eyebrow>
+          <h1 id="page-title" className={layout.h1}>{t('events.mapHub.revamp.title')}</h1>
+          <p className={layout.lede}>{t('events.mapHub.revamp.lede')}</p>
+          <div className={layout.actions}>
+            {registrationUrl ? (
+              <UiButton size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer">{t('events.mapHub.revamp.register')}</UiButton>
+            ) : (
+              <UiButton size="lg" href={getConventionUpdatesMailto()}>{t('convention2027Page.ctaUpdates')}</UiButton>
+            )}
+            <UiButton variant="secondary" size="lg" href="/2027" onClick={go('/2027')}>{t('events.mapHub.revamp.back')}</UiButton>
+          </div>
+        </div>
+      </section>
+
+      <section className={layout.mapSection} aria-label={t('events.mapHub.map.sectionLabel', { defaultValue: 'Interactive map' })}>
+        <div className={layout.mapGrid}>
+          <div className={layout.panel}>
+            <Field
+              label={t('events.mapHub.revamp.searchLabel')}
+              type="search"
+              placeholder={t('events.mapHub.revamp.searchPlaceholder')}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              hint={
+                searchState === 'loading'
+                  ? t('events.mapHub.search.loading', { defaultValue: 'Searching nearby places...' })
+                  : searchState === 'empty'
+                    ? t('events.mapHub.search.empty', { defaultValue: 'No nearby matches found.' })
+                    : searchState === 'error'
+                      ? t('events.mapHub.search.error', { defaultValue: 'Nearby search is unavailable right now.' })
+                      : undefined
+              }
+            />
+            <div className={layout.chips} role="group" aria-label={t('events.mapHub.revamp.categoriesLabel')}>
+              {categories.map((categoryKey) => (
+                <button
                   key={categoryKey}
-                  appearance={isActive ? 'primary' : 'secondary'}
-                  className={`${styles.filterButton}${isActive ? ` ${styles.activeFilterButton} ${activeFilterClassNames[categoryKey] || ''}` : ''}`}
+                  type="button"
+                  aria-pressed={activeCategory === categoryKey}
+                  className={mergeClasses(layout.chip, activeCategory === categoryKey && layout.chipOn)}
                   onClick={() => {
                     setActiveCategory(categoryKey);
                     trackCTA('map_filter', 'convention_map', categoryKey);
                   }}
                 >
-                  {label}
-                </Button>
-              );
-            })}
-          </div>
-
-          <div className={styles.searchRow}>
-            <Input
-              className={styles.searchInput}
-              type="search"
-              size="large"
-              placeholder={t('events.mapHub.search.placeholder', { defaultValue: 'Search nearby places around the main venue' })}
-              value={searchQuery}
-              onChange={(_, data) => setSearchQuery(data.value)}
-              aria-label={t('events.mapHub.search.ariaLabel', { defaultValue: 'Search convention map locations' })}
-            />
-            <Text className={styles.searchHint}>
-              {t('events.mapHub.search.hintBase', { defaultValue: 'Search uses Google Places and stays focused near the main convention venue.' })}
-              {searchState === 'loading' ? ` ${t('events.mapHub.search.loading', { defaultValue: 'Searching nearby places...' })}` : ''}
-              {searchState === 'empty' ? ` ${t('events.mapHub.search.empty', { defaultValue: 'No nearby matches found.' })}` : ''}
-              {searchState === 'error' ? ` ${t('events.mapHub.search.error', { defaultValue: 'Nearby search is unavailable right now.' })}` : ''}
-            </Text>
-          </div>
-        </Card>
-
-        <Card className={styles.mapCard}>
-          <div className={styles.mapMetaRow}>
-            <Text as="span" className={styles.mapMetaLabel}>{t('events.mapHub.map.sectionLabel', { defaultValue: 'Interactive Venue Area Map' })}</Text>
-            <Text as="span" className={styles.mapMetaCount}>
+                  {categoryLabel(categoryKey)}
+                </button>
+              ))}
+            </div>
+            <span className={layout.count} aria-live="polite">
               {t('events.mapHub.map.showingCount', {
                 count: displayedLocations.length,
-                defaultValue: `Showing ${displayedLocations.length} location${displayedLocations.length === 1 ? '' : 's'}`,
+                defaultValue: `Showing ${displayedLocations.length} locations`,
               })}
-            </Text>
+            </span>
+            <ol className={layout.list}>
+              {displayedLocations.map((location, index) => (
+                <li key={location.id || `${location.name}-${index}`} className={layout.item}>
+                  <span className={layout.num} style={{ backgroundColor: PIN_COLORS[location.category] || 'var(--blue-700)', color: PIN_TEXT[location.category] || '#ffffff' }} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span className={layout.itemText}>
+                    <b className={layout.itemName}>{location.name}</b>
+                    <span className={layout.itemMeta}>{categoryLabel(location.category)}{location.address ? ` · ${location.address}` : ''}</span>
+                  </span>
+                  <a
+                    className={layout.directions}
+                    href={buildGoogleDirectionsUrl(location)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${t('events.mapHub.revamp.directions')}: ${location.name}`}
+                    onClick={() => trackCTA('directions_click', 'convention_map', location.name)}
+                  >
+                    {t('events.mapHub.revamp.directions')}
+                  </a>
+                </li>
+              ))}
+            </ol>
+            {!venueAnchor && <p className={layout.pending}>{t('events.mapHub.revamp.venuePending')}</p>}
           </div>
-          <div className={styles.mapShell}>
-            {/* Map canvas always rendered so Maps SDK initializes into a real element */}
-            <div
-              ref={mapRef}
-              className={styles.mapCanvas}
-              role="application"
-              aria-label={t('events.mapHub.map.ariaLabel', { defaultValue: 'Convention locations map' })}
-            />
 
-            {/* Clear directions button shown while a route is active */}
-            {directionsActive && (
-              <div className={styles.mapActions}>
-                <button
-                  onClick={guideMeHere}
-                  className={`${styles.mapActionButton} ${styles.mapPrimaryActionButton}`}
-                >
+          <div className={layout.mapBox}>
+            <div className={styles.mapShell}>
+              {/* Map canvas always rendered so Maps SDK initializes into a real element */}
+              <div
+                ref={mapRef}
+                className={styles.mapCanvas}
+                role="application"
+                aria-label={t('events.mapHub.map.ariaLabel', { defaultValue: 'Conference locations map' })}
+              />
+
+              {directionsActive && (
+                <div className={styles.mapActions}>
+                  <button onClick={guideMeHere} className={`${styles.mapActionButton} ${styles.mapPrimaryActionButton}`}>
                     {t('events.mapHub.directions.guideMeHere', { defaultValue: 'Guide Me Here' })}
-                </button>
-                <button
-                  onClick={openExternalNavigation}
-                  className={`${styles.mapActionButton} ${styles.mapSecondaryActionButton}`}
-                >
+                  </button>
+                  <button onClick={openExternalNavigation} className={`${styles.mapActionButton} ${styles.mapSecondaryActionButton}`}>
                     {t('events.mapHub.directions.openInGoogleMaps', { defaultValue: 'Open in Google Maps' })}
-                </button>
-                <button
-                  onClick={() => {
-                    directionsRendererRef.current.setDirections({ routes: [] });
-                    setDirectionsActive(false);
-                    setActiveRoute(null);
-                  }}
-                  className={`${styles.mapActionButton} ${styles.mapNeutralActionButton}`}
-                >
-                  {t('events.mapHub.directions.clearDirections', { defaultValue: 'Clear Directions' })}
-                </button>
-              </div>
-            )}
+                  </button>
+                  <button
+                    onClick={() => {
+                      directionsRendererRef.current.setDirections({ routes: [] });
+                      setDirectionsActive(false);
+                      setActiveRoute(null);
+                    }}
+                    className={`${styles.mapActionButton} ${styles.mapNeutralActionButton}`}
+                  >
+                    {t('events.mapHub.directions.clearDirections', { defaultValue: 'Clear Directions' })}
+                  </button>
+                </div>
+              )}
 
-            {/* Overlays on top while loading or on error */}
-            {loadingLocations && (
-              <div className={styles.mapOverlay}>
-                <Spinner size="medium" label={t('events.mapHub.map.loadingLocations', { defaultValue: 'Loading map locations...' })} />
-              </div>
-            )}
-
-            {!loadingLocations && mapsState === 'error' && (
-              <div className={styles.mapOverlay}>
-                <Text>{mapsError}</Text>
-              </div>
-            )}
-
-            {!loadingLocations && mapsState === 'loading' && (
-              <div className={styles.mapOverlay}>
-                <Spinner size="medium" label={t('events.mapHub.map.initializing', { defaultValue: 'Initializing map...' })} />
-              </div>
+              {loadingLocations && (
+                <div className={styles.mapOverlay}>
+                  <Spinner size="medium" label={t('events.mapHub.map.loadingLocations', { defaultValue: 'Loading map locations...' })} />
+                </div>
+              )}
+              {!loadingLocations && mapsState === 'error' && (
+                <div className={styles.mapOverlay}>
+                  <Text>{mapsError}</Text>
+                </div>
+              )}
+              {!loadingLocations && mapsState === 'loading' && (
+                <div className={styles.mapOverlay}>
+                  <Spinner size="medium" label={t('events.mapHub.map.initializing', { defaultValue: 'Initializing map...' })} />
+                </div>
+              )}
+            </div>
+            <div
+              ref={directionsPanelRef}
+              className={`${styles.directionsPanel} ${!directionsActive ? styles.directionsPanelHidden : ''}`}
+              aria-live="polite"
+            />
+            {directionsActive && (
+              <Text className={styles.directionsHint}>
+                {t('events.mapHub.directions.hint', {
+                  defaultValue: 'Follow these steps to stay on NAACUS map, or use "Open in Google Maps" for native navigation.',
+                })}
+              </Text>
             )}
           </div>
+        </div>
+      </section>
 
-          <div
-            ref={directionsPanelRef}
-            className={`${styles.directionsPanel} ${!directionsActive ? styles.directionsPanelHidden : ''}`}
-            aria-live="polite"
-          />
-
-          {directionsActive && (
-            <Text className={styles.directionsHint}>
-              {t('events.mapHub.directions.hint', {
-                defaultValue: 'Follow these steps to stay on NAACUS map, or use "Open in Google Maps" for native navigation.',
-              })}
-            </Text>
-          )}
-        </Card>
-      </div>
-    </PageWrapper>
+      <section className={layout.travel} aria-labelledby="map-travel">
+        <div className={layout.travelInner}>
+          <SectionHeading id="map-travel" eyebrow={t('events.mapHub.revamp.travelEyebrow')} title={t('events.mapHub.revamp.travelTitle')} />
+          <ul className={layout.travelGrid}>
+            {TRAVEL.map((item) => (
+              <li key={item.key}>
+                <Card variant="outline" className={layout.travelCard}>
+                  <IconTile tone={item.tone} size="lg">{item.icon}</IconTile>
+                  <h3 className={layout.travelTitle}>{t(`events.mapHub.revamp.travel.${item.key}.title`)}</h3>
+                  <p className={layout.travelText}>{t(`events.mapHub.revamp.travel.${item.key}.text`)}</p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
   );
 }
 

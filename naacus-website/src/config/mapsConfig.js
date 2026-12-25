@@ -1,4 +1,5 @@
-const FALLBACK_CENTER = { lat: 39.9612, lng: -82.9988 };
+// Center City Philadelphia, host city of the NAACUS 2027 National Conference.
+const FALLBACK_CENTER = { lat: 39.9526, lng: -75.1652 };
 
 function getHostname() {
   if (typeof window === 'undefined') {

@@ -6,7 +6,39 @@
     "slideLabel": "Show photo {{number}} of {{total}}",
     "countdownText": "days to the National Conference",
     "countdownLink": "{{city}} 2027",
-    "eyebrow": "Uniting African Catholics across the United States in faith, fellowship and service"
+    "eyebrow": "Uniting African Catholics across the United States in faith, fellowship and service",
+    "revampEyebrow": "African Catholics in the United States",
+    "titleStart": "Together",
+    "titleWith": "with",
+    "titleEnd": "Christ",
+    "revampText": "Individuals, families, clergy, religious and communities growing in faith, celebrating our heritage, developing leaders and serving the Church.",
+    "photoAlt": "NAACUS members gathered together",
+    "ctaMember": "Become a member",
+    "ctaMinistries": "Explore our ministries",
+    "prayer": {
+      "featured": "Featured · {{prayer}}",
+      "watch": "Watch in the prayer library",
+      "eyebrow": "African Catholic prayers",
+      "title": "The prayers of the Church, in the languages of home",
+      "lead": "A growing library of Catholic prayers recorded in African languages by communities across the United States. Families, parishes and youth groups are invited to add theirs.",
+      "corePrayers": "core prayers",
+      "languages_one": "language",
+      "languages_other": "languages",
+      "countries_one": "country",
+      "countries_other": "countries",
+      "open": "Open the prayer library",
+      "submit": "Submit a prayer video"
+    },
+    "comingUp": {
+      "title": "Coming up",
+      "conferenceKind": "National conference",
+      "eventKind": "Event"
+    },
+    "belong": {
+      "title": "Belong to a national family of faith",
+      "text": "Membership is $20 a year for individuals. Parishes and associations can join as a group.",
+      "give": "Give to NAACUS"
+    }
   },
   "heroButtons": {
     "becomeMember": "Become a Member",
@@ -40,12 +72,67 @@
     "visualUntil": "to {{date}}",
     "visualMotto": "Together with Christ",
     "visualAlt": "NAACUS 2027 National Conference, {{place}}, {{dates}}",
-    "tagline": "Together in Faith, Unity, and Mission"
+    "tagline": "Together in Faith, Unity, and Mission",
+    "registrationOpen": "Registration is open",
+    "registerNow": "Register now",
+    "updatesCtaLong": "Get conference updates",
+    "detailsShort": "Conference details",
+    "stateName": "Pennsylvania",
+    "daysToGo_one": "day to go",
+    "daysToGo_other": "days to go",
+    "addToCalendar": "Add to calendar",
+    "links": {
+      "programme": {
+        "title": "Programme",
+        "text": "Four days, Thursday to Sunday"
+      },
+      "registration": {
+        "title": "Registration",
+        "text": "One order for the whole family",
+        "soon": "Opening soon: get notified"
+      },
+      "travel": {
+        "title": "Map and travel",
+        "text": "Venues, hotel, parking and transit"
+      },
+      "sponsor": {
+        "title": "Sponsor",
+        "text": "Help bring families to Philadelphia"
+      }
+    }
   },
   "mission": {
     "title": "Our Mission",
     "description": "NAACUS exists to unite African Catholics across the United States through faith formation, leadership development, cultural celebration, evangelization, and service to the Church and society.",
-    "cta": "Learn More About NAACUS"
+    "cta": "Learn More About NAACUS",
+    "eyebrowShort": "Our mission",
+    "headStart": "Rooted in faith,",
+    "headServing": "serving",
+    "headEnd": "the Church",
+    "statement": "To gather African Catholic communities in the U.S., promote their faith, and ensure their full and active participation in the life of the Church.",
+    "readAbout": "Read about NAACUS",
+    "pillars": [
+      {
+        "title": "Grow in faith",
+        "text": "Prayer, Bible study and formation for every age."
+      },
+      {
+        "title": "Build connections",
+        "text": "African Catholic communities across all 50 states."
+      },
+      {
+        "title": "Celebrate heritage",
+        "text": "Our languages, music, liturgy and traditions."
+      },
+      {
+        "title": "Develop leaders",
+        "text": "Training and mentorship for parish and national service."
+      },
+      {
+        "title": "Serve the Church",
+        "text": "Evangelization, outreach and advocacy."
+      }
+    ]
   },
   "whyJoin": {
     "title": "Why Join NAACUS",
@@ -151,14 +238,38 @@
         "description": "Building brotherhood and strengthening faith among African Catholic men."
       }
     },
-    "eyebrow": "Fellowship & ministries"
+    "eyebrow": "Fellowship & ministries",
+    "eyebrowRevamp": "Fellowship and ministries",
+    "titleRevamp": "A place for every member to serve",
+    "allCount_one": "All {{count}} ministry",
+    "allCount_other": "All {{count}} ministries",
+    "seeAll": "See all ministries",
+    "tiles": {
+      "women": {
+        "title": "Women’s Ministry",
+        "text": "Empowering women through retreats, workshops and fellowship."
+      },
+      "youth": {
+        "title": "Youth Ministry",
+        "text": "Faith formation and leadership for young Catholics."
+      },
+      "youngAdults": {
+        "title": "Young Adults Ministry",
+        "text": "Supporting young adults in their spiritual journey."
+      },
+      "men": {
+        "title": "Men’s Ministry",
+        "text": "Building brotherhood and strengthening faith among men."
+      }
+    }
   },
   "testimonials": {
     "title": "What Our Members Say",
     "subtitle": "Hear from members who have found community, faith, and purpose through NAACUS.",
     "eyebrow": "Member stories",
     "readMore": "Read more stories",
-    "showFewer": "Show fewer stories"
+    "showFewer": "Show fewer stories",
+    "titleRevamp": "In their own words"
   },
   "newsletter": {
     "successMessage": "Check your email to confirm your subscription and get the latest updates.",
@@ -191,11 +302,50 @@
     "emailLabel": "Email",
     "title": "Get In Touch",
     "spiritualDirectorLabel": "Spiritual Advisers",
-    "sendButton": "Send Message",
+    "sendButton": "Send message",
     "description": "Have questions about NAACUS or our programs? Interested in joining our community? We'd love to hear from you!",
     "eyebrow": "Contact",
     "heroTitle": "We’d love to hear from you",
-    "heroLede": "Questions about NAACUS, membership, the conference or our ministries? Write to us and the right person will answer."
+    "heroLede": "Questions about NAACUS, membership, the conference or our ministries? Write to us and the right person will answer.",
+    "generalQuestions": "General questions",
+    "quickAnswers": "Quick answers",
+    "readFaq": "Read the FAQ",
+    "formTitle": "Send a message",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "emailHint": "We reply to this address.",
+    "topic": "Topic",
+    "topics": [
+      "Membership",
+      "NAACUS 2027 National Conference",
+      "Ministries",
+      "Volunteering",
+      "Donations",
+      "Something else"
+    ],
+    "mailSubjectPrefix": "Website message",
+    "formNote": "Sending opens your email app with your message ready to send to info@naacus.org.",
+    "sentNote": "Your email app should now be open with your message. Press send there to reach us.",
+    "volunteerTitle": "Share your time and talents",
+    "volunteerLead": "Make a difference in the African Catholic community. Choose the areas where you would like to help and our volunteer coordinator will be in touch.",
+    "volunteerCta": "Apply to volunteer",
+    "volunteerAreas": [
+      "Event planning",
+      "Hospitality and welcoming",
+      "Music and liturgy",
+      "Youth programs",
+      "Young adults programs",
+      "Women’s programs",
+      "Men’s programs",
+      "Prayer and spiritual support",
+      "Education and tutoring",
+      "Translation",
+      "Communications and social media",
+      "Technology and website",
+      "Fundraising",
+      "Community outreach",
+      "Administrative support"
+    ]
   },
   "communityGallery": {
     "eyebrow": "Life in our community",

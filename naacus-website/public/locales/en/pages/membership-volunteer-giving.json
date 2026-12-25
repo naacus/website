@@ -117,7 +117,39 @@
     "start": "Start your membership",
     "startNote": "Takes about 3 minutes. You can complete your profile later.",
     "heroTitle": "Belong to a national family of faith",
-    "heroPhotoAlt": "Religious sisters and members walking in procession with flowers"
+    "heroPhotoAlt": "Religious sisters and members walking in procession with flowers",
+    "plans": {
+      "eyebrow": "Choose how to join",
+      "title": "Simple, affordable membership",
+      "badge": "For parishes",
+      "individual": {
+        "name": "Individual",
+        "per": "per person · registration",
+        "text": "Plus $10 annual dues. For individuals and each member of a family.",
+        "cta": "Join as an individual"
+      },
+      "groupSmall": {
+        "name": "Group · 2 to 100 members",
+        "per": "one time",
+        "text": "For African Catholic communities, associations and parish groups. Every member of the group is included.",
+        "cta": "Register a group"
+      },
+      "groupLarge": {
+        "name": "Group · more than 100",
+        "per": "one time",
+        "text": "For large communities and diocesan African Catholic apostolates.",
+        "cta": "Register a large group"
+      },
+      "already": "Already a member?",
+      "payDues": "Pay your annual dues",
+      "stepsTitle": "Three steps to join",
+      "step1Title": "Tell us about you",
+      "step1Text": "Name, contact details, parish and the ministries that interest you.",
+      "step2Title": "Pay securely",
+      "step2Text": "Card, Apple Pay or Google Pay through Stripe.",
+      "step3Title": "Welcome to the family",
+      "step3Text": "A welcome email, the newsletter, and an invitation to your ministry."
+    }
   },
   "volunteer": {
     "interestTech": "Technology & Website",
@@ -203,7 +235,17 @@
     "volunteerInterests": "Volunteer Interests",
     "required": "*",
     "interestWomens": "Women's Programs",
-    "heroPhotoAlt": "NAACUS members talking at an outdoor community gathering"
+    "heroPhotoAlt": "NAACUS members talking at an outdoor community gathering",
+    "revamp": {
+      "kicker": "How it works",
+      "nextTitle": "What happens next",
+      "step1Title": "Apply in about 10 minutes",
+      "step1Text": "Tell us what you love to do and when you are free.",
+      "step2Title": "Hear from our coordinator",
+      "step2Text": "Our volunteer coordinator contacts you to talk about roles that match.",
+      "step3Title": "Serve where you are needed",
+      "step3Text": "At national events, in a ministry, or from home."
+    }
   },
   "donation": {
     "processingTime": "1-5 business days",
@@ -284,7 +326,25 @@
           "buyButtonId": ""
         }
       },
-      "heroPhotoAlt": "NAACUS members in traditional African attire gathered for a group photo"
+      "heroPhotoAlt": "NAACUS members in traditional African attire gathered for a group photo",
+      "revamp": {
+        "eyebrow": "Choose a payment",
+        "title": "What would you like to pay?",
+        "subtitle": "Individual members pay a $20 registration once, then $10 dues each year. Groups pay one fee.",
+        "helpLabel": "Help with payments",
+        "secure": {
+          "title": "Secure checkout",
+          "text": "Card, Apple Pay or Google Pay through Stripe."
+        },
+        "receipt": {
+          "title": "Receipt by email",
+          "text": "Sent as soon as the payment goes through."
+        },
+        "other": {
+          "title": "Another way to pay?",
+          "text": "Write to info@naacus.org."
+        }
+      }
     },
     "bankSuccess": "Bank transfer initiated. Check your email for payment instructions.",
     "bankTransfer": "Bank Transfer",
@@ -385,7 +445,20 @@
           "buyButtonId": "buy_btn_1Tum37L5FQlMr7HPw7YUFabM",
           "stripeUrl": "https://donate.naacus.org"
         }
-      ]
+      ],
+      "revamp": {
+        "title": "Complete your gift",
+        "chooseTitle": "Choose where your gift goes",
+        "chooseText": "Pick an initiative, enter any amount and pay securely. Each initiative opens its own Stripe checkout.",
+        "secureNote": "Card details are entered on Stripe’s secure page and never stored by NAACUS.",
+        "giftKicker": "Your gift",
+        "giftTitle": "Every gift strengthens the mission",
+        "giftText": "Gifts fund evangelization, formation, youth participation and the national gatherings of our community.",
+        "duesTitle": "Paying dues or registration?",
+        "duesText": "Fixed payments have their own page: dues $10, registration $20, group $200 or $300.",
+        "duesCta": "Dues and registration",
+        "otherTitle": "Another way to give?"
+      }
     },
     "paymentProcessingFailed": "{{paymentMethod}} payment processing failed. Please check your information and try again.",
     "accountNumber": "Account Number",

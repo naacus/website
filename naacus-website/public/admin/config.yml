@@ -211,6 +211,9 @@ collections:
                   - label: Language
                     name: language
                     widget: string
+                  - label: Prayer Library
+                    name: prayerLibrary
+                    widget: string
           - label: Footer
             name: footer
             widget: object
@@ -523,6 +526,9 @@ collections:
                     widget: string
                   - label: Langue
                     name: language
+                    widget: string
+                  - label: Bibliothèque de prières
+                    name: prayerLibrary
                     widget: string
           - label: Footer
             name: footer

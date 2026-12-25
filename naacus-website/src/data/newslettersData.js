@@ -165,6 +165,15 @@ export const newslettersData = [
 
 export const getNewsletters = () => newslettersData;
 
+/**
+ * Issues readers can actually open: an issue appears on the site only once it has a `url`
+ * (PDF or web version). The entries above are samples without one, so none are shown yet.
+ */
+/** No list provider yet: subscribing emails the NAACUS inbox. */
+export const NEWSLETTER_SUBSCRIBE_MAILTO = `mailto:info@naacus.org?subject=${encodeURIComponent('Newsletter subscription')}`;
+
+export const getPublishedNewsletters = () => newslettersData.filter((issue) => Boolean(issue.url));
+
 export const getFeaturedNewsletter = () => {
   return newslettersData.find(newsletter => newsletter.featured) || newslettersData[0];
 };

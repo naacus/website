@@ -46,6 +46,86 @@
     "detailsCta": "Voir les détails de la conférence",
     "flyerAlt": "Affiche « Réservez la date » de la conférence NAACUS 2027",
     "backToEvents": "Tous les événements",
-    "jsonLdDescription": "La conférence nationale NAACUS à Philadelphie, Pennsylvanie, du 29 juillet au 1er août 2027."
+    "jsonLdDescription": "La conférence nationale NAACUS à Philadelphie, Pennsylvanie, du 29 juillet au 1er août 2027.",
+    "revamp": {
+      "eyebrowOpen": "Les inscriptions sont ouvertes",
+      "lede": "Rejoignez à Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la fête.",
+      "whereShort": "Philadelphie, PA",
+      "countdown": "Compte à rebours",
+      "earlyBird": "Tarif préférentiel",
+      "until": "Jusqu’au {{date}}",
+      "registrationLabel": "Inscriptions",
+      "open": "Ouvertes",
+      "openingSoon": "Ouverture prochaine",
+      "programmeEyebrow": "Programme",
+      "programmeTitle_one": "Une journée à Philadelphie",
+      "programmeTitle_other": "{{words}} à Philadelphie",
+      "day": {
+        "first": "Journée d’ouverture",
+        "middle": "Jour {{n}}",
+        "last": "Journée de clôture"
+      },
+      "programmeNote": "Le programme détaillé, les intervenants et les célébrants seront publiés ici dès que le comité de la conférence les aura annoncés.",
+      "registrationEyebrow": "Inscription",
+      "registrationTitle": "Une seule commande pour toute la famille",
+      "registrationText": "Inscrivez ensemble adultes, jeunes, enfants et membres du clergé, payez par carte en toute sécurité et recevez immédiatement votre confirmation par courriel.",
+      "registrationTextSoon": "À l’ouverture des inscriptions, vous inscrirez ensemble adultes, jeunes, enfants et membres du clergé en une seule commande, paierez par carte en toute sécurité et recevrez immédiatement votre confirmation par courriel.",
+      "startRegistration": "Commencer l’inscription",
+      "pricesTitle": "Tarifs préférentiels",
+      "categoriesTitle": "Qui peut s’inscrire",
+      "pricesSoon": "Tarifs annoncés à l’ouverture",
+      "categories": {
+        "adult": {
+          "label": "Adultes",
+          "note": "Conférence complète"
+        },
+        "youngAdult": {
+          "label": "Jeunes adultes",
+          "note": "Conférence complète"
+        },
+        "youth": {
+          "label": "Jeunes (13-17 ans)",
+          "note": "Avec un parent ou un accompagnateur"
+        },
+        "child": {
+          "label": "Enfants (5-12 ans)",
+          "note": "Avec un parent ou un tuteur"
+        },
+        "clergy": {
+          "label": "Clergé et religieux",
+          "note": "Conférence complète"
+        }
+      },
+      "planTitle": "Préparez votre voyage",
+      "plan": {
+        "venue": {
+          "title": "Lieux et plan",
+          "text": "Lieux, églises proches, stationnement et transports sur un seul plan."
+        },
+        "hotel": {
+          "title": "Hôtel",
+          "text": "Les détails du bloc de chambres à tarif de groupe seront communiqués à l’ouverture des inscriptions.",
+          "textKnown": "Bloc de chambres à tarif de groupe au {{name}}."
+        },
+        "travel": {
+          "title": "Transport",
+          "text": "Aéroport international de Philadelphie (PHL) et gare Amtrak de 30th Street."
+        }
+      },
+      "ctaTitle": "Aidez des familles à venir à Philadelphie",
+      "ctaText": "Soutenez la formation, la liturgie, la participation des jeunes et les frais de rassemblement de notre communauté nationale.",
+      "ctaPrimary": "Donner pour la conférence",
+      "ctaSecondary": "Des questions ? Écrivez-nous",
+      "countdownValue_one": "{{count}} jour",
+      "countdownValue_other": "{{count}} jours",
+      "countWords": [
+        "",
+        "Une journée",
+        "Deux jours",
+        "Trois jours",
+        "Quatre jours",
+        "Cinq jours"
+      ]
+    }
   }
 }
