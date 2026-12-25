@@ -211,20 +211,11 @@
           "note": "Conférence complète"
         }
       },
-      "planTitle": "Préparez votre voyage",
       "plan": {
-        "venue": {
-          "title": "Lieux et plan",
-          "text": "Lieux, églises proches, stationnement et transports sur un seul plan."
-        },
         "hotel": {
           "title": "Hôtel",
           "text": "Les détails du bloc de chambres à tarif de groupe seront communiqués à l’ouverture des inscriptions.",
           "textKnown": "Bloc de chambres à tarif de groupe au {{name}}."
-        },
-        "travel": {
-          "title": "Transport",
-          "text": "Aéroport international de Philadelphie (PHL) et gare Amtrak de 30th Street."
         }
       },
       "ctaTitle": "Aidez des familles à venir à Philadelphie",
@@ -240,7 +231,43 @@
         "Trois jours",
         "Quatre jours",
         "Cinq jours"
-      ]
+      ],
+      "onThisPage": "Sur cette page",
+      "sections": {
+        "programme": "Programme",
+        "registration": "Inscription",
+        "map": "Plan",
+        "travel": "Hôtel et transport"
+      },
+      "mapEyebrow": "Plan de la conférence"
+    },
+    "carousel": {
+      "label": "Photos d’arrière-plan",
+      "previous": "Photo précédente",
+      "next": "Photo suivante",
+      "pause": "Mettre le diaporama en pause",
+      "play": "Lancer le diaporama",
+      "photo": "Photo :",
+      "cropped": "recadrée",
+      "credits": "Crédits photo :",
+      "slides": {
+        "skyline": {
+          "caption": "Philadelphie, notre ville d’accueil",
+          "alt": "Les gratte-ciel du centre de Philadelphie au coucher du soleil, avec One Liberty Place et les tours Comcast"
+        },
+        "cathedral": {
+          "caption": "Cathédrale-basilique Saints-Pierre-et-Paul",
+          "alt": "La cathédrale-basilique Saints-Pierre-et-Paul de Philadelphie, avec ses colonnes de grès brun et son dôme vert sous un ciel bleu"
+        },
+        "clergy": {
+          "caption": "Notre clergé",
+          "alt": "Un évêque et des prêtres en vêtements liturgiques ornés de kente, debout devant un autel"
+        },
+        "family": {
+          "caption": "Notre famille NAACUS",
+          "alt": "Des membres de la NAACUS, des prêtres et des religieuses réunis lors d’une rencontre"
+        }
+      }
     }
   },
   "events": {
@@ -618,7 +645,7 @@
     "convention2027": "Conférence 2027"
   },
   "conference2027": {
-    "title": "Réservez la Date : Conférence Nationale NAACUS",
+    "title": "Conférence nationale NAACUS 2027",
     "whenValue": "29 juillet-1er août 2027",
     "whereValue": "Philadelphie, Pennsylvanie",
     "targetLabel": "Partenaires",
@@ -656,7 +683,7 @@
     "links": {
       "programme": {
         "title": "Programme",
-        "text": "Quatre jours, du jeudi au dimanche"
+        "text": "Prière, fraternité et formation"
       },
       "registration": {
         "title": "Inscription",
@@ -665,14 +692,26 @@
       },
       "travel": {
         "title": "Plan et transport",
-        "text": "Lieux, hôtel, stationnement et transports"
+        "text": "Lieux, hôtel et transports"
       },
       "sponsor": {
         "title": "Parrainer",
-        "text": "Aidez des familles à venir à Philadelphie"
+        "text": "Aidez des familles à venir"
       }
     },
-    "phoneMapLink": "Plan, hôtel et transport"
+    "phoneMapLink": "Plan, hôtel et transport",
+    "typed": {
+      "prefix": "Quatre jours de",
+      "words": [
+        "prière",
+        "fraternité",
+        "formation",
+        "fête"
+      ],
+      "sentence": "Quatre jours de prière, de fraternité, de formation et de fête.",
+      "pause": "Mettre l’animation en pause",
+      "play": "Relancer l’animation"
+    }
   },
   "mission": {
     "title": "Notre Mission",
@@ -842,7 +881,9 @@
     "eyebrow": "Témoignages",
     "readMore": "Lire plus de témoignages",
     "showFewer": "Afficher moins de témoignages",
-    "titleRevamp": "Dans leurs propres mots"
+    "titleRevamp": "Dans leurs propres mots",
+    "choose": "Choisir un témoignage",
+    "storyOf": "Témoignage {{n}} sur {{total}} : {{name}}"
   },
   "newsletter": {
     "title": "Restez Informé avec NAACUS",
@@ -1775,8 +1816,6 @@
       "allMinistries": "Tous les ministères",
       "upcomingEvents": "Événements à venir",
       "conference2027": "Conférence 2027",
-      "conferenceOverview": "Conférence nationale NAACUS 2027",
-      "conferenceMap": "Plan de la conférence",
       "resourcesLinks": "Ressources et liens",
       "faq": "FAQ"
     },

@@ -13,7 +13,6 @@ import SiteTopBar from './components/SiteTopBar';
 import HomePage from './pages/HomePage';
 import Event2025Page from './pages/Event2025Page';
 import EventsPage from './pages/EventsPage';
-import ConventionMapPage from './pages/ConventionMapPage';
 import MembershipPage from './pages/MembershipPage';
 import VolunteerPage from './pages/VolunteerPage';
 import AboutPage from './pages/AboutPage';
@@ -42,7 +41,6 @@ const routeMetaKeys = {
   '/': 'meta.routes.home',
   '/about': 'meta.routes.about',
   '/events': 'meta.routes.events',
-  '/convention-map': 'meta.routes.conventionMap',
   '/resources': 'meta.routes.resources',
   '/membership': 'meta.routes.membership',
   '/contact': 'meta.routes.contact',
@@ -74,7 +72,7 @@ function AppContent() {
 
   useEffect(() => {
     // Redirect-only alias: let the destination record the page view.
-    if (location.pathname === '/convention-2027') return;
+    if (location.pathname === '/convention-2027' || location.pathname === '/convention-map') return;
     const isKnownRoute = Boolean(routeMetaKeys[location.pathname]) || /^\/ministries\//.test(location.pathname);
     const isNotFoundRoute = location.pathname === '/404.html' || !isKnownRoute;
     const isMinistryDetail = /^\/ministries\//.test(location.pathname);
@@ -130,7 +128,8 @@ function AppContent() {
           <Route path="/2027" element={<Convention2027Page />} />
           <Route path="/convention-2027" element={<Navigate to="/2027" replace />} />
           <Route path="/events" element={<EventsPage />} />
-          <Route path="/convention-map" element={<ConventionMapPage />} />
+          {/* The map is now a section of the 2027 page; old links land on it. */}
+          <Route path="/convention-map" element={<Navigate to="/2027#map" replace />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/leadership" element={<LeadershipPage />} />
           <Route path="/fellowship-ministries" element={<FellowshipMinistriesPage />} />

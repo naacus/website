@@ -10,7 +10,7 @@ import {
   convention2027,
   formatConventionDateRange,
   getConventionPhase,
-  getConventionRegistrationUrl,
+  getOpenRegistrationUrl,
 } from '../data/convention2027';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { updateLanguageProperty } from '../services/googleAnalyticsService';
@@ -144,7 +144,7 @@ export default function SiteTopBar() {
   const lang = (i18n.resolvedLanguage || i18n.language || 'en').slice(0, 2);
   const locale = lang === 'fr' ? 'fr-FR' : 'en-US';
   const date = formatConventionDateRange(convention2027.startDate, convention2027.endDate, locale);
-  const registrationUrl = getConventionRegistrationUrl();
+  const registrationUrl = getOpenRegistrationUrl();
 
   const go = (event, path, label) => {
     if (label) trackConventionCTA(label, 'top_bar');

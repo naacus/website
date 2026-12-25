@@ -22,3 +22,20 @@ describe('Convention 2027 canonical data', () => {
       .toBe('29 juillet-1 août, 2027');
   });
 });
+describe('getOpenRegistrationUrl (the one registration switch)', () => {
+  const { getOpenRegistrationUrl } = require('./convention2027');
+  const event = { registrationUrl: 'https://tickets.example.org/naacus-2027' };
+
+  it('stays closed while the switch is off, even with a link', () => {
+    expect(getOpenRegistrationUrl(event, { showConvention2027Registration: false })).toBeNull();
+  });
+
+  it('stays closed when the switch is on but no valid link is set', () => {
+    expect(getOpenRegistrationUrl({ registrationUrl: null }, { showConvention2027Registration: true })).toBeNull();
+    expect(getOpenRegistrationUrl({ registrationUrl: 'http://insecure.example.org' }, { showConvention2027Registration: true })).toBeNull();
+  });
+
+  it('opens with the switch on and a valid https link', () => {
+    expect(getOpenRegistrationUrl(event, { showConvention2027Registration: true })).toBe('https://tickets.example.org/naacus-2027');
+  });
+});

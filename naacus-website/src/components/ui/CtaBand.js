@@ -65,6 +65,7 @@ const useStyles = makeStyles({
     lineHeight: 1.6,
     color: '#DDE8FB',
   },
+  phoneHide: { '@media (max-width: 640px)': { display: 'none' } },
   actions: {
     position: 'relative',
     display: 'flex',
@@ -72,6 +73,8 @@ const useStyles = makeStyles({
     ...shorthands.gap('12px'),
     minWidth: 0,
     maxWidth: '100%',
+    // Phones: full-width buttons with equal margins.
+    '@media (max-width: 640px)': { flexDirection: 'column', alignItems: 'stretch' },
   },
 });
 
@@ -95,6 +98,7 @@ export default function CtaBand({
   onPrimary,
   secondary,
   secondaryHref,
+  secondaryOnPhone = true,
   onSecondary,
   ground = 'white',
   headingLevel = 'h2',
@@ -129,7 +133,7 @@ export default function CtaBand({
             <Button variant="sun" size="lg" href={primaryHref} onClick={click(primaryHref, onPrimary)}>{primary}</Button>
           ) : null}
           {secondary ? (
-            <Button variant="outlineLight" size="lg" href={secondaryHref} onClick={click(secondaryHref, onSecondary)}>{secondary}</Button>
+            <Button variant="outlineLight" size="lg" className={secondaryOnPhone ? undefined : styles.phoneHide} href={secondaryHref} onClick={click(secondaryHref, onSecondary)}>{secondary}</Button>
           ) : null}
         </div>
       </div>

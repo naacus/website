@@ -211,20 +211,11 @@
           "note": "Full conference"
         }
       },
-      "planTitle": "Plan your trip",
       "plan": {
-        "venue": {
-          "title": "Venue and map",
-          "text": "Venues, nearby churches, parking and transit on one map."
-        },
         "hotel": {
           "title": "Hotel",
           "text": "Room block details at a group rate are shared when registration opens.",
           "textKnown": "{{name}} room block at a group rate."
-        },
-        "travel": {
-          "title": "Travel",
-          "text": "Philadelphia International Airport (PHL) and Amtrak 30th Street Station."
         }
       },
       "ctaTitle": "Help bring families to Philadelphia",
@@ -240,7 +231,43 @@
         "Three",
         "Four",
         "Five"
-      ]
+      ],
+      "onThisPage": "On this page",
+      "sections": {
+        "programme": "Programme",
+        "registration": "Registration",
+        "map": "Map",
+        "travel": "Hotel and travel"
+      },
+      "mapEyebrow": "Conference map"
+    },
+    "carousel": {
+      "label": "Background pictures",
+      "previous": "Previous picture",
+      "next": "Next picture",
+      "pause": "Pause slideshow",
+      "play": "Play slideshow",
+      "photo": "Photo:",
+      "cropped": "cropped",
+      "credits": "Photo credits:",
+      "slides": {
+        "skyline": {
+          "caption": "Philadelphia, our host city",
+          "alt": "Downtown Philadelphia skyline at sunset, with One Liberty Place and the Comcast towers"
+        },
+        "cathedral": {
+          "caption": "Cathedral Basilica of Saints Peter and Paul",
+          "alt": "Cathedral Basilica of Saints Peter and Paul in Philadelphia, with its brownstone columns and green dome under a blue sky"
+        },
+        "clergy": {
+          "caption": "Our clergy",
+          "alt": "A bishop and priests in kente-trimmed vestments standing before an altar"
+        },
+        "family": {
+          "caption": "Our NAACUS family",
+          "alt": "NAACUS members, clergy and religious sisters standing together at a gathering"
+        }
+      }
     }
   },
   "events": {
@@ -656,7 +683,7 @@
     "links": {
       "programme": {
         "title": "Programme",
-        "text": "Four days, Thursday to Sunday"
+        "text": "Prayer, fellowship and formation"
       },
       "registration": {
         "title": "Registration",
@@ -665,14 +692,26 @@
       },
       "travel": {
         "title": "Map and travel",
-        "text": "Venues, hotel, parking and transit"
+        "text": "Venues, hotel and transit"
       },
       "sponsor": {
         "title": "Sponsor",
-        "text": "Help bring families to Philadelphia"
+        "text": "Help families attend"
       }
     },
-    "phoneMapLink": "Map, hotel and travel"
+    "phoneMapLink": "Map, hotel and travel",
+    "typed": {
+      "prefix": "Four days of",
+      "words": [
+        "prayer",
+        "fellowship",
+        "formation",
+        "celebration"
+      ],
+      "sentence": "Four days of prayer, fellowship, formation and celebration.",
+      "pause": "Pause animation",
+      "play": "Play animation"
+    }
   },
   "mission": {
     "title": "Our Mission",
@@ -842,7 +881,9 @@
     "eyebrow": "Member stories",
     "readMore": "Read more stories",
     "showFewer": "Show fewer stories",
-    "titleRevamp": "In their own words"
+    "titleRevamp": "In their own words",
+    "choose": "Choose a member story",
+    "storyOf": "Story {{n}} of {{total}}: {{name}}"
   },
   "newsletter": {
     "successMessage": "Check your email to confirm your subscription and get the latest updates.",
@@ -1775,8 +1816,6 @@
       "allMinistries": "All ministries",
       "upcomingEvents": "Upcoming events",
       "conference2027": "Conference 2027",
-      "conferenceOverview": "NAACUS 2027 National Conference",
-      "conferenceMap": "Conference map",
       "resourcesLinks": "Resources & links",
       "faq": "FAQ"
     },

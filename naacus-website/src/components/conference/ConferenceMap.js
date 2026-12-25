@@ -1,26 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands, tokens, Text, Spinner } from '@fluentui/react-components';
-import { AirplaneRegular, VehicleCarRegular, VehicleSubwayRegular } from '@fluentui/react-icons';
-import { Button as UiButton, Card, Eyebrow, Field, IconTile, SectionHeading } from '../components/ui';
-import { featureFlags } from '../config/featureFlags';
-import { convention2027, getConventionRegistrationUrl, getConventionUpdatesMailto } from '../data/convention2027';
-import { useAnalytics } from '../hooks/useAnalytics';
+import { Eyebrow, Field } from '../ui';
+import { convention2027 } from '../../data/convention2027';
+import { useAnalytics } from '../../hooks/useAnalytics';
 import {
   buildGoogleDirectionsUrl,
   getMapsApiKey,
   getDefaultMapCenter,
-} from '../config/mapsConfig';
-import { isModifiedClick } from '../utils/linkClicks';
+} from '../../config/mapsConfig';
 
 const PIN_COLORS = { venue: 'var(--blue-950)', hotel: 'var(--blue-700)', church: 'var(--sun-300)', airport: 'var(--leaf-500)', transport: 'var(--leaf-500)', parking: 'var(--leaf-500)', service: 'var(--blue-700)', search: 'var(--blue-700)' };
 const PIN_TEXT = { venue: 'var(--sun-300)', church: 'var(--blue-950)', airport: 'var(--blue-950)', transport: 'var(--blue-950)', parking: 'var(--blue-950)' };
-const TRAVEL = [
-  { key: 'air', tone: 'blue', icon: <AirplaneRegular /> },
-  { key: 'train', tone: 'sun', icon: <VehicleSubwayRegular /> },
-  { key: 'car', tone: 'leaf', icon: <VehicleCarRegular /> },
-];
 
 const lwrap = {
   maxWidth: '1264px',
@@ -31,19 +22,10 @@ const lwrap = {
 };
 const lserif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' };
 const useLayoutStyles = makeStyles({
-  hero: { backgroundColor: 'var(--surface-paper)', borderBottom: '1px solid var(--line-warm)' },
-  heroInner: { ...lwrap, paddingTop: '56px', paddingBottom: '56px', display: 'flex', flexDirection: 'column', ...shorthands.gap('16px') },
-  crumbs: {
-    fontSize: '13px',
-    color: 'var(--ink-muted)',
-    '& ol': { display: 'flex', flexWrap: 'wrap', listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), ...shorthands.gap('6px') },
-    '& li + li::before': { content: '"/"', marginRight: '6px' },
-    '& a': { color: 'var(--ink-muted)', textDecoration: 'none' },
-  },
-  h1: { ...lserif, ...shorthands.margin('0'), fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', lineHeight: 1.05, color: 'var(--blue-950)', maxWidth: '860px' },
-  lede: { ...shorthands.margin('0'), fontSize: '19px', lineHeight: 1.65, color: 'var(--ink-muted)', maxWidth: '720px' },
-  actions: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('12px'), marginTop: '8px' },
-  mapSection: { ...shorthands.padding('64px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('40px', '0') } },
+  head: { ...lwrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('14px'), marginBottom: '36px' },
+  h2: { ...lserif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.6vw, 2.75rem)', lineHeight: 1.08, color: 'var(--blue-950)', maxWidth: '760px' },
+  lede: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.7, color: 'var(--ink-muted)', maxWidth: '720px' },
+  mapSection: { ...shorthands.padding('88px', '0', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0', '0') } },
   mapGrid: {
     ...lwrap,
     display: 'grid',
@@ -69,7 +51,7 @@ const useLayoutStyles = makeStyles({
     ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
     ...shorthands.borderRadius('999px'),
     ...shorthands.padding('0', '14px'),
-    minHeight: '40px',
+    minHeight: '44px',
     fontSize: '14px',
     fontWeight: 500,
     color: 'var(--ink-body)',
@@ -106,20 +88,6 @@ const useLayoutStyles = makeStyles({
     flexDirection: 'column',
     '@media (max-width: 960px)': { minHeight: '420px' },
   },
-  travel: { ...shorthands.padding('32px', '0', '96px') },
-  travelInner: { ...lwrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('8px') },
-  travelGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
-    ...shorthands.gap('20px'),
-    listStyleType: 'none',
-    ...shorthands.margin('0'),
-    ...shorthands.padding('0'),
-    '@media (max-width: 900px)': { gridTemplateColumns: '1fr' },
-  },
-  travelCard: { height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', ...shorthands.gap('12px') },
-  travelTitle: { ...lserif, ...shorthands.margin('8px', '0', '0'), fontSize: '22px', color: 'var(--blue-950)' },
-  travelText: { ...shorthands.margin('0'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)' },
 });
 
 const CATEGORY_META = {
@@ -524,12 +492,17 @@ function loadMapsScript(apiKey) {
   });
 }
 
-function ConventionMapPage() {
+/**
+ * The conference map section of the 2027 page: searchable locations with directions beside a Google map.
+ * The Maps script loads only once the section comes near the screen.
+ */
+function ConferenceMap({ id = 'map' }) {
   const styles = useStyles();
   const layout = useLayoutStyles();
-  const navigate = useNavigate();
   const { t } = useTranslation();
-  const { trackPageViewEvent, trackCTA } = useAnalytics();
+  const { trackCTA } = useAnalytics();
+  const sectionRef = useRef(null);
+  const [nearView, setNearView] = useState(false);
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersRef = useRef([]);
@@ -631,8 +604,20 @@ function ConventionMapPage() {
   };
 
   useEffect(() => {
-    trackPageViewEvent('ConventionMapPage');
-  }, [trackPageViewEvent]);
+    const node = sectionRef.current;
+    if (!node || typeof window.IntersectionObserver !== 'function') {
+      setNearView(true);
+      return undefined;
+    }
+    const observer = new window.IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNearView(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '600px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -686,7 +671,7 @@ function ConventionMapPage() {
       return;
     }
 
-    if (!mapRef.current || mapInstanceRef.current) {
+    if (!nearView || !mapRef.current || mapInstanceRef.current) {
       return;
     }
 
@@ -725,17 +710,18 @@ function ConventionMapPage() {
     return () => {
       canceled = true;
     };
-  }, [apiKey, initializeMap, t]);
+  }, [apiKey, initializeMap, nearView, t]);
 
+  // Maps already loaded (e.g. on a return visit): still wait until the section is near the screen.
   useEffect(() => {
-    if (mapsState === 'ready' || mapInstanceRef.current || !mapRef.current) {
+    if (!nearView || mapsState === 'ready' || mapInstanceRef.current || !mapRef.current) {
       return;
     }
 
     if (window.google && window.google.maps) {
       initializeMap(window.google.maps);
     }
-  }, [mapsState, initializeMap]);
+  }, [nearView, mapsState, initializeMap]);
 
   useEffect(() => {
     const maps = window.google && window.google.maps;
@@ -928,12 +914,6 @@ function ConventionMapPage() {
     styles.infoWindowTitle,
   ]);
 
-  const go = (path) => (event) => {
-    if (isModifiedClick(event)) return;
-    event.preventDefault();
-    navigate(path);
-  };
-  const registrationUrl = featureFlags.showConvention2027Registration ? getConventionRegistrationUrl() : null;
   const categoryLabel = (key) => {
     const meta = CATEGORY_META[key] || {};
     return meta.labelKey ? t(meta.labelKey, { defaultValue: meta.defaultLabel || key }) : (meta.defaultLabel || key);
@@ -941,30 +921,12 @@ function ConventionMapPage() {
 
   return (
     <>
-      <section className={layout.hero} aria-labelledby="page-title">
-        <div className={layout.heroInner}>
-          <nav className={layout.crumbs} aria-label={t('header.breadcrumb')}>
-            <ol>
-              <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
-              <li><a href="/2027" onClick={go('/2027')}>{t('header.nav.conference2027')}</a></li>
-              <li aria-current="page">{t('header.nav.conferenceMap')}</li>
-            </ol>
-          </nav>
-          <Eyebrow as="span">{t('header.nav.conferenceMap')}</Eyebrow>
-          <h1 id="page-title" className={layout.h1}>{t('events.mapHub.revamp.title')}</h1>
+      <section id={id} ref={sectionRef} className={layout.mapSection} aria-labelledby={`${id}-title`}>
+        <div className={layout.head}>
+          <Eyebrow as="span">{t('convention2027Page.revamp.mapEyebrow')}</Eyebrow>
+          <h2 id={`${id}-title`} className={layout.h2}>{t('events.mapHub.revamp.title')}</h2>
           <p className={layout.lede}>{t('events.mapHub.revamp.lede')}</p>
-          <div className={layout.actions}>
-            {registrationUrl ? (
-              <UiButton size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer">{t('events.mapHub.revamp.register')}</UiButton>
-            ) : (
-              <UiButton size="lg" href={getConventionUpdatesMailto()}>{t('convention2027Page.ctaUpdates')}</UiButton>
-            )}
-            <UiButton variant="secondary" size="lg" href="/2027" onClick={go('/2027')}>{t('events.mapHub.revamp.back')}</UiButton>
-          </div>
         </div>
-      </section>
-
-      <section className={layout.mapSection} aria-label={t('events.mapHub.map.sectionLabel', { defaultValue: 'Interactive map' })}>
         <div className={layout.mapGrid}>
           <div className={layout.panel}>
             <Field
@@ -1094,24 +1056,8 @@ function ConventionMapPage() {
         </div>
       </section>
 
-      <section className={layout.travel} aria-labelledby="map-travel">
-        <div className={layout.travelInner}>
-          <SectionHeading id="map-travel" eyebrow={t('events.mapHub.revamp.travelEyebrow')} title={t('events.mapHub.revamp.travelTitle')} />
-          <ul className={layout.travelGrid}>
-            {TRAVEL.map((item) => (
-              <li key={item.key}>
-                <Card variant="outline" className={layout.travelCard}>
-                  <IconTile tone={item.tone} size="lg">{item.icon}</IconTile>
-                  <h3 className={layout.travelTitle}>{t(`events.mapHub.revamp.travel.${item.key}.title`)}</h3>
-                  <p className={layout.travelText}>{t(`events.mapHub.revamp.travel.${item.key}.text`)}</p>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
     </>
   );
 }
 
-export default ConventionMapPage;
+export default ConferenceMap;

@@ -24,6 +24,7 @@ const useStyles = makeStyles({
     maxWidth: '100%',
     boxSizing: 'border-box',
     // Long labels (often French) wrap on narrow screens instead of being clipped
+    // and grow taller rather than spill out of the pill.
     '@media (max-width: 640px)': { whiteSpace: 'normal', textAlign: 'center', lineHeight: '1.25' },
     textDecoration: 'none',
     cursor: 'pointer',
@@ -48,11 +49,13 @@ const useStyles = makeStyles({
   },
   md: {
     height: '44px',
+    '@media (max-width: 640px)': { height: 'auto', minHeight: '44px', paddingTop: '8px', paddingBottom: '8px' },
     ...shorthands.padding('0', '20px'),
     fontSize: '0.95rem',
   },
   lg: {
     height: '54px',
+    '@media (max-width: 640px)': { height: 'auto', minHeight: '52px', paddingTop: '10px', paddingBottom: '10px' },
     ...shorthands.padding('0', '28px'),
     fontSize: '1rem',
   },
@@ -131,8 +134,11 @@ const useStyles = makeStyles({
       ...shorthands.borderRadius('4px'),
     },
   },
+  // Full-width buttons: border-box so padding and border stay inside the screen margins.
   block: {
     width: '100%',
+    boxSizing: 'border-box',
+    '@media (max-width: 640px)': { minHeight: '52px', fontSize: '16px' },
   },
 });
 

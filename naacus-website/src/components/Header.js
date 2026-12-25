@@ -183,7 +183,8 @@ const useStyles = makeStyles({
     color: '#ffffff',
     ':hover': { backgroundColor: 'var(--blue-800)' },
     '@media (max-width: 768px)': {
-      height: '40px',
+      height: '44px',
+      boxSizing: 'border-box',
       ...shorthands.padding('0', '16px'),
       fontSize: '14px',
     },
@@ -255,10 +256,8 @@ export const NAV_SECTIONS = [
   {
     key: 'conference',
     labelKey: 'header.nav.conference2027',
-    items: [
-      { path: '/2027', labelKey: 'header.nav.conferenceOverview', action: 'conference_2027' },
-      { path: '/convention-map', labelKey: 'header.nav.conferenceMap', action: 'conference_map' },
-    ],
+    // One page: the map, hotel and travel are sections of /2027.
+    items: [{ path: '/2027', labelKey: 'header.nav.conference2027', action: 'conference_2027' }],
   },
   {
     key: 'resources',
@@ -396,7 +395,8 @@ function Header() {
                 {NAV_SECTIONS.map((section) => (
                   <React.Fragment key={section.key}>
                     <MenuDivider />
-                    <MenuItem disabled className={styles.groupLabel}>{t(section.labelKey)}</MenuItem>
+                    {/* A one-page section is a single item, without a group heading above it. */}
+                    {section.items.length > 1 && <MenuItem disabled className={styles.groupLabel}>{t(section.labelKey)}</MenuItem>}
                     {section.items.map((item) => (
                       <MenuItem
                         key={item.path}

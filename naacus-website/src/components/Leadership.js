@@ -123,6 +123,8 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
     ...shorthands.gap('10px'),
     marginTop: '10px',
+    // Phones: full-width buttons with equal margins.
+    '@media (max-width: 640px)': { flexDirection: 'column', alignItems: 'stretch', alignSelf: 'stretch' },
   },
 
   headRow: {
@@ -203,9 +205,10 @@ const useStyles = makeStyles({
     display: 'grid',
     gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
     ...shorthands.gap('20px'),
-    '@media (max-width: 1024px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
-    '@media (max-width: 760px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
-    '@media (max-width: 460px)': { gridTemplateColumns: '1fr' },
+    // Non-overlapping width ranges: the style engine orders media rules by first use, not by width.
+    '@media (min-width: 761px) and (max-width: 1024px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+    '@media (min-width: 521px) and (max-width: 760px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@media (max-width: 520px)': { gridTemplateColumns: '1fr', ...shorthands.gap('12px') },
   },
   card: {
     height: '100%',
@@ -218,11 +221,22 @@ const useStyles = makeStyles({
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
     ...shorthands.borderRadius('20px'),
     backgroundColor: '#ffffff',
+    // Phones: one column; the photo on the left, the name, role and "Read biography" stacked beside it.
+    '@media (max-width: 520px)': {
+      display: 'grid',
+      gridTemplateColumns: 'auto minmax(0, 1fr)',
+      alignItems: 'center',
+      ...shorthands.gap('6px', '16px'),
+      ...shorthands.padding('18px', '20px'),
+      '& > :first-child': { gridRow: 'span 2' },
+      '& > button': { gridColumn: '2', justifySelf: 'start' },
+    },
   },
   cardAvatar: {
     width: '72px',
     height: '72px',
     fontSize: '24px',
+    '@media (max-width: 520px)': { width: '60px', height: '60px', fontSize: '20px' },
   },
   cardText: {
     display: 'flex',
@@ -283,7 +297,7 @@ const useStyles = makeStyles({
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
     ...shorthands.borderRadius('22px'),
     ...shorthands.overflow('hidden'),
-    '@media (max-width: 900px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@media (min-width: 561px) and (max-width: 900px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
     '@media (max-width: 560px)': { gridTemplateColumns: '1fr' },
   },
   row: {

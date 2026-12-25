@@ -2,6 +2,8 @@
 // Every surface (homepage, /2027, /events, announcement bar, JSON-LD, .ics) reads from here.
 // Optional blocks stay null/empty until owners supply verified content; the page renders a
 // block only when its data exists AND its readiness flag in src/config/featureFlags.js is on.
+import { featureFlags } from '../config/featureFlags';
+
 export const convention2027 = {
   id: 'upcoming-2027-convention',
   title: 'NAACUS 2027 National Conference',
@@ -64,6 +66,14 @@ export const getConventionRegistrationUrl = (event = convention2027) => {
   }
 };
 
+/**
+ * The registration link to show visitors: only when registration is switched on
+ * (featureFlags.showConvention2027Registration) AND a valid link is set. Otherwise null,
+ * and every surface shows "Save the date" with "Get conference updates".
+ */
+export const getOpenRegistrationUrl = (event = convention2027, flags = featureFlags) =>
+  (flags.showConvention2027Registration ? getConventionRegistrationUrl(event) : null);
+
 export const getConventionUpdatesMailto = (event = convention2027) =>
   `mailto:${event.contactEmail}?subject=${encodeURIComponent('NAACUS 2027 National Conference updates')}`;
 
@@ -118,7 +128,7 @@ export const buildConventionIcs = (event = convention2027, { url = 'https://www.
 
 /** schema.org Event structured data, limited to verified fields. */
 export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '' } = {}) => {
-  const registrationUrl = getConventionRegistrationUrl(event);
+  const registrationUrl = getOpenRegistrationUrl(event);
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',

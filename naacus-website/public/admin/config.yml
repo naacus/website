@@ -155,12 +155,6 @@ collections:
                   - label: Conference 2027
                     name: conference2027
                     widget: string
-                  - label: Conference Overview
-                    name: conferenceOverview
-                    widget: string
-                  - label: Conference Map
-                    name: conferenceMap
-                    widget: string
                   - label: Resources and Links
                     name: resourcesLinks
                     widget: string
@@ -473,12 +467,6 @@ collections:
                     widget: string
                   - label: Conference 2027
                     name: conference2027
-                    widget: string
-                  - label: Conference Overview
-                    name: conferenceOverview
-                    widget: string
-                  - label: Conference Map
-                    name: conferenceMap
                     widget: string
                   - label: Resources and Links
                     name: resourcesLinks
