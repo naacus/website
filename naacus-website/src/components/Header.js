@@ -227,7 +227,8 @@ export const NAV_SECTIONS = [
     labelKey: 'header.nav.events',
     items: [
       { path: '/events', labelKey: 'header.nav.upcomingEvents', action: 'events' },
-      { path: '/2025', labelKey: 'header.nav.naacus2025', action: 'naacus_2025' },
+      // A translation key, not a credential: gitleaks' generic-api-key rule flags it.
+      { path: '/2025', labelKey: 'header.nav.naacus2025', action: 'naacus_2025' }, // gitleaks:allow
     ],
   },
   {
