@@ -1,6 +1,11 @@
 {
   "routes": [
     {
+      "route": "/convention-map",
+      "redirect": "/2027#map",
+      "statusCode": 301
+    },
+    {
       "route": "/admin",
       "redirect": "/admin/index.html",
       "statusCode": 301

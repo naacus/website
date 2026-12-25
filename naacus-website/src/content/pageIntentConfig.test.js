@@ -11,13 +11,14 @@ describe('page intent config', () => {
     });
   });
 
-  it('provides EN/FR intent metadata for /convention-map', () => {
-    expect(getPageIntent('/convention-map', 'en')).toMatchObject({
-      nextStepPath: '/membership',
+  // The conference map is a section of /2027 now, so it shares the conference page's intent.
+  it('provides EN/FR intent metadata for /2027', () => {
+    expect(getPageIntent('/2027', 'en')).toMatchObject({
+      nextStepPath: '/contact',
     });
 
-    expect(getPageIntent('/convention-map', 'fr')).toMatchObject({
-      nextStepPath: '/membership',
+    expect(getPageIntent('/2027', 'fr')).toMatchObject({
+      nextStepPath: '/contact',
     });
   });
 });

@@ -633,7 +633,7 @@ function HomePage() {
   const confLinks = [
     { key: 'programme', href: convention2027.pagePath },
     { key: 'registration', href: registrationUrl || REGISTRATION_SECTION, external: Boolean(registrationUrl) },
-    { key: 'travel', href: '/convention-map' },
+    { key: 'travel', href: `${convention2027.pagePath}#map` },
     { key: 'sponsor', href: '/donation' },
   ];
 
@@ -704,7 +704,7 @@ function HomePage() {
               <Button variant="outlineLight" size="lg" href={convention2027.pagePath} onClick={(e) => { trackConventionCTA('details', 'home'); go(convention2027.pagePath)(e); }}>
                 {t('conference2027.detailsShort')}
               </Button>
-              <a className={mergeClasses(styles.phoneOnly, styles.phoneMapLink)} href="/convention-map" onClick={go('/convention-map')}>
+              <a className={mergeClasses(styles.phoneOnly, styles.phoneMapLink)} href={`${convention2027.pagePath}#map`} onClick={go(`${convention2027.pagePath}#map`)}>
                 {t('conference2027.phoneMapLink')}
               </a>
             </div>

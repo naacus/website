@@ -263,7 +263,7 @@ export default loadConfig;
 
 ## 7. Google Maps Platform Keys (Convention Map Hub)
 
-The Convention Map Hub route (`/convention-map`) uses hostname-aware key selection:
+The conference map (the map section of `/2027`; the old `/convention-map` address redirects there) uses hostname-aware key selection:
 
 ```bash
 # Shared fallback (optional)

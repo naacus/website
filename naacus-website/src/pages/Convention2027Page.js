@@ -16,6 +16,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, CtaBand, Eyebrow } from '../components/ui';
 import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
+import ConferenceMap from '../components/conference/ConferenceMap';
 import { conferenceSlides } from '../data/conferenceSlides';
 
 const PAGE_URL = 'https://www.naacus.org/2027';
@@ -98,6 +99,30 @@ const useStyles = makeStyles({
     '@media (max-width: 480px)': { fontSize: '19px' },
   },
   factSun: { color: 'var(--sun-300)' },
+  // "On this page" bar under the opening band
+  jumpBar: { backgroundColor: 'var(--surface-paper)', borderBottom: '1px solid var(--line-warm)' },
+  jumpInner: {
+    ...wrap,
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    ...shorthands.gap('32px', '4px'),
+    paddingTop: '6px',
+    paddingBottom: '6px',
+    fontSize: '15px',
+    fontWeight: 600,
+    '@media (max-width: 640px)': { ...shorthands.gap('20px', '0') },
+  },
+  jumpLabel: { fontWeight: 400, color: 'var(--ink-muted)', '@media (max-width: 640px)': { flexBasis: '100%', paddingTop: '8px' } },
+  jump: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: '44px',
+    color: 'var(--blue-700)',
+    textDecoration: 'none',
+    ':hover': { textDecoration: 'underline', textUnderlineOffset: '4px' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px', ...shorthands.borderRadius('4px') },
+  },
   credits: { ...shorthands.margin('0'), fontSize: '13px', lineHeight: 1.6, color: 'var(--ink-muted)', '& a': { color: 'var(--blue-700)' } },
 
   days: { ...shorthands.padding('104px', '0', '88px'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
@@ -168,19 +193,18 @@ const useStyles = makeStyles({
   rowSub: { color: 'var(--ink-muted)', fontSize: '14px' },
   rowValue: { color: 'var(--blue-950)', fontWeight: 700, whiteSpace: 'nowrap' },
 
-  plan: { ...shorthands.padding('88px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
-  planStack: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('28px') },
-  planTitle: { ...serif, ...shorthands.margin('0'), fontSize: '40px', color: 'var(--blue-950)' },
-  planGrid: {
+  travel: { ...shorthands.padding('72px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('56px', '0', '64px') } },
+  travelStack: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('28px') },
+  travelTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.4vw, 2.5rem)', color: 'var(--blue-950)' },
+  travelGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
     ...shorthands.gap('20px'),
     listStyleType: 'none',
     ...shorthands.margin('0'),
     ...shorthands.padding('0'),
-    '@media (max-width: 900px)': { gridTemplateColumns: '1fr' },
   },
-  planCard: {
+  travelCard: {
     height: '100%',
     boxSizing: 'border-box',
     textDecoration: 'none',
@@ -192,7 +216,7 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     ...shorthands.gap('10px'),
   },
-  planLink: {
+  travelLink: {
     ':hover': { borderColor: 'var(--blue-700)' },
     ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
@@ -205,15 +229,18 @@ const useStyles = makeStyles({
     display: 'grid',
     placeItems: 'center',
   },
-  planName: { ...serif, fontSize: '22px', color: 'var(--blue-950)' },
-  planText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
+  travelName: { ...serif, fontSize: '22px', color: 'var(--blue-950)' },
+  travelText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
 });
 
-const PLAN_ICONS = {
-  venue: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21ZM12 7v5',
+const TRAVEL_ICONS = {
   hotel: 'M3 21h18M5 21V10l7-5 7 5v11M10 21v-6h4v6',
-  travel: 'M2 16l20-6-20-6 4 6zM6 10h8',
+  air: 'M10.5 13.5 3 11l1.5-1.5 8 1 4-4.5a2.1 2.1 0 0 1 3 3l-4.5 4 1 8L14.5 22l-2.5-7.5-3.5 3V20L7 21.5 6 18l-3.5-1L4 15.5h2.5z',
+  train: 'M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM5 11h14M9 21l1.5-4M15 21l-1.5-4',
+  car: 'M5 12l2-5h10l2 5M3 12h18v5H3zM7 17v2M17 17v2',
 };
+// Sections of the page, in order, for the "On this page" bar.
+const SECTIONS = ['programme', 'registration', 'map', 'travel'];
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
 const scrollToSection = (id) => {
@@ -270,20 +297,16 @@ function Convention2027Page() {
 
   const slideshow = useConferenceSlideshow();
   const track = (action) => trackConventionCTA(action, 'page');
-  // Until online registration opens, "Register now" leads to the registration section and its sign-up for updates.
-  const jumpToRegistration = (event) => {
-    track('Register (not open yet)');
-    if (isModifiedClick(event)) return;
-    event.preventDefault();
-    if (hash === `#${REGISTRATION_ID}`) scrollToSection(REGISTRATION_ID);
-    else navigate({ hash: REGISTRATION_ID });
-  };
-  const go = (path, action) => (event) => {
+  // In-page jumps: put the section in the address (so it can be shared) and scroll to it.
+  const jumpTo = (id, action) => (event) => {
     if (action) track(action);
     if (isModifiedClick(event)) return;
     event.preventDefault();
-    navigate(path);
+    if (hash === `#${id}`) scrollToSection(id);
+    else navigate({ hash: id });
   };
+  // Until online registration opens, "Register now" leads to the registration section and its sign-up for updates.
+  const jumpToRegistration = jumpTo(REGISTRATION_ID, 'Register (not open yet)');
 
   const shortDate = (date) => date.toLocaleDateString(locale, { month: 'short', day: 'numeric' }).replace('.', '');
   const start = toDate(convention2027.startDate);
@@ -330,16 +353,20 @@ function Convention2027Page() {
     { key: 'registration', ...registrationFact },
   ];
 
-  const plan = [
-    { key: 'venue', href: '/convention-map', text: t('convention2027Page.revamp.plan.venue.text') },
+  const travel = [
     {
       key: 'hotel',
+      title: t('convention2027Page.revamp.plan.hotel.title'),
       href: hotel?.bookingUrl || null,
       text: hotel?.name
         ? t('convention2027Page.revamp.plan.hotel.textKnown', { name: hotel.name })
         : t('convention2027Page.revamp.plan.hotel.text'),
     },
-    { key: 'travel', href: '/convention-map', text: t('convention2027Page.revamp.plan.travel.text') },
+    ...['air', 'train', 'car'].map((key) => ({
+      key,
+      title: t(`events.mapHub.revamp.travel.${key}.title`),
+      text: t(`events.mapHub.revamp.travel.${key}.text`),
+    })),
   ];
 
   return (
@@ -384,7 +411,16 @@ function Convention2027Page() {
         </div>
       </section>
 
-      <section className={styles.days} aria-labelledby="convention-schedule-title">
+      <nav className={styles.jumpBar} aria-label={t('convention2027Page.revamp.onThisPage')}>
+        <div className={styles.jumpInner}>
+          <span className={styles.jumpLabel} aria-hidden="true">{t('convention2027Page.revamp.onThisPage')}</span>
+          {SECTIONS.map((id) => (
+            <a key={id} className={styles.jump} href={`#${id}`} onClick={jumpTo(id, `On this page: ${id}`)}>{t(`convention2027Page.revamp.sections.${id}`)}</a>
+          ))}
+        </div>
+      </nav>
+
+      <section id="programme" className={styles.days} aria-labelledby="convention-schedule-title">
         <div className={styles.stack}>
           <div className={styles.head}>
             <Eyebrow as="span">{t('convention2027Page.revamp.programmeEyebrow')}</Eyebrow>
@@ -445,33 +481,31 @@ function Convention2027Page() {
         </div>
       </section>
 
-      <section className={styles.plan} aria-labelledby="convention-plan-title">
-        <div className={styles.planStack}>
-          <h2 id="convention-plan-title" className={styles.planTitle}>{t('convention2027Page.revamp.planTitle')}</h2>
-          <ul className={styles.planGrid}>
-            {plan.map((item) => {
+      <ConferenceMap id="map" />
+
+      <section id="travel" className={styles.travel} aria-labelledby="convention-travel-title">
+        <div className={styles.travelStack}>
+          <h2 id="convention-travel-title" className={styles.travelTitle}>{t('convention2027Page.revamp.sections.travel')}</h2>
+          <ul className={styles.travelGrid}>
+            {travel.map((item) => {
               const inner = (
                 <>
                   <span className={styles.icon} aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={PLAN_ICONS[item.key]} /></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={TRAVEL_ICONS[item.key]} /></svg>
                   </span>
-                  <b className={styles.planName}>{t(`convention2027Page.revamp.plan.${item.key}.title`)}</b>
-                  <span className={styles.planText}>{item.text}</span>
+                  <b className={styles.travelName}>{item.title}</b>
+                  <span className={styles.travelText}>{item.text}</span>
                 </>
               );
-              const external = Boolean(item.href) && /^https?:/.test(item.href);
               return (
                 <li key={item.key}>
                   {item.href ? (
-                    <a
-                      className={mergeClasses(styles.planCard, styles.planLink)}
-                      href={item.href}
-                      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : { onClick: go(item.href, `Plan: ${item.key}`) })}
-                    >
+                    <a className={mergeClasses(styles.travelCard, styles.travelLink)} href={item.href} target="_blank" rel="noopener noreferrer"
+                      onClick={() => track(`Travel: ${item.key}`)}>
                       {inner}
                     </a>
                   ) : (
-                    <div className={styles.planCard}>{inner}</div>
+                    <div className={styles.travelCard}>{inner}</div>
                   )}
                 </li>
               );

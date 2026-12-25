@@ -211,20 +211,11 @@
           "note": "Full conference"
         }
       },
-      "planTitle": "Plan your trip",
       "plan": {
-        "venue": {
-          "title": "Venue and map",
-          "text": "Venues, nearby churches, parking and transit on one map."
-        },
         "hotel": {
           "title": "Hotel",
           "text": "Room block details at a group rate are shared when registration opens.",
           "textKnown": "{{name}} room block at a group rate."
-        },
-        "travel": {
-          "title": "Travel",
-          "text": "Philadelphia International Airport (PHL) and Amtrak 30th Street Station."
         }
       },
       "ctaTitle": "Help bring families to Philadelphia",
@@ -240,7 +231,15 @@
         "Three",
         "Four",
         "Five"
-      ]
+      ],
+      "onThisPage": "On this page",
+      "sections": {
+        "programme": "Programme",
+        "registration": "Registration",
+        "map": "Map",
+        "travel": "Hotel and travel"
+      },
+      "mapEyebrow": "Conference map"
     },
     "carousel": {
       "label": "Background pictures",
@@ -1803,8 +1802,6 @@
       "allMinistries": "All ministries",
       "upcomingEvents": "Upcoming events",
       "conference2027": "Conference 2027",
-      "conferenceOverview": "NAACUS 2027 National Conference",
-      "conferenceMap": "Conference map",
       "resourcesLinks": "Resources & links",
       "faq": "FAQ"
     },
