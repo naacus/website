@@ -121,7 +121,7 @@ const useStyles = makeStyles({
   mainTitle: { fontFamily: 'var(--font-serif)', fontWeight: 600, ...shorthands.margin('0', '0', '6px'), fontSize: '24px', color: 'var(--blue-950)' },
   mainText: { ...shorthands.margin('0', '0', '24px'), fontSize: '15.5px', lineHeight: 1.6, color: 'var(--ink-muted)' },
   mainNote: { ...shorthands.margin('20px', '0', '0'), fontSize: '13px', color: 'var(--ink-muted)', textAlign: 'center' },
-  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px'), position: 'sticky', top: '24px', '@media (max-width: 1024px)': { position: 'static' } },
+  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px'), position: 'sticky', top: 'calc(var(--header-height) + 24px)', '@media (max-width: 1024px)': { position: 'static' } },
   navy: { position: 'relative', overflow: 'hidden', backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.borderRadius('22px'), ...shorthands.padding('34px', '26px', '26px') },
   navyWeave: { position: 'absolute', left: 0, right: 0, top: 0 },
   navyKicker: { fontSize: '12px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)' },

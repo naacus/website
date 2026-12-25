@@ -343,7 +343,8 @@
             "title": "By car",
             "text": "Parking at or near the venue will be shared once the committee announces the venue."
           }
-        }
+        },
+        "cityCenter": "central {{city}}"
       }
     },
     "support": {
@@ -604,7 +605,7 @@
     },
     "belong": {
       "title": "Belong to a national family of faith",
-      "text": "Membership is $20 a year for individuals. Parishes and associations can join as a group.",
+      "text": "Individual membership is a $20 registration, then $10 dues each year. Parishes and associations can join as a group.",
       "give": "Give to NAACUS"
     },
     "phoneAboutLabel": "About NAACUS",
@@ -1265,7 +1266,7 @@
           "id": "membershipRegistration",
           "title": "",
           "description": "Support membership onboarding and registration assistance that keeps our community open and welcoming.",
-          "amountLabel": "$10.00 USD",
+          "amountLabel": "$20.00 USD",
           "buyButtonId": "buy_btn_1TueZwL5FQlMr7HPDr7xBkKv",
           "stripeLinkId": "4gM9AU93bd7bfIb0KTcQU00"
         },
@@ -1782,6 +1783,7 @@
     "donate": "Donate",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
+    "sectionMenu": "{{section}} pages",
     "aiNextStepPrefix": "Next Step",
     "shortTagline": "African Catholics in the U.S.",
     "becomeMember": "Become a member",

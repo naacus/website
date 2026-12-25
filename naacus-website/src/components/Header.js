@@ -13,7 +13,7 @@ import {
   MenuDivider,
   Button,
 } from '@fluentui/react-components';
-import { Navigation24Regular } from '@fluentui/react-icons';
+import { ChevronDown16Regular, Navigation24Regular } from '@fluentui/react-icons';
 import { handleNavigation, isActivePath } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
@@ -105,6 +105,8 @@ const useStyles = makeStyles({
     color: 'var(--leaf-700)',
     '@media (max-width: 1279px)': { display: 'none' },
   },
+  // Longer translations (French) wrap the tagline onto two lines so the menu keeps its room.
+  taglineWrap: { maxWidth: '172px', whiteSpace: 'normal', letterSpacing: '0.06em' },
   nav: {
     display: 'flex',
     alignItems: 'center',
@@ -119,7 +121,8 @@ const useStyles = makeStyles({
     alignItems: 'center',
     ...shorthands.gap('4px'),
     height: '40px',
-    ...shorthands.padding('0', '11px'),
+    ...shorthands.padding('0', '7px'),
+    '@media (max-width: 1360px)': { fontSize: '14.5px' },
     ...shorthands.border('none'),
     ...shorthands.borderRadius('999px'),
     backgroundColor: 'transparent',
@@ -133,6 +136,24 @@ const useStyles = makeStyles({
     '& svg': { fontSize: '11px', opacity: 0.6 },
     ':hover': { backgroundColor: '#FAF7EF', color: 'var(--blue-950)' },
     ':focus-visible': focusRing,
+  },
+  // Each section keeps its plain link; the chevron opens the section's full list of pages.
+  navGroup: { display: 'inline-flex', alignItems: 'center' },
+  navChevron: {
+    display: 'inline-grid',
+    placeItems: 'center',
+    width: '20px',
+    height: '32px',
+    marginLeft: '-7px',
+    marginRight: '2px',
+    ...shorthands.padding('0'),
+    ...shorthands.border('none'),
+    ...shorthands.borderRadius('999px'),
+    backgroundColor: 'transparent',
+    color: 'var(--ink-muted)',
+    cursor: 'pointer',
+    ':hover': { color: 'var(--blue-950)', backgroundColor: 'var(--sun-50)' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '1px' },
   },
   navLinkOn: {
     backgroundColor: 'var(--sun-50)',
@@ -268,7 +289,8 @@ export const isSectionActive = (section, pathname) =>
   (section.prefixes || []).some((prefix) => pathname.startsWith(prefix));
 
 function Header() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const longLabels = i18n.resolvedLanguage === 'fr';
   const styles = useStyles();
   const navigate = useNavigate();
   const location = useLocation();
@@ -276,7 +298,8 @@ function Header() {
 
   const go = (path, label) => {
     if (label) trackCTA('navigation', 'header_menu', label);
-    handleNavigation({ path, sectionId: path ? null : 'home', currentPathname: location.pathname, navigate });
+    // The logo and "Home" go to '/' with no section, so the service scrolls to the top.
+    handleNavigation({ path: path || '/', sectionId: null, currentPathname: location.pathname, navigate });
   };
 
   const isOn = (path) => isActivePath(path, location.pathname);
@@ -288,7 +311,7 @@ function Header() {
           <img src="/images/naacus-logo.webp" alt="" aria-hidden="true" className={styles.logo} width="40" height="50" />
           <span className={styles.words}>
             <span className={styles.name}>{t('header.title')}</span>
-            <span className={styles.tagline}>{t('header.shortTagline')}</span>
+            <span className={mergeClasses(styles.tagline, longLabels && styles.taglineWrap)}>{t('header.shortTagline')}</span>
           </span>
         </button>
 
@@ -296,7 +319,7 @@ function Header() {
           {NAV_SECTIONS.map((section) => {
             const on = isSectionActive(section, location.pathname);
             const target = section.items[0].path;
-            return (
+            const link = (
               <a
                 key={section.key}
                 href={target}
@@ -306,6 +329,32 @@ function Header() {
               >
                 {t(section.labelKey)}
               </a>
+            );
+            if (section.items.length < 2) return link;
+            return (
+              <span key={section.key} className={styles.navGroup}>
+                {link}
+                <Menu positioning="below-end">
+                  <MenuTrigger disableButtonEnhancement>
+                    <button type="button" className={styles.navChevron} aria-label={t('header.sectionMenu', { section: t(section.labelKey) })}>
+                      <ChevronDown16Regular aria-hidden="true" />
+                    </button>
+                  </MenuTrigger>
+                  <MenuPopover className={styles.popover}>
+                    <MenuList>
+                      {section.items.map((item) => (
+                        <MenuItem
+                          key={item.path}
+                          className={isOn(item.path) ? styles.itemOn : undefined}
+                          onClick={() => go(item.path, item.action)}
+                        >
+                          {t(item.labelKey)}
+                        </MenuItem>
+                      ))}
+                    </MenuList>
+                  </MenuPopover>
+                </Menu>
+              </span>
             );
           })}
         </nav>

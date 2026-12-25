@@ -95,7 +95,7 @@ const useStyles = makeStyles({
   mark: { backgroundColor: 'var(--sun-300)', color: 'inherit', ...shorthands.padding('0', '2px'), ...shorthands.borderRadius('3px') },
   empty: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('16px'), color: 'var(--ink-muted)', fontSize: '17px' },
 
-  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px'), position: 'sticky', top: '24px', '@media (max-width: 960px)': { position: 'static' } },
+  aside: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px'), position: 'sticky', top: 'calc(var(--header-height) + 24px)', '@media (max-width: 960px)': { position: 'static' } },
   asideCard: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('12px') },
   asideTitle: { ...serif, ...shorthands.margin('8px', '0', '0'), fontSize: '22px', color: 'var(--blue-950)' },
   asideText: { ...shorthands.margin('0', '0', '8px'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)' },

@@ -49,7 +49,15 @@ export default function Field({ label, type = 'text', required, hint, error, opt
   if (type === 'checkbox') {
     return (
       <div className={mergeClasses(styles.field, styles.check, className)}>
-        <input id={id} type="checkbox" className={styles.checkbox} aria-describedby={describedBy} {...rest} />
+        <input
+          id={id}
+          type="checkbox"
+          className={styles.checkbox}
+          required={Boolean(required)}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={describedBy}
+          {...rest}
+        />
         <span className={styles.checkText}>
           <label htmlFor={id}>{label}{req}</label>
           {message}

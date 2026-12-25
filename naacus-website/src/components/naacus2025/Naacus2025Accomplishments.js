@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
@@ -64,7 +65,7 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     ...shorthands.gap('24px'),
     position: 'sticky',
-    top: '24px',
+    top: 'calc(var(--header-height) + 24px)',
     '@media (max-width: 960px)': { position: 'static' },
   },
   tabs: { display: 'flex', flexDirection: 'column', ...shorthands.gap('8px') },
@@ -139,6 +140,17 @@ const dayLabel = (day) => day.replace(/,\s*\d{4}$/, '');
 function Naacus2025Accomplishments() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const { hash } = useLocation();
+
+  // In-app links such as /2025#gallery change the URL without a native jump; scroll once the section exists.
+  useEffect(() => {
+    if (!hash) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
   const tabRefs = useRef([]);
 
   const days = useMemo(() => {

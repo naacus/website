@@ -36,7 +36,7 @@ const useStyles = makeStyles({
   },
   toc: {
     position: "sticky",
-    top: "24px",
+    top: "calc(var(--header-height) + 24px)",
     ...shorthands.border("1px", "solid", "var(--line-warm)"),
     ...shorthands.borderRadius("18px"),
     ...shorthands.padding("16px", "10px"),

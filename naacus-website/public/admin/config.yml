@@ -179,6 +179,9 @@ collections:
               - label: Open Navigation Menu
                 name: openNavigationMenu
                 widget: string
+              - label: Section Menu
+                name: sectionMenu
+                widget: string
               - label: AI Next Step Prefix
                 name: aiNextStepPrefix
                 widget: string
@@ -494,6 +497,9 @@ collections:
                 widget: string
               - label: Open Navigation Menu
                 name: openNavigationMenu
+                widget: string
+              - label: Section Menu
+                name: sectionMenu
                 widget: string
               - label: Préfixe Étape Suivante IA
                 name: aiNextStepPrefix

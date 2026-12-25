@@ -5,7 +5,7 @@ import { makeStyles, mergeClasses, shorthands, tokens, Text, Spinner } from '@fl
 import { AirplaneRegular, VehicleCarRegular, VehicleSubwayRegular } from '@fluentui/react-icons';
 import { Button as UiButton, Card, Eyebrow, Field, IconTile, SectionHeading } from '../components/ui';
 import { featureFlags } from '../config/featureFlags';
-import { getConventionRegistrationUrl, getConventionUpdatesMailto } from '../data/convention2027';
+import { convention2027, getConventionRegistrationUrl, getConventionUpdatesMailto } from '../data/convention2027';
 import { useAnalytics } from '../hooks/useAnalytics';
 import {
   buildGoogleDirectionsUrl,
@@ -585,6 +585,13 @@ function ConventionMapPage() {
     return locations.find((location) => location.category === 'venue') || null;
   }, [locations]);
 
+  // Until a venue is confirmed, nearby search centres on the host city.
+  const searchAnchor = useMemo(() => {
+    if (venueAnchor) return venueAnchor;
+    const center = getDefaultMapCenter();
+    return { name: t('events.mapHub.revamp.cityCenter', { city: convention2027.city }), lat: center.lat, lng: center.lng };
+  }, [venueAnchor, t]);
+
   const displayedLocations = useMemo(() => {
     if (!searchQuery.trim()) {
       return filteredLocations;
@@ -740,7 +747,7 @@ function ConventionMapPage() {
       return;
     }
 
-    if (!maps || mapsState !== 'ready' || !placesServiceRef.current || !venueAnchor) {
+    if (!maps || mapsState !== 'ready' || !placesServiceRef.current) {
       return;
     }
 
@@ -750,7 +757,7 @@ function ConventionMapPage() {
     placesServiceRef.current.textSearch(
       {
         query,
-        location: { lat: venueAnchor.lat, lng: venueAnchor.lng },
+        location: { lat: searchAnchor.lat, lng: searchAnchor.lng },
         radius: 8000,
       },
       (results, status) => {
@@ -770,8 +777,8 @@ function ConventionMapPage() {
                 lng: place.geometry.location.lng(),
                 address: place.formatted_address || place.vicinity || '',
                 description: t('events.mapHub.search.resultNearVenue', {
-                  venueName: venueAnchor.name,
-                  defaultValue: `Search result near ${venueAnchor.name}`,
+                  venueName: searchAnchor.name,
+                  defaultValue: `Search result near ${searchAnchor.name}`,
                 }),
               }))
           );
@@ -793,7 +800,7 @@ function ConventionMapPage() {
     return () => {
       canceled = true;
     };
-  }, [mapsState, searchQuery, venueAnchor, t]);
+  }, [mapsState, searchQuery, searchAnchor, t]);
 
   useEffect(() => {
     const maps = window.google && window.google.maps;

@@ -107,7 +107,8 @@
             "title": "En voiture",
             "text": "Le stationnement sur place ou à proximité sera précisé dès que le comité annoncera le lieu."
           }
-        }
+        },
+        "cityCenter": "le centre de {{city}}"
       }
     },
     "moreUpcomingEvents": "Plus d'Événements à Venir",

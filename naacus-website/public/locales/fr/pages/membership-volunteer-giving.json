@@ -371,7 +371,7 @@
         "annualDues": {
           "title": "Cotisations annuelles individuelles NAACUS",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an"
+          "amountLabel": "10,00 $ USD / an"
         },
         "membershipRegistration": {
           "title": "Inscription individuelle des membres NAACUS",
@@ -405,7 +405,7 @@
           "id": "annualDues",
           "title": "",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an",
+          "amountLabel": "10,00 $ USD / an",
           "buyButtonId": "buy_btn_1TueYZL5FQlMr7HPliBQuUMh",
           "stripeUrl": "https://donate.naacus.org"
         },
@@ -438,7 +438,7 @@
         "annualDues": {
           "title": "",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an",
+          "amountLabel": "10,00 $ USD / an",
           "buyButtonId": "buy_btn_1TueYZL5FQlMr7HPliBQuUMh"
         },
         "membershipRegistration": {

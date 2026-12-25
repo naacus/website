@@ -351,7 +351,8 @@
             "title": "En voiture",
             "text": "Le stationnement sur place ou à proximité sera précisé dès que le comité annoncera le lieu."
           }
-        }
+        },
+        "cityCenter": "le centre de {{city}}"
       }
     },
     "moreUpcomingEvents": "Plus d'Événements à Venir",
@@ -604,7 +605,7 @@
     },
     "belong": {
       "title": "Rejoignez une famille de foi nationale",
-      "text": "L’adhésion individuelle coûte 20 $ par an. Les paroisses et associations peuvent adhérer en groupe.",
+      "text": "L’adhésion individuelle comprend une inscription de 20 $, puis une cotisation de 10 $ par an. Les paroisses et associations peuvent adhérer en groupe.",
       "give": "Faire un don à NAACUS"
     },
     "phoneAboutLabel": "À propos de NAACUS",
@@ -1357,7 +1358,7 @@
         "annualDues": {
           "title": "Cotisations annuelles individuelles NAACUS",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an"
+          "amountLabel": "10,00 $ USD / an"
         },
         "membershipRegistration": {
           "title": "Inscription individuelle des membres NAACUS",
@@ -1391,7 +1392,7 @@
           "id": "annualDues",
           "title": "",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an",
+          "amountLabel": "10,00 $ USD / an",
           "buyButtonId": "buy_btn_1TueYZL5FQlMr7HPliBQuUMh",
           "stripeUrl": "https://donate.naacus.org"
         },
@@ -1424,7 +1425,7 @@
         "annualDues": {
           "title": "",
           "description": "Contribuez au soutien des cotisations annuelles pour maintenir les services aux membres et la mission tout au long de l'annee.",
-          "amountLabel": "2,00 $ USD / an",
+          "amountLabel": "10,00 $ USD / an",
           "buyButtonId": "buy_btn_1TueYZL5FQlMr7HPliBQuUMh"
         },
         "membershipRegistration": {
@@ -1782,6 +1783,7 @@
     "donate": "Donner",
     "goHome": "Go to home page",
     "openNavigationMenu": "Open navigation menu",
+    "sectionMenu": "Pages : {{section}}",
     "aiNextStepPrefix": "Étape Suivante",
     "shortTagline": "Catholiques africains aux États-Unis",
     "becomeMember": "Devenir membre",

@@ -30,7 +30,7 @@ const useStyles = makeStyles({
   },
   side: {
     position: 'sticky',
-    top: '24px',
+    top: 'calc(var(--header-height) + 24px)',
     backgroundColor: 'var(--blue-950)',
     color: '#ffffff',
     ...shorthands.borderRadius('22px'),

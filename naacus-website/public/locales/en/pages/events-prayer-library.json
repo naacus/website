@@ -99,7 +99,8 @@
             "title": "By car",
             "text": "Parking at or near the venue will be shared once the committee announces the venue."
           }
-        }
+        },
+        "cityCenter": "central {{city}}"
       }
     },
     "support": {
