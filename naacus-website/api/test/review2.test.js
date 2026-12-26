@@ -68,7 +68,7 @@ test('throttled calls wait and try again; an ambiguous POST failure does not', a
 
   let calls = 0;
   const fetchImpl = async (url) => {
-    if (url.includes('login.microsoftonline.com')) return { ok: true, status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) };
+    if (new URL(url).hostname === 'login.microsoftonline.com') return { ok: true, status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) };
     calls += 1;
     return calls < 3 ? { ok: false, status: 429, headers: { get: () => '1' }, json: async () => ({}) } : { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ value: [] }) };
   };
