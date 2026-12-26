@@ -1,0 +1,161 @@
+'use strict';
+
+// The confirmation email, in the payer's language, sent through Microsoft 365 (Graph sendMail).
+
+const TEXT = {
+  en: {
+    subject: (n) => `Your NAACUS 2027 registration: ${n}`,
+    hello: (name) => `Dear ${name},`,
+    intro: 'Thank you for registering for the NAACUS 2027 National Conference. Your registration is confirmed.',
+    number: 'Registration number',
+    when: 'When',
+    whenValue: 'July 29 to August 1, 2027',
+    where: 'Where',
+    whereValue: 'Philadelphia, Pennsylvania',
+    attendees: 'Attendees',
+    paid: 'Amount paid',
+    hotel: 'We will send you the conference hotel and its booking link as soon as the room block opens.',
+    changes: (email) => `Need a change, such as a name, an added person or a cancellation? Reply to this email or write to ${email}, with your registration number.`,
+    receipt: 'Stripe sends your payment receipt in a separate email.',
+    calendar: 'The attached file adds the conference to your calendar.',
+    closing: 'See you in Philadelphia!',
+    signature: 'The NAACUS 2027 conference committee',
+    types: { adult: 'Adult', senior: 'Senior', young_adult: 'Young adult', youth: 'Youth', child: 'Child', infant: 'Infant', clergy: 'Clergy and religious' },
+    passes: { full: 'Full conference', day: 'Day pass' },
+    sessions: 'Sessions chosen',
+    waiting: 'waiting list: we will write if a seat opens',
+    pickUp: 'To pick up at check-in',
+    sessionChanges: 'To change a session, reply to this email with your registration number.',
+  },
+  fr: {
+    subject: (n) => `Votre inscription NAACUS 2027 : ${n}`,
+    hello: (name) => `Bonjour ${name},`,
+    intro: 'Merci de vous être inscrit à la Conférence nationale NAACUS 2027. Votre inscription est confirmée.',
+    number: 'Numéro d’inscription',
+    when: 'Quand',
+    whenValue: 'Du 29 juillet au 1er août 2027',
+    where: 'Où',
+    whereValue: 'Philadelphie, Pennsylvanie',
+    attendees: 'Participants',
+    paid: 'Montant payé',
+    hotel: 'Nous vous enverrons l’hôtel de la conférence et son lien de réservation dès l’ouverture du bloc de chambres.',
+    changes: (email) => `Besoin d’un changement, par exemple un nom, une personne en plus ou une annulation ? Répondez à ce courriel ou écrivez à ${email}, avec votre numéro d’inscription.`,
+    receipt: 'Stripe vous envoie votre reçu de paiement dans un courriel séparé.',
+    calendar: 'Le fichier joint ajoute la conférence à votre agenda.',
+    closing: 'À bientôt à Philadelphie !',
+    signature: 'Le comité de la conférence NAACUS 2027',
+    types: { adult: 'Adulte', senior: 'Aîné', young_adult: 'Jeune adulte', youth: 'Jeune', child: 'Enfant', infant: 'Bébé', clergy: 'Clergé et religieux' },
+    passes: { full: 'Conférence complète', day: 'Pass journée' },
+    sessions: 'Sessions choisies',
+    waiting: 'liste d’attente : nous vous écrirons si une place se libère',
+    pickUp: 'À retirer à l’accueil',
+    sessionChanges: 'Pour changer de session, répondez à ce courriel avec votre numéro d’inscription.',
+  },
+};
+
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const money = (cents, currency, language) => new Intl.NumberFormat(language === 'fr' ? 'fr-CA' : 'en-US', {
+  style: 'currency',
+  currency: (currency || 'usd').toUpperCase(),
+}).format((cents || 0) / 100);
+
+function buildIcs(number, siteUrl) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//NAACUS//Conference 2027//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${number}@naacus.org`,
+    `DTSTAMP:${stamp}`,
+    'DTSTART;VALUE=DATE:20270729',
+    'DTEND;VALUE=DATE:20270802',
+    'SUMMARY:NAACUS 2027 National Conference',
+    'LOCATION:Philadelphia\\, Pennsylvania',
+    `DESCRIPTION:Registration ${number}. ${siteUrl}/2027`,
+    `URL:${siteUrl}/2027`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+}
+
+function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [] }) {
+  const lang = order.language === 'fr' ? 'fr' : 'en';
+  const t = TEXT[lang];
+  const people = attendees.map((a) => `${a.firstName} ${a.lastName} · ${t.types[a.type] || a.type} · ${t.passes[a.pass] || a.pass}`);
+  const live = (row) => row.status !== 'cancelled' && row.status !== 'refunded';
+  const sessionLines = attendees.flatMap((a) => choices
+    .filter((c) => c.position === a.position && live(c))
+    .sort((x, y) => `${x.day}${x.start}`.localeCompare(`${y.day}${y.start}`))
+    .map((c) => `${a.firstName} · ${c.day} ${c.start} · ${c.sessionTitle}${c.room ? ` · ${c.room}` : ''}${c.status === 'waiting' ? ` (${t.waiting})` : ''}`));
+  const itemLines = items.filter(live).map((i) => `${i.quantity} × ${i.label}`);
+  const list = (title, lines) => (lines.length
+    ? `<h2 style="font-size:16px;color:#041a47;margin:24px 0 8px">${escapeHtml(title)}</h2>
+<ul style="padding-left:20px;margin:0">${lines.map((l) => `<li style="margin:4px 0">${escapeHtml(l)}</li>`).join('')}</ul>`
+    : '');
+  const amount = money(order.amountPaidCents ?? order.totalCents, order.currency, lang);
+  const rows = [
+    [t.number, order.number],
+    [t.when, t.whenValue],
+    [t.where, t.whereValue],
+    [t.paid, amount],
+  ];
+
+  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;padding:24px;background:#faf7ef;font-family:Arial,Helvetica,sans-serif;color:#1f2440">
+<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px">
+<h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:24px;color:#041a47">NAACUS 2027 National Conference</h1>
+<p>${escapeHtml(t.hello(order.payerFirstName))}</p>
+<p>${escapeHtml(t.intro)}</p>
+<table role="presentation" style="border-collapse:collapse;width:100%;margin:16px 0">${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#5b6078;width:45%">${escapeHtml(k)}</td><td style="padding:8px 0;font-weight:bold;color:#041a47">${escapeHtml(v)}</td></tr>`).join('')}</table>
+<h2 style="font-size:16px;color:#041a47;margin:24px 0 8px">${escapeHtml(t.attendees)}</h2>
+<ul style="padding-left:20px;margin:0">${people.map((p) => `<li style="margin:4px 0">${escapeHtml(p)}</li>`).join('')}</ul>
+${list(t.sessions, sessionLines)}${sessionLines.length ? `<p style="color:#5b6078">${escapeHtml(t.sessionChanges)}</p>` : ''}
+${list(t.pickUp, itemLines)}
+<p style="margin-top:24px">${escapeHtml(t.hotel)}</p>
+<p>${escapeHtml(t.changes(replyTo))}</p>
+<p style="color:#5b6078">${escapeHtml(t.receipt)} ${escapeHtml(t.calendar)}</p>
+<p>${escapeHtml(t.closing)}<br>${escapeHtml(t.signature)}</p>
+<p style="color:#5b6078;font-size:13px"><a href="${escapeHtml(`${siteUrl}/2027`)}" style="color:#0047b9">${escapeHtml(`${siteUrl.replace(/^https?:\/\//, '')}/2027`)}</a></p>
+</div></body></html>`;
+
+  return {
+    subject: t.subject(order.number),
+    html,
+    ics: buildIcs(order.number, siteUrl),
+  };
+}
+
+function createMailer(graph, { from, replyTo }) {
+  return async function sendConfirmation(order, attendees, { siteUrl, choices, items }) {
+    const message = buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices, items });
+    await graph(`/users/${encodeURIComponent(from)}/sendMail`, {
+      method: 'POST',
+      body: {
+        message: {
+          subject: message.subject,
+          body: { contentType: 'HTML', content: message.html },
+          toRecipients: [{ emailAddress: { address: order.payerEmail } }],
+          replyTo: [{ emailAddress: { address: replyTo } }],
+          attachments: [{
+            '@odata.type': '#microsoft.graph.fileAttachment',
+            name: 'naacus-2027.ics',
+            contentType: 'text/calendar',
+            contentBytes: Buffer.from(message.ics, 'utf8').toString('base64'),
+          }],
+        },
+        saveToSentItems: true,
+      },
+    });
+  };
+}
+
+module.exports = { buildConfirmationEmail, createMailer, TEXT };

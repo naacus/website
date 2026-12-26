@@ -1,0 +1,115 @@
+'use strict';
+
+const { MAX_TICKETS, registrationWindow, offeredPasses, priceFor } = require('../catalog');
+const { REGIONS } = require('../regions');
+const { missingSettings } = require('../config');
+const { loadEventData } = require('../eventData');
+const { itemLeft, sessionLeft } = require('../extras');
+
+const FEW = 10;
+
+/** Public view of the schedule: places left (as in the approved design), never the capacity itself. */
+function publicSessions(event, sessionsTaken) {
+  return event.sessions.map((s) => {
+    const left = s.signUp ? sessionLeft(s, sessionsTaken) : null;
+    return {
+      id: s.id,
+      title: s.title,
+      description: s.description,
+      day: s.day,
+      start: s.start,
+      end: s.end,
+      speaker: s.speaker,
+      room: s.room,
+      openTo: s.openTo,
+      signUp: s.signUp,
+      left,
+      full: left === 0,
+      waitingList: s.signUp && s.waitingList,
+      fewLeft: left !== null && left > 0 && left <= Math.max(3, Math.ceil(s.capacity * 0.1)),
+    };
+  });
+}
+
+/** Public view of the items: stock shown only when few are left. */
+function publicItems(event, itemsTaken) {
+  return event.items.map((item) => {
+    const view = (option) => {
+      const left = itemLeft(item, option, itemsTaken);
+      return { soldOut: left === 0, left: left !== null && left > 0 && left <= FEW ? left : null };
+    };
+    const options = item.options.map((value) => ({ value, ...view(value) }));
+    const whole = item.options.length ? { soldOut: options.every((o) => o.soldOut), left: null } : view('');
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      priceCents: item.priceCents,
+      maxPerOrder: item.maxPerOrder,
+      options,
+      ...whole,
+    };
+  });
+}
+
+/**
+ * GET /api/registration/catalog: what the registration form may offer right now.
+ * Visitors only ever see open / not_open / closed / sold_out; missing settings read as not_open.
+ */
+async function getCatalog({ config, store, now = new Date(), log = () => {} }) {
+  const base = { currency: config.currency, maxTickets: MAX_TICKETS, regions: REGIONS };
+  const missing = missingSettings(config);
+  if (missing.length) {
+    log(`registration not configured: ${missing.join(', ')}`);
+    return { status: 200, body: { ...base, state: 'not_open' } };
+  }
+
+  let event;
+  try {
+    event = await loadEventData(store, { now: now.getTime() });
+  } catch (error) {
+    log(`SharePoint lists could not be read: ${error.message}`);
+    return { status: 503, body: { ...base, state: 'unavailable' } };
+  }
+  const dated = { ...base, opensOn: event.opensOn, closesOn: event.closesOn };
+  const { state, window } = registrationWindow(event, now);
+  if (state !== 'open') return { status: 200, body: { ...dated, state: state === 'not_configured' ? 'not_open' : state } };
+
+  const passes = offeredPasses(event);
+  const types = event.types.map((type) => {
+    const prices = {};
+    passes.forEach((pass) => { prices[pass] = priceFor(type, pass, window); });
+    return { id: type.id, adult: type.adult, free: Object.values(prices).every((p) => p === 0), prices };
+  }).filter((type) => Object.values(type.prices).some((amount) => amount !== null));
+
+  if (!types.some((type) => !type.free)) {
+    log(`no published ticket prices for the ${window} period`);
+    return { status: 200, body: { ...dated, state: 'not_open' } };
+  }
+
+  let placesLeft = null;
+  if (event.capacity) {
+    placesLeft = Math.max(0, event.capacity - await store.countTakenPlaces());
+    if (placesLeft === 0) return { status: 200, body: { ...dated, state: 'sold_out' } };
+  }
+  const [sessionsTaken, itemsTaken] = await Promise.all([store.countSessionsTaken(), store.countItemsTaken()]);
+
+  return {
+    status: 200,
+    body: {
+      ...dated,
+      state: 'open',
+      window,
+      earlyBirdEndsOn: window === 'early' ? event.earlyBirdEndsOn : null,
+      passes,
+      dayPassDays: passes.includes('day') ? event.dayPassDays : [],
+      types,
+      // Shown as "few places left" under 10% of capacity; the exact number stays private.
+      fewPlacesLeft: placesLeft !== null && placesLeft < event.capacity * 0.1,
+      sessions: publicSessions(event, sessionsTaken),
+      items: publicItems(event, itemsTaken),
+    },
+  };
+}
+
+module.exports = { getCatalog };

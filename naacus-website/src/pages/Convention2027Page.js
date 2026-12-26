@@ -8,6 +8,7 @@ import {
   convention2027,
   getConventionPhase,
   getOpenRegistrationUrl,
+  registrationLinkProps,
   getConventionUpdatesMailto,
   getDaysUntilConvention,
 } from '../data/convention2027';
@@ -385,7 +386,7 @@ function Convention2027Page() {
             <p className={styles.lede}>{t('convention2027Page.revamp.lede')}</p>
             <div className={styles.actions}>
               {registrationUrl ? (
-                <Button variant="sun" size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => track('Register')}>
+                <Button variant="sun" size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => track('Register')}>
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
@@ -451,7 +452,7 @@ function Convention2027Page() {
               {registrationUrl ? t('convention2027Page.revamp.registrationText') : t('convention2027Page.revamp.registrationTextSoon')}
             </p>
             {registrationUrl ? (
-              <Button size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => track('Register')}>
+              <Button size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => track('Register')}>
                 {t('convention2027Page.revamp.startRegistration')}
               </Button>
             ) : (

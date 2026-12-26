@@ -1,0 +1,109 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { LISTS, graphColumn, listByKey } = require('../src/store/schema');
+const { ORDER_COLUMNS, ATTENDEE_COLUMNS } = require('../src/store/sharepoint');
+const { TYPE_IDS } = require('../src/catalog');
+const { provision, parseSite, envName } = require('../scripts/provision-sharepoint');
+
+const columnNames = (key) => new Set(['Title', ...listByKey(key).columns.map((c) => c.name)]);
+
+test('there are 8 lists with unique names and columns', () => {
+  assert.equal(LISTS.length, 8);
+  assert.equal(new Set(LISTS.map((l) => l.displayName)).size, 8);
+  for (const list of LISTS) {
+    const names = list.columns.map((c) => c.name);
+    assert.equal(new Set(names).size, names.length, `${list.displayName} has a duplicate column`);
+    assert.ok(!names.includes('Title'), `${list.displayName} redefines Title`);
+    list.columns.forEach((c) => assert.match(c.name, /^[A-Z][A-Za-z]+$/, `${c.name} is not a safe internal name`));
+  }
+});
+
+test('every column the server writes exists in the lists', () => {
+  const orders = columnNames('orders');
+  Object.values(ORDER_COLUMNS).forEach((name) => assert.ok(orders.has(name), `Orders is missing ${name}`));
+  const attendees = columnNames('attendees');
+  Object.values(ATTENDEE_COLUMNS).forEach((name) => assert.ok(attendees.has(name), `Attendees is missing ${name}`));
+});
+
+test('every ticket type the server sells has a row in Ticket prices', () => {
+  const seeded = listByKey('ticketPrices').seed.map((r) => r.TicketType).sort();
+  assert.deepEqual(seeded, [...TYPE_IDS].sort());
+});
+
+test('every column turns into a Graph column definition', () => {
+  for (const list of LISTS) list.columns.forEach((c) => assert.ok(graphColumn(c).name));
+  assert.deepEqual(graphColumn({ name: 'Day', type: 'date' }).dateTime, { format: 'dateOnly', displayAs: 'standard' });
+  assert.equal(graphColumn({ name: 'OpenTo', type: 'choices', choices: ['a'] }).choice.displayAs, 'checkBoxes');
+});
+
+test('the site address is checked', () => {
+  assert.deepEqual(parseSite('https://naacus.sharepoint.com/sites/NAACUS2027/Lists/x'), { host: 'naacus.sharepoint.com', path: '/sites/NAACUS2027' });
+  assert.throws(() => parseSite('https://example.com/sites/a'));
+  assert.throws(() => parseSite('http://naacus.sharepoint.com/sites/a'));
+  assert.equal(envName('sessionChoices'), 'SHAREPOINT_SESSION_CHOICES_LIST_ID');
+  assert.equal(envName('orders'), 'SHAREPOINT_ORDERS_LIST_ID');
+});
+
+function fakeGraph(existingLists = []) {
+  const calls = [];
+  const lists = existingLists.map((l, i) => ({ id: `L${i}`, columns: [], items: [], ...l }));
+  const graph = async (path, { method = 'GET', body } = {}) => {
+    calls.push({ method, path, body });
+    if (path.startsWith('/sites/naacus.sharepoint.com:')) return { id: 'SITE', displayName: 'NAACUS 2027', webUrl: 'https://x' };
+    let m;
+    if (method === 'GET' && /^\/sites\/SITE\/lists\?/.test(path)) return { value: lists.map(({ id, displayName }) => ({ id, displayName })) };
+    if (method === 'POST' && path === '/sites/SITE/lists') {
+      const created = { id: `L${lists.length}`, displayName: body.displayName, columns: body.columns.map((c) => ({ name: c.name })), items: [] };
+      lists.push(created);
+      return created;
+    }
+    if ((m = path.match(/^\/sites\/SITE\/lists\/(L\d+)\/columns/))) {
+      const list = lists.find((l) => l.id === m[1]);
+      if (method === 'GET') return { value: [{ id: 't', name: 'Title', indexed: false }, ...list.columns] };
+      if (method === 'POST') { list.columns.push({ name: body.name }); return body; }
+      return {};
+    }
+    if ((m = path.match(/^\/sites\/SITE\/lists\/(L\d+)\/items/))) {
+      const list = lists.find((l) => l.id === m[1]);
+      if (method === 'GET') return { value: list.items };
+      list.items.push(body.fields); return body;
+    }
+    throw new Error(`unexpected ${method} ${path}`);
+  };
+  return { graph, calls, lists };
+}
+
+test('setup creates all lists with starting rows, then changes nothing on a second run', async () => {
+  const fake = fakeGraph();
+  const first = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
+  assert.equal(first.created.length, 8);
+  assert.equal(fake.lists.find((l) => l.displayName === 'Ticket prices').items.length, 7);
+  assert.equal(fake.lists.find((l) => l.displayName === 'Registration settings').items.length, 7);
+  assert.equal(first.env.SHAREPOINT_SITE_ID, 'SITE');
+  assert.equal(Object.keys(first.env).length, 9);
+
+  const start = fake.calls.length;
+  const second = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
+  assert.equal(second.created.length, 0);
+  assert.equal(second.columnsAdded.length, 0);
+  // The fake never remembers the Title index, so only that PATCH may repeat; nothing is added.
+  const writes = fake.calls.slice(start).filter((c) => c.method === 'POST');
+  assert.deepEqual(writes, []);
+});
+
+test('setup adds only missing columns to an existing list and keeps its rows', async () => {
+  const fake = fakeGraph([{ displayName: 'Orders', columns: [{ name: 'Status' }], items: [{ Title: 'NAACUS27-AAAAAA' }] }]);
+  const report = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
+  assert.ok(!report.created.includes('Orders'));
+  assert.ok(report.columnsAdded.includes('Orders.PayerEmail'));
+  assert.ok(!report.columnsAdded.includes('Orders.Status'));
+  assert.equal(fake.calls.filter((c) => c.method === 'DELETE').length, 0);
+});
+
+test('a dry run sends nothing', async () => {
+  const lines = [];
+  await provision(null, 'https://naacus.sharepoint.com/sites/NAACUS2027', { dryRun: true, log: (l) => lines.push(l) });
+  assert.ok(lines.some((l) => l.startsWith('Session choices')));
+});
