@@ -11,7 +11,7 @@ import {
   Location24Regular,
   ChevronRight24Regular,
 } from '@fluentui/react-icons';
-import { getUpdatesMailto, getValidRegistrationUrl } from './eventActions';
+import { getUpdatesHref, getValidRegistrationUrl } from './eventActions';
 
 const useStyles = makeStyles({
   eventCard: {
@@ -126,7 +126,7 @@ export default function EventCard({ event, isUpcoming }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const registrationUrl = getValidRegistrationUrl(event.registrationUrl);
-  const updatesMailto = getUpdatesMailto(event);
+  const updatesHref = getUpdatesHref(event);
 
   const handleViewDetails = () => {
     // For past events, could show more details or a modal
@@ -184,12 +184,12 @@ export default function EventCard({ event, isUpcoming }) {
         >
           {t('events.registerNow')} <ChevronRight24Regular />
         </Button>
-      ) : isUpcoming && updatesMailto ? (
+      ) : isUpcoming && updatesHref ? (
         <Button
           as="a"
           className={styles.ctaButton}
           appearance="primary"
-          href={updatesMailto}
+          href={updatesHref}
         >
           {t('events.emailForUpdates')} <ChevronRight24Regular />
         </Button>

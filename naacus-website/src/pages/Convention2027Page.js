@@ -9,13 +9,13 @@ import {
   getConventionPhase,
   getOpenRegistrationUrl,
   registrationLinkProps,
-  getConventionUpdatesMailto,
   getDaysUntilConvention,
   venueAddressLine,
 } from '../data/convention2027';
 import { featureFlags } from '../config/featureFlags';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, CtaBand, Eyebrow } from '../components/ui';
+import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
 import ConferenceMap from '../components/conference/ConferenceMap';
@@ -25,6 +25,7 @@ const PAGE_URL = 'https://www.naacus.org/2027';
 const JSON_LD_ID = 'convention-2027-jsonld';
 const DAY_MS = 86400000;
 const REGISTRATION_ID = 'registration';
+const UPDATES_ID = 'updates';
 
 const wrap = {
   maxWidth: '1264px',
@@ -188,6 +189,7 @@ const useStyles = makeStyles({
     '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('32px') },
   },
   regText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), alignItems: 'flex-start', '@media (max-width: 640px)': { alignItems: 'stretch' } },
+  updates: { alignSelf: 'stretch', scrollMarginTop: '96px', marginTop: '8px', ':focus': { outlineStyle: 'none' } },
   regTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.6vw, 2.75rem)', lineHeight: 1.08, color: 'var(--blue-950)' },
   body: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.7, color: 'var(--ink-muted)' },
   table: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line-warm)'), ...shorthands.borderRadius('24px'), overflow: 'hidden' },
@@ -296,7 +298,6 @@ function Convention2027Page() {
   const tiers = Array.isArray(registration.tiers) ? registration.tiers : [];
   const hotel = convention2027.hotel;
   const programme = Array.isArray(convention2027.programme) ? convention2027.programme : [];
-  const updatesMailto = getConventionUpdatesMailto();
   const description = t('convention2027Page.jsonLdDescription');
 
   useEffect(() => {
@@ -415,7 +416,7 @@ function Convention2027Page() {
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
-                <Button variant="sun" size="lg" href={updatesMailto} onClick={() => track('Get updates')}>
+                <Button variant="sun" size="lg" href={`#${UPDATES_ID}`} onClick={jumpTo(UPDATES_ID, 'Get updates')}>
                   {t('convention2027Page.ctaUpdates')}
                 </Button>
               )}
@@ -515,9 +516,9 @@ function Convention2027Page() {
                 {t('convention2027Page.revamp.startRegistration')}
               </Button>
             ) : (
-              <Button size="lg" href={updatesMailto} onClick={() => track('Get updates')}>
-                {t('conference2027.links.registration.soon')}
-              </Button>
+              <div id={UPDATES_ID} className={styles.updates}>
+                <NewsletterSignup variant="conference" source="conference-page" />
+              </div>
             )}
           </div>
           <div className={styles.table}>

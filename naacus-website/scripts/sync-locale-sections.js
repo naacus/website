@@ -11,7 +11,7 @@ const PAGE_GROUPS = [
   },
   {
     fileName: 'home-page.json',
-    sections: ['hero', 'heroButtons', 'conference2027', 'mission', 'whyJoin', 'homeMinistries', 'homeEvents', 'memberBenefits', 'testimonials', 'newsletter', 'contact'],
+    sections: ['hero', 'heroButtons', 'conference2027', 'mission', 'whyJoin', 'homeMinistries', 'homeEvents', 'memberBenefits', 'testimonials', 'contact'],
   },
   {
     fileName: 'convention-2027.json',
@@ -35,7 +35,7 @@ const PAGE_GROUPS = [
   },
   {
     fileName: 'resources-newsletters-support.json',
-    sections: ['resourcesPage', 'newsletters', 'faq', 'feedback'],
+    sections: ['resourcesPage', 'newsletters', 'newsletterSignup', 'newsletterPages', 'faq', 'feedback'],
   },
 ];
 

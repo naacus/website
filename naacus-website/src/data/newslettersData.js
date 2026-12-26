@@ -170,8 +170,6 @@ export const getNewsletters = () => newslettersData;
  * (PDF or web version). The entries above are samples without one, so none are shown yet.
  */
 /** No list provider yet: subscribing emails the NAACUS inbox. */
-export const NEWSLETTER_SUBSCRIBE_MAILTO = `mailto:info@naacus.org?subject=${encodeURIComponent('Newsletter subscription')}`;
-
 export const getPublishedNewsletters = () => newslettersData.filter((issue) => Boolean(issue.url));
 
 export const getFeaturedNewsletter = () => {

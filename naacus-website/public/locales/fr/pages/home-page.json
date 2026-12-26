@@ -289,20 +289,6 @@
     "choose": "Choisir un témoignage",
     "storyOf": "Témoignage {{n}} sur {{total}} : {{name}}"
   },
-  "newsletter": {
-    "title": "Restez Informé avec NAACUS",
-    "subtitle": "Recevez les dernières nouvelles, événements et mises à jour de notre communauté",
-    "description": "Abonnez-vous à notre bulletin d'information pour recevoir des mises à jour sur les conférences à venir, les événements régionaux, les ressources spirituelles et les nouvelles des communautés catholiques africaines à travers l'Amérique.",
-    "benefit1": "Annonces de conférences",
-    "benefit2": "Invitations et mises à jour d'événements",
-    "benefit3": "Nouvelles et ressources communautaires",
-    "namePlaceholder": "Votre Nom Complet",
-    "emailPlaceholder": "Votre Adresse Email",
-    "submitButton": "S'abonner au Bulletin",
-    "successTitle": "Vous êtes Abonné!",
-    "successMessage": "Consultez votre email pour confirmer votre abonnement et recevoir les dernières mises à jour.",
-    "privacyNote": "Nous respectons votre vie privée. Vos informations sont sécurisées et ne seront utilisées que pour les communications NAACUS."
-  },
   "contact": {
     "title": "Contactez-Nous",
     "description": "Avez-vous des questions sur NAACUS ou nos programmes? Intéressé à rejoindre notre communauté? Nous aimerions avoir de vos nouvelles!",

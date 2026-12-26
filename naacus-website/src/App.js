@@ -22,6 +22,7 @@ import MinistryDetail from './components/MinistryDetail';
 import ProgramsActivitiesPage from './pages/ProgramsActivitiesPage';
 import ResourcesPage from './pages/ResourcesPage';
 import NewslettersPage from './pages/NewslettersPage';
+import { NewsletterConfirmPage, NewsletterManagePage } from './pages/NewsletterPages';
 import ContactPage from './pages/ContactPage';
 import PrivacyPage from './pages/PrivacyPage';
 import DonationPage from './pages/DonationPage';
@@ -149,6 +150,8 @@ function AppContent() {
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/prayer-library" element={<PrayerLibraryPage />} />
           <Route path="/newsletters" element={<NewslettersPage />} />
+          <Route path="/newsletter/confirm" element={<NewsletterConfirmPage />} />
+          <Route path="/newsletter/manage" element={<NewsletterManagePage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/feedback" element={<FeedbackPage />} />
           <Route path="/faq" element={<FAQPage />} />

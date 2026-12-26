@@ -221,7 +221,10 @@ function PrivacyPage() {
               </div>
               <div className={styles.listItem}>
                 <span className={styles.bold}>Newsletter Subscriptions:</span>{" "}
-                Email address and language preferences
+                Email address, optional first name, language, how often you want
+                our emails, which topics you chose (such as conference updates),
+                and when you subscribed and confirmed. We use it only to send what
+                you chose, and keep it in NAACUS’s Microsoft 365
               </div>
               <div className={styles.listItem}>
                 <span className={styles.bold}>Donation Information:</span> Name,
@@ -446,7 +449,8 @@ function PrivacyPage() {
                 Request a copy of your information in a portable format
               </div>
               <div className={styles.listItem}>
-                Unsubscribe from newsletters and marketing communications
+                Unsubscribe from newsletters and announcements at any time, with
+                the link at the bottom of every email
               </div>
               <div className={styles.listItem}>
                 Disable cookies in your browser settings

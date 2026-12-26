@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, shorthands } from '@fluentui/react-components';
 import { Button, Eyebrow } from '../components/ui';
-import { getConventionUpdatesMailto } from '../data/convention2027';
+import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import {
   fetchCatalog, submitOrder, cancelOrder, rememberCheckout, openCheckout, forgetCheckout, handOverLookup, reconcileDraft, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
@@ -96,6 +96,7 @@ const useStyles = makeStyles({
     ...shorthands.margin('24px', '0', '0'),
     '@media (max-width: 640px)': { flexDirection: 'column', alignItems: 'stretch' },
   },
+  noticeSignup: { maxWidth: '560px', ...shorthands.margin('24px', '0', '0') },
   status: { fontSize: '17px', color: 'var(--ink-muted)' },
 });
 
@@ -107,6 +108,7 @@ function Notice({ state, catalog }) {
   let title;
   let text;
   let cta;
+  let signup = null;
   let eyebrow = null;
   if (state === 'closed') {
     title = t(k('closedTitle'));
@@ -128,13 +130,14 @@ function Notice({ state, catalog }) {
         {t(k('soonText'))}
       </>
     );
-    cta = <Button variant="sun" href={getConventionUpdatesMailto()}>{t(k('soonCta'))}</Button>;
+    signup = <NewsletterSignup variant="conference" source="registration-page" />;
   }
   return (
     <div className={styles.notice}>
       {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
       <h2 className={styles.noticeTitle}>{title}</h2>
       <p className={styles.noticeText}>{text}</p>
+      {signup && <div className={styles.noticeSignup}>{signup}</div>}
       <div className={styles.noticeActions}>
         {cta}
         <Button

@@ -185,7 +185,6 @@
       "soonTitle": "Online registration opens soon",
       "soonText": "Get conference updates and we’ll tell you the day it opens.",
       "opensOn": "Online registration opens on {{date}}.",
-      "soonCta": "Get conference updates",
       "closedTitle": "Online registration is closed",
       "closedText": "Write to {{email}} to ask about registering at the door.",
       "closedCta": "Contact the committee",

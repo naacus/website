@@ -94,8 +94,8 @@ export const registrationLinkProps = (url) => (url && /^https?:/i.test(url) ? { 
 /** Absolute form of a registration link, for structured data and emails. */
 export const absoluteRegistrationUrl = (url) => (url && url.startsWith('/') ? `https://www.naacus.org${url}` : url);
 
-export const getConventionUpdatesMailto = (event = convention2027) =>
-  `mailto:${event.contactEmail}?subject=${encodeURIComponent('NAACUS 2027 National Conference updates')}`;
+/** Where "Get updates" leads: the "Keep me posted" box on the conference page (no email to write). */
+export const CONVENTION_UPDATES_PATH = '/2027#updates';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const localDate = (value) => {

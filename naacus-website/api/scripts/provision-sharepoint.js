@@ -8,16 +8,23 @@
  *
  *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> --dry-run
  *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site>
+ *   node scripts/provision-sharepoint.js --site … --newsletter   (the 3 newsletter lists instead)
  *
  * It signs in as the website's app registration, from three environment variables that the
  * admin sets in their own terminal (never in a file, never in chat):
  *   GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET
  * The app needs Sites.Selected with "fullcontrol" on this one site while this runs; lower it
  * to "write" afterwards (docs/registration/sharepoint-admin.md, step 3).
+ *
+ * Or, as a site owner signed in to the Azure CLI (az login), with no change to the app:
+ *   GRAPH_ACCESS_TOKEN=$(az account get-access-token --resource-type ms-graph --query accessToken -o tsv) \
+ *     node scripts/provision-sharepoint.js --site … --newsletter
  */
 
 const { LISTS, graphColumn } = require('../src/store/schema');
+const { NEWSLETTER_LISTS } = require('../src/newsletter/schema');
 
+const REGISTRATION_LISTS = LISTS;
 const envName = (key) => `SHAREPOINT_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}_LIST_ID`;
 
 function parseSite(siteUrl) {
@@ -45,7 +52,7 @@ async function getAll(graph, path) {
   return out;
 }
 
-async function provision(graph, siteUrl, { dryRun = false, log = console.log } = {}) {
+async function provision(graph, siteUrl, { dryRun = false, log = console.log, lists: LISTS = REGISTRATION_LISTS } = {}) {
   const { host, path } = parseSite(siteUrl);
   const report = { created: [], columnsAdded: [], seeded: [], warnings: [], env: {} };
 
@@ -126,17 +133,35 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log } =
   return report;
 }
 
+/** Graph with a ready-made delegated token (a site owner's, from the Azure CLI). */
+function tokenGraph(token) {
+  return async function graph(path, { method = 'GET', body } = {}) {
+    const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`Graph ${method} ${path.split('?')[0]} failed: ${data?.error?.code || res.status} ${data?.error?.message || ''}`);
+    return data;
+  };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const siteIndex = args.indexOf('--site');
   const siteUrl = siteIndex >= 0 ? args[siteIndex + 1] : '';
   const dryRun = args.includes('--dry-run');
+  const lists = args.includes('--newsletter') ? NEWSLETTER_LISTS : REGISTRATION_LISTS;
   if (!siteUrl) {
     console.error('Usage: node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> [--dry-run]');
     process.exit(2);
   }
   let graph = null;
-  if (!dryRun) {
+  if (!dryRun && process.env.GRAPH_ACCESS_TOKEN) {
+    graph = tokenGraph(process.env.GRAPH_ACCESS_TOKEN);
+  } else if (!dryRun) {
     const { GRAPH_TENANT_ID: tenantId, GRAPH_CLIENT_ID: clientId, GRAPH_CLIENT_SECRET: clientSecret } = process.env;
     if (!tenantId || !clientId || !clientSecret) {
       console.error('Set GRAPH_TENANT_ID, GRAPH_CLIENT_ID and GRAPH_CLIENT_SECRET in this terminal first (see docs/registration/setup.md).');
@@ -145,7 +170,7 @@ async function main() {
     const { createGraphClient } = require('../src/graph');
     graph = createGraphClient({ tenantId, clientId, clientSecret });
   }
-  const report = await provision(graph, siteUrl, { dryRun });
+  const report = await provision(graph, siteUrl, { dryRun, lists });
   if (dryRun) return;
   console.log('\nDone.');
   if (report.created.length) console.log(`Lists created: ${report.created.join(', ')}`);

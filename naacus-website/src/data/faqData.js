@@ -141,7 +141,7 @@ export const faqData = [
     category: faqCategories.CONTACT,
     question: 'How do I subscribe to the newsletter?',
     keywords: ['newsletter', 'subscribe', 'email updates', 'stay informed'],
-    answer: 'You can subscribe to our newsletter through the Newsletter section on our website. Simply enter your email address, and you\'ll receive regular updates about NAACUS events, programs, and community news.'
+    answer: 'Enter your email in the signup form on the Newsletters page or at the bottom of any page, choose Daily, Weekly or Monthly, then click the link in the confirmation email we send you. Every email has a link to change how often you hear from us, or to unsubscribe.'
   },
   {
     id: 'general-1',

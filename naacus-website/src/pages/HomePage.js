@@ -6,7 +6,7 @@ import { Button, CtaBand, Eyebrow } from '../components/ui';
 import {
   convention2027,
   buildConventionIcs,
-  getConventionUpdatesMailto,
+  CONVENTION_UPDATES_PATH,
   getOpenRegistrationUrl,
   registrationLinkProps,
   getDaysUntilConvention,
@@ -756,7 +756,7 @@ function HomePage() {
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (
-                <Button variant="sun" size="lg" className={styles.glow} href={getConventionUpdatesMailto()} onClick={() => trackConventionCTA('updates', 'home')}>
+                <Button variant="sun" size="lg" className={styles.glow} href={CONVENTION_UPDATES_PATH} onClick={(e) => { trackConventionCTA('updates', 'home'); go(CONVENTION_UPDATES_PATH)(e); }}>
                   <span className={styles.desktopOnly}>{t('conference2027.updatesCtaLong')}</span>
                   <span className={styles.phoneOnly}>{t('conference2027.updatesCta')}</span>
                 </Button>

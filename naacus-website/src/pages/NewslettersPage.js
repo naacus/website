@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
-import { Button, Eyebrow, Field, PageHero, SectionHeading, Weave } from '../components/ui';
-import { getPublishedNewsletters, NEWSLETTER_SUBSCRIBE_MAILTO } from '../data/newslettersData';
+import { Button, Eyebrow, PageHero, SectionHeading, Weave } from '../components/ui';
+import { getPublishedNewsletters } from '../data/newslettersData';
+import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import { useAnalytics } from '../hooks/useAnalytics';
 
 const wrap = {
@@ -105,20 +107,8 @@ const useStyles = makeStyles({
 
   soonText: { ...shorthands.margin('0'), fontSize: '17px', lineHeight: 1.7, color: 'var(--ink-muted)', maxWidth: '720px' },
 
-  subscribe: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('72px', '0') },
-  subGrid: {
-    ...wrap,
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0,1fr) 520px',
-    ...shorthands.gap('48px'),
-    alignItems: 'end',
-    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('24px') },
-  },
-  subHead: { display: 'flex', flexDirection: 'column', ...shorthands.gap('10px') },
-  subTitle: { ...serif, ...shorthands.margin('0'), fontSize: '36px', color: 'var(--blue-950)' },
-  subText: { ...shorthands.margin('0'), color: 'var(--ink-muted)', fontSize: '17px' },
-  form: { display: 'flex', ...shorthands.gap('12px'), alignItems: 'flex-end', '@media (max-width: 480px)': { flexDirection: 'column', alignItems: 'stretch' } },
-  formField: { flexGrow: 1 },
+  subscribe: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('96px', '0'), scrollMarginTop: '80px', '@media (max-width: 768px)': { ...shorthands.padding('56px', '0') } },
+  subGrid: { ...wrap },
 });
 
 const leadStory = (issue) => issue.articles?.[0]?.title || '';
@@ -128,7 +118,6 @@ function NewslettersPage() {
   const styles = useStyles();
   const { trackPageViewEvent, trackCTA } = useAnalytics();
   const [year, setYear] = useState('all');
-  const [email, setEmail] = useState('');
 
   useEffect(() => {
     trackPageViewEvent('NewslettersPage');
@@ -139,13 +128,13 @@ function NewslettersPage() {
   const years = [...new Set(past.map((issue) => issue.year))].sort((a, b) => b - a);
   const shown = year === 'all' ? past : past.filter((issue) => issue.year === year);
 
-  // No list provider yet: the request goes to the NAACUS inbox from the reader's email app.
-  const subscribe = (event) => {
-    event.preventDefault();
-    trackCTA('newsletters', 'subscribe', 'mailto');
-    const body = encodeURIComponent(`${t('newslettersPage.subscribeBody')}\n${email}`);
-    window.location.href = `${NEWSLETTER_SUBSCRIBE_MAILTO}&body=${body}`;
-  };
+  // Links such as /newsletters#subscribe (footer, Resources) land on the signup form.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#subscribe') return undefined;
+    const frame = window.requestAnimationFrame(() => document.getElementById('subscribe')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
 
   return (
     <>
@@ -240,23 +229,16 @@ function NewslettersPage() {
               <h2 id="newsletters-soon" className={styles.h2}>{t('newslettersPage.soonTitle')}</h2>
               <p className={styles.soonText}>{t('newslettersPage.soonText')}</p>
               <div className={styles.actions}>
-                <Button size="lg" href={NEWSLETTER_SUBSCRIBE_MAILTO}>{t('newslettersPage.subscribe')}</Button>
+                <Button size="lg" href="#subscribe" onClick={() => trackCTA('newsletters', 'subscribe', 'jump')}>{t('newslettersPage.subscribe')}</Button>
               </div>
             </div>
           </div>
         </section>
       )}
 
-      <section className={styles.subscribe} aria-labelledby="newsletters-subscribe">
+      <section className={styles.subscribe} aria-labelledby="subscribe-title">
         <div className={styles.subGrid}>
-          <div className={styles.subHead}>
-            <h2 id="newsletters-subscribe" className={styles.subTitle}>{t('newslettersPage.nextIssue')}</h2>
-            <p className={styles.subText}>{t('newslettersPage.cadence')}</p>
-          </div>
-          <form className={styles.form} onSubmit={subscribe} aria-labelledby="newsletters-subscribe">
-            <Field className={styles.formField} label={t('newslettersPage.email')} type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Button type="submit">{t('newslettersPage.subscribe')}</Button>
-          </form>
+          <NewsletterSignup variant="full" id="subscribe" source="newsletters" />
         </div>
       </section>
     </>

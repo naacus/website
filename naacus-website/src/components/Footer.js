@@ -5,8 +5,8 @@ import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components
 import { handleNavigation } from '../services/navigationService';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { updateLanguageProperty } from '../services/googleAnalyticsService';
-import { siteLinks } from '../config/siteLinks';
-import { Button, SocialLinks, Weave } from './ui';
+import { SocialLinks, Weave } from './ui';
+import NewsletterSignup from './newsletter/NewsletterSignup';
 import { isModifiedClick } from '../utils/linkClicks';
 
 const focus = {
@@ -70,33 +70,12 @@ const useStyles = makeStyles({
   news: {
     display: 'flex',
     flexDirection: 'column',
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
     ...shorthands.gap('10px'),
   },
   newsLabel: {
     fontWeight: 600,
     color: '#ffffff',
-  },
-  newsRow: {
-    display: 'flex',
-    alignSelf: 'stretch',
-    ...shorthands.gap('8px'),
-  },
-  newsInput: {
-    flex: 1,
-    minWidth: 0,
-    height: '48px',
-    ...shorthands.padding('0', '20px'),
-    ...shorthands.border('0'),
-    ...shorthands.borderRadius('999px'),
-    fontFamily: 'inherit',
-    fontSize: '16px',
-    ':focus-visible': {
-      outlineStyle: 'solid',
-      outlineWidth: '3px',
-      outlineColor: 'var(--sun-300)',
-      outlineOffset: '2px',
-    },
   },
   newsNote: {
     fontSize: '13px',
@@ -275,39 +254,11 @@ function Footer() {
             <p className={styles.about}>{t('footer.tagline')}</p>
           </div>
 
-          {siteLinks.newsletterSignupUrl ? (
-            <form
-              className={styles.news}
-              action={siteLinks.newsletterSignupUrl}
-              method="post"
-              target="_blank"
-              aria-label={t('footer.newsletterTitle')}
-              onSubmit={() => trackCTA('newsletter', 'footer_subscribe', 'footer')}
-            >
-              <label htmlFor="footer-newsletter-email" className={styles.newsLabel}>{t('footer.newsletterTitle')}</label>
-              <span className={styles.newsRow}>
-                <input
-                  id="footer-newsletter-email"
-                  name="EMAIL"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder={t('footer.newsletterPlaceholder')}
-                  className={styles.newsInput}
-                />
-                <Button variant="sun" size="md" type="submit">{t('footer.subscribe')}</Button>
-              </span>
-              <span className={styles.newsNote}>{t('footer.newsletterNote')}</span>
-            </form>
-          ) : (
-            <div className={styles.news}>
-              <p className={styles.newsLabel} style={{ margin: 0 }}>{t('footer.newsletterTitle')}</p>
-              <span className={styles.newsNote}>{t('footer.newsletterRead')}</span>
-              <Button variant="sun" size="md" href="/newsletters" onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go('/newsletters', 'Newsletters'); }}>
-                {t('footer.readIssues')}
-              </Button>
-            </div>
-          )}
+          <div className={styles.news}>
+            <p className={styles.newsLabel} style={{ margin: 0 }}>{t('newsletterSignup.compactTitle')}</p>
+            <span className={styles.newsNote}>{t('newsletterSignup.compactText')}</span>
+            <NewsletterSignup variant="compact" source="footer" />
+          </div>
         </div>
 
         <div className={styles.cols}>

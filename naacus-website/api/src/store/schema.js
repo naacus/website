@@ -209,6 +209,7 @@ function graphColumn(col) {
   switch (col.type) {
     case 'text': return { ...base, text: { maxLength: 255 } };
     case 'note': return { ...base, text: { allowMultipleLines: true, linesForEditing: 6 } };
+    case 'richnote': return { ...base, text: { allowMultipleLines: true, linesForEditing: 12, textType: 'richText' } };
     case 'number': return { ...base, number: { decimalPlaces: 'none' } };
     case 'currency': return { ...base, currency: { locale: 'en-us' } };
     case 'boolean': return { ...base, boolean: {} };

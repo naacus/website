@@ -289,20 +289,6 @@
     "choose": "Choose a member story",
     "storyOf": "Story {{n}} of {{total}}: {{name}}"
   },
-  "newsletter": {
-    "successMessage": "Check your email to confirm your subscription and get the latest updates.",
-    "namePlaceholder": "Your Full Name",
-    "submitButton": "Subscribe to Newsletter",
-    "successTitle": "You're Subscribed!",
-    "emailPlaceholder": "Your Email Address",
-    "subtitle": "Get the latest news, events, and updates from our community",
-    "title": "Stay Updated with NAACUS",
-    "benefit1": "Conference announcements",
-    "privacyNote": "We respect your privacy. Your information is secure and will only be used for NAACUS communications.",
-    "benefit2": "Event invitations & updates",
-    "benefit3": "Community news & resources",
-    "description": "Subscribe to our newsletter to receive updates about upcoming conferences, regional events, spiritual resources, and news from African Catholic communities across America."
-  },
   "contact": {
     "namePlaceholder": "Your full name",
     "communityValue": "Connect with African Catholics nationwide",
