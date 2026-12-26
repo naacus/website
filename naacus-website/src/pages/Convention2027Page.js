@@ -264,7 +264,8 @@ const TRAVEL_ICONS = {
   car: 'M5 12l2-5h10l2 5M3 12h18v5H3zM7 17v2M17 17v2',
 };
 // Sections of the page, in order, for the "On this page" bar.
-const SECTIONS = ['programme', 'venue', 'registration', 'map', 'travel'];
+const SHOW_VENUE = Boolean(featureFlags.showConvention2027Venue && convention2027.venue);
+const SECTIONS = ['programme', SHOW_VENUE && 'venue', 'registration', 'map', 'travel'].filter(Boolean);
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
 // Scroll to a section and move keyboard focus there, so the next Tab continues inside it.
@@ -467,7 +468,7 @@ function Convention2027Page() {
         </div>
       </section>
 
-      {featureFlags.showConvention2027Venue && convention2027.venue && (
+      {SHOW_VENUE && (
         <section id="venue" className={styles.venue} aria-labelledby="convention-venue-title">
           <div className={styles.venueGrid}>
             <div className={styles.venueText}>
