@@ -108,7 +108,8 @@ test('if saving the session fails, the session is closed and the places freed', 
 
 test('Checkout takes only methods that settle at once', async () => {
   const { stripe } = await order();
-  assert.deepEqual(stripe.calls.sessions[0].params.payment_method_types, ['card']);
+  assert.deepEqual(stripe.calls.sessions[0].params.allowed_payment_method_types, ['card']);
+  assert.equal(stripe.calls.sessions[0].params.payment_method_types, undefined);
 });
 
 test('day-pass dates and French names reach the confirmation page and the email', async () => {
