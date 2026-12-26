@@ -73,6 +73,9 @@ export function numberFromScan(text) {
     const url = new URL(raw);
     const r = (url.searchParams.get('r') || '').toUpperCase();
     if (/(^|\.)naacus\.org$|^localhost$/.test(url.hostname) && url.pathname.startsWith(CHECKIN_PATH) && REGISTRATION_NUMBER_RE.test(r)) return r;
+    // Codes in the first confirmation emails opened the SharePoint check-in view instead.
+    const old = (url.searchParams.get('FilterValue1') || '').toUpperCase();
+    if (url.hostname === 'naacus.sharepoint.com' && url.searchParams.get('FilterField1') === 'OrderNumber' && REGISTRATION_NUMBER_RE.test(old)) return old;
   } catch {
     // not a link
   }
