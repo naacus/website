@@ -17,7 +17,8 @@ export const convention2027 = {
   format: 'in-person',
   // General NAACUS inbox until the committee publishes a dedicated convention address.
   contactEmail: 'info@naacus.org',
-  registrationUrl: null,
+  // The site's own registration form (api/ + /2027/register). Shown only with the switch on.
+  registrationUrl: '/2027/register',
   // Image used for link previews and structured data. Replace with the 1200x630 event banner when exported.
   shareImage: '/images/naacus-logo.jpg',
   schedule: [
@@ -54,10 +55,14 @@ export const formatConventionDateRange = (startDate, endDate, locale = 'en-US') 
   return `${monthDay.format(start)}-${monthDay.format(end)}, ${end.getUTCFullYear()}`;
 };
 
-/** Returns an https registration URL, or null when none is published yet. */
+/**
+ * Returns the registration link: a path on this site (/2027/register) or an https URL;
+ * null when none is published yet.
+ */
 export const getConventionRegistrationUrl = (event = convention2027) => {
   const url = event.registration?.url || event.registrationUrl;
   if (!url || url === '#') return null;
+  if (/^\/(?!\/)[A-Za-z0-9/_-]*$/.test(url)) return url;
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'https:' ? parsed.toString() : null;
@@ -73,6 +78,12 @@ export const getConventionRegistrationUrl = (event = convention2027) => {
  */
 export const getOpenRegistrationUrl = (event = convention2027, flags = featureFlags) =>
   (flags.showConvention2027Registration ? getConventionRegistrationUrl(event) : null);
+
+/** Outside links open in a new tab; the site's own pages open in place. */
+export const registrationLinkProps = (url) => (url && /^https?:/i.test(url) ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+
+/** Absolute form of a registration link, for structured data and emails. */
+export const absoluteRegistrationUrl = (url) => (url && url.startsWith('/') ? `https://www.naacus.org${url}` : url);
 
 export const getConventionUpdatesMailto = (event = convention2027) =>
   `mailto:${event.contactEmail}?subject=${encodeURIComponent('NAACUS 2027 National Conference updates')}`;
@@ -154,6 +165,6 @@ export const buildConventionJsonLd = (event = convention2027, { url = 'https://w
     organizer: [
       { '@type': 'Organization', name: 'National Association of African Catholics in the United States (NAACUS)', url: 'https://www.naacus.org' },
     ],
-    ...(registrationUrl ? { offers: { '@type': 'Offer', url: registrationUrl, availability: 'https://schema.org/InStock' } } : {}),
+    ...(registrationUrl ? { offers: { '@type': 'Offer', url: absoluteRegistrationUrl(registrationUrl), availability: 'https://schema.org/InStock' } } : {}),
   };
 };

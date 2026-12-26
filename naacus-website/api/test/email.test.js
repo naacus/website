@@ -1,0 +1,47 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { buildConfirmationEmail, TEXT } = require('../src/email');
+
+const order = {
+  number: 'NAACUS27-7KQ2MD',
+  payerFirstName: 'Joseph',
+  payerEmail: 'joseph@example.com',
+  language: 'en',
+  currency: 'usd',
+  amountPaidCents: 50000,
+};
+const attendees = [
+  { firstName: 'Joseph', lastName: 'Okafor', type: 'adult', pass: 'full' },
+  { firstName: '<script>', lastName: 'Okafor', type: 'child', pass: 'full' },
+];
+const options = { siteUrl: 'https://www.naacus.org', replyTo: 'info@naacus.org' };
+
+test('the confirmation carries the number, the amount and every attendee', () => {
+  const mail = buildConfirmationEmail(order, attendees, options);
+  assert.equal(mail.subject, 'Your NAACUS 2027 registration: NAACUS27-7KQ2MD');
+  assert.ok(mail.html.includes('NAACUS27-7KQ2MD'));
+  assert.ok(mail.html.includes('$500.00'));
+  assert.ok(mail.html.includes('Joseph Okafor · Adult · Full conference'));
+  assert.ok(mail.ics.includes('DTSTART;VALUE=DATE:20270729'));
+  assert.ok(mail.ics.includes('DTEND;VALUE=DATE:20270802'));
+});
+
+test('names typed by visitors are escaped', () => {
+  const mail = buildConfirmationEmail(order, attendees, options);
+  assert.equal(mail.html.includes('<script>'), false);
+  assert.ok(mail.html.includes('&lt;script&gt;'));
+});
+
+test('French payers get the French email', () => {
+  const mail = buildConfirmationEmail({ ...order, language: 'fr' }, attendees, options);
+  assert.equal(mail.subject, 'Votre inscription NAACUS 2027 : NAACUS27-7KQ2MD');
+  assert.ok(mail.html.includes('Bonjour Joseph,'));
+  assert.ok(mail.html.includes('Conférence complète'));
+});
+
+test('English and French texts have the same parts', () => {
+  assert.deepEqual(Object.keys(TEXT.fr).sort(), Object.keys(TEXT.en).sort());
+  assert.deepEqual(Object.keys(TEXT.fr.types).sort(), Object.keys(TEXT.en.types).sort());
+});

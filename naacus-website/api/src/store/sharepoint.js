@@ -1,0 +1,305 @@
+'use strict';
+
+// Registration data in the 8 SharePoint lists (see schema.js) on the NAACUS 2027 site, through Microsoft Graph.
+// Column internal names are listed in docs/registration/setup.md; the committee works in these
+// lists directly (views, filters, export to Excel).
+
+const ORDER_COLUMNS = {
+  number: 'Title',
+  status: 'Status',
+  createdAt: 'CreatedAt',
+  paidAt: 'PaidAt',
+  payerFirstName: 'PayerFirstName',
+  payerLastName: 'PayerLastName',
+  payerEmail: 'PayerEmail',
+  payerPhone: 'PayerPhone',
+  country: 'Country',
+  region: 'Region',
+  city: 'City',
+  chapter: 'Chapter',
+  groupName: 'GroupName',
+  language: 'Language',
+  payerAttending: 'PayerAttending',
+  emergencyName: 'EmergencyName',
+  emergencyPhone: 'EmergencyPhone',
+  photoConsent: 'PhotoConsent',
+  termsVersion: 'TermsVersion',
+  termsAcceptedAt: 'TermsAcceptedAt',
+  pass: 'Pass',
+  days: 'Days',
+  ticketCount: 'TicketCount',
+  ticketsJson: 'TicketsJson',
+  itemsJson: 'ItemsJson',
+  currency: 'Currency',
+  totalCents: 'TotalCents',
+  amountPaidCents: 'AmountPaidCents',
+  refundedCents: 'RefundedCents',
+  promoCode: 'PromoCode',
+  stripeSessionId: 'StripeSessionId',
+  stripePaymentIntentId: 'StripePaymentIntentId',
+  confirmationSentAt: 'ConfirmationSentAt',
+};
+
+const CHOICE_COLUMNS = {
+  attendeeName: 'Title',
+  orderNumber: 'OrderNumber',
+  position: 'AttendeePosition',
+  sessionId: 'SessionId',
+  sessionTitle: 'SessionTitle',
+  day: 'Day',
+  start: 'StartTime',
+  room: 'Room',
+  status: 'Status',
+};
+
+const ITEM_ORDER_COLUMNS = {
+  label: 'Title',
+  orderNumber: 'OrderNumber',
+  payerName: 'PayerName',
+  itemId: 'ItemId',
+  option: 'Option',
+  quantity: 'Quantity',
+  unitPriceCents: 'UnitPriceCents',
+  status: 'Status',
+  pickedUp: 'PickedUp',
+};
+
+const ATTENDEE_COLUMNS = {
+  fullName: 'Title',
+  orderNumber: 'OrderNumber',
+  orderStatus: 'OrderStatus',
+  position: 'Position',
+  type: 'AttendeeType',
+  pass: 'Pass',
+  days: 'Days',
+  firstName: 'FirstName',
+  lastName: 'LastName',
+  badgeName: 'BadgeName',
+  email: 'Email',
+  parish: 'Parish',
+  diocese: 'Diocese',
+  dietary: 'Dietary',
+  dietaryNote: 'DietaryNote',
+  accessibility: 'Accessibility',
+};
+
+const toFields = (record, columns) => {
+  const fields = {};
+  Object.entries(columns).forEach(([key, column]) => {
+    if (record[key] !== undefined && record[key] !== null) fields[column] = record[key];
+  });
+  return fields;
+};
+
+const fromFields = (fields, columns) => {
+  const record = {};
+  Object.entries(columns).forEach(([key, column]) => {
+    record[key] = fields[column] === undefined ? null : fields[column];
+  });
+  return record;
+};
+
+// OData string literal: single quotes doubled. Callers pass only checked values.
+const literal = (value) => `'${String(value).replace(/'/g, "''")}'`;
+const PREFER = { Prefer: 'HonorNonIndexedQueriesWarningMayFailRandomly' };
+
+function createSharePointStore(graph, lists) {
+  const site = `/sites/${encodeURIComponent(lists.siteId)}`;
+  const itemsOf = (id) => `${site}/lists/${encodeURIComponent(id || '')}/items`;
+  const ordersPath = itemsOf(lists.ordersListId);
+  const attendeesPath = itemsOf(lists.attendeesListId);
+  const choicesPath = itemsOf(lists.sessionChoicesListId);
+  const itemOrdersPath = itemsOf(lists.itemOrdersListId);
+
+  async function findItems(path, filter, select) {
+    const items = [];
+    const expand = select ? `fields($select=${select})` : 'fields';
+    let next = `${path}?$expand=${expand}${filter ? `&$filter=${encodeURIComponent(filter)}` : ''}&$top=200`;
+    while (next) {
+      // eslint-disable-next-line no-await-in-loop
+      const page = await graph(next, { headers: PREFER });
+      items.push(...(page.value || []));
+      next = page['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+    }
+    return items;
+  }
+
+  const orderSelect = Object.values(ORDER_COLUMNS).join(',');
+  const attendeeSelect = Object.values(ATTENDEE_COLUMNS).join(',');
+  const choiceSelect = Object.values(CHOICE_COLUMNS).join(',');
+  const itemOrderSelect = Object.values(ITEM_ORDER_COLUMNS).join(',');
+
+  const rowsOf = async (listId) => (await findItems(itemsOf(listId), '', ''))
+    .map((item) => ({ ...item.fields, id: item.id }));
+
+  async function postAll(path, rows, columns) {
+    for (const row of rows) {
+      // eslint-disable-next-line no-await-in-loop
+      await graph(path, { method: 'POST', body: { fields: toFields(row, columns) } });
+    }
+  }
+
+  async function setStatus(path, number, from, to) {
+    const items = await findItems(path, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,Status');
+    for (const item of items) {
+      if (!from.includes(item.fields.Status)) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await graph(`${path}/${item.id}/fields`, { method: 'PATCH', body: { Status: to } });
+    }
+  }
+
+  async function syncAttendees(number, status) {
+    const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,OrderStatus');
+    for (const person of people) {
+      if (person.fields.OrderStatus === status) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: { OrderStatus: status } });
+    }
+  }
+
+  async function findOrderItem(number) {
+    const items = await findItems(ordersPath, `fields/Title eq ${literal(number)}`, orderSelect);
+    return items[0] || null;
+  }
+
+  return {
+    async createOrder(order, people) {
+      await graph(ordersPath, { method: 'POST', body: { fields: toFields(order, ORDER_COLUMNS) } });
+      for (const person of people) {
+        // eslint-disable-next-line no-await-in-loop
+        await graph(attendeesPath, {
+          method: 'POST',
+          body: { fields: toFields({ ...person, orderNumber: order.number, orderStatus: order.status }, ATTENDEE_COLUMNS) },
+        });
+      }
+    },
+
+    async getOrder(number) {
+      const item = await findOrderItem(number);
+      return item ? fromFields(item.fields, ORDER_COLUMNS) : null;
+    },
+
+    async getAttendees(number) {
+      const items = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, attendeeSelect);
+      return items
+        .map((item) => fromFields(item.fields, ATTENDEE_COLUMNS))
+        .sort((a, b) => a.position - b.position);
+    },
+
+    async updateOrder(number, patch) {
+      const item = await findOrderItem(number);
+      if (!item) throw new Error('order not found');
+      // Keep each attendee's order status in step, so the committee can filter the attendee list.
+      // Attendees first, order last: if a step fails, the order keeps its old status and a retry
+      // runs everything again.
+      if (patch.status) await syncAttendees(number, patch.status);
+      await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', body: toFields(patch, ORDER_COLUMNS) });
+    },
+
+    /**
+     * Changes an order only if it is still as it was read: decide(order) returns the patch, or
+     * null for no change. SharePoint refuses the write (412) when another call changed the row
+     * in between; the order is then read again and decided again. A null in the patch clears
+     * that column. Returns { order, changed }.
+     */
+    async changeOrder(number, decide) {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        const item = await findOrderItem(number);
+        if (!item) throw new Error('order not found');
+        const order = fromFields(item.fields, ORDER_COLUMNS);
+        const patch = decide(order);
+        if (!patch) {
+          // A lost race may have left attendees on our status: put them back in step.
+          // eslint-disable-next-line no-await-in-loop
+          if (attempt > 0) await syncAttendees(number, order.status);
+          return { order, changed: false };
+        }
+        // eslint-disable-next-line no-await-in-loop
+        if (patch.status && patch.status !== order.status) await syncAttendees(number, patch.status);
+        const body = toFields(patch, ORDER_COLUMNS);
+        Object.entries(patch).forEach(([key, value]) => { if (value === null && ORDER_COLUMNS[key]) body[ORDER_COLUMNS[key]] = null; });
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', headers: { 'If-Match': item.eTag || item['@odata.etag'] }, body });
+          return { order: { ...order, ...patch }, changed: true };
+        } catch (error) {
+          if (error.status !== 412) throw error;
+        }
+      }
+      throw new Error(`order ${number} kept changing`);
+    },
+
+    /** Pending orders created before this time: holds that may have been left behind. */
+    async findStalePending(beforeIso) {
+      const items = await findItems(ordersPath, `fields/Status eq 'pending' and fields/CreatedAt lt ${literal(beforeIso)}`, orderSelect);
+      return items.map((item) => fromFields(item.fields, ORDER_COLUMNS));
+    },
+
+    async findOrderByPaymentIntent(paymentIntentId) {
+      const items = await findItems(ordersPath, `fields/StripePaymentIntentId eq ${literal(paymentIntentId)}`, orderSelect);
+      return items[0] ? fromFields(items[0].fields, ORDER_COLUMNS) : null;
+    },
+
+    async readEventLists() {
+      const [settings, ticketPrices, sessions, items] = await Promise.all([
+        rowsOf(lists.settingsListId), rowsOf(lists.ticketPricesListId), rowsOf(lists.sessionsListId), rowsOf(lists.itemsListId),
+      ]);
+      return { settings, ticketPrices, sessions, items };
+    },
+
+    async createSessionChoices(rows) {
+      // Date-only column: noon UTC is the same calendar day in every US time zone.
+      await postAll(choicesPath, rows.map((r) => ({ ...r, day: r.day ? `${r.day}T12:00:00Z` : null })), CHOICE_COLUMNS);
+    },
+
+    async createItemOrders(rows) {
+      await postAll(itemOrdersPath, rows, ITEM_ORDER_COLUMNS);
+    },
+
+    async getSessionChoices(number) {
+      const items = await findItems(choicesPath, `fields/OrderNumber eq ${literal(number)}`, choiceSelect);
+      return items.map((item) => {
+        const row = fromFields(item.fields, CHOICE_COLUMNS);
+        return { ...row, day: row.day ? String(row.day).slice(0, 10) : null, sessionId: Number(row.sessionId), position: Number(row.position) };
+      });
+    },
+
+    async getItemOrders(number) {
+      const items = await findItems(itemOrdersPath, `fields/OrderNumber eq ${literal(number)}`, itemOrderSelect);
+      return items.map((item) => {
+        const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
+        return { ...row, itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents) };
+      });
+    },
+
+    async setSessionChoiceStatus(number, from, to) { await setStatus(choicesPath, number, from, to); },
+    async setItemOrderStatus(number, from, to) { await setStatus(itemOrdersPath, number, from, to); },
+
+    /** Seats taken per session: held (unpaid order) and confirmed. */
+    async countSessionsTaken() {
+      const items = await findItems(choicesPath, "fields/Status eq 'held' or fields/Status eq 'confirmed'", 'SessionId');
+      const out = {};
+      items.forEach((item) => { const id = Number(item.fields.SessionId); out[id] = (out[id] || 0) + 1; });
+      return out;
+    },
+
+    /** Units taken per item and option ("12|M"): held (unpaid order) and paid. */
+    async countItemsTaken() {
+      const items = await findItems(itemOrdersPath, "fields/Status eq 'held' or fields/Status eq 'paid'", 'ItemId,Option,Quantity');
+      const out = {};
+      items.forEach((item) => {
+        const key = `${Number(item.fields.ItemId)}|${item.fields.Option || ''}`;
+        out[key] = (out[key] || 0) + (Number(item.fields.Quantity) || 0);
+      });
+      return out;
+    },
+
+    async countTakenPlaces() {
+      const items = await findItems(ordersPath, "fields/Status eq 'paid' or fields/Status eq 'pending'", 'TicketCount');
+      return items.reduce((sum, item) => sum + (Number(item.fields.TicketCount) || 0), 0);
+    },
+  };
+}
+
+module.exports = { createSharePointStore, ORDER_COLUMNS, ATTENDEE_COLUMNS, CHOICE_COLUMNS, ITEM_ORDER_COLUMNS };

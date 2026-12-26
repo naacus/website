@@ -136,6 +136,17 @@ jobs:
           name: production-build-${{ github.run_id }}
           path: ./naacus-website/build/
 
+      - name: Set up Node.js for the server functions
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Test server functions (conference registration)
+        working-directory: ./naacus-website/api
+        run: |
+          npm ci
+          npm test
+
       - name: Deploy to Azure Static Web Apps (production)
         uses: Azure/static-web-apps-deploy@v1
         with:
@@ -143,7 +154,7 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: upload
           app_location: ./naacus-website/build
-          api_location: ''
+          api_location: "./naacus-website/api"
           output_location: ''
           skip_app_build: true
 

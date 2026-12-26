@@ -46,6 +46,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test server functions (conference registration)
+        working-directory: ./naacus-website/api
+        run: |
+          npm ci
+          npm test
+
       - name: Azure login (OIDC)
         id: azure_login
         continue-on-error: true
@@ -260,6 +266,6 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: "upload"
           app_location: "./naacus-website/build"
-          api_location: ""
+          api_location: "./naacus-website/api"
           output_location: ""
           skip_app_build: true

@@ -198,6 +198,14 @@
       "convention2027": {
         "title": "Conférence nationale NAACUS 2027 | Philadelphie, PA",
         "description": "Du 29 juillet au 1er août 2027 à Philadelphie, Pennsylvanie : la conférence nationale NAACUS. Dates, programme et nouvelles."
+      },
+      "registration2027": {
+        "title": "Inscription | Conférence nationale NAACUS 2027",
+        "description": "Inscrivez votre famille ou votre groupe à la Conférence nationale NAACUS 2027 à Philadelphie, du 29 juillet au 1er août 2027."
+      },
+      "registration2027Confirmation": {
+        "title": "Inscription confirmée | Conférence nationale NAACUS 2027",
+        "description": "Votre inscription à la Conférence nationale NAACUS 2027."
       }
     }
   },

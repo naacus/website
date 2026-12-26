@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, Eyebrow } from '../components/ui';
-import { convention2027, formatConventionDateRange, getOpenRegistrationUrl } from '../data/convention2027';
+import { convention2027, formatConventionDateRange, getOpenRegistrationUrl, registrationLinkProps } from '../data/convention2027';
 import { eventsData } from '../data/eventsData';
 import { gatherings } from '../data/gatherings';
 import { useAnalytics } from '../hooks/useAnalytics';
@@ -244,7 +244,7 @@ export default function EventsPage() {
               <p className={styles.featText}>{t('events.page.featuredText')}</p>
               <div className={styles.actions}>
                 {registrationUrl ? (
-                  <Button variant="sun" size="lg" href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConventionCTA('register', 'events')}>
+                  <Button variant="sun" size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => trackConventionCTA('register', 'events')}>
                     {t('conference2027.registerNow')}
                   </Button>
                 ) : (

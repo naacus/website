@@ -32,6 +32,8 @@ import PrayerLibraryPage from './pages/PrayerLibraryPage';
 import NotFoundPage from './pages/NotFoundPage';
 import DesignSystemPage from './pages/DesignSystemPage';
 import Convention2027Page from './pages/Convention2027Page';
+import Registration2027Page from './pages/Registration2027Page';
+import RegistrationConfirmationPage from './pages/RegistrationConfirmationPage';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ChatWidget from './components/ChatWidget';
@@ -57,6 +59,8 @@ const routeMetaKeys = {
   '/dues-registration': 'meta.routes.duesRegistration',
   '/2025': 'meta.routes.naacus2025',
   '/2027': 'meta.routes.convention2027',
+  '/2027/register': 'meta.routes.registration2027',
+  '/2027/register/confirmation': 'meta.routes.registration2027Confirmation',
   '/design-system': 'meta.default',
 };
 
@@ -126,6 +130,8 @@ function AppContent() {
           <Route path="/dues-registration" element={<DuesRegistrationPage />} />
           <Route path="/2025" element={<Event2025Page />} />
           <Route path="/2027" element={<Convention2027Page />} />
+          <Route path="/2027/register" element={<Registration2027Page />} />
+          <Route path="/2027/register/confirmation" element={<RegistrationConfirmationPage />} />
           <Route path="/convention-2027" element={<Navigate to="/2027" replace />} />
           <Route path="/events" element={<EventsPage />} />
           {/* The map is now a section of the 2027 page; old links land on it. */}

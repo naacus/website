@@ -1,0 +1,160 @@
+/* eslint-disable */
+// LOCAL DEVELOPMENT ONLY. Create React App loads this file in `npm start` and never in a build,
+// so nothing here reaches www.naacus.org. It runs the real registration server code (api/)
+// against an in-memory copy of the committee's SharePoint lists, filled with SAMPLE data
+// (prices, sessions, items), and a stand-in for Stripe whose "payment" jumps straight to the
+// confirmation page. Set REGISTRATION_MOCK_STATE=not_open|closed|sold_out to see the notices.
+
+const { loadConfig, LIST_SETTINGS } = require('../api/src/config');
+const { createMemoryStore } = require('../api/src/store/memory');
+const { clearEventDataCache } = require('../api/src/eventData');
+const { getCatalog } = require('../api/src/handlers/catalog');
+const { createOrder } = require('../api/src/handlers/createOrder');
+const { getOrderStatus } = require('../api/src/handlers/orderStatus');
+const { cancelOrder } = require('../api/src/handlers/cancelOrder');
+
+const SITE = 'http://localhost:3000';
+const config = loadConfig({
+  REGISTRATION_ENABLED: 'true',
+  SITE_URL: SITE,
+  STRIPE_SECRET_KEY: 'sk_local',
+  STRIPE_WEBHOOK_SECRET: 'whsec_local',
+  GRAPH_TENANT_ID: 'local',
+  GRAPH_CLIENT_ID: 'local',
+  GRAPH_CLIENT_SECRET: 'local',
+  SHAREPOINT_SITE_ID: 'local',
+  REGISTRATION_MAIL_FROM: 'conference@naacus.org',
+  ...Object.fromEntries(Object.values(LIST_SETTINGS).map((name) => [name, 'local'])),
+});
+
+const STATE = process.env.REGISTRATION_MOCK_STATE || 'open';
+const settings = {
+  RegistrationOpensOn: STATE === 'not_open' ? '2099-01-01' : '2026-01-01',
+  EarlyBirdEndsOn: '2027-03-31',
+  RegularPriceEndsOn: '2027-06-30',
+  RegistrationClosesOn: STATE === 'closed' ? '2026-01-02' : '2027-07-15',
+  TotalCapacity: STATE === 'sold_out' ? '1' : '',
+  DayPassDays: '2027-07-29,2027-07-30,2027-07-31,2027-08-01',
+  TermsVersion: '2027-1',
+};
+
+// Sample prices in dollars, as the committee would type them in SharePoint.
+const PRICES = [
+  ['adult', 180, 72], ['senior', 150, 60], ['young_adult', 140, 56], ['youth', 90, 36],
+  ['child', 50, 20], ['infant', 0, 0], ['clergy', 120, 48],
+];
+
+const s = (id, Title, Day, StartTime, EndTime, extra = {}) => ({
+  id, Title, TitleFr: extra.fr || Title, Day, StartTime, EndTime, Status: 'Published',
+  OpenTo: ['Everyone'], SignUp: false, ...extra,
+});
+const THU = '2027-07-29'; const FRI = '2027-07-30'; const SAT = '2027-07-31'; const SUN = '2027-08-01';
+const SESSIONS = [
+  s(1, 'Opening Mass', THU, '17:00', '18:30', { Room: 'Grand ballroom', fr: 'Messe d’ouverture' }),
+  s(2, 'Welcome dinner', THU, '19:00', '21:00', { Room: 'Exhibit hall', fr: 'Dîner d’accueil' }),
+  s(3, 'Morning prayer', FRI, '07:30', '08:00', { Room: 'Grand ballroom', fr: 'Prière du matin' }),
+  s(4, 'Holy Mass', FRI, '08:00', '09:00', { Room: 'Grand ballroom', fr: 'Sainte messe' }),
+  s(5, 'Keynote', FRI, '09:30', '10:45', { Speaker: 'Speaker A', Room: 'Grand ballroom', fr: 'Conférence d’ouverture' }),
+  s(11, 'Faith and family across two cultures', FRI, '11:00', '12:15', { Speaker: 'Speaker B', Room: 'Room 201', SignUp: true, Capacity: 120, OpenTo: ['Adults'], WaitingList: true, fr: 'Foi et famille entre deux cultures' }),
+  s(12, 'Leading a parish association', FRI, '11:00', '12:15', { Speaker: 'Speaker C', Room: 'Room 202', SignUp: true, Capacity: 60, OpenTo: ['Adults'], WaitingList: true, fr: 'Animer une association paroissiale' }),
+  s(13, 'Vocations: listening to God’s call', FRI, '11:00', '12:15', { Speaker: 'Speaker D', Room: 'Room 203', SignUp: true, Capacity: 40, OpenTo: ['Adults', 'Youth'], WaitingList: true, fr: 'Vocations : écouter l’appel de Dieu' }),
+  s(14, 'Youth track: faith that speaks your language', FRI, '11:00', '12:15', { Speaker: 'Speaker J', Room: 'Room 105', SignUp: true, Capacity: 80, OpenTo: ['Youth'], fr: 'Parcours jeunes : une foi qui parle ta langue' }),
+  s(6, 'Lunch', FRI, '12:30', '13:45', { Room: 'Exhibit hall', fr: 'Déjeuner' }),
+  s(21, 'Marriage enrichment', FRI, '14:00', '15:15', { Speaker: 'Speaker F', Room: 'Room 201', SignUp: true, Capacity: 60, OpenTo: ['Adults'], fr: 'Enrichissement du mariage' }),
+  s(22, 'Youth ministry that lasts', FRI, '14:00', '15:15', { Speaker: 'Speaker G', Room: 'Room 202', SignUp: true, Capacity: 60, OpenTo: ['Adults', 'Youth'], fr: 'Une pastorale des jeunes qui dure' }),
+  s(23, 'Advocacy and social justice', FRI, '14:00', '15:15', { Speaker: 'Speaker H', Room: 'Room 203', SignUp: true, Capacity: 60, OpenTo: ['Adults', 'Youth'], fr: 'Plaidoyer et justice sociale' }),
+  s(7, 'Cultural evening', FRI, '18:30', '21:30', { Room: 'Grand ballroom', fr: 'Soirée culturelle' }),
+  s(8, 'Holy Mass', SAT, '08:00', '09:00', { Room: 'Grand ballroom', fr: 'Sainte messe' }),
+  s(31, 'Leading in the parish', SAT, '11:00', '12:15', { Speaker: 'Speaker K', Room: 'Room 202', SignUp: true, Capacity: 80, OpenTo: ['Adults'], fr: 'Diriger dans la paroisse' }),
+  s(32, 'African Catholic heritage in the U.S. Church', SAT, '11:00', '12:15', { Speaker: 'Speaker E', Room: 'Room 204', SignUp: true, Capacity: 90, OpenTo: ['Adults', 'Youth'], fr: 'L’héritage catholique africain dans l’Église des États-Unis' }),
+  s(33, 'Youth rally', SAT, '14:00', '15:30', { Speaker: 'Speaker L', Room: 'Room 105', SignUp: true, Capacity: 100, OpenTo: ['Youth'], fr: 'Rassemblement des jeunes' }),
+  s(9, 'Closing Mass', SUN, '10:00', '12:00', { Room: 'Grand ballroom', fr: 'Messe de clôture' }),
+];
+
+const ITEMS = [
+  { id: 41, Title: 'Conference T-shirt', TitleFr: 'T-shirt de la conférence', DescriptionEn: 'Cotton, unisex fit, with the NAACUS 2027 design.', DescriptionFr: 'Coton, coupe unisexe, avec le motif NAACUS 2027.', Price: 20, Options: 'S,M,L,XL,2XL,3XL', StockByOption: 'S:40,M:60,L:4,XL:50,2XL:20,3XL:0', MaxPerOrder: 6, SortOrder: 1, Status: 'Published' },
+  { id: 42, Title: 'Tote bag', TitleFr: 'Sac en toile', DescriptionEn: 'Canvas bag with the conference logo.', DescriptionFr: 'Sac en toile avec le logo de la conférence.', Price: 12, Stock: 200, MaxPerOrder: 5, SortOrder: 2, Status: 'Published' },
+  { id: 43, Title: 'Rosary with conference medal', TitleFr: 'Chapelet avec médaille de la conférence', DescriptionEn: 'Blessed at the opening Mass.', DescriptionFr: 'Béni à la messe d’ouverture.', Price: 15, Stock: 150, MaxPerOrder: 5, SortOrder: 3, Status: 'Published' },
+  { id: 44, Title: 'Commemorative program book', TitleFr: 'Livret-programme souvenir', DescriptionEn: 'Schedule, speakers and photos of the 2027 conference.', DescriptionFr: 'Programme, intervenants et photos de la conférence 2027.', Price: 10, Stock: 0, MaxPerOrder: 5, SortOrder: 4, Status: 'Published' },
+];
+
+clearEventDataCache();
+const store = createMemoryStore({
+  settings: Object.entries(settings).map(([Title, Value], i) => ({ id: String(i + 1), Title, Value })),
+  ticketPrices: PRICES.map(([TicketType, price, day], i) => ({
+    id: String(i + 1), TicketType, EarlyBirdPrice: price, RegularPrice: price, LatePrice: price, DayPassPrice: day, SortOrder: i + 1, Status: 'Published',
+  })),
+  sessions: SESSIONS.map((row) => ({ ...row, id: String(row.id) })),
+  items: ITEMS.map((row) => ({ ...row, id: String(row.id) })),
+});
+// Seats already taken by earlier (sample) registrations: one session nearly full, one full.
+store.createSessionChoices([
+  ...Array.from({ length: 54 }, (_, i) => ({ orderNumber: 'NAACUS27-SAMPLE', position: i + 1, sessionId: 12, status: 'confirmed' })),
+  ...Array.from({ length: 40 }, (_, i) => ({ orderNumber: 'NAACUS27-SAMPLE', position: i + 1, sessionId: 13, status: 'confirmed' })),
+]);
+if (STATE === 'sold_out') store.createOrder({ number: 'NAACUS27-SAMPLE', status: 'paid', ticketCount: 1 }, []);
+
+// Stand-in for Stripe: Checkout "pays" at once and returns to the confirmation page.
+// REGISTRATION_MOCK_BACK=1 makes it press "Back" instead (returns to the form, unpaid).
+const sessions = new Map();
+const stripe = {
+  promotionCodes: { async list({ code }) { return { data: String(code).toUpperCase() === 'TEST27' ? [{ id: 'promo_local' }] : [] }; } },
+  checkout: {
+    sessions: {
+      async create(params) {
+        const id = `cs_test_local${Math.random().toString(36).slice(2, 14)}`;
+        const amount = params.line_items.reduce((sum, l) => sum + l.price_data.unit_amount * l.quantity, 0);
+        sessions.set(id, { number: params.metadata.registrationNumber, amount: params.discounts ? Math.round(amount * 0.9) : amount });
+        if (process.env.REGISTRATION_MOCK_BACK === '1') {
+          sessions.get(id).back = true;
+          return { id, url: params.cancel_url.replace(SITE, '') };
+        }
+        return { id, url: params.success_url.replace(SITE, '').replace('{CHECKOUT_SESSION_ID}', id) };
+      },
+      async retrieve(id) {
+        const saved = sessions.get(id);
+        return saved && !saved.back
+          ? { id, status: 'complete', payment_status: 'paid', amount_total: saved.amount, payment_intent: `pi_${id}`, metadata: { registrationNumber: saved.number } }
+          : { id, status: 'open', payment_status: 'unpaid', metadata: {} };
+      },
+      async expire(id) {
+        const saved = sessions.get(id);
+        if (!saved || !saved.back) throw new Error('session is complete');
+        return { id, status: 'expired' };
+      },
+    },
+  },
+};
+const sendConfirmation = async () => {};
+const log = (m) => console.log(`[registration mock] ${m}`);
+
+function readJson(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (chunk) => { data += chunk; });
+    req.on('end', () => {
+      try { resolve(JSON.parse(data || '{}')); } catch { resolve(null); }
+    });
+  });
+}
+
+const send = (res, { status, body }) => res.status(status).json(body);
+
+module.exports = function setupRegistrationMock(app) {
+  app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
+
+  app.post('/api/registration/orders', async (req, res) => {
+    const body = await readJson(req);
+    if (!body) return res.status(400).json({ code: 'invalid_json' });
+    return send(res, await createOrder({ config, stripe, store, body, log }));
+  });
+
+  app.post('/api/registration/orders/:number/cancel', async (req, res) => {
+    const body = await readJson(req);
+    return send(res, await cancelOrder({ stripe, store, number: req.params.number, sessionId: body?.session || '', log }));
+  });
+
+  app.get('/api/registration/orders/:number', async (req, res) => send(res, await getOrderStatus({
+    config, stripe, store, sendConfirmation, number: req.params.number, sessionId: req.query.session, log,
+  })));
+};
