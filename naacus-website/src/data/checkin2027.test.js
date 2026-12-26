@@ -34,6 +34,8 @@ test('a scanned code gives the registration number from our link or the bare num
   expect(numberFromScan('https://evil.example/2027/checkin?r=NAACUS27-7KQ2MD')).toBeNull();
   expect(numberFromScan('https://www.naacus.org/donate')).toBeNull();
   expect(numberFromScan('hello')).toBeNull();
+  expect(numberFromScan('https://naacus.sharepoint.com/sites/NAACUS2027/Lists/Attendees/Checkin%20desk.aspx?FilterField1=OrderNumber&FilterValue1=NAACUS27-538SUS')).toBe('NAACUS27-538SUS');
+  expect(numberFromScan('https://evil.sharepoint.com/x?FilterField1=OrderNumber&FilterValue1=NAACUS27-538SUS')).toBeNull();
 });
 
 test('the app tags replace the website ones while the page is open, then come back', () => {
