@@ -514,7 +514,10 @@
       "waiting": "waiting list",
       "sessionsNote": "Masses, prayer, keynotes and evenings are for everyone. To change a session, write to info@naacus.org with your registration number.",
       "refundedTitle": "This registration was refunded",
-      "refundedText": "The payment was refunded, so this registration is no longer active. Questions: {{email}}."
+      "refundedText": "The payment was refunded, so this registration is no longer active. Questions: {{email}}.",
+      "checkinTitle": "Your check-in code",
+      "checkinText": "Show this code at the registration desk. It’s also in your confirmation email.",
+      "checkinAlt": "Check-in code for registration {{number}}"
     },
     "sessions": {
       "title": "Choose sessions",

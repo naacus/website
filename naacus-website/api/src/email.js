@@ -2,6 +2,8 @@
 
 // The confirmation email, in the payer's language, sent through Microsoft 365 (Graph sendMail).
 
+const { checkinPng } = require('./checkin');
+
 const TEXT = {
   en: {
     subject: (n) => `Your NAACUS 2027 registration: ${n}`,
@@ -26,6 +28,8 @@ const TEXT = {
     waiting: 'waiting list: we will write if a seat opens',
     pickUp: 'To pick up at check-in',
     sessionChanges: 'To change a session, reply to this email with your registration number.',
+    checkin: 'Your check-in code',
+    checkinText: 'Show this code at the registration desk. One code checks in everyone on this registration and lists the items to pick up.',
   },
   fr: {
     subject: (n) => `Votre inscription NAACUS 2027 : ${n}`,
@@ -50,8 +54,13 @@ const TEXT = {
     waiting: 'liste d’attente : nous vous écrirons si une place se libère',
     pickUp: 'À retirer à l’accueil',
     sessionChanges: 'Pour changer de session, répondez à ce courriel avec votre numéro d’inscription.',
+    checkin: 'Votre code d’accueil',
+    checkinText: 'Présentez ce code à l’accueil. Un seul code enregistre toutes les personnes de cette inscription et indique les articles à retirer.',
   },
 };
+
+// The QR code travels as an inline image attached to the email (cid:), not as a link to an image.
+const CHECKIN_CID = 'checkin-qr';
 
 const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;')
@@ -88,7 +97,7 @@ function buildIcs(number, siteUrl) {
   ].join('\r\n');
 }
 
-function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [] }) {
+function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [], withCheckin = false }) {
   const lang = order.language === 'fr' ? 'fr' : 'en';
   const t = TEXT[lang];
   // A day pass names its days: "Day pass (Fri, Jul 30 · Sat, Jul 31)".
@@ -122,6 +131,11 @@ function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = 
 <h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:24px;color:#041a47">NAACUS 2027 National Conference</h1>
 <p>${escapeHtml(t.hello(order.payerFirstName))}</p>
 <p>${escapeHtml(t.intro)}</p>
+${withCheckin ? `<div style="margin:16px 0;padding:16px;border:2px solid #041a47;border-radius:12px;text-align:center">
+<img src="cid:${CHECKIN_CID}" width="160" height="160" alt="${escapeHtml(`${t.checkin}: ${order.number}`)}" style="display:block;margin:0 auto;max-width:100%;height:auto">
+<div style="font-size:12px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#5b6078;margin-top:12px">${escapeHtml(t.checkin)}</div>
+<div style="font-family:Georgia,serif;font-size:22px;font-weight:bold;color:#041a47;margin:4px 0;word-break:break-all">${escapeHtml(order.number)}</div>
+<div style="font-size:14px;color:#5b6078">${escapeHtml(t.checkinText)}</div></div>` : ''}
 <table role="presentation" style="border-collapse:collapse;width:100%;margin:16px 0">${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#5b6078;width:45%">${escapeHtml(k)}</td><td style="padding:8px 0;font-weight:bold;color:#041a47">${escapeHtml(v)}</td></tr>`).join('')}</table>
 <h2 style="font-size:16px;color:#041a47;margin:24px 0 8px">${escapeHtml(t.attendees)}</h2>
 <ul style="padding-left:20px;margin:0">${people.map((p) => `<li style="margin:4px 0">${escapeHtml(p)}</li>`).join('')}</ul>
@@ -141,9 +155,12 @@ ${list(t.pickUp, itemLines)}
   };
 }
 
-function createMailer(graph, { from, replyTo }) {
+function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null } = {}) {
   return async function sendConfirmation(order, attendees, { siteUrl, choices, items }) {
-    const message = buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices, items });
+    // The check-in code is a nice-to-have: if it can't be drawn, the email still goes out.
+    let qr = null;
+    if (urlFor) qr = await checkinPng(urlFor(order.number)).catch(() => null);
+    const message = buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices, items, withCheckin: Boolean(qr) });
     await graph(`/users/${encodeURIComponent(from)}/sendMail`, {
       method: 'POST',
       body: {
@@ -157,7 +174,14 @@ function createMailer(graph, { from, replyTo }) {
             name: 'naacus-2027.ics',
             contentType: 'text/calendar',
             contentBytes: Buffer.from(message.ics, 'utf8').toString('base64'),
-          }],
+          }, ...(qr ? [{
+            '@odata.type': '#microsoft.graph.fileAttachment',
+            name: 'check-in-code.png',
+            contentType: 'image/png',
+            contentId: CHECKIN_CID,
+            isInline: true,
+            contentBytes: qr.toString('base64'),
+          }] : [])],
         },
         saveToSentItems: true,
       },
@@ -165,4 +189,4 @@ function createMailer(graph, { from, replyTo }) {
   };
 }
 
-module.exports = { buildConfirmationEmail, createMailer, TEXT };
+module.exports = { buildConfirmationEmail, createMailer, TEXT, CHECKIN_CID };

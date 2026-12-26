@@ -236,6 +236,13 @@ function createSharePointStore(graph, lists) {
       return items.map((item) => fromFields(item.fields, ORDER_COLUMNS));
     },
 
+    /** Check-in desk: the items to hand out, on the registration's first person. */
+    async setItemsToHandOut(number, text) {
+      const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,Position');
+      const first = people.sort((a, b) => Number(a.fields.Position) - Number(b.fields.Position))[0];
+      if (first) await graph(`${attendeesPath}/${first.id}/fields`, { method: 'PATCH', body: { ItemsToHandOut: text } });
+    },
+
     async findOrderByPaymentIntent(paymentIntentId) {
       const items = await findItems(ordersPath, `fields/StripePaymentIntentId eq ${literal(paymentIntentId)}`, orderSelect);
       return items[0] ? fromFields(items[0].fields, ORDER_COLUMNS) : null;

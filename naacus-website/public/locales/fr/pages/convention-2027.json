@@ -399,7 +399,10 @@
       "waiting": "liste d’attente",
       "sessionsNote": "Les messes, la prière, les conférences et les soirées sont pour tous. Pour changer de session, écrivez à info@naacus.org avec votre numéro d’inscription.",
       "refundedTitle": "Cette inscription a été remboursée",
-      "refundedText": "Le paiement a été remboursé : cette inscription n’est plus active. Questions : {{email}}."
+      "refundedText": "Le paiement a été remboursé : cette inscription n’est plus active. Questions : {{email}}.",
+      "checkinTitle": "Votre code d’accueil",
+      "checkinText": "Présentez ce code à l’accueil. Il figure aussi dans votre courriel de confirmation.",
+      "checkinAlt": "Code d’accueil de l’inscription {{number}}"
     },
     "sessions": {
       "title": "Choisir les sessions",

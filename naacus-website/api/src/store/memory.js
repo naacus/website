@@ -42,6 +42,10 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     async findStalePending(beforeIso) {
       return [...orders.values()].filter((o) => o.status === 'pending' && o.createdAt < beforeIso).map((o) => ({ ...o }));
     },
+    async setItemsToHandOut(number, text) {
+      const people = (attendees.get(number) || []).slice().sort((a, b) => a.position - b.position);
+      if (people[0]) people[0].itemsToHandOut = text;
+    },
     async findOrderByPaymentIntent(paymentIntentId) {
       const order = [...orders.values()].find((o) => o.stripePaymentIntentId === paymentIntentId);
       return order ? { ...order } : null;

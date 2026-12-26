@@ -5,6 +5,7 @@
 // API call).
 
 const { loadEventData } = require('../eventData');
+const { itemsToHandOut } = require('../checkin');
 
 // The email claim: while the email is being sent, ConfirmationSentAt holds the claim time moved
 // back 100 years (a date before 2000). Once sent it holds the real time. A claim older than ten
@@ -73,6 +74,13 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
   // Both steps only move rows that are still held, so a repeated event changes nothing.
   await store.setSessionChoiceStatus(number, ['held'], 'confirmed');
   await store.setItemOrderStatus(number, ['held'], 'paid');
+  // For the check-in desk; never blocks the payment (the column may not exist yet).
+  try {
+    const text = itemsToHandOut(await store.getItemOrders(number));
+    if (text) await store.setItemsToHandOut(number, text);
+  } catch (error) {
+    log(`items to hand out not written for ${number}: ${error.message}`);
+  }
 
   // The webhook and the confirmation page can get here at the same moment, and each event may
   // arrive twice: only the call that claims the order sends the email.

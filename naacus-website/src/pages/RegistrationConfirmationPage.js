@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, shorthands } from '@fluentui/react-components';
+import QRCode from 'qrcode';
 import { Button } from '../components/ui';
 import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import { fetchOrderStatus, clearDraft, formatMoney, readOrderLookup, REGISTRATION_PATH } from '../data/registration2027';
@@ -75,6 +76,21 @@ const useStyles = makeStyles({
   panelSection: { ...shorthands.padding('20px', '22px'), borderBottom: '1px solid var(--line)', ':last-child': { borderBottomStyle: 'none' } },
   panelTitle: { fontSize: '17px', fontWeight: 700, color: 'var(--ink-strong)', ...shorthands.margin('0', '0', '6px') },
   panelText: { fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-body)', ...shorthands.margin('0') },
+  checkin: {
+    display: 'grid',
+    gridTemplateColumns: 'auto minmax(0, 1fr)',
+    alignItems: 'center',
+    ...shorthands.gap('20px', '24px'),
+    ...shorthands.border('2px', 'solid', 'var(--blue-950)'),
+    ...shorthands.borderRadius('16px'),
+    ...shorthands.padding('18px', '22px'),
+    ...shorthands.margin('0', '0', '28px'),
+    '@media (max-width: 640px)': { gridTemplateColumns: 'minmax(0, 1fr)', justifyItems: 'center', textAlign: 'center' },
+    '@media print': { breakInside: 'avoid' },
+  },
+  checkinImg: { display: 'block', width: '168px', height: '168px' },
+  checkinLabel: { display: 'block', fontSize: '13px', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--leaf-700)' },
+  checkinNumber: { display: 'block', fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: 600, color: 'var(--blue-950)', ...shorthands.margin('4px', '0', '6px'), overflowWrap: 'anywhere' },
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -102,6 +118,19 @@ export default function RegistrationConfirmationPage() {
   const [state, setState] = useState(number && session ? 'checking' : 'not_found');
   const [order, setOrder] = useState(null);
   const headingRef = useRef(null);
+  const [qr, setQr] = useState('');
+
+  // The check-in code: drawn in the browser from the link the server gives once paid.
+  useEffect(() => {
+    // Never leave one registration's code beside another's number.
+    setQr('');
+    if (!order?.checkinUrl) return undefined;
+    let active = true;
+    QRCode.toDataURL(order.checkinUrl, { errorCorrectionLevel: 'M', margin: 1, width: 336, color: { dark: '#041a47', light: '#ffffff' } })
+      .then((url) => { if (active) setQr(url); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [order]);
 
   useEffect(() => {
     if (!number || !session) return undefined;
@@ -191,6 +220,16 @@ export default function RegistrationConfirmationPage() {
             <React.Fragment key={i}>{part}{i < all.length - 1 && <span className={styles.strong}>{order.email}</span>}</React.Fragment>
           ))}
         </p>
+        {qr && (
+          <div className={styles.checkin}>
+            <img className={styles.checkinImg} src={qr} alt={k('checkinAlt', { number: order.number })} width="168" height="168" />
+            <div>
+              <span className={styles.checkinLabel}>{k('checkinTitle')}</span>
+              <span className={styles.checkinNumber}>{order.number}</span>
+              <p className={styles.panelText}>{k('checkinText')}</p>
+            </div>
+          </div>
+        )}
         <ul className={styles.facts}>
           <li className={styles.fact}><span className={styles.factLabel}>{k('when')}</span><span className={styles.factValue}>{k('whenValue')}</span></li>
           <li className={styles.fact}><span className={styles.factLabel}>{k('where')}</span><span className={styles.factValue}>{k('whereValue')}</span></li>
