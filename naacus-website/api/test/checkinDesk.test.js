@@ -121,7 +121,6 @@ test('checking in someone already checked in keeps the first time and volunteer'
 test('a missing items line is worked out from the paid item orders, on the first person only', async () => {
   const store = deskStore();
   const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 2 }] }));
-  const rows = await store.listCheckin(number);
   const listCheckin = store.listCheckin.bind(store);
   store.listCheckin = async (n) => (await listCheckin(n)).map((r) => ({ ...r, itemsToHandOut: undefined }));
   const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
