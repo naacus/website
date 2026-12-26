@@ -83,6 +83,34 @@ const pageIntentConfig = {
       nextStepPath: '/contact',
     },
   },
+  '/2027/register': {
+    en: {
+      audience: 'People registering themselves, their family or their group for the NAACUS 2027 National Conference.',
+      understanding: 'This page takes registration in five steps: tickets, attendees, sessions, contact, then secure payment with Stripe.',
+      nextStepLabel: 'Ask About Registration',
+      nextStepPath: '/contact',
+    },
+    fr: {
+      audience: 'Personnes qui inscrivent elles-mêmes, leur famille ou leur groupe à la Conférence nationale NAACUS 2027.',
+      understanding: 'Cette page prend l’inscription en cinq étapes : billets, participants, sessions, coordonnées, puis paiement sécurisé avec Stripe.',
+      nextStepLabel: 'Poser une question sur l’inscription',
+      nextStepPath: '/contact',
+    },
+  },
+  '/2027/register/confirmation': {
+    en: {
+      audience: 'People who have just registered for the NAACUS 2027 National Conference.',
+      understanding: 'This page confirms the registration, with its number, sessions and items to pick up at check-in.',
+      nextStepLabel: 'Back to the Conference Page',
+      nextStepPath: '/2027',
+    },
+    fr: {
+      audience: 'Personnes qui viennent de s’inscrire à la Conférence nationale NAACUS 2027.',
+      understanding: 'Cette page confirme l’inscription, avec son numéro, les sessions et les articles à retirer à l’accueil.',
+      nextStepLabel: 'Retour à la page de la conférence',
+      nextStepPath: '/2027',
+    },
+  },
   '/convention-2027': {
     en: {
       audience: 'Visitors following an older link to the NAACUS 2027 National Conference.',
