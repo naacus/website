@@ -206,6 +206,10 @@
       "registration2027Confirmation": {
         "title": "Inscription confirmée | Conférence nationale NAACUS 2027",
         "description": "Votre inscription à la Conférence nationale NAACUS 2027."
+      },
+      "checkin2027": {
+        "title": "Accueil des participants | Conférence nationale NAACUS 2027",
+        "description": "Accueil des participants pour les bénévoles de NAACUS 2027."
       }
     }
   },

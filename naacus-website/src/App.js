@@ -33,6 +33,7 @@ import NotFoundPage from './pages/NotFoundPage';
 import DesignSystemPage from './pages/DesignSystemPage';
 import Convention2027Page from './pages/Convention2027Page';
 import Registration2027Page from './pages/Registration2027Page';
+import CheckinDeskPage from './pages/CheckinDeskPage';
 import RegistrationConfirmationPage from './pages/RegistrationConfirmationPage';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
@@ -61,6 +62,7 @@ const routeMetaKeys = {
   '/2027': 'meta.routes.convention2027',
   '/2027/register': 'meta.routes.registration2027',
   '/2027/register/confirmation': 'meta.routes.registration2027Confirmation',
+  '/2027/checkin': 'meta.routes.checkin2027',
   '/design-system': 'meta.default',
 };
 
@@ -132,6 +134,7 @@ function AppContent() {
           <Route path="/2027" element={<Convention2027Page />} />
           <Route path="/2027/register" element={<Registration2027Page />} />
           <Route path="/2027/register/confirmation" element={<RegistrationConfirmationPage />} />
+          <Route path="/2027/checkin" element={<CheckinDeskPage />} />
           <Route path="/convention-2027" element={<Navigate to="/2027" replace />} />
           <Route path="/events" element={<EventsPage />} />
           {/* The map is now a section of the 2027 page; old links land on it. */}

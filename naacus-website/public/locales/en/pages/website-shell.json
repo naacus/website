@@ -206,6 +206,10 @@
       "registration2027Confirmation": {
         "title": "Registration confirmed | NAACUS 2027 National Conference",
         "description": "Your NAACUS 2027 National Conference registration."
+      },
+      "checkin2027": {
+        "title": "Check-in desk | NAACUS 2027 National Conference",
+        "description": "Check-in desk for NAACUS 2027 volunteers."
       }
     }
   },

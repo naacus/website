@@ -111,6 +111,20 @@ const pageIntentConfig = {
       nextStepPath: '/2027',
     },
   },
+  '/2027/checkin': {
+    en: {
+      audience: 'Volunteers the committee listed for the NAACUS 2027 check-in desk.',
+      understanding: 'This page lets volunteers scan a check-in code or search, mark who has arrived and record the items handed out.',
+      nextStepLabel: 'Back to the Conference Page',
+      nextStepPath: '/2027',
+    },
+    fr: {
+      audience: 'Bénévoles inscrits par le comité pour l’accueil des participants NAACUS 2027.',
+      understanding: 'Cette page permet aux bénévoles de scanner un code d’accueil ou de chercher, d’indiquer qui est arrivé et de noter les articles remis.',
+      nextStepLabel: 'Retour à la page de la conférence',
+      nextStepPath: '/2027',
+    },
+  },
   '/convention-2027': {
     en: {
       audience: 'Visitors following an older link to the NAACUS 2027 National Conference.',

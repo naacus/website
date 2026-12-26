@@ -9,6 +9,8 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
   const choices = [];
   const itemOrders = [];
   const copy = (rows) => rows.map((row) => ({ ...row }));
+  // The order's status wins (the SharePoint store copies it onto each person as OrderStatus).
+  const checkinRow = (p) => ({ ...p, id: `${p.orderNumber}-${p.position}`, orderStatus: orders.get(p.orderNumber)?.status || p.orderStatus || null });
   const setStatus = (rows, number, from, to) => rows
     .filter((r) => r.orderNumber === number && from.includes(r.status))
     .forEach((r) => { r.status = to; });
@@ -46,6 +48,23 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       const people = (attendees.get(number) || []).slice().sort((a, b) => a.position - b.position);
       if (people[0]) people[0].itemsToHandOut = text;
     },
+    async listCheckin(number) {
+      const rows = number ? (attendees.get(number) || []) : [...attendees.values()].flat();
+      return rows.map(checkinRow).filter((p) => number || p.orderStatus === 'paid');
+    },
+    async getCheckin(id) {
+      const person = [...attendees.values()].flat().find((p) => `${p.orderNumber}-${p.position}` === id);
+      return person ? checkinRow(person) : null;
+    },
+    async updateCheckin(id, patch) {
+      const person = [...attendees.values()].flat().find((p) => `${p.orderNumber}-${p.position}` === id);
+      if (!person) throw new Error('attendee not found');
+      Object.assign(person, patch);
+      return checkinRow(person);
+    },
+    async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },
+    async listPaidItemOrders() { return copy(itemOrders.filter((r) => r.status === 'paid')); },
+    async readSettings() { return JSON.parse(JSON.stringify(eventLists.settings || [])); },
     async findOrderByPaymentIntent(paymentIntentId) {
       const order = [...orders.values()].find((o) => o.stripePaymentIntentId === paymentIntentId);
       return order ? { ...order } : null;

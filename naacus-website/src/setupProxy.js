@@ -12,6 +12,7 @@ const { getCatalog } = require('../api/src/handlers/catalog');
 const { createOrder } = require('../api/src/handlers/createOrder');
 const { getOrderStatus } = require('../api/src/handlers/orderStatus');
 const { cancelOrder } = require('../api/src/handlers/cancelOrder');
+const checkinDesk = require('../api/src/handlers/checkinDesk');
 
 const SITE = 'http://localhost:3000';
 const config = loadConfig({
@@ -80,7 +81,10 @@ const ITEMS = [
 
 clearEventDataCache();
 const store = createMemoryStore({
-  settings: Object.entries(settings).map(([Title, Value], i) => ({ id: String(i + 1), Title, Value })),
+  settings: [
+    ...Object.entries(settings).map(([Title, Value], i) => ({ id: String(i + 1), Title, Value })),
+    { id: '99', Title: 'CheckinVolunteer', Value: 'volunteer@example.org' },
+  ],
   ticketPrices: PRICES.map(([TicketType, price, day], i) => ({
     id: String(i + 1), TicketType, EarlyBirdPrice: price, RegularPrice: price, LatePrice: price, DayPassPrice: day, SortOrder: i + 1, Status: 'Published',
   })),
@@ -93,6 +97,25 @@ store.createSessionChoices([
   ...Array.from({ length: 40 }, (_, i) => ({ orderNumber: 'NAACUS27-SAMPLE', position: i + 1, sessionId: 13, status: 'confirmed' })),
 ]);
 if (STATE === 'sold_out') store.createOrder({ number: 'NAACUS27-SAMPLE', status: 'paid', ticketCount: 1 }, []);
+
+// Check-in desk: two sample paid registrations. Sign-in stand-in: CHECKIN_MOCK_EMAIL (default
+// volunteer@example.org, on the volunteer list); "none" = signed out; any other email = not listed.
+const person = (position, firstName, lastName, type, extra = {}) => ({
+  position, firstName, lastName, fullName: `${firstName} ${lastName}`, type, pass: 'full', badgeName: firstName, parish: 'St. Cyprian', dietary: 'none', ...extra,
+});
+store.createOrder({ number: 'NAACUS27-7KQ2MD', status: 'paid', ticketCount: 4 }, [
+  person(1, 'Joseph', 'Okafor', 'adult'),
+  person(2, 'Grace', 'Okafor', 'adult', { dietary: 'vegetarian' }),
+  person(3, 'Daniel', 'Okafor', 'youth'),
+  person(4, 'Ruth', 'Okafor', 'child', { dietaryNote: 'Allergy to peanuts' }),
+]);
+store.setItemsToHandOut('NAACUS27-7KQ2MD', '2 × Conference T-shirt · M, 1 × Conference T-shirt · XL, 1 × Tote bag');
+store.createOrder({ number: 'NAACUS27-H3RW8P', status: 'paid', ticketCount: 2 }, [
+  person(1, 'Marie', 'Kabongo', 'adult', { parish: 'Notre-Dame', dietary: 'halal', pass: 'day', days: '2027-07-30,2027-07-31' }),
+  person(2, 'Patrick', 'Kabongo', 'senior', { parish: 'Notre-Dame', badgeName: 'Pat', accessibility: 'Wheelchair access' }),
+]);
+const mockEmail = process.env.CHECKIN_MOCK_EMAIL || 'volunteer@example.org';
+const mockPrincipal = () => (mockEmail === 'none' ? null : { email: mockEmail });
 
 // Stand-in for Stripe: Checkout "pays" at once and returns to the confirmation page.
 // REGISTRATION_MOCK_BACK=1 makes it press "Back" instead (returns to the form, unpaid).
@@ -141,6 +164,13 @@ function readJson(req) {
 const send = (res, { status, body }) => res.status(status).json(body);
 
 module.exports = function setupRegistrationMock(app) {
+  app.get('/.auth/me', (req, res) => res.json({ clientPrincipal: mockEmail === 'none' ? null : { identityProvider: 'aad', userDetails: mockEmail, userRoles: ['anonymous', 'authenticated'] } }));
+  app.get('/.auth/login/aad', (req, res) => res.redirect(req.query.post_login_redirect_uri || '/'));
+  app.get('/.auth/logout', (req, res) => res.redirect(req.query.post_logout_redirect_uri || '/'));
+  app.get('/api/checkin/me', async (req, res) => send(res, await checkinDesk.whoAmI({ store, principal: mockPrincipal() })));
+  app.get('/api/checkin/attendees', async (req, res) => send(res, await checkinDesk.listAttendees({ store, principal: mockPrincipal(), number: req.query.number || '' })));
+  app.post('/api/checkin/attendees/:id', async (req, res) => send(res, await checkinDesk.updateAttendee({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
+
   app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
 
   app.post('/api/registration/orders', async (req, res) => {

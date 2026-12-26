@@ -1,0 +1,114 @@
+// Check-in desk (www.naacus.org/2027/checkin): Microsoft sign-in through Static Web Apps, and the
+// /api/checkin endpoints (volunteers only). See api/src/handlers/checkinDesk.js.
+
+export const CHECKIN_PATH = '/2027/checkin';
+
+export const loginUrl = (returnTo) => `/.auth/login/aad?post_login_redirect_uri=${encodeURIComponent(returnTo)}`;
+export const logoutUrl = (returnTo) => `/.auth/logout?post_logout_redirect_uri=${encodeURIComponent(returnTo)}`;
+
+async function call(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+    ...options,
+  });
+  const body = await res.json().catch(() => ({}));
+  return { status: res.status, body };
+}
+
+/** { state: 'signin' | 'denied' | 'ready' | 'error', email } */
+export async function checkAccess() {
+  try {
+    const { status, body } = await call('/api/checkin/me');
+    if (status === 401) return { state: 'signin' };
+    if (status === 200) return { state: body.allowed ? 'ready' : 'denied', email: body.email };
+    return { state: 'error' };
+  } catch {
+    return { state: 'error' };
+  }
+}
+
+export async function fetchAttendees(number = '') {
+  const { status, body } = await call(`/api/checkin/attendees${number ? `?number=${encodeURIComponent(number)}` : ''}`);
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
+  return body.attendees || [];
+}
+
+export async function saveAttendee(id, patch) {
+  const { status, body } = await call(`/api/checkin/attendees/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(patch) });
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
+  return body.attendee;
+}
+
+/** People grouped by registration, in the order they registered. */
+export function groupByRegistration(people) {
+  const groups = new Map();
+  people.forEach((p) => {
+    if (!groups.has(p.orderNumber)) groups.set(p.orderNumber, []);
+    groups.get(p.orderNumber).push(p);
+  });
+  return [...groups.entries()].map(([number, rows]) => ({ number, people: rows.sort((a, b) => a.position - b.position) }));
+}
+
+/** Search by name, badge name or registration number (accents and case ignored). */
+const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function matches(person, query) {
+  const q = fold(query).trim();
+  if (!q) return true;
+  return [person.fullName, `${person.firstName} ${person.lastName}`, person.badgeName, person.orderNumber].some((v) => fold(v).includes(q));
+}
+
+/** Time of day at the conference (Philadelphia). */
+export const conferenceTime = (iso, language) => (iso
+  ? new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { hour: language === 'fr' ? '2-digit' : 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date(iso))
+  : '');
+
+export const REGISTRATION_NUMBER_RE = /^NAACUS27-[A-Z0-9]{4,10}$/;
+
+/** The registration number in a scanned code: our check-in link, or the bare number. */
+export function numberFromScan(text) {
+  const raw = String(text || '').trim();
+  if (REGISTRATION_NUMBER_RE.test(raw.toUpperCase())) return raw.toUpperCase();
+  try {
+    const url = new URL(raw);
+    const r = (url.searchParams.get('r') || '').toUpperCase();
+    if (/(^|\.)naacus\.org$|^localhost$/.test(url.hostname) && url.pathname.startsWith(CHECKIN_PATH) && REGISTRATION_NUMBER_RE.test(r)) return r;
+  } catch {
+    // not a link
+  }
+  return null;
+}
+
+/**
+ * Makes the check-in page installable as its own app while it is open: its manifest, icon and
+ * name replace the website's, and the offline cache (public/checkin-sw.js) is registered for
+ * /2027/checkin only. Returns a function that puts the website's tags back.
+ */
+export function applyCheckinAppTags(doc = document) {
+  const changed = [];
+  const set = (selector, create, attrs) => {
+    let el = doc.head.querySelector(selector);
+    const created = !el;
+    if (!el) { el = create(); doc.head.appendChild(el); }
+    const before = {};
+    Object.entries(attrs).forEach(([name, value]) => { before[name] = el.getAttribute(name); el.setAttribute(name, value); });
+    changed.push({ el, created, before });
+  };
+  const link = (rel) => () => Object.assign(doc.createElement('link'), { rel });
+  const meta = (name) => () => { const m = doc.createElement('meta'); m.setAttribute('name', name); return m; };
+  set('link[rel="manifest"]', link('manifest'), { href: '/checkin-manifest.json' });
+  set('link[rel="apple-touch-icon"]', link('apple-touch-icon'), { href: '/icons/checkin-apple-180.png' });
+  set('meta[name="theme-color"]', meta('theme-color'), { content: '#041a47' });
+  set('meta[name="apple-mobile-web-app-capable"]', meta('apple-mobile-web-app-capable'), { content: 'yes' });
+  set('meta[name="mobile-web-app-capable"]', meta('mobile-web-app-capable'), { content: 'yes' });
+  set('meta[name="apple-mobile-web-app-title"]', meta('apple-mobile-web-app-title'), { content: 'Check-in' });
+  return () => changed.reverse().forEach(({ el, created, before }) => {
+    if (created) { el.remove(); return; }
+    Object.entries(before).forEach(([name, value]) => (value === null ? el.removeAttribute(name) : el.setAttribute(name, value)));
+  });
+}
+
+export function registerCheckinWorker() {
+  if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/checkin-sw.js', { scope: CHECKIN_PATH }).catch(() => {});
+}

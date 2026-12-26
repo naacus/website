@@ -5,17 +5,15 @@ const assert = require('node:assert/strict');
 const { createOrder } = require('../src/handlers/createOrder');
 const { getOrderStatus } = require('../src/handlers/orderStatus');
 const { markPaidFromSession } = require('../src/handlers/payment');
-const { checkinUrl, checkinPng, itemsToHandOut, DEFAULT_CHECKIN_URL } = require('../src/checkin');
+const { checkinUrl, checkinPng, itemsToHandOut } = require('../src/checkin');
 const { buildConfirmationEmail, createMailer, CHECKIN_CID } = require('../src/email');
 const { makeConfig, makeStripe, makeStore, validOrder, makeMailer, day } = require('./helpers');
 
 const OPEN_DAY = day('2027-02-10');
 const items = [{ id: 7, Title: 'Conference T-shirt', Price: 20, Options: 'M,XL', StockByOption: 'M:10,XL:10' }, { id: 8, Title: 'Tote bag', Price: 12 }];
 
-test('the check-in link holds only the registration number, inside the committee site', () => {
-  const url = checkinUrl(makeConfig(), 'NAACUS27-7KQ2MD');
-  assert.equal(url, DEFAULT_CHECKIN_URL.replace('{number}', 'NAACUS27-7KQ2MD'));
-  assert.match(url, /^https:\/\/naacus\.sharepoint\.com\/sites\/NAACUS2027\//);
+test('the check-in link holds only the registration number, on the desk page', () => {
+  assert.equal(checkinUrl({ siteUrl: 'https://www.naacus.org' }, 'NAACUS27-7KQ2MD'), 'https://www.naacus.org/2027/checkin?r=NAACUS27-7KQ2MD');
   assert.equal(checkinUrl({ checkinUrl: 'https://x.test/c?o={number}' }, 'NAACUS27-AB'), 'https://x.test/c?o=NAACUS27-AB');
 });
 
@@ -46,7 +44,7 @@ test('payment writes the items on the first person; the status gives the check-i
   assert.equal(people[0].itemsToHandOut, '2 × Conference T-shirt · M, 1 × Tote bag');
   assert.equal(people[1].itemsToHandOut, undefined);
   const after = await getOrderStatus({ config, stripe, store, sendConfirmation: makeMailer(), number: created.number, sessionId: created.session, now: OPEN_DAY });
-  assert.match(after.body.checkinUrl, /FilterValue1=NAACUS27-/);
+  assert.match(after.body.checkinUrl, /\/2027\/checkin\?r=NAACUS27-/);
 });
 
 test('a failed items write never blocks the payment', async () => {

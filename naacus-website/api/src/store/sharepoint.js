@@ -83,6 +83,19 @@ const ATTENDEE_COLUMNS = {
   accessibility: 'Accessibility',
 };
 
+// Check-in desk columns, read and written only by the check-in desk (the registration flow never
+// selects them, so a site without them still takes orders).
+const CHECKIN_COLUMNS = {
+  ...ATTENDEE_COLUMNS,
+  itemsToHandOut: 'ItemsToHandOut',
+  checkedIn: 'CheckedIn',
+  checkedInAt: 'CheckedInAt',
+  checkedInBy: 'CheckedInBy',
+  itemsGiven: 'ItemsGiven',
+  itemsGivenAt: 'ItemsGivenAt',
+  itemsGivenBy: 'ItemsGivenBy',
+};
+
 const toFields = (record, columns) => {
   const fields = {};
   Object.entries(columns).forEach(([key, column]) => {
@@ -126,6 +139,7 @@ function createSharePointStore(graph, lists) {
 
   const orderSelect = Object.values(ORDER_COLUMNS).join(',');
   const attendeeSelect = Object.values(ATTENDEE_COLUMNS).join(',');
+  const checkinSelect = Object.values(CHECKIN_COLUMNS).join(',');
   const choiceSelect = Object.values(CHOICE_COLUMNS).join(',');
   const itemOrderSelect = Object.values(ITEM_ORDER_COLUMNS).join(',');
 
@@ -243,6 +257,35 @@ function createSharePointStore(graph, lists) {
       if (first) await graph(`${attendeesPath}/${first.id}/fields`, { method: 'PATCH', body: { ItemsToHandOut: text } });
     },
 
+    /** Check-in desk: everyone (or one registration), with the check-in columns and the row id. */
+    async listCheckin(number) {
+      const filter = number ? `fields/OrderNumber eq ${literal(number)}` : "fields/OrderStatus eq 'paid'";
+      const items = await findItems(attendeesPath, filter, checkinSelect);
+      return items.map((item) => ({ id: item.id, ...fromFields(item.fields, CHECKIN_COLUMNS) }));
+    },
+    async getCheckin(id) {
+      const item = await graph(`${attendeesPath}/${encodeURIComponent(id)}?$expand=fields($select=${checkinSelect})`).catch((error) => {
+        if (error.status === 404) return null;
+        throw error;
+      });
+      return item ? { id: item.id, ...fromFields(item.fields, CHECKIN_COLUMNS) } : null;
+    },
+    async updateCheckin(id, patch) {
+      const fields = {};
+      Object.entries(patch).forEach(([key, value]) => { fields[CHECKIN_COLUMNS[key]] = value; });
+      // Saved once SharePoint takes the PATCH: success doesn't depend on reading the row again.
+      await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields });
+    },
+    async listPaidOrderNumbers() {
+      const items = await findItems(ordersPath, "fields/Status eq 'paid'", 'Title');
+      return new Set(items.map((item) => item.fields.Title));
+    },
+    async listPaidItemOrders() {
+      const items = await findItems(itemOrdersPath, "fields/Status eq 'paid'", itemOrderSelect);
+      return items.map((item) => fromFields(item.fields, ITEM_ORDER_COLUMNS));
+    },
+    async readSettings() { return rowsOf(lists.settingsListId); },
+
     async findOrderByPaymentIntent(paymentIntentId) {
       const items = await findItems(ordersPath, `fields/StripePaymentIntentId eq ${literal(paymentIntentId)}`, orderSelect);
       return items[0] ? fromFields(items[0].fields, ORDER_COLUMNS) : null;
@@ -309,4 +352,4 @@ function createSharePointStore(graph, lists) {
   };
 }
 
-module.exports = { createSharePointStore, ORDER_COLUMNS, ATTENDEE_COLUMNS, CHOICE_COLUMNS, ITEM_ORDER_COLUMNS };
+module.exports = { createSharePointStore, ORDER_COLUMNS, ATTENDEE_COLUMNS, CHECKIN_COLUMNS, CHOICE_COLUMNS, ITEM_ORDER_COLUMNS };

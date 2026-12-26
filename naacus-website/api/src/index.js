@@ -14,6 +14,7 @@ const { handleWebhook } = require('./handlers/webhook');
 const { getOrderStatus } = require('./handlers/orderStatus');
 const { cancelOrder } = require('./handlers/cancelOrder');
 const { checkinUrl } = require('./checkin');
+const checkinDesk = require('./handlers/checkinDesk');
 const { createRateLimiter } = require('./rateLimit');
 
 let deps = null;
@@ -126,6 +127,28 @@ app.http('registrationCancelOrder', {
       return reply({ status: 503, body: { code: 'unavailable' } });
     }
   },
+});
+
+// ---- Check-in desk (www.naacus.org/2027/checkin): Microsoft sign-in, volunteers only ----
+const principal = (request) => checkinDesk.principalOf(request.headers.get('x-ms-client-principal'));
+const deskRoute = (name, route, methods, run) => app.http(name, {
+  route,
+  methods,
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    try {
+      return reply(await run(request, { ...getDeps(), principal: principal(request) }));
+    } catch (error) {
+      context.error(`check-in desk failed: ${error.message}`);
+      return reply({ status: 503, body: { code: 'unavailable' } });
+    }
+  },
+});
+deskRoute('checkinMe', 'checkin/me', ['GET'], (request, d) => checkinDesk.whoAmI(d));
+deskRoute('checkinAttendees', 'checkin/attendees', ['GET'], (request, d) => checkinDesk.listAttendees({ ...d, number: request.query.get('number') || '' }));
+deskRoute('checkinUpdate', 'checkin/attendees/{id}', ['POST'], async (request, d) => {
+  const body = await request.json().catch(() => ({}));
+  return checkinDesk.updateAttendee({ ...d, id: request.params.id, body });
 });
 
 app.http('registrationStripeWebhook', {
