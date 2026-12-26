@@ -162,6 +162,8 @@ function ConferenceMap({ id = 'map' }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [mapState, setMapState] = useState('loading');
+  // Kept apart so a retry that succeeds clears only its own message.
+  const [dataError, setDataError] = useState('');
   const [mapError, setMapError] = useState('');
 
   const categoryLabel = (key) => {
@@ -205,10 +207,11 @@ function ConferenceMap({ id = 'map' }) {
       .then((payload) => {
         if (!mounted) return;
         setLocations(normalizeLocations(payload));
+        setDataError('');
         if (typeof payload.center?.lat === 'number' && typeof payload.center?.lng === 'number') setCenter(payload.center);
       })
       .catch(() => {
-        if (mounted) setMapError(t('events.mapHub.errors.mapDataLoadFailed', { defaultValue: 'Unable to load convention map data.' }));
+        if (mounted) setDataError(t('events.mapHub.errors.mapDataLoadFailed', { defaultValue: 'Unable to load convention map data.' }));
       })
       .finally(() => { if (mounted) setLoadingLocations(false); });
     return () => { mounted = false; };
@@ -231,9 +234,18 @@ function ConferenceMap({ id = 'map' }) {
           fadeAnimation: !still,
           markerZoomAnimation: !still,
         });
-        L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+        // Tiles load on their own after this: if a whole view loads without a single tile, the
+        // tile server is out of reach, so say so instead of leaving pins on a blank map.
+        let tilesShown = 0;
+        L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION })
+          .on('tileload', () => { tilesShown += 1; setMapError(''); })
+          .on('load', () => {
+            if (!tilesShown) setMapError(t('events.mapHub.errors.mapsInitFailed', { defaultValue: 'The map failed to load.' }));
+          })
+          .addTo(map);
         leafletRef.current = L;
         mapInstanceRef.current = map;
+        setMapError('');
         setMapState('ready');
       })
       .catch(() => {
@@ -388,13 +400,13 @@ function ConferenceMap({ id = 'map' }) {
 
         <div className={styles.mapBox}>
           <div ref={mapRef} className={styles.mapCanvas} role="region" aria-label={t('events.mapHub.map.ariaLabel', { defaultValue: 'Conference locations map' })} />
-          {(loadingLocations || (mapState === 'loading' && !mapError)) && (
+          {(loadingLocations || (mapState === 'loading' && !mapError && !dataError)) && (
             <div className={styles.mapOverlay}>
               <Spinner size="medium" label={t('events.mapHub.map.initializing', { defaultValue: 'Loading the map…' })} />
             </div>
           )}
-          {!loadingLocations && mapError && (
-            <div className={styles.mapOverlay}><Text>{mapError}</Text></div>
+          {!loadingLocations && (dataError || mapError) && (
+            <div className={styles.mapOverlay} role="status"><Text>{dataError || mapError}</Text></div>
           )}
         </div>
       </div>
