@@ -122,6 +122,8 @@ export default function RegistrationConfirmationPage() {
 
   // The check-in code: drawn in the browser from the link the server gives once paid.
   useEffect(() => {
+    // Never leave one registration's code beside another's number.
+    setQr('');
     if (!order?.checkinUrl) return undefined;
     let active = true;
     QRCode.toDataURL(order.checkinUrl, { errorCorrectionLevel: 'M', margin: 1, width: 336, color: { dark: '#041a47', light: '#ffffff' } })

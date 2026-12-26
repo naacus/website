@@ -131,11 +131,11 @@ function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = 
 <h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:24px;color:#041a47">NAACUS 2027 National Conference</h1>
 <p>${escapeHtml(t.hello(order.payerFirstName))}</p>
 <p>${escapeHtml(t.intro)}</p>
-${withCheckin ? `<table role="presentation" style="border-collapse:separate;width:100%;margin:16px 0;border:2px solid #041a47;border-radius:12px"><tr>
-<td style="padding:16px;width:160px;vertical-align:middle"><img src="cid:${CHECKIN_CID}" width="150" height="150" alt="${escapeHtml(`${t.checkin}: ${order.number}`)}" style="display:block"></td>
-<td style="padding:16px 16px 16px 0;vertical-align:middle"><div style="font-size:12px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#5b6078">${escapeHtml(t.checkin)}</div>
-<div style="font-family:Georgia,serif;font-size:22px;font-weight:bold;color:#041a47;margin:4px 0">${escapeHtml(order.number)}</div>
-<div style="font-size:14px;color:#5b6078">${escapeHtml(t.checkinText)}</div></td></tr></table>` : ''}
+${withCheckin ? `<div style="margin:16px 0;padding:16px;border:2px solid #041a47;border-radius:12px;text-align:center">
+<img src="cid:${CHECKIN_CID}" width="160" height="160" alt="${escapeHtml(`${t.checkin}: ${order.number}`)}" style="display:block;margin:0 auto;max-width:100%;height:auto">
+<div style="font-size:12px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#5b6078;margin-top:12px">${escapeHtml(t.checkin)}</div>
+<div style="font-family:Georgia,serif;font-size:22px;font-weight:bold;color:#041a47;margin:4px 0;word-break:break-all">${escapeHtml(order.number)}</div>
+<div style="font-size:14px;color:#5b6078">${escapeHtml(t.checkinText)}</div></div>` : ''}
 <table role="presentation" style="border-collapse:collapse;width:100%;margin:16px 0">${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#5b6078;width:45%">${escapeHtml(k)}</td><td style="padding:8px 0;font-weight:bold;color:#041a47">${escapeHtml(v)}</td></tr>`).join('')}</table>
 <h2 style="font-size:16px;color:#041a47;margin:24px 0 8px">${escapeHtml(t.attendees)}</h2>
 <ul style="padding-left:20px;margin:0">${people.map((p) => `<li style="margin:4px 0">${escapeHtml(p)}</li>`).join('')}</ul>
