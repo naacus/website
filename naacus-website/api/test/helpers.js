@@ -71,8 +71,8 @@ function makeStore(options) {
 }
 
 /** A fake Stripe client: real webhook signatures, scripted promo codes and sessions. */
-function makeStripe({ promo = null, paidSessions = {}, failCheckout = false } = {}) {
-  const calls = { sessions: [] };
+function makeStripe({ promo = null, paidSessions = {}, failCheckout = false, expireFails = false, intents = {} } = {}) {
+  const calls = { sessions: [], expired: [] };
   return {
     calls,
     webhooks: realStripe.webhooks,
@@ -92,6 +92,16 @@ function makeStripe({ promo = null, paidSessions = {}, failCheckout = false } = 
         async retrieve(id) {
           return paidSessions[id] || { id, payment_status: 'unpaid', metadata: {} };
         },
+        async expire(id) {
+          if (expireFails) throw new Error('session is complete');
+          calls.expired.push(id);
+          return { id, status: 'expired' };
+        },
+      },
+    },
+    paymentIntents: {
+      async retrieve(id) {
+        return intents[id] || { id, metadata: {} };
       },
     },
   };

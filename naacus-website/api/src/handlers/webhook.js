@@ -7,6 +7,15 @@ const { releaseOrder } = require('./createOrder');
  * POST /api/registration/stripe-webhook: the only place an order becomes paid, expired or
  * refunded. Stripe signs each event; an unsigned or altered request is refused.
  */
+// An unpaid order that ended: also accepts orders already released, so a retry after a failed
+// step finishes the job.
+const ENDED = ['pending', 'expired', 'cancelled'];
+async function endUnpaid(store, object, status) {
+  const number = object.metadata?.registrationNumber || object.client_reference_id;
+  const order = number ? await store.getOrder(number) : null;
+  if (order && ENDED.includes(order.status)) await releaseOrder(store, number, order.status === 'pending' ? status : order.status);
+}
+
 async function handleWebhook({ config, stripe, store, sendConfirmation, rawBody, signature, now = new Date(), log = () => {} }) {
   if (!config.stripe.webhookSecret) return { status: 503, body: { code: 'unavailable' } };
   let event;
@@ -24,15 +33,26 @@ async function handleWebhook({ config, stripe, store, sendConfirmation, rawBody,
       case 'checkout.session.async_payment_succeeded':
         await markPaidFromSession({ config, store, sendConfirmation, session: object, now, log });
         break;
-      case 'checkout.session.expired': {
-        const number = object.metadata?.registrationNumber || object.client_reference_id;
-        const order = number ? await store.getOrder(number) : null;
-        if (order && order.status === 'pending') await releaseOrder(store, number, 'expired');
+      case 'checkout.session.expired':
+        await endUnpaid(store, object, 'expired');
         break;
-      }
+      // A delayed payment (US bank account) that fails: the session is complete, so it never expires.
+      case 'checkout.session.async_payment_failed':
+        await endUnpaid(store, object, 'cancelled');
+        break;
       case 'charge.refunded': {
         const paymentIntent = typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id;
-        const order = paymentIntent ? await store.findOrderByPaymentIntent(paymentIntent) : null;
+        let order = paymentIntent ? await store.findOrderByPaymentIntent(paymentIntent) : null;
+        if (!order && paymentIntent) {
+          // The refund can come before the payment was recorded: find the order from the
+          // registration number Stripe keeps on the payment. Unknown orders are retried.
+          const intent = await stripe.paymentIntents.retrieve(paymentIntent);
+          const number = intent?.metadata?.registrationNumber;
+          if (number) {
+            order = await store.getOrder(number);
+            if (!order) throw new Error(`refund for unknown order ${number}`);
+          }
+        }
         if (order) {
           await store.updateOrder(order.number, {
             refundedCents: object.amount_refunded,
@@ -40,8 +60,8 @@ async function handleWebhook({ config, stripe, store, sendConfirmation, rawBody,
           });
           // A full refund gives the seats back; a partial refund changes nothing else.
           if (object.refunded) {
-            await store.setSessionChoiceStatus(order.number, ['confirmed', 'waiting'], 'cancelled');
-            await store.setItemOrderStatus(order.number, ['paid'], 'refunded');
+            await store.setSessionChoiceStatus(order.number, ['held', 'confirmed', 'waiting'], 'cancelled');
+            await store.setItemOrderStatus(order.number, ['held', 'paid'], 'refunded');
           }
         }
         break;

@@ -1,6 +1,6 @@
 'use strict';
 
-const { MAX_TICKETS, registrationWindow, offeredPasses, priceFor } = require('../catalog');
+const { MAX_TICKETS, registrationWindow, offeredPasses, priceFor, todayInPhiladelphia } = require('../catalog');
 const { REGIONS } = require('../regions');
 const { missingSettings } = require('../config');
 const { loadEventData } = require('../eventData');
@@ -32,8 +32,10 @@ function publicSessions(event, sessionsTaken) {
 }
 
 /** Public view of the items: stock shown only when few are left. */
-function publicItems(event, itemsTaken) {
-  return event.items.map((item) => {
+function publicItems(event, itemsTaken, now) {
+  // Same rule as the order check (extras.js): sales stop after SalesEnd, Philadelphia time.
+  const today = todayInPhiladelphia(now);
+  return event.items.filter((item) => !item.salesEnd || today <= item.salesEnd).map((item) => {
     const view = (option) => {
       const left = itemLeft(item, option, itemsTaken);
       return { soldOut: left === 0, left: left !== null && left > 0 && left <= FEW ? left : null };
@@ -107,7 +109,7 @@ async function getCatalog({ config, store, now = new Date(), log = () => {} }) {
       // Shown as "few places left" under 10% of capacity; the exact number stays private.
       fewPlacesLeft: placesLeft !== null && placesLeft < event.capacity * 0.1,
       sessions: publicSessions(event, sessionsTaken),
-      items: publicItems(event, itemsTaken),
+      items: publicItems(event, itemsTaken, now),
     },
   };
 }

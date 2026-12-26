@@ -10,6 +10,8 @@ const DIETARY = ['none', 'vegetarian', 'vegan', 'halal', 'gluten_free', 'allergy
 const LANGUAGES = ['en', 'fr'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[0-9+().\-\s]{7,30}$/;
+// Allowed characters, and at least seven of them digits.
+const isPhone = (value) => PHONE_RE.test(value) && (value.match(/[0-9]/g) || []).length >= 7;
 const PROMO_RE = /^[A-Za-z0-9_-]{1,40}$/;
 
 const LIMITS = {
@@ -127,7 +129,7 @@ function validateOrder(input, { passes = ['full'], dayPassDays = [] } = {}) {
     attending: p.attending === true,
   };
   if (payer.email && !EMAIL_RE.test(payer.email)) add('payer.email', 'invalid');
-  if (payer.phone && !PHONE_RE.test(payer.phone)) add('payer.phone', 'invalid');
+  if (payer.phone && !isPhone(payer.phone)) add('payer.phone', 'invalid');
   if (!payer.country) add('payer.country', 'required');
   if (payer.country === 'US' || payer.country === 'CA') {
     if (!payer.region) add('payer.region', 'required');
@@ -142,7 +144,7 @@ function validateOrder(input, { passes = ['full'], dayPassDays = [] } = {}) {
     name: text('emergency.name', e.name, { required: true, max: LIMITS.emergencyName }),
     phone: text('emergency.phone', e.phone, { required: true, max: 30 }),
   };
-  if (emergency.phone && !PHONE_RE.test(emergency.phone)) add('emergency.phone', 'invalid');
+  if (emergency.phone && !isPhone(emergency.phone)) add('emergency.phone', 'invalid');
   if (payer.attending && adults === 1 && emergency.phone && digits(emergency.phone) === digits(payer.phone)) {
     add('emergency.phone', 'same_as_payer');
   }

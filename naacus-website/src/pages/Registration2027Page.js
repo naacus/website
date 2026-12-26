@@ -6,7 +6,7 @@ import { Button, Eyebrow } from '../components/ui';
 import { getConventionUpdatesMailto } from '../data/convention2027';
 import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import {
-  fetchCatalog, submitOrder, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
+  fetchCatalog, submitOrder, cancelOrder, rememberCheckout, takeCheckout, reconcileDraft, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
   validateStep, stepOfField, toPayload, fieldId, ticketCount, sessionProgress, slotId,
 } from '../data/registration2027';
 import {
@@ -170,6 +170,8 @@ export default function Registration2027Page() {
   const [step, setStep] = useState(() => (cancelled && ticketCount(loadDraft(language).tickets) ? 5 : 1));
   const [errors, setErrors] = useState({});
   const [openIndex, setOpenIndex] = useState(0);
+  const [focusDay, setFocusDay] = useState(null);
+  const [staleRemoved, setStaleRemoved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [announcement, setAnnouncement] = useState('');
@@ -180,7 +182,11 @@ export default function Registration2027Page() {
 
   useEffect(() => {
     let active = true;
-    fetchCatalog().then(({ ok, body }) => {
+    (async () => {
+      // Back from Stripe without paying: release that order first, so its places show as free.
+      const open = cancelled ? takeCheckout() : null;
+      if (open) await cancelOrder(open.number, open.session);
+      const { ok, body } = await fetchCatalog();
       if (!active) return;
       if (!ok) {
         setLoadState(body?.state === 'not_open' ? 'not_open' : 'unavailable');
@@ -188,8 +194,17 @@ export default function Registration2027Page() {
       }
       setCatalog(body);
       setLoadState(body.state);
-    });
+      // A draft saved earlier may hold choices the committee has since withdrawn.
+      if (body.state === 'open') {
+        setDraft((current) => {
+          const result = reconcileDraft(current, body);
+          if (result.removed) setStaleRemoved(true);
+          return result.draft;
+        });
+      }
+    })();
     return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -343,6 +358,7 @@ export default function Registration2027Page() {
     const { ok, status, body } = await submitOrder(toPayload(draft, catalog));
     const localCheckout = process.env.NODE_ENV === 'development' && /^\/2027\/register\/confirmation\?/.test(body.checkoutUrl || '');
     if (ok && body.checkoutUrl && (localCheckout || /^https:\/\/checkout\.stripe\.com\//.test(body.checkoutUrl))) {
+      if (body.session) rememberCheckout(body.number, body.session);
       window.location.assign(body.checkoutUrl);
       return;
     }
@@ -363,19 +379,29 @@ export default function Registration2027Page() {
   };
 
   const jump = (item) => {
-    if (item.field.startsWith('attendees.')) setOpenIndex(Number(item.field.split('.')[1]));
+    const parts = item.field.split('.');
+    if (item.field.startsWith('attendees.')) setOpenIndex(Number(parts[1]));
+    if (parts[0] === 'attendees' && parts[2] === 'slot') setFocusDay({ day: parts[3].slice(0, 10) });
     if (item.field.startsWith('sessions.')) {
-      const id = Number(item.field.split('.')[1]);
+      const id = Number(parts[1]);
       const who = draft.attendees.findIndex((a) => Object.values(a.sessionAnswers || {}).includes(id));
       if (who !== -1) setOpenIndex(who);
+      const session = catalog?.sessions?.find((s) => s.id === id);
+      if (session) setFocusDay({ day: session.day });
     }
-    setTimeout(() => {
+    // The field may be on a person or day that opens on the next render: try a few times.
+    let tries = 0;
+    const focus = () => {
       const el = document.getElementById(item.id);
       if (el) {
         el.focus();
         el.scrollIntoView({ block: 'center' });
+      } else if (tries < 5) {
+        tries += 1;
+        setTimeout(focus, 50);
       }
-    }, 0);
+    };
+    setTimeout(focus, 0);
   };
 
   const hero = <RegistrationHero title={t('registration2027.title')} />;
@@ -430,6 +456,12 @@ export default function Registration2027Page() {
         <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); if (step === 5) onPay(); else onContinue(); }}>
           <StepBar step={step} />
           <OrderSummary placement="bar" {...summaryProps} />
+          {staleRemoved && (
+            <div className={styles.banner} role="status">
+              <p className={styles.bannerTitle}>{t('registration2027.review.staleTitle')}</p>
+              <p className={styles.bannerText}>{t('registration2027.review.staleText')}</p>
+            </div>
+          )}
           {cancelled && step === 5 && (
             <div className={styles.banner} role="status">
               <p className={styles.bannerTitle}>{t('registration2027.review.cancelled')}</p>
@@ -439,7 +471,7 @@ export default function Registration2027Page() {
           <ErrorSummary ref={errorRef} items={errorItems} onJump={jump} formError={formError} />
           {step === 1 && <TicketsStep {...stepProps} />}
           {step === 2 && <AttendeesStep {...stepProps} openIndex={openIndex} setOpenIndex={setOpenIndex} />}
-          {step === 3 && <SessionsStep {...stepProps} openIndex={openIndex} setOpenIndex={setOpenIndex} />}
+          {step === 3 && <SessionsStep {...stepProps} openIndex={openIndex} setOpenIndex={setOpenIndex} focusDay={focusDay} />}
           {step === 4 && <ContactStep {...stepProps} />}
           {step === 5 && <ReviewStep {...stepProps} goTo={goTo} />}
           <div className={styles.actions}>

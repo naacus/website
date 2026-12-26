@@ -439,7 +439,9 @@
       "back": "Back",
       "cancelled": "Payment was not completed. Nothing was charged.",
       "cancelledText": "Your details are still here: check them and pay when you’re ready.",
-      "sessions": "Sessions"
+      "sessions": "Sessions",
+      "staleTitle": "Some choices were removed",
+      "staleText": "They are no longer available. Check your order before you pay."
     },
     "summary": {
       "title": "Your order",
@@ -510,7 +512,9 @@
       "pickupNote": "ready with your badges",
       "sessions": "Your sessions",
       "waiting": "waiting list",
-      "sessionsNote": "Masses, prayer, keynotes and evenings are for everyone. To change a session, write to info@naacus.org with your registration number."
+      "sessionsNote": "Masses, prayer, keynotes and evenings are for everyone. To change a session, write to info@naacus.org with your registration number.",
+      "refundedTitle": "This registration was refunded",
+      "refundedText": "The payment was refunded, so this registration is no longer active. Questions: {{email}}."
     },
     "sessions": {
       "title": "Choose sessions",

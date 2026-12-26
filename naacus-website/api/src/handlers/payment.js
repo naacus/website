@@ -12,14 +12,17 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
     log(`session mismatch for ${number}`);
     return { handled: false, reason: 'session mismatch' };
   }
-  if (session.payment_status !== 'paid') return { handled: false, reason: 'not paid yet' };
+  // A free order (free tickets, or a 100% promo code) completes with no_payment_required.
+  const settled = session.payment_status === 'paid'
+    || (session.payment_status === 'no_payment_required' && session.status === 'complete');
+  if (!settled) return { handled: false, reason: 'not paid yet' };
 
   let current = order;
   if (order.status !== 'paid' && order.status !== 'refunded') {
     const patch = {
       status: 'paid',
       paidAt: now.toISOString(),
-      amountPaidCents: session.amount_total,
+      amountPaidCents: session.amount_total || 0,
       stripeSessionId: session.id,
       stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id,
     };
@@ -34,13 +37,19 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
     await store.setItemOrderStatus(number, ['held'], 'paid');
   }
 
-  // Each event may arrive twice: the email goes out once.
-  if (!current.confirmationSentAt && current.status === 'paid') {
-    const [attendees, choices, items] = await Promise.all([
-      store.getAttendees(number), store.getSessionChoices(number), store.getItemOrders(number),
-    ]);
-    await sendConfirmation(current, attendees, { siteUrl: config.siteUrl, choices, items });
-    await store.updateOrder(number, { confirmationSentAt: new Date().toISOString() });
+  // The webhook and the confirmation page can get here at the same moment, and each event may
+  // arrive twice: only the call that claims the order sends the email.
+  if (!current.confirmationSentAt && current.status === 'paid' && await store.claimConfirmation(number, new Date().toISOString())) {
+    try {
+      const [attendees, choices, items] = await Promise.all([
+        store.getAttendees(number), store.getSessionChoices(number), store.getItemOrders(number),
+      ]);
+      await sendConfirmation(current, attendees, { siteUrl: config.siteUrl, choices, items });
+    } catch (error) {
+      // Give the claim back so the next attempt (Stripe's retry) sends it.
+      await store.releaseConfirmation(number).catch(() => {});
+      throw error;
+    }
   }
   return { handled: true, number };
 }

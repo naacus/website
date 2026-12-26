@@ -13,7 +13,7 @@
  * admin sets in their own terminal (never in a file, never in chat):
  *   GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET
  * The app needs Sites.Selected with "fullcontrol" on this one site while this runs; lower it
- * to "write" afterwards (docs/registration/setup.md, section 2).
+ * to "write" afterwards (docs/registration/sharepoint-admin.md, step 3).
  */
 
 const { LISTS, graphColumn } = require('../src/store/schema');
@@ -106,13 +106,18 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log } =
     }
 
     if (list.seed) {
-      const items = isNew ? [] : await graph(`/sites/${site.id}/lists/${found.id}/items?$top=1`).then((r) => r?.value || []);
-      if (!items.length) {
-        for (const fields of list.seed) {
-          await graph(`/sites/${site.id}/lists/${found.id}/items`, { method: 'POST', body: { fields } });
-        }
-        report.seeded.push(`${list.displayName} (${list.seed.length} rows)`);
-        log(`Added starting rows: ${list.displayName}`);
+      // Each starting row is added only if its setting or ticket type is missing, so a run that
+      // stopped halfway can be repeated; rows the committee already filled in are left alone.
+      const seedKey = (fields) => fields.TicketType || fields.Title;
+      const existing = isNew ? [] : await getAll(graph, `/sites/${site.id}/lists/${found.id}/items?$expand=fields($select=Title,TicketType)`);
+      const have = new Set(existing.map((item) => seedKey(item.fields || {})));
+      const missing = list.seed.filter((fields) => !have.has(seedKey(fields)));
+      for (const fields of missing) {
+        await graph(`/sites/${site.id}/lists/${found.id}/items`, { method: 'POST', body: { fields } });
+      }
+      if (missing.length) {
+        report.seeded.push(`${list.displayName} (${missing.length} rows)`);
+        log(`Added starting rows: ${list.displayName} (${missing.length})`);
       }
     }
 

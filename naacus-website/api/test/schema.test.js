@@ -67,7 +67,7 @@ function fakeGraph(existingLists = []) {
     }
     if ((m = path.match(/^\/sites\/SITE\/lists\/(L\d+)\/items/))) {
       const list = lists.find((l) => l.id === m[1]);
-      if (method === 'GET') return { value: list.items };
+      if (method === 'GET') return { value: list.items.map((fields) => ({ fields })) };
       list.items.push(body.fields); return body;
     }
     throw new Error(`unexpected ${method} ${path}`);
@@ -91,6 +91,15 @@ test('setup creates all lists with starting rows, then changes nothing on a seco
   // The fake never remembers the Title index, so only that PATCH may repeat; nothing is added.
   const writes = fake.calls.slice(start).filter((c) => c.method === 'POST');
   assert.deepEqual(writes, []);
+});
+
+test('an interrupted seeding run is finished on the next run, keeping committee values', async () => {
+  const fake = fakeGraph([{ displayName: 'Ticket prices', columns: [], items: [{ Title: 'Adult', TicketType: 'adult', RegularPrice: 999 }] }]);
+  await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
+  const rows = fake.lists.find((l) => l.displayName === 'Ticket prices').items;
+  assert.equal(rows.length, 7);
+  assert.equal(rows.filter((r) => r.TicketType === 'adult').length, 1);
+  assert.equal(rows.find((r) => r.TicketType === 'adult').RegularPrice, 999);
 });
 
 test('setup adds only missing columns to an existing list and keeps its rows', async () => {

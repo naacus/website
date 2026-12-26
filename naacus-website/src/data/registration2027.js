@@ -14,6 +14,8 @@ export const LIMITS = {
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[0-9+().\-\s]{7,30}$/;
+// Allowed characters, and at least seven of them digits (same as the server).
+const isPhone = (value) => PHONE_RE.test(value) && (value.match(/[0-9]/g) || []).length >= 7;
 const PROMO_RE = /^[A-Za-z0-9_-]{1,40}$/;
 
 async function request(path, options = {}) {
@@ -34,6 +36,40 @@ export const submitOrder = (payload) => request('/api/registration/orders', { me
 export const fetchOrderStatus = (number, session) => request(
   `/api/registration/orders/${encodeURIComponent(number)}?session=${encodeURIComponent(session)}`,
 );
+export const cancelOrder = (number, session) => request(
+  `/api/registration/orders/${encodeURIComponent(number)}/cancel`,
+  { method: 'POST', body: JSON.stringify({ session }) },
+);
+
+// The Checkout session the payer is at, so "Back" at Stripe can release their places at once.
+const CHECKOUT_KEY = 'naacus27-open-checkout';
+export function rememberCheckout(number, session) {
+  try { window.sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify({ number, session })); } catch { /* ignore */ }
+}
+export function takeCheckout() {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(CHECKOUT_KEY) || 'null');
+    window.sessionStorage.removeItem(CHECKOUT_KEY);
+    return saved && typeof saved.number === 'string' && typeof saved.session === 'string' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// public/index.html moves ?order=&session= off the confirmation page's address before Google
+// Analytics starts, so the lookup credential never reaches analytics. It is read back here.
+const LOOKUP_KEY = 'naacus27-order-lookup';
+export function readOrderLookup(search) {
+  const params = new URLSearchParams(search);
+  if (params.get('order') && params.get('session')) return { number: params.get('order'), session: params.get('session') };
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(LOOKUP_KEY) || 'null');
+    if (saved && typeof saved.order === 'string' && typeof saved.session === 'string') return { number: saved.order, session: saved.session };
+  } catch {
+    // ignore
+  }
+  return { number: '', session: '' };
+}
 
 export const emptyAttendee = (type) => ({
   type, firstName: '', lastName: '', badgeName: '', email: '', parish: '', diocese: '',
@@ -111,7 +147,9 @@ export function orderLines(catalog, draft) {
     .filter((type) => (draft.tickets[type] || 0) > 0)
     .map((type) => {
       const quantity = draft.tickets[type];
-      const unit = unitPrice(catalog, type, draft.pass) || 0;
+      // A day pass costs the day price for each day chosen (same as the server).
+      const days = draft.pass === 'day' ? Math.max(1, (draft.days || []).length) : 1;
+      const unit = (unitPrice(catalog, type, draft.pass) || 0) * days;
       return { type, quantity, unit, amount: unit * quantity };
     });
   const itemLines = itemOrderLines(catalog, draft);
@@ -123,6 +161,32 @@ export function orderLines(catalog, draft) {
     count: ticketCount(draft.tickets),
     itemCount: itemLines.reduce((sum, line) => sum + line.quantity, 0),
   };
+}
+
+/**
+ * A saved draft checked against today's catalog: ticket types, passes, days and items the
+ * committee no longer offers are taken out. Returns { draft, removed }.
+ */
+export function reconcileDraft(draft, catalog) {
+  let removed = false;
+  const passes = catalog?.passes || [];
+  let { pass } = draft;
+  if (passes.length && !passes.includes(pass)) { pass = passes[0]; removed = true; }
+  const days = pass === 'day' ? (draft.days || []).filter((d) => (catalog.dayPassDays || []).includes(d)) : (draft.days || []);
+  if (days.length !== (draft.days || []).length) removed = true;
+  const tickets = { ...draft.tickets };
+  TYPE_ORDER.forEach((type) => {
+    if ((tickets[type] || 0) > 0 && unitPrice(catalog, type, pass) === null) { tickets[type] = 0; removed = true; }
+  });
+  const items = (draft.items || []).filter((line) => {
+    const item = catalog?.items?.find((it) => it.id === line.id);
+    const option = item?.options?.find((o) => o.value === line.option);
+    const ok = item && !item.soldOut && (item.options.length ? option && !option.soldOut : true);
+    if (!ok) removed = true;
+    return ok;
+  });
+  if (!removed) return { draft, removed };
+  return { removed, draft: { ...draft, pass, days, tickets, items, attendees: syncAttendees(tickets, draft.attendees) } };
 }
 
 /** Conference items in the draft, priced from the server's list (display only). */
@@ -250,7 +314,7 @@ export function validateStep(step, draft, catalog) {
     const email = text('payer.email', p.email, LIMITS.email, true);
     if (email && !EMAIL_RE.test(email)) add('payer.email', 'invalid');
     const phone = text('payer.phone', p.phone, 30, true);
-    if (phone && !PHONE_RE.test(phone)) add('payer.phone', 'invalid');
+    if (phone && !isPhone(phone)) add('payer.phone', 'invalid');
     if (!p.country) add('payer.country', 'required');
     if ((p.country === 'US' || p.country === 'CA') && !p.region) add('payer.region', 'required');
     if (p.country === 'OTHER') text('payer.region', p.region, LIMITS.region, false);
@@ -259,7 +323,7 @@ export function validateStep(step, draft, catalog) {
     text('payer.groupName', p.groupName, LIMITS.groupName, false);
     text('emergency.name', draft.emergency.name, LIMITS.emergencyName, true);
     const ePhone = text('emergency.phone', draft.emergency.phone, 30, true);
-    if (ePhone && !PHONE_RE.test(ePhone)) add('emergency.phone', 'invalid');
+    if (ePhone && !isPhone(ePhone)) add('emergency.phone', 'invalid');
     const adults = TYPE_ORDER.filter((t) => typeIsAdult(catalog, t)).reduce((s, t) => s + (draft.tickets[t] || 0), 0);
     const digits = (v) => (v || '').replace(/\D/g, '');
     if (p.attending && adults === 1 && ePhone && digits(ePhone) === digits(phone)) add('emergency.phone', 'same_as_payer');

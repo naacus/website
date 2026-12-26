@@ -4,7 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, shorthands } from '@fluentui/react-components';
 import { Button } from '../components/ui';
 import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
-import { fetchOrderStatus, clearDraft, formatMoney, REGISTRATION_PATH } from '../data/registration2027';
+import { fetchOrderStatus, clearDraft, formatMoney, readOrderLookup, REGISTRATION_PATH } from '../data/registration2027';
+import { buildConventionIcs, convention2027 } from '../data/convention2027';
 import { RegistrationHero, WithEmail } from '../components/registration/RegistrationParts';
 import { formatDayShort, formatTime } from '../components/registration/RegistrationExtras';
 import useNoIndex from '../components/registration/useNoIndex';
@@ -81,22 +82,11 @@ const useStyles = makeStyles({
   },
 });
 
-function calendarFile(number, t) {
-  const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NAACUS//Conference 2027//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:${number}@naacus.org`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`,
-    'DTSTART;VALUE=DATE:20270729',
-    'DTEND;VALUE=DATE:20270802',
-    `SUMMARY:${t('registration2027.back')}`,
-    `LOCATION:${t('registration2027.confirmation.whereValue')}`,
-    `DESCRIPTION:${number}`,
-    'URL:https://www.naacus.org/2027',
-    'END:VEVENT', 'END:VCALENDAR',
-  ];
-  return new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' });
-}
+// The same calendar file as the conference page (escaped text, dates from convention2027).
+const calendarFile = (number) => new Blob(
+  [buildConventionIcs(convention2027, { description: number })],
+  { type: 'text/calendar;charset=utf-8' },
+);
 
 export default function RegistrationConfirmationPage() {
   useNoIndex();
@@ -105,9 +95,7 @@ export default function RegistrationConfirmationPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const language = (i18n.language || 'en').startsWith('fr') ? 'fr' : 'en';
-  const params = new URLSearchParams(location.search);
-  const number = params.get('order') || '';
-  const session = params.get('session') || '';
+  const { number, session } = readOrderLookup(location.search);
   const [state, setState] = useState(number && session ? 'checking' : 'not_found');
   const [order, setOrder] = useState(null);
   const headingRef = useRef(null);
@@ -128,8 +116,10 @@ export default function RegistrationConfirmationPage() {
         return;
       }
       setOrder(body);
-      if (body.status === 'paid' || body.status === 'refunded') {
+      if (body.status === 'paid') {
         setState('paid');
+      } else if (body.status === 'refunded') {
+        setState('refunded');
       } else if (body.status === 'pending') {
         if (tries < POLL_LIMIT) timer = setTimeout(check, POLL_MS);
         setState(tries < POLL_LIMIT ? 'checking' : 'pending');
@@ -164,7 +154,7 @@ export default function RegistrationConfirmationPage() {
   }, [state, order]);
 
   const downloadCalendar = () => {
-    const url = URL.createObjectURL(calendarFile(order.number, t));
+    const url = URL.createObjectURL(calendarFile(order.number));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'naacus-2027.ics';
@@ -249,6 +239,18 @@ export default function RegistrationConfirmationPage() {
         <div className={styles.actions}>
           <Button onClick={downloadCalendar}>{k('calendar')}</Button>
           <Button variant="secondary" onClick={() => window.print()}>{k('print')}</Button>
+          <Button variant="link" href="/2027" onClick={toConference}>{k('backToConference')}</Button>
+        </div>
+      </>
+    );
+  } else if (state === 'refunded') {
+    body = (
+      <>
+        <h2 className={styles.h2}>{k('refundedTitle')}</h2>
+        <p className={styles.muted}>{k('numberLabel')}</p>
+        <p className={styles.number}>{order.number}</p>
+        <p className={styles.text}><WithEmail i18nKey="registration2027.confirmation.refundedText" /></p>
+        <div className={styles.actions}>
           <Button variant="link" href="/2027" onClick={toConference}>{k('backToConference')}</Button>
         </div>
       </>

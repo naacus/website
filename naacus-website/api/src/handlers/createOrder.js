@@ -4,7 +4,7 @@ const { registrationWindow, offeredPasses, priceFor } = require('../catalog');
 const { missingSettings } = require('../config');
 const { loadEventData } = require('../eventData');
 const { validateOrder } = require('../validation');
-const { validateExtras } = require('../extras');
+const { validateExtras, optionKey } = require('../extras');
 const { newRegistrationNumber } = require('../registrationNumber');
 
 const TYPE_NAMES = {
@@ -41,12 +41,14 @@ async function createOrder({ config, stripe, store, body, now = new Date(), log 
   const { errors, order } = validateOrder(body, { passes, dayPassDays: event.dayPassDays });
   if (errors.length) return { status: 400, body: { code: 'invalid', errors } };
 
+  // A day pass is priced per day: each ticket costs the day price times the days chosen.
+  const dayCount = order.pass === 'day' ? order.days.length : 1;
   const lines = [];
   const priceErrors = [];
   Object.entries(order.tickets).forEach(([typeId, quantity]) => {
-    const unitAmount = priceFor(event.types.find((t) => t.id === typeId), order.pass, window);
-    if (unitAmount === null) priceErrors.push({ field: `tickets.${typeId}`, code: 'not_offered' });
-    else lines.push({ type: typeId, quantity, unitAmount });
+    const price = priceFor(event.types.find((t) => t.id === typeId), order.pass, window);
+    if (price === null) priceErrors.push({ field: `tickets.${typeId}`, code: 'not_offered' });
+    else lines.push({ type: typeId, quantity, unitAmount: price * dayCount, ...(order.pass === 'day' ? { days: dayCount } : {}) });
   });
   if (priceErrors.length) return { status: 400, body: { code: 'invalid', errors: priceErrors } };
 
@@ -125,33 +127,59 @@ async function createOrder({ config, stripe, store, body, now = new Date(), log 
   }));
   const nameAt = (position) => people.find((p) => p.position === position)?.fullName || '';
 
-  await store.createOrder(record, people);
-  await store.createSessionChoices(extras.choices.map(({ position, session, status }) => ({
-    attendeeName: nameAt(position),
-    orderNumber: number,
-    position,
-    sessionId: session.id,
-    sessionTitle: session.title.en,
-    day: session.day,
-    start: session.start,
-    room: session.room,
-    status,
-  })));
-  await store.createItemOrders(extras.items.map(({ item, option, quantity }) => ({
-    label: option ? `${item.title.en} · ${option}` : item.title.en,
-    orderNumber: number,
-    payerName,
-    itemId: item.id,
-    option,
-    quantity,
-    unitPriceCents: item.priceCents,
-    status: 'held',
-    pickedUp: false,
-  })));
+  try {
+    await store.createOrder(record, people);
+    await store.createSessionChoices(extras.choices.map(({ position, session, status }) => ({
+      attendeeName: nameAt(position),
+      orderNumber: number,
+      position,
+      sessionId: session.id,
+      sessionTitle: session.title.en,
+      day: session.day,
+      start: session.start,
+      room: session.room,
+      status,
+    })));
+    await store.createItemOrders(extras.items.map(({ item, option, quantity }) => ({
+      label: option ? `${item.title.en} · ${option}` : item.title.en,
+      orderNumber: number,
+      payerName,
+      itemId: item.id,
+      option,
+      quantity,
+      unitPriceCents: item.priceCents,
+      status: 'held',
+      pickedUp: false,
+    })));
+  } catch (error) {
+    // A half-written order must not keep holding places: no Checkout session exists yet, so
+    // no Stripe event would ever release it.
+    log(`saving order ${number} failed: ${error.message}`);
+    await releaseOrder(store, number, 'cancelled').catch(() => {});
+    return { status: 503, body: { code: 'unavailable' } };
+  }
 
-  const passName = order.pass === 'day' ? (fr ? 'pass journée' : 'day pass') : (fr ? 'conférence complète' : 'full conference');
+  // Two people can take the last place at the same moment. Count again now that this order's
+  // rows exist and step back if a limit is passed: both may step back, neither oversells.
+  let conflict;
+  try {
+    conflict = await overbooked(store, event, order, extras, body);
+  } catch (error) {
+    log(`recount for ${number} failed: ${error.message}`);
+    conflict = { status: 503, body: { code: 'unavailable' } };
+  }
+  if (conflict) {
+    await releaseOrder(store, number, 'cancelled').catch(() => {});
+    return conflict;
+  }
+
+  const passName = order.pass === 'day'
+    ? (fr ? `pass journée · ${dayCount} jour${dayCount > 1 ? 's' : ''}` : `day pass · ${dayCount} day${dayCount > 1 ? 's' : ''}`)
+    : (fr ? 'conférence complète' : 'full conference');
+  // Free tickets stay as $0 lines, so an order of free tickets still reaches Checkout (Stripe
+  // completes it with payment_status "no_payment_required").
   const lineItems = [
-    ...lines.filter((line) => line.unitAmount > 0).map((line) => ({
+    ...lines.map((line) => ({
       quantity: line.quantity,
       price_data: {
         currency: config.currency,
@@ -191,14 +219,39 @@ async function createOrder({ config, stripe, store, body, now = new Date(), log 
   }
 
   await store.updateOrder(number, { stripeSessionId: session.id });
-  return { status: 201, body: { number, checkoutUrl: session.url } };
+  // The browser keeps the session id while the payer is at Stripe, so "Back" can release the order.
+  return { status: 201, body: { number, checkoutUrl: session.url, session: session.id } };
+}
+
+/** After this order's rows are written: a conflict answer if it pushed any limit over, else null. */
+async function overbooked(store, event, order, extras, body) {
+  if (event.capacity && await store.countTakenPlaces() > event.capacity) return { status: 409, body: { code: 'sold_out' } };
+  const [sessionsTaken, itemsTaken] = await Promise.all([store.countSessionsTaken(), store.countItemsTaken()]);
+  const errors = [];
+  new Set(extras.choices.filter((c) => c.status === 'held').map((c) => c.session)).forEach((session) => {
+    if (session.capacity && (sessionsTaken[session.id] || 0) > session.capacity) {
+      errors.push({ field: `sessions.${session.id}`, code: 'session_full' });
+    }
+  });
+  const rawItems = Array.isArray(body?.items) ? body.items : [];
+  extras.items.forEach(({ item, option }) => {
+    const stock = item.options.length ? item.stockByOption[option] : item.stock;
+    if (stock === undefined || stock === null) return;
+    if ((itemsTaken[optionKey(item.id, option)] || 0) > stock) {
+      const index = rawItems.findIndex((raw) => raw?.id === item.id && (raw.option || '') === option);
+      errors.push({ field: `items.${Math.max(0, index)}`, code: 'sold_out' });
+    }
+  });
+  return errors.length ? { status: 400, body: { code: 'invalid', errors } } : null;
 }
 
 /** An unpaid order ends: its seats, waiting-list places and items go back on sale. */
 async function releaseOrder(store, number, status) {
-  await store.updateOrder(number, { status });
+  // Rows first, order last: if a step fails, the order keeps its old status and the next
+  // attempt (Stripe's retry, or the payer's "Back") runs every step again.
   await store.setSessionChoiceStatus(number, ['held', 'waiting'], 'cancelled');
   await store.setItemOrderStatus(number, ['held'], 'cancelled');
+  await store.updateOrder(number, { status });
 }
 
 module.exports = { createOrder, releaseOrder };

@@ -31,6 +31,16 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       if (!order) throw new Error('order not found');
       orders.set(number, { ...order, ...patch });
     },
+    async claimConfirmation(number, at) {
+      const order = orders.get(number);
+      if (!order || order.confirmationSentAt) return false;
+      order.confirmationSentAt = at;
+      return true;
+    },
+    async releaseConfirmation(number) {
+      const order = orders.get(number);
+      if (order) order.confirmationSentAt = null;
+    },
     async findOrderByPaymentIntent(paymentIntentId) {
       const order = [...orders.values()].find((o) => o.stripePaymentIntentId === paymentIntentId);
       return order ? { ...order } : null;

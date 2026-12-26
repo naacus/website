@@ -180,8 +180,9 @@ function createSharePointStore(graph, lists) {
     async updateOrder(number, patch) {
       const item = await findOrderItem(number);
       if (!item) throw new Error('order not found');
-      await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', body: toFields(patch, ORDER_COLUMNS) });
       // Keep each attendee's order status in step, so the committee can filter the attendee list.
+      // Attendees first, order last: if a step fails, the order keeps its old status and a retry
+      // runs everything again.
       if (patch.status) {
         const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber');
         for (const person of people) {
@@ -189,6 +190,30 @@ function createSharePointStore(graph, lists) {
           await graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: { OrderStatus: patch.status } });
         }
       }
+      await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', body: toFields(patch, ORDER_COLUMNS) });
+    },
+
+    /** Marks the confirmation email as being sent; false if another call got there first. */
+    async claimConfirmation(number, at) {
+      const item = await findOrderItem(number);
+      if (!item || item.fields.ConfirmationSentAt) return false;
+      try {
+        // If-Match: SharePoint refuses the write (412) when the row changed since it was read.
+        await graph(`${ordersPath}/${item.id}/fields`, {
+          method: 'PATCH',
+          headers: { 'If-Match': item.eTag || item['@odata.etag'] || '*' },
+          body: { ConfirmationSentAt: at },
+        });
+        return true;
+      } catch (error) {
+        if (error.status === 412) return false;
+        throw error;
+      }
+    },
+
+    async releaseConfirmation(number) {
+      const item = await findOrderItem(number);
+      if (item) await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', body: { ConfirmationSentAt: null } });
     },
 
     async findOrderByPaymentIntent(paymentIntentId) {

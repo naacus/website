@@ -11,6 +11,7 @@ const { clearEventDataCache } = require('../api/src/eventData');
 const { getCatalog } = require('../api/src/handlers/catalog');
 const { createOrder } = require('../api/src/handlers/createOrder');
 const { getOrderStatus } = require('../api/src/handlers/orderStatus');
+const { cancelOrder } = require('../api/src/handlers/cancelOrder');
 
 const SITE = 'http://localhost:3000';
 const config = loadConfig({
@@ -94,6 +95,7 @@ store.createSessionChoices([
 if (STATE === 'sold_out') store.createOrder({ number: 'NAACUS27-SAMPLE', status: 'paid', ticketCount: 1 }, []);
 
 // Stand-in for Stripe: Checkout "pays" at once and returns to the confirmation page.
+// REGISTRATION_MOCK_BACK=1 makes it press "Back" instead (returns to the form, unpaid).
 const sessions = new Map();
 const stripe = {
   promotionCodes: { async list({ code }) { return { data: String(code).toUpperCase() === 'TEST27' ? [{ id: 'promo_local' }] : [] }; } },
@@ -103,13 +105,22 @@ const stripe = {
         const id = `cs_test_local${Math.random().toString(36).slice(2, 14)}`;
         const amount = params.line_items.reduce((sum, l) => sum + l.price_data.unit_amount * l.quantity, 0);
         sessions.set(id, { number: params.metadata.registrationNumber, amount: params.discounts ? Math.round(amount * 0.9) : amount });
+        if (process.env.REGISTRATION_MOCK_BACK === '1') {
+          sessions.get(id).back = true;
+          return { id, url: params.cancel_url.replace(SITE, '') };
+        }
         return { id, url: params.success_url.replace(SITE, '').replace('{CHECKOUT_SESSION_ID}', id) };
       },
       async retrieve(id) {
         const saved = sessions.get(id);
-        return saved
-          ? { id, payment_status: 'paid', amount_total: saved.amount, payment_intent: `pi_${id}`, metadata: { registrationNumber: saved.number } }
-          : { id, payment_status: 'unpaid', metadata: {} };
+        return saved && !saved.back
+          ? { id, status: 'complete', payment_status: 'paid', amount_total: saved.amount, payment_intent: `pi_${id}`, metadata: { registrationNumber: saved.number } }
+          : { id, status: 'open', payment_status: 'unpaid', metadata: {} };
+      },
+      async expire(id) {
+        const saved = sessions.get(id);
+        if (!saved || !saved.back) throw new Error('session is complete');
+        return { id, status: 'expired' };
       },
     },
   },
@@ -136,6 +147,11 @@ module.exports = function setupRegistrationMock(app) {
     const body = await readJson(req);
     if (!body) return res.status(400).json({ code: 'invalid_json' });
     return send(res, await createOrder({ config, stripe, store, body, log }));
+  });
+
+  app.post('/api/registration/orders/:number/cancel', async (req, res) => {
+    const body = await readJson(req);
+    return send(res, await cancelOrder({ stripe, store, number: req.params.number, sessionId: body?.session || '', log }));
   });
 
   app.get('/api/registration/orders/:number', async (req, res) => send(res, await getOrderStatus({

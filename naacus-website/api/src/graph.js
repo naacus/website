@@ -41,7 +41,9 @@ function createGraphClient(graphConfig, fetchImpl = fetch) {
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       const code = data?.error?.code || res.status;
-      throw new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}`);
+      const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}`);
+      error.status = res.status;
+      throw error;
     }
     return data;
   };

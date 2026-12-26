@@ -44,7 +44,7 @@ Developers → Webhooks → Add endpoint:
 
 - URL: `https://www.naacus.org/api/registration/stripe-webhook`
 - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `checkout.session.expired`, `charge.refunded`
+  `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`
 
 Copy the endpoint's **signing secret** (`whsec_…`) for `STRIPE_WEBHOOK_SECRET`.
 

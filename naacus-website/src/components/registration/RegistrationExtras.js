@@ -243,7 +243,7 @@ function seatsText(t, session) {
 }
 
 /** Step 3: one answer per time slot for each person; "No session at this time" counts. */
-export function SessionsStep({ catalog, draft, update, errors, headingRef, openIndex, setOpenIndex }) {
+export function SessionsStep({ catalog, draft, update, errors, headingRef, openIndex, setOpenIndex, focusDay }) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const errorText = useErrorText();
@@ -261,6 +261,10 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
     const first = Object.keys(errors).find((f) => f.startsWith(`attendees.${index}.slot.`));
     if (first) setDay(first.split('.')[3].slice(0, 10));
   }, [errors, index]);
+  // An error link for another day: open that day so its field can take focus.
+  useEffect(() => {
+    if (focusDay?.day) setDay(focusDay.day);
+  }, [focusDay]);
 
   const anySignUp = (catalog.sessions || []).some((s) => s.signUp);
   // A slot's error clears as soon as it has an answer; the summary updates on the next Continue.

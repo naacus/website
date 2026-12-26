@@ -12,6 +12,7 @@ const { getCatalog } = require('./handlers/catalog');
 const { createOrder } = require('./handlers/createOrder');
 const { handleWebhook } = require('./handlers/webhook');
 const { getOrderStatus } = require('./handlers/orderStatus');
+const { cancelOrder } = require('./handlers/cancelOrder');
 const { createRateLimiter } = require('./rateLimit');
 
 let deps = null;
@@ -93,6 +94,34 @@ app.http('registrationOrderStatus', {
       }));
     } catch (error) {
       context.error(`order status failed: ${error.message}`);
+      return reply({ status: 503, body: { code: 'unavailable' } });
+    }
+  },
+});
+
+app.http('registrationCancelOrder', {
+  route: 'registration/orders/{number}/cancel',
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    if (!orderLimiter.allow(clientIp(request))) return reply({ status: 429, body: { code: 'too_many_requests' } });
+    const d = getDeps();
+    if (!d.store || !d.stripe) return reply({ status: 404, body: { code: 'not_found' } });
+    let body = {};
+    try {
+      body = JSON.parse((await request.text()) || '{}');
+    } catch {
+      return reply({ status: 400, body: { code: 'invalid_json' } });
+    }
+    try {
+      return reply(await cancelOrder({
+        ...d,
+        number: request.params.number,
+        sessionId: typeof body.session === 'string' ? body.session : '',
+        log: (m) => context.log(m),
+      }));
+    } catch (error) {
+      context.error(`cancel order failed: ${error.message}`);
       return reply({ status: 503, body: { code: 'unavailable' } });
     }
   },

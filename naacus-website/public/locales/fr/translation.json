@@ -439,7 +439,9 @@
       "back": "Retour",
       "cancelled": "Le paiement n’a pas abouti. Rien n’a été débité.",
       "cancelledText": "Vos informations sont toujours là : vérifiez-les et payez quand vous êtes prêt.",
-      "sessions": "Sessions"
+      "sessions": "Sessions",
+      "staleTitle": "Certains choix ont été retirés",
+      "staleText": "Ils ne sont plus disponibles. Vérifiez votre commande avant de payer."
     },
     "summary": {
       "title": "Votre commande",
@@ -510,7 +512,9 @@
       "pickupNote": "avec vos badges",
       "sessions": "Vos sessions",
       "waiting": "liste d’attente",
-      "sessionsNote": "Les messes, la prière, les conférences et les soirées sont pour tous. Pour changer de session, écrivez à info@naacus.org avec votre numéro d’inscription."
+      "sessionsNote": "Les messes, la prière, les conférences et les soirées sont pour tous. Pour changer de session, écrivez à info@naacus.org avec votre numéro d’inscription.",
+      "refundedTitle": "Cette inscription a été remboursée",
+      "refundedText": "Le paiement a été remboursé : cette inscription n’est plus active. Questions : {{email}}."
     },
     "sessions": {
       "title": "Choisir les sessions",
