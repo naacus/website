@@ -237,7 +237,9 @@ function ConferenceMap({ id = 'map' }) {
         // Tiles load on their own after this: if a whole view loads without a single tile, the
         // tile server is out of reach, so say so instead of leaving pins on a blank map.
         let tilesShown = 0;
-        L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION })
+        // The site sends "Referrer-Policy: same-origin"; OpenStreetMap's tile servers block requests
+        // without a Referer, so the tiles alone send the site's origin (never the page path).
+        L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION, referrerPolicy: 'strict-origin-when-cross-origin' })
           .on('tileload', () => { tilesShown += 1; setMapError(''); })
           .on('load', () => {
             if (!tilesShown) setMapError(t('events.mapHub.errors.mapsInitFailed', { defaultValue: 'The map failed to load.' }));
