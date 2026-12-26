@@ -75,7 +75,7 @@
         "mapDataLoadFailed": "Unable to load conference map data."
       },
       "revamp": {
-        "title": "Find your way in Philadelphia",
+        "title": "Find your way in the Philadelphia area",
         "lede": "Nearby churches, airports and transit for the NAACUS 2027 National Conference. Filter by category and open directions in one tap.",
         "register": "Register for the conference",
         "back": "Back to the conference",
@@ -85,11 +85,11 @@
         "directions": "Directions",
         "venuePending": "The conference venue and hotel will be added to the map as soon as the committee announces them.",
         "travelEyebrow": "Getting there",
-        "travelTitle": "Travel to Philadelphia",
+        "travelTitle": "Travel to the conference",
         "travel": {
           "air": {
             "title": "By air",
-            "text": "Philadelphia International Airport (PHL) is the nearest airport. SEPTA’s Airport Line connects it to Center City."
+            "text": "Philadelphia International Airport (PHL) is the nearest airport. The map gives directions to the venue."
           },
           "train": {
             "title": "By train",

@@ -2,7 +2,7 @@
   "convention2027Page": {
     "eyebrow": "National Conference 2027",
     "partners": "Hosted by NAACUS",
-    "lead": "Join African Catholics from across the United States in Philadelphia for prayer, fellowship, formation and the national conference of NAACUS.",
+    "lead": "Join African Catholics from across the United States in the Philadelphia area for prayer, fellowship, formation and the national conference of NAACUS.",
     "ctaUpdates": "Get conference updates",
     "ctaRegister": "Register now",
     "ctaCalendar": "Add to calendar",
@@ -10,8 +10,8 @@
     "countdownDays": "days to go",
     "countdownDays_one": "day to go",
     "countdownToday": "The conference opens today",
-    "liveNow": "Happening now in Philadelphia",
-    "pastEvent": "Thank you for joining us in Philadelphia",
+    "liveNow": "Happening now in the Philadelphia area",
+    "pastEvent": "Thank you for joining us in the Philadelphia area",
     "factsTitle": "Key facts",
     "factWhen": "When",
     "factWhere": "Where",
@@ -20,7 +20,7 @@
     "factFormat": "Format",
     "factFormatValue": "In person",
     "scheduleEyebrow": "Schedule",
-    "scheduleTitle": "Four days in Philadelphia",
+    "scheduleTitle": "Four days in the Philadelphia area",
     "scheduleLead": "The NAACUS 2027 National Conference runs from Thursday, July 29 to Sunday, August 1, 2027. The day-by-day programme will be published here.",
     "schedulePart1": "Part 1",
     "schedulePart2": "Part 2",
@@ -46,11 +46,11 @@
     "detailsCta": "View conference details",
     "flyerAlt": "NAACUS 2027 National Conference save the date flyer",
     "backToEvents": "All events",
-    "jsonLdDescription": "The NAACUS 2027 National Conference in Philadelphia, Pennsylvania, July 29-August 1, 2027.",
+    "jsonLdDescription": "The NAACUS 2027 National Conference at Neumann University in Aston, Pennsylvania, in the Philadelphia area, July 29-August 1, 2027.",
     "revamp": {
       "eyebrowOpen": "Registration is open",
-      "lede": "Join African Catholics from across the United States in Philadelphia for prayer, fellowship, formation and celebration.",
-      "whereShort": "Philadelphia, PA",
+      "lede": "Join African Catholics from across the United States in the Philadelphia area for prayer, fellowship, formation and celebration.",
+      "whereShort": "Philadelphia area · Neumann University",
       "countdown": "Countdown",
       "earlyBird": "Early bird",
       "until": "Until {{date}}",
@@ -58,8 +58,8 @@
       "open": "Open now",
       "openingSoon": "Opening soon",
       "programmeEyebrow": "Programme",
-      "programmeTitle_one": "One day in Philadelphia",
-      "programmeTitle_other": "{{words}} days in Philadelphia",
+      "programmeTitle_one": "One day in the Philadelphia area",
+      "programmeTitle_other": "{{words}} days in the Philadelphia area",
       "day": {
         "first": "Opening day",
         "middle": "Day {{n}}",
@@ -122,9 +122,17 @@
         "programme": "Programme",
         "registration": "Registration",
         "map": "Map",
-        "travel": "Hotel and travel"
+        "travel": "Hotel and travel",
+        "venue": "Venue"
       },
-      "mapEyebrow": "Conference map"
+      "mapEyebrow": "Conference map",
+      "venue": {
+        "eyebrow": "Venue · Philadelphia area",
+        "area": "Just outside Philadelphia, in Delaware County. Philadelphia International Airport (PHL) is the nearest airport.",
+        "directions": "Get directions",
+        "openMap": "Open the conference map",
+        "mapTitle": "Map of Neumann University, Aston, Pennsylvania"
+      }
     },
     "carousel": {
       "label": "Background pictures",
@@ -137,7 +145,7 @@
       "credits": "Photo credits:",
       "slides": {
         "skyline": {
-          "caption": "Philadelphia, our host city",
+          "caption": "Philadelphia, our host region",
           "alt": "Downtown Philadelphia skyline at sunset, with One Liberty Place and the Comcast towers"
         },
         "cathedral": {
@@ -158,7 +166,7 @@
   "registration2027": {
     "back": "NAACUS 2027 National Conference",
     "title": "Register for the conference",
-    "meta": "July 29 – August 1, 2027 · Philadelphia, PA",
+    "meta": "July 29 – August 1, 2027 · Philadelphia area · Neumann University",
     "loading": "Loading the registration form…",
     "unavailable": "Registration is not available right now. Please try again in a few minutes, or write to {{email}}.",
     "steps": {
@@ -372,13 +380,13 @@
       "checking": "Confirming your payment…",
       "pendingTitle": "We’re confirming your payment",
       "pendingText": "This usually takes a few seconds. You can keep this page open; we will also email you.",
-      "headline": "You’re registered. See you in Philadelphia!",
+      "headline": "You’re registered. See you in the Philadelphia area!",
       "numberLabel": "Your registration number is",
       "emailSent": "We sent a confirmation to {{email}}. It can take a few minutes: check your spam folder too. Stripe sends a separate payment receipt.",
       "when": "When",
       "whenValue": "July 29 – August 1, 2027",
       "where": "Where",
-      "whereValue": "Philadelphia, PA",
+      "whereValue": "Philadelphia area · Neumann University, Aston, PA",
       "paid": "Paid",
       "attendees": "Attendees",
       "hotel": "Hotel",
@@ -451,7 +459,7 @@
       "optional": "optional",
       "lede": "Sold by NAACUS for the conference and paid with your registration.",
       "pickupTitle": "Pick up at check-in.",
-      "pickupText": "Your items are ready with your badges in Philadelphia. Items are not shipped.",
+      "pickupText": "Your items are ready with your badges at the conference. Items are not shipped.",
       "size": "Size",
       "addSize": "Add size {{size}}",
       "inOrder": "In your order:",

@@ -11,7 +11,9 @@ import {
   registrationLinkProps,
   getConventionUpdatesMailto,
   getDaysUntilConvention,
+  venueAddressLine,
 } from '../data/convention2027';
+import { featureFlags } from '../config/featureFlags';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, CtaBand, Eyebrow } from '../components/ui';
 import { isModifiedClick } from '../utils/linkClicks';
@@ -154,6 +156,28 @@ const useStyles = makeStyles({
   dayNote: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
   note: { ...shorthands.margin('0'), fontSize: '14px', color: 'var(--ink-muted)' },
 
+  venue: { ...shorthands.borderTop('1px', 'solid', 'var(--line-warm)'), ...shorthands.padding('88px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('56px', '0') } },
+  venueGrid: {
+    ...wrap,
+    display: 'grid',
+    gridTemplateColumns: '5fr 7fr',
+    alignItems: 'center',
+    ...shorthands.gap('48px'),
+    '@media (max-width: 900px)': { gridTemplateColumns: '1fr', ...shorthands.gap('28px') },
+  },
+  venueText: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('16px') },
+  venueName: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2.25rem, 4vw, 3rem)', lineHeight: 1.08, color: 'var(--blue-950)' },
+  venueAddress: { ...shorthands.margin('0'), fontStyle: 'normal', fontSize: '19px', lineHeight: 1.6, color: 'var(--ink-strong)' },
+  venueActions: {
+    display: 'flex', flexWrap: 'wrap', ...shorthands.gap('12px'), ...shorthands.margin('8px', '0', '0'),
+    '@media (max-width: 600px)': { flexDirection: 'column', alignSelf: 'stretch', '& > *': { width: '100%' } },
+  },
+  venueMap: {
+    position: 'relative', height: '400px', ...shorthands.borderRadius('24px'), ...shorthands.overflow('hidden'),
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'), backgroundColor: 'var(--surface-paper)',
+    '@media (max-width: 900px)': { height: '280px' },
+  },
+  venueFrame: { position: 'absolute', inset: 0, width: '100%', height: '100%', ...shorthands.border('0') },
   reg: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('88px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
   regGrid: {
     ...wrap,
@@ -240,7 +264,8 @@ const TRAVEL_ICONS = {
   car: 'M5 12l2-5h10l2 5M3 12h18v5H3zM7 17v2M17 17v2',
 };
 // Sections of the page, in order, for the "On this page" bar.
-const SECTIONS = ['programme', 'registration', 'map', 'travel'];
+const SHOW_VENUE = Boolean(featureFlags.showConvention2027Venue && convention2027.venue);
+const SECTIONS = ['programme', SHOW_VENUE && 'venue', 'registration', 'map', 'travel'].filter(Boolean);
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
 // Scroll to a section and move keyboard focus there, so the next Tab continues inside it.
@@ -442,6 +467,40 @@ function Convention2027Page() {
           {programme.length === 0 && <p className={styles.note}>{t('convention2027Page.revamp.programmeNote')}</p>}
         </div>
       </section>
+
+      {SHOW_VENUE && (
+        <section id="venue" className={styles.venue} aria-labelledby="convention-venue-title">
+          <div className={styles.venueGrid}>
+            <div className={styles.venueText}>
+              <Eyebrow as="span">{t('convention2027Page.revamp.venue.eyebrow')}</Eyebrow>
+              <h2 id="convention-venue-title" className={styles.venueName}>{convention2027.venue.name}</h2>
+              <address className={styles.venueAddress}>
+                {convention2027.venue.address}<br />
+                {`${convention2027.venue.locality}, ${convention2027.region} ${convention2027.venue.postalCode}`}
+              </address>
+              <p className={styles.body}>{t('convention2027Page.revamp.venue.area')}</p>
+              <div className={styles.venueActions}>
+                <Button size="lg" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(venueAddressLine())}`}
+                  target="_blank" rel="noopener noreferrer" onClick={() => track('Venue: directions')}>
+                  {t('convention2027Page.revamp.venue.directions')}
+                </Button>
+                <Button variant="secondary" size="lg" href="#map" onClick={jumpTo('map', 'Venue: open map')}>
+                  {t('convention2027Page.revamp.venue.openMap')}
+                </Button>
+              </div>
+            </div>
+            <div className={styles.venueMap}>
+              <iframe
+                className={styles.venueFrame}
+                title={t('convention2027Page.revamp.venue.mapTitle')}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(venueAddressLine())}&z=15&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       <section id={REGISTRATION_ID} className={styles.reg} aria-labelledby="convention-registration-title">
         <div className={styles.regGrid}>

@@ -83,7 +83,7 @@
         "mapDataLoadFailed": "Impossible de charger les donnees de la carte du congres."
       },
       "revamp": {
-        "title": "Se repérer à Philadelphie",
+        "title": "Se repérer dans la région de Philadelphie",
         "lede": "Églises proches, aéroports et transports pour la Conférence nationale NAACUS 2027. Filtrez par catégorie et ouvrez l’itinéraire en un geste.",
         "register": "S’inscrire à la conférence",
         "back": "Retour à la conférence",
@@ -93,11 +93,11 @@
         "directions": "Itinéraire",
         "venuePending": "Le lieu de la conférence et l’hôtel seront ajoutés au plan dès que le comité les annoncera.",
         "travelEyebrow": "S’y rendre",
-        "travelTitle": "Venir à Philadelphie",
+        "travelTitle": "Venir à la conférence",
         "travel": {
           "air": {
             "title": "En avion",
-            "text": "L’aéroport international de Philadelphie (PHL) est le plus proche. La ligne Airport de SEPTA le relie au centre-ville."
+            "text": "L’aéroport international de Philadelphie (PHL) est le plus proche. La carte donne l’itinéraire jusqu’au lieu."
           },
           "train": {
             "title": "En train",
