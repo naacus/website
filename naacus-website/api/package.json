@@ -1,0 +1,17 @@
+{
+  "name": "naacus-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server functions for www.naacus.org (NAACUS 2027 National Conference registration).",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.17.1",
+    "stripe": "^23.4.0"
+  }
+}

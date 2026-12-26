@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+'use strict';
+
+/*
+ * Creates the 8 registration lists on the NAACUS 2027 SharePoint site, with every column,
+ * the indexes and the starting rows (settings and ticket types). Safe to run again: it only
+ * adds what is missing and never deletes or changes data.
+ *
+ *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> --dry-run
+ *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site>
+ *
+ * It signs in as the website's app registration, from three environment variables that the
+ * admin sets in their own terminal (never in a file, never in chat):
+ *   GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET
+ * The app needs Sites.Selected with "fullcontrol" on this one site while this runs; lower it
+ * to "write" afterwards (docs/registration/sharepoint-admin.md, step 3).
+ */
+
+const { LISTS, graphColumn } = require('../src/store/schema');
+
+const envName = (key) => `SHAREPOINT_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}_LIST_ID`;
+
+function parseSite(siteUrl) {
+  let url;
+  try {
+    url = new URL(siteUrl);
+  } catch {
+    throw new Error('--site must be the full site address, for example https://naacus.sharepoint.com/sites/NAACUS2027');
+  }
+  if (url.protocol !== 'https:' || !/\.sharepoint\.com$/i.test(url.hostname) || !/^\/(sites|teams)\/[^/]+/i.test(url.pathname)) {
+    throw new Error('--site must look like https://<tenant>.sharepoint.com/sites/<site>');
+  }
+  const path = url.pathname.split('/').slice(0, 3).join('/');
+  return { host: url.hostname, path };
+}
+
+async function getAll(graph, path) {
+  const out = [];
+  let next = path;
+  while (next) {
+    const page = await graph(next);
+    out.push(...(page?.value || []));
+    next = page?.['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+  }
+  return out;
+}
+
+async function provision(graph, siteUrl, { dryRun = false, log = console.log } = {}) {
+  const { host, path } = parseSite(siteUrl);
+  const report = { created: [], columnsAdded: [], seeded: [], warnings: [], env: {} };
+
+  if (dryRun) {
+    log(`Dry run for ${host}${path}: nothing is sent.\n`);
+    for (const list of LISTS) {
+      log(`${list.displayName}  (${list.editedBy === 'committee' ? 'edited by the committee' : 'filled in by the site'})`);
+      log(`  Title = ${list.title}${list.titleIndexed ? ' (indexed)' : ''}`);
+      for (const col of list.columns) {
+        log(`  ${col.name}: ${col.type}${col.choices ? ` [${col.choices.join(', ')}]` : ''}${col.indexed ? ' (indexed)' : ''}${col.required ? ' (required)' : ''}`);
+      }
+      if (list.seed) log(`  + ${list.seed.length} starting rows`);
+      log('');
+    }
+    return report;
+  }
+
+  const site = await graph(`/sites/${host}:${path}?$select=id,displayName,webUrl`);
+  log(`Site: ${site.displayName} (${site.webUrl})`);
+  report.env.SHAREPOINT_SITE_ID = site.id;
+
+  const existing = await getAll(graph, `/sites/${site.id}/lists?$select=id,displayName,name&$top=200`);
+
+  for (const list of LISTS) {
+    let found = existing.find((l) => l.displayName === list.displayName);
+    let isNew = false;
+    if (!found) {
+      found = await graph(`/sites/${site.id}/lists`, {
+        method: 'POST',
+        body: {
+          displayName: list.displayName,
+          description: `${list.description} Title = ${list.title}.`,
+          list: { template: 'genericList' },
+          columns: list.columns.map(graphColumn),
+        },
+      });
+      isNew = true;
+      report.created.push(list.displayName);
+      log(`Created list: ${list.displayName}`);
+    } else {
+      const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,displayName`);
+      const names = new Set(cols.map((c) => c.name));
+      for (const col of list.columns) {
+        if (names.has(col.name)) continue;
+        await graph(`/sites/${site.id}/lists/${found.id}/columns`, { method: 'POST', body: graphColumn(col) });
+        report.columnsAdded.push(`${list.displayName}.${col.name}`);
+        log(`Added column: ${list.displayName} › ${col.name}`);
+      }
+    }
+
+    if (list.titleIndexed) {
+      const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,indexed`);
+      const title = cols.find((c) => c.name === 'Title');
+      if (title && !title.indexed) {
+        await graph(`/sites/${site.id}/lists/${found.id}/columns/${title.id}`, { method: 'PATCH', body: { indexed: true } });
+        log(`Indexed: ${list.displayName} › Title`);
+      }
+    }
+
+    if (list.seed) {
+      // Each starting row is added only if its setting or ticket type is missing, so a run that
+      // stopped halfway can be repeated; rows the committee already filled in are left alone.
+      const seedKey = (fields) => fields.TicketType || fields.Title;
+      const existing = isNew ? [] : await getAll(graph, `/sites/${site.id}/lists/${found.id}/items?$expand=fields($select=Title,TicketType)`);
+      const have = new Set(existing.map((item) => seedKey(item.fields || {})));
+      const missing = list.seed.filter((fields) => !have.has(seedKey(fields)));
+      for (const fields of missing) {
+        await graph(`/sites/${site.id}/lists/${found.id}/items`, { method: 'POST', body: { fields } });
+      }
+      if (missing.length) {
+        report.seeded.push(`${list.displayName} (${missing.length} rows)`);
+        log(`Added starting rows: ${list.displayName} (${missing.length})`);
+      }
+    }
+
+    report.env[envName(list.key)] = found.id;
+  }
+  return report;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const siteIndex = args.indexOf('--site');
+  const siteUrl = siteIndex >= 0 ? args[siteIndex + 1] : '';
+  const dryRun = args.includes('--dry-run');
+  if (!siteUrl) {
+    console.error('Usage: node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> [--dry-run]');
+    process.exit(2);
+  }
+  let graph = null;
+  if (!dryRun) {
+    const { GRAPH_TENANT_ID: tenantId, GRAPH_CLIENT_ID: clientId, GRAPH_CLIENT_SECRET: clientSecret } = process.env;
+    if (!tenantId || !clientId || !clientSecret) {
+      console.error('Set GRAPH_TENANT_ID, GRAPH_CLIENT_ID and GRAPH_CLIENT_SECRET in this terminal first (see docs/registration/setup.md).');
+      process.exit(2);
+    }
+    const { createGraphClient } = require('../src/graph');
+    graph = createGraphClient({ tenantId, clientId, clientSecret });
+  }
+  const report = await provision(graph, siteUrl, { dryRun });
+  if (dryRun) return;
+  console.log('\nDone.');
+  if (report.created.length) console.log(`Lists created: ${report.created.join(', ')}`);
+  if (report.columnsAdded.length) console.log(`Columns added: ${report.columnsAdded.join(', ')}`);
+  console.log('\nAzure app settings for the website (these are IDs, not secrets):');
+  for (const [k, v] of Object.entries(report.env)) console.log(`${k}=${v}`);
+}
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`Setup stopped: ${error.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = { provision, parseSite, envName };

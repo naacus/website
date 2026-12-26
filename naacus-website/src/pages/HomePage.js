@@ -8,6 +8,7 @@ import {
   buildConventionIcs,
   getConventionUpdatesMailto,
   getOpenRegistrationUrl,
+  registrationLinkProps,
   getDaysUntilConvention,
 } from '../data/convention2027';
 import { eventsData } from '../data/eventsData';
@@ -681,7 +682,7 @@ function HomePage() {
 
   const confLinks = [
     { key: 'programme', href: convention2027.pagePath },
-    { key: 'registration', href: registrationUrl || REGISTRATION_SECTION, external: Boolean(registrationUrl) },
+    { key: 'registration', href: registrationUrl || REGISTRATION_SECTION, external: Boolean(registrationUrl && /^https?:/i.test(registrationUrl)) },
     { key: 'travel', href: `${convention2027.pagePath}#map` },
     { key: 'sponsor', href: '/donation' },
   ];
@@ -751,7 +752,7 @@ function HomePage() {
             </div>
             <div className={mergeClasses(styles.actions, styles.stackActions)}>
               {registrationUrl ? (
-                <Button variant="sun" size="lg" className={styles.glow} href={registrationUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackConventionCTA('register', 'home')}>
+                <Button variant="sun" size="lg" className={styles.glow} href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => trackConventionCTA('register', 'home')}>
                   {t('conference2027.registerNow')}
                 </Button>
               ) : (

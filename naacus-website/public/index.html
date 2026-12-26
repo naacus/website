@@ -34,6 +34,21 @@
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      // Registration confirmation: keep the order lookup out of analytics. Move ?order=&session=
+      // into this tab's storage and off the address before the first page view is sent.
+      (function () {
+        try {
+          if (location.pathname.indexOf('/2027/register/confirmation') !== 0) return;
+          var p = new URLSearchParams(location.search);
+          var order = p.get('order');
+          var session = p.get('session');
+          if (!order || !session) return;
+          // Kept in memory too, for browsers that block storage; the address is cleaned either way.
+          window.__naacusOrderLookup = { order: order, session: session };
+          try { sessionStorage.setItem('naacus27-order-lookup', JSON.stringify(window.__naacusOrderLookup)); } catch (e) { /* memory copy */ }
+          history.replaceState(null, '', location.pathname);
+        } catch (e) { /* URLSearchParams or history missing: very old browser */ }
+      })();
       gtag('js', new Date());
       gtag('config', 'G-0PWQTGEVJ6');
     </script>

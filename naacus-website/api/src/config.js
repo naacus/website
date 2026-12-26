@@ -1,0 +1,58 @@
+'use strict';
+
+// Server settings from the Static Web App's application settings (never from the browser).
+// Dates, prices, capacity, sessions and items are not here: the committee keeps them in the
+// SharePoint lists (see eventData.js). A missing setting keeps registration closed.
+
+const LIST_SETTINGS = {
+  settingsListId: 'SHAREPOINT_SETTINGS_LIST_ID',
+  ticketPricesListId: 'SHAREPOINT_TICKET_PRICES_LIST_ID',
+  sessionsListId: 'SHAREPOINT_SESSIONS_LIST_ID',
+  itemsListId: 'SHAREPOINT_ITEMS_LIST_ID',
+  ordersListId: 'SHAREPOINT_ORDERS_LIST_ID',
+  attendeesListId: 'SHAREPOINT_ATTENDEES_LIST_ID',
+  sessionChoicesListId: 'SHAREPOINT_SESSION_CHOICES_LIST_ID',
+  itemOrdersListId: 'SHAREPOINT_ITEM_ORDERS_LIST_ID',
+};
+
+function loadConfig(env = process.env) {
+  const graph = {
+    tenantId: env.GRAPH_TENANT_ID || '',
+    clientId: env.GRAPH_CLIENT_ID || '',
+    clientSecret: env.GRAPH_CLIENT_SECRET || '',
+    siteId: env.SHAREPOINT_SITE_ID || '',
+  };
+  Object.entries(LIST_SETTINGS).forEach(([key, name]) => { graph[key] = env[name] || ''; });
+  return {
+    enabled: env.REGISTRATION_ENABLED === 'true',
+    siteUrl: (env.SITE_URL || 'https://www.naacus.org').replace(/\/$/, ''),
+    currency: (env.REGISTRATION_CURRENCY || 'usd').toLowerCase(),
+    stripe: {
+      secretKey: env.STRIPE_SECRET_KEY || '',
+      webhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
+    },
+    graph,
+    mail: {
+      from: env.REGISTRATION_MAIL_FROM || '',
+      replyTo: env.REGISTRATION_REPLY_TO || 'info@naacus.org',
+    },
+  };
+}
+
+/** Names of the settings still missing before orders can be taken. */
+function missingSettings(config) {
+  const missing = [];
+  if (!config.enabled) missing.push('REGISTRATION_ENABLED');
+  if (!config.stripe.secretKey) missing.push('STRIPE_SECRET_KEY');
+  if (!config.stripe.webhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
+  const g = config.graph;
+  if (!g.tenantId) missing.push('GRAPH_TENANT_ID');
+  if (!g.clientId) missing.push('GRAPH_CLIENT_ID');
+  if (!g.clientSecret) missing.push('GRAPH_CLIENT_SECRET');
+  if (!g.siteId) missing.push('SHAREPOINT_SITE_ID');
+  Object.entries(LIST_SETTINGS).forEach(([key, name]) => { if (!g[key]) missing.push(name); });
+  if (!config.mail.from) missing.push('REGISTRATION_MAIL_FROM');
+  return missing;
+}
+
+module.exports = { loadConfig, missingSettings, LIST_SETTINGS };
