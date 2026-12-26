@@ -524,6 +524,21 @@
       "checkedIn": "Arrivée",
       "items": "Articles à remettre",
       "itemsGiven": "Articles remis"
-    }
+    },
+    "scan": "Scanner un code",
+    "scanNext": "Scanner le code suivant",
+    "scanTitle": "Scanner un code d’accueil",
+    "scanTip": "Pointez l’appareil photo vers le code. L’inscription s’ouvre toute seule.",
+    "scanWrong": "Ce n’est pas un code d’accueil NAACUS 2027. Essayez un autre code ou cherchez par nom.",
+    "scanSearch": "Pas de code ? Cherchez par nom",
+    "scanCancel": "Annuler",
+    "cameraBlockedTitle": "L’appareil photo est bloqué",
+    "cameraBlockedText": "Pour scanner les codes, autorisez l’appareil photo pour www.naacus.org dans les réglages du téléphone. En attendant, cherchez par nom ou numéro d’inscription.",
+    "cameraMissingTitle": "Aucun appareil photo disponible",
+    "cameraMissingText": "Cet appareil n’a pas d’appareil photo utilisable par la page. Cherchez par nom ou numéro d’inscription.",
+    "offlineTitle": "Hors ligne · les changements ne sont pas enregistrés",
+    "offlineText": "Reconnectez-vous au Wi-Fi ou aux données mobiles. Les interrupteurs reviennent avec la connexion.",
+    "backOnline": "De nouveau en ligne. Vous pouvez de nouveau enregistrer les arrivées.",
+    "showLabel": "Afficher"
   }
 }

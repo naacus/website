@@ -62,6 +62,8 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       Object.assign(person, patch);
       return checkinRow(person);
     },
+    async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },
+    async listPaidItemOrders() { return copy(itemOrders.filter((r) => r.status === 'paid')); },
     async readSettings() { return JSON.parse(JSON.stringify(eventLists.settings || [])); },
     async findOrderByPaymentIntent(paymentIntentId) {
       const order = [...orders.values()].find((o) => o.stripePaymentIntentId === paymentIntentId);

@@ -143,7 +143,7 @@ const LISTS = [
     editedBy: 'site',
     columns: [
       t('OrderNumber', { indexed: true }),
-      { name: 'OrderStatus', type: 'choice', choices: ORDER_STATUS },
+      { name: 'OrderStatus', type: 'choice', choices: ORDER_STATUS, indexed: true },
       n('Position'),
       { name: 'AttendeeType', type: 'choice', choices: TICKET_TYPES },
       t('Pass'), t('Days'), t('FirstName'), t('LastName'), t('BadgeName'), t('Email'),

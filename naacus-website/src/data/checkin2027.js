@@ -62,3 +62,53 @@ export function matches(person, query) {
 export const conferenceTime = (iso, language) => (iso
   ? new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { hour: language === 'fr' ? '2-digit' : 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date(iso))
   : '');
+
+export const REGISTRATION_NUMBER_RE = /^NAACUS27-[A-Z0-9]{4,10}$/;
+
+/** The registration number in a scanned code: our check-in link, or the bare number. */
+export function numberFromScan(text) {
+  const raw = String(text || '').trim();
+  if (REGISTRATION_NUMBER_RE.test(raw.toUpperCase())) return raw.toUpperCase();
+  try {
+    const url = new URL(raw);
+    const r = (url.searchParams.get('r') || '').toUpperCase();
+    if (/(^|\.)naacus\.org$|^localhost$/.test(url.hostname) && url.pathname.startsWith(CHECKIN_PATH) && REGISTRATION_NUMBER_RE.test(r)) return r;
+  } catch {
+    // not a link
+  }
+  return null;
+}
+
+/**
+ * Makes the check-in page installable as its own app while it is open: its manifest, icon and
+ * name replace the website's, and the offline cache (public/checkin-sw.js) is registered for
+ * /2027/checkin only. Returns a function that puts the website's tags back.
+ */
+export function applyCheckinAppTags(doc = document) {
+  const changed = [];
+  const set = (selector, create, attrs) => {
+    let el = doc.head.querySelector(selector);
+    const created = !el;
+    if (!el) { el = create(); doc.head.appendChild(el); }
+    const before = {};
+    Object.entries(attrs).forEach(([name, value]) => { before[name] = el.getAttribute(name); el.setAttribute(name, value); });
+    changed.push({ el, created, before });
+  };
+  const link = (rel) => () => Object.assign(doc.createElement('link'), { rel });
+  const meta = (name) => () => { const m = doc.createElement('meta'); m.setAttribute('name', name); return m; };
+  set('link[rel="manifest"]', link('manifest'), { href: '/checkin-manifest.json' });
+  set('link[rel="apple-touch-icon"]', link('apple-touch-icon'), { href: '/icons/checkin-apple-180.png' });
+  set('meta[name="theme-color"]', meta('theme-color'), { content: '#041a47' });
+  set('meta[name="apple-mobile-web-app-capable"]', meta('apple-mobile-web-app-capable'), { content: 'yes' });
+  set('meta[name="mobile-web-app-capable"]', meta('mobile-web-app-capable'), { content: 'yes' });
+  set('meta[name="apple-mobile-web-app-title"]', meta('apple-mobile-web-app-title'), { content: 'Check-in' });
+  return () => changed.reverse().forEach(({ el, created, before }) => {
+    if (created) { el.remove(); return; }
+    Object.entries(before).forEach(([name, value]) => (value === null ? el.removeAttribute(name) : el.setAttribute(name, value)));
+  });
+}
+
+export function registerCheckinWorker() {
+  if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/checkin-sw.js', { scope: CHECKIN_PATH }).catch(() => {});
+}

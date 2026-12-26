@@ -1,4 +1,6 @@
-import { groupByRegistration, matches, conferenceTime, loginUrl } from './checkin2027';
+import {
+  groupByRegistration, matches, conferenceTime, loginUrl, numberFromScan, applyCheckinAppTags,
+} from './checkin2027';
 
 test('groups people by registration, in position order', () => {
   const groups = groupByRegistration([
@@ -23,4 +25,24 @@ test('times are shown in Philadelphia time', () => {
 
 test('sign-in returns to the same page', () => {
   expect(loginUrl('/2027/checkin?r=NAACUS27-AB')).toBe('/.auth/login/aad?post_login_redirect_uri=%2F2027%2Fcheckin%3Fr%3DNAACUS27-AB');
+});
+
+
+test('a scanned code gives the registration number from our link or the bare number', () => {
+  expect(numberFromScan('https://www.naacus.org/2027/checkin?r=NAACUS27-7KQ2MD')).toBe('NAACUS27-7KQ2MD');
+  expect(numberFromScan('naacus27-7kq2md')).toBe('NAACUS27-7KQ2MD');
+  expect(numberFromScan('https://evil.example/2027/checkin?r=NAACUS27-7KQ2MD')).toBeNull();
+  expect(numberFromScan('https://www.naacus.org/donate')).toBeNull();
+  expect(numberFromScan('hello')).toBeNull();
+});
+
+test('the app tags replace the website ones while the page is open, then come back', () => {
+  document.head.innerHTML = '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000">';
+  const restore = applyCheckinAppTags(document);
+  expect(document.head.querySelector('link[rel="manifest"]').getAttribute('href')).toBe('/checkin-manifest.json');
+  expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute('content')).toBe('Check-in');
+  restore();
+  expect(document.head.querySelector('link[rel="manifest"]').getAttribute('href')).toBe('/manifest.json');
+  expect(document.head.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#000000');
+  expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]')).toBeNull();
 });

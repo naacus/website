@@ -1,18 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button } from '../components/ui';
 import useNoIndex from '../components/registration/useNoIndex';
+import { formatDayShort } from '../components/registration/RegistrationExtras';
+import CheckinScanner from '../components/checkin/CheckinScanner';
 import {
-  CHECKIN_PATH, checkAccess, conferenceTime, fetchAttendees, groupByRegistration, loginUrl, logoutUrl, matches, saveAttendee,
+  CHECKIN_PATH, REGISTRATION_NUMBER_RE, applyCheckinAppTags, checkAccess, conferenceTime, fetchAttendees, groupByRegistration,
+  loginUrl, logoutUrl, matches, registerCheckinWorker, saveAttendee,
 } from '../data/checkin2027';
 
 // The check-in desk for volunteers (approved mockup: phone "scan, tick, done" and the arrivals
 // screen). A QR code opens /2027/checkin?r=<number>; without a number it shows all arrivals.
 
 const REFRESH_MS = 30000;
-const NUMBER_RE = /^NAACUS27-[A-Z0-9]{4,10}$/;
+const BACK_ONLINE_MS = 6000;
 
 const useStyles = makeStyles({
   bar: { backgroundColor: 'var(--blue-950)', color: '#ffffff' },
@@ -89,6 +92,7 @@ const useStyles = makeStyles({
     '@media (prefers-reduced-motion: reduce)': { '::before': { transitionDuration: '0ms' }, '::after': { transitionDuration: '0ms' } },
   },
   switchBusy: { cursor: 'progress', opacity: 0.6 },
+  switchLocked: { cursor: 'not-allowed', opacity: 0.45 },
   switchOn: { '::before': { backgroundColor: 'var(--leaf-700)' }, '::after': { transform: 'translateX(22px)' } },
   // ---- arrivals ----
   tabs: {
@@ -124,13 +128,30 @@ const useStyles = makeStyles({
   pillOn: { backgroundColor: 'var(--leaf-50)', color: 'var(--leaf-700)', fontWeight: 600 },
   cellFlex: { display: 'flex', alignItems: 'center', ...shorthands.gap('6px') },
   empty: { ...shorthands.padding('24px'), color: 'var(--ink-muted)', textAlign: 'center' },
+  scan: {
+    width: '100%', minHeight: '72px', ...shorthands.border('none'), ...shorthands.borderRadius('16px'), backgroundColor: '#f7e600',
+    color: 'var(--blue-950)', fontSize: '21px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    ...shorthands.gap('12px'), ...shorthands.margin('0', '0', '20px'),
+    ':focus-visible': { outlineStyle: 'solid', outlineWidth: '3px', outlineColor: 'var(--blue-500)', outlineOffset: '3px' },
+    '@media (min-width: 761px)': { width: 'auto', minHeight: '56px', fontSize: '17px', ...shorthands.padding('0', '28px') },
+  },
+  scanNext: { ...shorthands.margin('16px', '0', '0') },
+  belowCol: { display: 'flex', flexDirection: 'column', alignItems: 'center', ...shorthands.gap('4px'), ...shorthands.margin('20px', '0', '0') },
+  offline: { backgroundColor: '#a4262c', color: '#ffffff' },
+  online: { backgroundColor: 'var(--leaf-50)', color: 'var(--leaf-700)' },
+  banner: {
+    maxWidth: '1200px', boxSizing: 'border-box', ...shorthands.margin('0', 'auto'), ...shorthands.padding('10px', '32px'), fontSize: '15px',
+    '@media (max-width: 640px)': { ...shorthands.padding('10px', '16px') },
+  },
+  bannerTitle: { display: 'block', fontWeight: 700 },
+  camera: { ...shorthands.margin('0', '0', '20px') },
   alert: {
     ...shorthands.margin('0', '0', '16px'), ...shorthands.padding('12px', '16px'), ...shorthands.borderRadius('10px'),
     backgroundColor: '#fdecea', color: '#8a1c12', fontSize: '15px',
   },
 });
 
-function Switch({ on, label, onChange, busy }) {
+function Switch({ on, label, onChange, busy, locked }) {
   const styles = useStyles();
   return (
     <button
@@ -139,9 +160,10 @@ function Switch({ on, label, onChange, busy }) {
       aria-checked={on}
       aria-label={label}
       aria-busy={busy || undefined}
-      className={mergeClasses(styles.switch, on && styles.switchOn, busy && styles.switchBusy)}
-      // Not disabled while saving: a disabled button would drop the keyboard focus.
-      onClick={() => { if (!busy) onChange(!on); }}
+      aria-disabled={locked || undefined}
+      className={mergeClasses(styles.switch, on && styles.switchOn, busy && styles.switchBusy, locked && styles.switchLocked)}
+      // Not disabled while saving or offline: a disabled button would drop the keyboard focus.
+      onClick={() => { if (!busy && !locked) onChange(!on); }}
     />
   );
 }
@@ -165,17 +187,44 @@ export default function CheckinDeskPage() {
   const [query, setQuery] = useState('');
   const [everyone, setEveryone] = useState(null);
   const [tab, setTab] = useState('desk');
+  const [kept, setKept] = useState(new Set());
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+  const [backOnline, setBackOnline] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [camera, setCamera] = useState(null);
+  const scanRef = useRef(null);
+
+  // Installable as its own app while this page is open (manifest, icon, offline cache).
+  useEffect(() => {
+    const restore = applyCheckinAppTags();
+    registerCheckinWorker();
+    return restore;
+  }, []);
 
   useEffect(() => { checkAccess().then(setAccess); }, []);
 
+  // Each load has a number: an answer for an earlier screen (or an older refresh) is dropped.
+  const loadSeq = useRef(0);
+  // Switches changed on this phone: kept over a refresh that started before they were saved.
+  const local = useRef(new Map());
+  const withLocal = (rows, startedAt) => rows.map((p) => {
+    const mine = local.current.get(p.id);
+    return mine && (mine.savedAt === null || mine.savedAt > startedAt) ? { ...p, ...mine.fields } : p;
+  });
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    if (number && !REGISTRATION_NUMBER_RE.test(number)) { setPeople([]); setLoadError(false); return; }
+    const startedAt = Date.now();
     try {
-      const rows = await fetchAttendees(NUMBER_RE.test(number) ? number : '');
-      setPeople(rows);
+      const rows = await fetchAttendees(number);
+      if (seq !== loadSeq.current) return;
+      setPeople(withLocal(rows, startedAt));
       setLoadError(false);
       setUpdatedAt(new Date().toISOString());
     } catch (error) {
+      if (seq !== loadSeq.current) return;
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setLoadError(true);
     }
@@ -185,37 +234,72 @@ export default function CheckinDeskPage() {
     if (access.state !== 'ready') return undefined;
     setPeople(null);
     setQuery('');
+    setKept(new Set());
     load();
-    if (number) return undefined;
-    const timer = window.setInterval(load, REFRESH_MS);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => { if (navigator.onLine !== false) load(); }, REFRESH_MS);
+    return () => { window.clearInterval(timer); loadSeq.current += 1; };
   }, [access.state, load, number]);
 
+  useEffect(() => {
+    let timer;
+    const goOffline = () => { setOnline(false); setBackOnline(false); };
+    const goOnline = () => {
+      setOnline(true);
+      setBackOnline(true);
+      timer = window.setTimeout(() => setBackOnline(false), BACK_ONLINE_MS);
+      if (access.state === 'ready') load();
+    };
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => { window.removeEventListener('offline', goOffline); window.removeEventListener('online', goOnline); window.clearTimeout(timer); };
+  }, [access.state, load]);
+
+  const found = useCallback((scanned) => { setScanning(false); setCamera(null); navigate(`${CHECKIN_PATH}?r=${scanned}`); }, [navigate]);
+  const failed = useCallback((kind) => { setScanning(false); setCamera(kind); }, []);
+  const closeScan = useCallback(() => { setScanning(false); window.setTimeout(() => scanRef.current?.focus(), 0); }, []);
+  const searchInstead = useCallback(() => {
+    setScanning(false);
+    window.setTimeout(() => document.getElementById(number ? 'checkin-search' : 'arrivals-search')?.focus(), 0);
+  }, [number]);
+
   const update = async (person, patch) => {
+    if (!online) return;
+    const replace = (row) => (rows) => (rows ? rows.map((p) => (p.id === person.id ? row(p) : p)) : rows);
     setBusy((b) => ({ ...b, [person.id]: true }));
     setSaveError(false);
-    setPeople((rows) => rows.map((p) => (p.id === person.id ? { ...p, ...patch } : p)));
+    setKept((ids) => new Set(ids).add(person.id));
+    local.current.set(person.id, { fields: patch, savedAt: null });
+    setPeople(replace((p) => ({ ...p, ...patch })));
     try {
       const saved = await saveAttendee(person.id, patch);
-      setPeople((rows) => rows.map((p) => (p.id === saved.id ? saved : p)));
-    } catch {
-      setPeople((rows) => rows.map((p) => (p.id === person.id ? person : p)));
-      setSaveError(true);
+      local.current.set(person.id, { fields: saved, savedAt: Date.now() });
+      setPeople(replace(() => saved));
+    } catch (error) {
+      local.current.delete(person.id);
+      setPeople(replace(() => person));
+      if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
+      else setSaveError(true);
     } finally {
       setBusy((b) => ({ ...b, [person.id]: false }));
     }
   };
 
-  // The phone screen searches everyone; the list is loaded on first use.
+  // The phone screen searches everyone; the list is loaded on first use (again after a failure).
+  const everyoneLoading = useRef(false);
   const loadEveryone = () => {
-    if (everyone) return;
-    fetchAttendees('').then(setEveryone).catch(() => setEveryone([]));
+    if (everyone || everyoneLoading.current) return;
+    everyoneLoading.current = true;
+    fetchAttendees('').then(setEveryone).catch(() => {}).finally(() => { everyoneLoading.current = false; });
   };
 
   const typeName = (p) => t(`registration2027.types.${p.type}.name`, { defaultValue: p.type || '' });
   const dietText = (p) => [p.dietary && p.dietary !== 'none' ? t(`registration2027.dietary.${p.dietary}`, { defaultValue: p.dietary }) : '', p.dietaryNote]
     .filter(Boolean).join(' · ');
   const time = (iso) => conferenceTime(iso, lang);
+  const daysOf = (p) => (Array.isArray(p.days) ? p.days : String(p.days || '').split(/[,;\s]+/)).filter(Boolean);
+  const passText = (p) => (p.pass === 'day'
+    ? [t('registration2027.tickets.day'), daysOf(p).map((d) => formatDayShort(d, lang)).join(', ')].filter(Boolean).join(' · ')
+    : '');
 
   const bar = (
     <div className={styles.bar}>
@@ -242,6 +326,21 @@ export default function CheckinDeskPage() {
     </div>
   );
 
+  const scanButton = (label, extra) => (
+    <button type="button" ref={scanRef} className={mergeClasses(styles.scan, extra)} onClick={() => { setCamera(null); setScanning(true); }}>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+        <path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3" /><rect x="8" y="8" width="8" height="8" rx="1" />
+      </svg>
+      {label}
+    </button>
+  );
+  const cameraNotice = camera && (
+    <div className={mergeClasses(styles.panel, styles.camera)} role="alert">
+      <h2 className={styles.panelTitle}>{k(camera === 'blocked' ? 'cameraBlockedTitle' : 'cameraMissingTitle')}</h2>
+      <p className={styles.panelText} style={{ marginBottom: 0 }}>{k(camera === 'blocked' ? 'cameraBlockedText' : 'cameraMissingText')}</p>
+    </div>
+  );
+
   let body;
   if (access.state === 'loading' || (access.state === 'ready' && people === null && !loadError)) {
     body = message(k('loading'));
@@ -250,7 +349,7 @@ export default function CheckinDeskPage() {
   } else if (access.state === 'denied') {
     body = message(k('deniedTitle'), k('deniedText', { email: access.email }), <Button variant="secondary" href={logoutUrl(loginUrl(here))}>{k('signInOther')}</Button>);
   } else if (access.state === 'error' || loadError) {
-    body = message(k('error'), null, <Button onClick={() => { setLoadError(false); checkAccess().then(setAccess); }}>{k('retry')}</Button>);
+    body = message(k('error'), null, <Button onClick={() => { setLoadError(false); if (access.state === 'ready') { setPeople(null); load(); } else checkAccess().then(setAccess); }}>{k('retry')}</Button>);
   } else if (number) {
     body = registration();
   } else {
@@ -271,7 +370,7 @@ export default function CheckinDeskPage() {
           placeholder={k('searchLabel')}
           autoComplete="off"
           onFocus={onPick ? loadEveryone : undefined}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setKept(new Set()); }}
         />
         {onPick && query.trim().length >= 2 && list && (
           found.length ? (
@@ -311,6 +410,7 @@ export default function CheckinDeskPage() {
     return (
       <div className={mergeClasses(styles.wrap, styles.narrow)}>
         {saveError && <p className={styles.alert} role="alert">{k('notSaved')}</p>}
+        {cameraNotice}
         <div className={styles.card}>
           <div className={styles.regHead}>
             <h1 className={styles.regNumber}>{first.orderNumber}</h1>
@@ -324,10 +424,10 @@ export default function CheckinDeskPage() {
                 <p className={styles.rowSub}>
                   {p.checkedIn
                     ? k('checkedInAt', { time: time(p.checkedInAt) })
-                    : [typeName(p), p.badgeName && p.badgeName !== p.firstName ? k('badge', { name: p.badgeName }) : '', dietText(p)].filter(Boolean).join(' · ')}
+                    : [typeName(p), passText(p), p.badgeName && p.badgeName !== p.firstName ? k('badge', { name: p.badgeName }) : '', dietText(p)].filter(Boolean).join(' · ')}
                 </p>
               </div>
-              <Switch on={Boolean(p.checkedIn)} busy={busy[p.id]} label={k('switchLabel', { name: p.fullName })} onChange={(on) => update(p, { checkedIn: on })} />
+              <Switch locked={!online} on={Boolean(p.checkedIn)} busy={busy[p.id]} label={k('switchLabel', { name: p.fullName })} onChange={(on) => update(p, { checkedIn: on })} />
             </div>
           ))}
           {itemsHolder && (
@@ -338,7 +438,7 @@ export default function CheckinDeskPage() {
                   <p className={styles.rowName}>{itemsHolder.itemsToHandOut}</p>
                   <p className={styles.rowSub}>{itemsHolder.itemsGiven ? k('itemsGivenAt', { time: time(itemsHolder.itemsGivenAt) }) : k('itemsPaid')}</p>
                 </div>
-                <Switch on={Boolean(itemsHolder.itemsGiven)} busy={busy[itemsHolder.id]} label={k('itemsGiven')} onChange={(on) => update(itemsHolder, { itemsGiven: on })} />
+                <Switch locked={!online} on={Boolean(itemsHolder.itemsGiven)} busy={busy[itemsHolder.id]} label={k('itemsGiven')} onChange={(on) => update(itemsHolder, { itemsGiven: on })} />
               </div>
             </>
           )}
@@ -346,7 +446,8 @@ export default function CheckinDeskPage() {
           <h2 className={styles.section}>{k('searchTitle')}</h2>
           <div className={styles.search}>{searchBox('checkin-search', everyone, true)}</div>
         </div>
-        <div className={styles.below}>
+        <div className={styles.belowCol}>
+          {scanButton(k('scanNext'), styles.scanNext)}
           <Button variant="secondary" onClick={() => navigate(CHECKIN_PATH)}>{k('allArrivals')}</Button>
         </div>
       </div>
@@ -362,16 +463,21 @@ export default function CheckinDeskPage() {
       arrived: (p) => p.checkedIn,
       itemsNotGiven: (p) => p.itemsToHandOut && !p.itemsGiven,
     };
-    const shown = people.filter(filters[tab]).filter((p) => matches(p, query));
-    const groups = groupByRegistration(shown);
     const byNumber = groupByRegistration(people).reduce((m, g) => ({ ...m, [g.number]: g.people }), {});
+    // A search keeps the whole family (the items sit on the first person); a row just switched
+    // stays until the filter or search changes, so the keyboard focus isn't lost.
+    const matchedNumbers = new Set(people.filter((p) => matches(p, query)).map((p) => p.orderNumber));
+    const shown = people.filter((p) => (filters[tab](p) || kept.has(p.id)) && matchedNumbers.has(p.orderNumber));
+    const groups = groupByRegistration(shown);
     return (
       <div className={styles.wrap}>
         <h1 className={styles.h1}>{k('title')}</h1>
         <p className={styles.lead}>{k('intro')}</p>
-        <div className={styles.tabs} role="tablist" aria-label={k('title')}>
+        {scanButton(k('scan'))}
+        {cameraNotice}
+        <div className={styles.tabs} role="group" aria-label={k('showLabel')}>
           {Object.keys(filters).map((key) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} className={mergeClasses(styles.tab, tab === key && styles.tabOn)} onClick={() => setTab(key)}>
+            <button key={key} type="button" aria-pressed={tab === key} className={mergeClasses(styles.tab, tab === key && styles.tabOn)} onClick={() => { setTab(key); setKept(new Set()); }}>
               {k(`tabs.${key}`)}
             </button>
           ))}
@@ -386,7 +492,7 @@ export default function CheckinDeskPage() {
           <div className={styles.toolSearch}>{searchBox('arrivals-search', people, false)}</div>
           {updatedAt && <span className={styles.updated} aria-live="polite">{k('updated', { time: time(updatedAt) })}</span>}
         </div>
-        <div className={styles.tableWrap} role="tabpanel" aria-label={k(`tabs.${tab}`)}>
+        <div className={styles.tableWrap} role="region" aria-label={k(`tabs.${tab}`)} tabIndex={-1}>
           {groups.length ? (
             <table className={styles.table}>
               <thead>
@@ -417,22 +523,22 @@ export default function CheckinDeskPage() {
                         <tr key={p.id}>
                           <td className={styles.td}>
                             {p.fullName}
-                            <span className={mergeClasses(styles.rowSub, styles.narrowOnly)}>{[typeName(p), dietText(p), p.itemsToHandOut].filter(Boolean).join(' · ')}</span>
+                            <span className={mergeClasses(styles.rowSub, styles.narrowOnly)}>{[typeName(p), passText(p), dietText(p), p.itemsToHandOut].filter(Boolean).join(' · ')}</span>
                           </td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{p.badgeName}</td>
-                          <td className={mergeClasses(styles.td, styles.wide)}>{typeName(p)}</td>
+                          <td className={mergeClasses(styles.td, styles.wide)}>{[typeName(p), passText(p)].filter(Boolean).join(' · ')}</td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{p.parish}</td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{dietText(p)}</td>
                           <td className={styles.td}>
                             <span className={styles.cellFlex}>
-                              <Switch on={Boolean(p.checkedIn)} busy={busy[p.id]} label={k('switchLabel', { name: p.fullName })} onChange={(on) => update(p, { checkedIn: on })} />
+                              <Switch locked={!online} on={Boolean(p.checkedIn)} busy={busy[p.id]} label={k('switchLabel', { name: p.fullName })} onChange={(on) => update(p, { checkedIn: on })} />
                               {p.checkedIn && <span className={mergeClasses(styles.pill, styles.pillOn)}>{time(p.checkedInAt)}</span>}
                             </span>
                           </td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{p.itemsToHandOut}</td>
                           <td className={styles.td}>
                             {p.itemsToHandOut && (
-                              <Switch on={Boolean(p.itemsGiven)} busy={busy[p.id]} label={k('itemsGivenFor', { name: p.fullName })} onChange={(on) => update(p, { itemsGiven: on })} />
+                              <Switch locked={!online} on={Boolean(p.itemsGiven)} busy={busy[p.id]} label={k('itemsGivenFor', { name: p.fullName })} onChange={(on) => update(p, { itemsGiven: on })} />
                             )}
                           </td>
                         </tr>
@@ -451,7 +557,21 @@ export default function CheckinDeskPage() {
   return (
     <>
       {bar}
+      {!online && (
+        <div className={styles.offline} role="alert">
+          <p className={mergeClasses(styles.banner)} style={{ margin: '0 auto' }}>
+            <span className={styles.bannerTitle}>{k('offlineTitle')}</span>
+            {k('offlineText')}
+          </p>
+        </div>
+      )}
+      {online && backOnline && (
+        <div className={styles.online} role="status">
+          <p className={styles.banner} style={{ margin: '0 auto', fontWeight: 600 }}>{`✓ ${k('backOnline')}`}</p>
+        </div>
+      )}
       {body}
+      {scanning && <CheckinScanner onFound={found} onFail={failed} onClose={closeScan} onSearch={searchInstead} />}
     </>
   );
 }

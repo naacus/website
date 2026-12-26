@@ -28,6 +28,13 @@
         "Pragma": "no-cache",
         "Expires": "Thu, 01 Jan 1970 00:00:00 GMT"
       }
+    },
+    {
+      "route": "/checkin-sw.js",
+      "headers": {
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/2027/checkin"
+      }
     }
   ],
   "navigationFallback": {

@@ -639,7 +639,22 @@
       "checkedIn": "Checked in",
       "items": "Items to hand out",
       "itemsGiven": "Items given"
-    }
+    },
+    "scan": "Scan code",
+    "scanNext": "Scan next code",
+    "scanTitle": "Scan a check-in code",
+    "scanTip": "Point the camera at the code. The registration opens by itself.",
+    "scanWrong": "This isn’t a NAACUS 2027 check-in code. Try another code or search by name.",
+    "scanSearch": "No code? Search by name",
+    "scanCancel": "Cancel",
+    "cameraBlockedTitle": "The camera is blocked",
+    "cameraBlockedText": "To scan codes, allow the camera for www.naacus.org in the phone’s settings. Meanwhile, search by name or registration number.",
+    "cameraMissingTitle": "No camera available",
+    "cameraMissingText": "This device has no camera the page can use. Search by name or registration number.",
+    "offlineTitle": "Offline · changes aren’t being saved",
+    "offlineText": "Reconnect to Wi-Fi or mobile data. Switches come back when the connection does.",
+    "backOnline": "Back online. You can check people in again.",
+    "showLabel": "Show"
   },
   "events": {
     "lastName": "Last Name",

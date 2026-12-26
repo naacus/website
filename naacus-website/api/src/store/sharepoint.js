@@ -273,8 +273,16 @@ function createSharePointStore(graph, lists) {
     async updateCheckin(id, patch) {
       const fields = {};
       Object.entries(patch).forEach(([key, value]) => { fields[CHECKIN_COLUMNS[key]] = value; });
+      // Saved once SharePoint takes the PATCH: success doesn't depend on reading the row again.
       await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields });
-      return this.getCheckin(id);
+    },
+    async listPaidOrderNumbers() {
+      const items = await findItems(ordersPath, "fields/Status eq 'paid'", 'Title');
+      return new Set(items.map((item) => item.fields.Title));
+    },
+    async listPaidItemOrders() {
+      const items = await findItems(itemOrdersPath, "fields/Status eq 'paid'", itemOrderSelect);
+      return items.map((item) => fromFields(item.fields, ITEM_ORDER_COLUMNS));
     },
     async readSettings() { return rowsOf(lists.settingsListId); },
 

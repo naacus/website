@@ -1,0 +1,17 @@
+{
+  "id": "/2027/checkin",
+  "name": "NAACUS 2027 Check-in",
+  "short_name": "Check-in",
+  "description": "Check-in desk for NAACUS 2027 volunteers.",
+  "start_url": "/2027/checkin",
+  "scope": "/2027/checkin",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#041a47",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/checkin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/checkin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/checkin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

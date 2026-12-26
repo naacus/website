@@ -93,3 +93,45 @@ test('items given only where there are items; strangers and unpaid people can\'t
   const { body: pending } = await createOrder({ config: makeConfig(), stripe: makeStripe(), store, body: validOrder(), now: OPEN_DAY });
   assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: `${pending.number}-1`, body: { checkedIn: true } })).status, 404);
 });
+
+test('"paid" comes from the Orders list, not the copy on the attendee rows', async () => {
+  const store = deskStore();
+  const { body: created } = await createOrder({ config: makeConfig(), stripe: makeStripe(), store, body: validOrder(), now: OPEN_DAY });
+  // The attendee rows say paid (written first) but the order write never happened.
+  const rows = await store.listCheckin(created.number);
+  rows.forEach((r) => { r.orderStatus = 'paid'; });
+  store.listCheckin = async () => rows;
+  store.getCheckin = async (id) => rows.find((r) => r.id === id) || null;
+  assert.deepEqual((await desk.listAttendees({ store, principal: volunteer })).body.attendees, []);
+  assert.deepEqual((await desk.listAttendees({ store, principal: volunteer, number: created.number })).body.attendees, []);
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: rows[0].id, body: { checkedIn: true } })).status, 404);
+});
+
+test('checking in someone already checked in keeps the first time and volunteer', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true }, now: Date.parse('2027-07-29T13:42:00Z') });
+  const again = await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: true }, now: Date.parse('2027-07-29T15:00:00Z') });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.attendee.checkedInAt, '2027-07-29T13:42:00.000Z');
+  assert.equal(again.body.attendee.checkedInBy, 'helper@naacus.org');
+});
+
+test('a missing items line is worked out from the paid item orders, on the first person only', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 2 }] }));
+  const rows = await store.listCheckin(number);
+  const listCheckin = store.listCheckin.bind(store);
+  store.listCheckin = async (n) => (await listCheckin(n)).map((r) => ({ ...r, itemsToHandOut: undefined }));
+  const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const holders = people.filter((p) => p.itemsToHandOut);
+  assert.equal(holders.length, 1);
+  assert.equal(holders[0].itemsToHandOut, '2 × Tote bag');
+  assert.equal((await desk.listAttendees({ store, principal: volunteer })).body.attendees.filter((p) => p.itemsToHandOut).length, 1);
+  const other = people.find((p) => !p.itemsToHandOut);
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: other.id, body: { itemsGiven: true } })).status, 409);
+  const given = await desk.updateAttendee({ store, principal: volunteer, id: holders[0].id, body: { itemsGiven: true } });
+  assert.equal(given.body.attendee.itemsGiven, true);
+  assert.equal(given.body.attendee.itemsToHandOut, '2 × Tote bag');
+});

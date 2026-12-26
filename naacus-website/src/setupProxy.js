@@ -111,7 +111,7 @@ store.createOrder({ number: 'NAACUS27-7KQ2MD', status: 'paid', ticketCount: 4 },
 ]);
 store.setItemsToHandOut('NAACUS27-7KQ2MD', '2 × Conference T-shirt · M, 1 × Conference T-shirt · XL, 1 × Tote bag');
 store.createOrder({ number: 'NAACUS27-H3RW8P', status: 'paid', ticketCount: 2 }, [
-  person(1, 'Marie', 'Kabongo', 'adult', { parish: 'Notre-Dame', dietary: 'halal' }),
+  person(1, 'Marie', 'Kabongo', 'adult', { parish: 'Notre-Dame', dietary: 'halal', pass: 'day', days: '2027-07-30,2027-07-31' }),
   person(2, 'Patrick', 'Kabongo', 'senior', { parish: 'Notre-Dame', badgeName: 'Pat', accessibility: 'Wheelchair access' }),
 ]);
 const mockEmail = process.env.CHECKIN_MOCK_EMAIL || 'volunteer@example.org';

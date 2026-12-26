@@ -9,6 +9,7 @@ const VOLUNTEER_SETTING = 'CheckinVolunteer';
 const VOLUNTEERS_MS = 60 * 1000;
 const NUMBER_RE = /^NAACUS27-[A-Z0-9]{4,10}$/;
 const volunteerCache = new WeakMap();
+const { itemsToHandOut } = require('../checkin');
 
 /** Who is signed in, from the header Static Web Apps adds (clients can't set it themselves). */
 function principalOf(header) {
@@ -52,14 +53,40 @@ async function whoAmI({ store, principal, now }) {
   return { status: 200, body: { email: principal.email, allowed: !no } };
 }
 
-/** GET /api/checkin/attendees[?number=] — paid people only. */
+/**
+ * The items line each registration's first person carries. Payment writes it, but never lets a
+ * failure there block the payment, so a missing line is worked out again from the paid item orders.
+ */
+function withItems(people, itemOrders) {
+  const byOrder = new Map();
+  itemOrders.forEach((item) => byOrder.set(item.orderNumber, [...(byOrder.get(item.orderNumber) || []), item]));
+  const first = new Map();
+  people.forEach((p) => {
+    const holder = first.get(p.orderNumber);
+    if (!holder || Number(p.position) < Number(holder.position)) first.set(p.orderNumber, p);
+  });
+  return people.map((p) => {
+    if (first.get(p.orderNumber) !== p || p.itemsToHandOut) return p;
+    const text = itemsToHandOut(byOrder.get(p.orderNumber) || []);
+    return text ? { ...p, itemsToHandOut: text } : p;
+  });
+}
+
+/**
+ * GET /api/checkin/attendees[?number=] — paid registrations only. "Paid" is read from the Orders
+ * list: the copy on each attendee row is written first and may be ahead of the order.
+ */
 async function listAttendees({ store, principal, number = '', now }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   const wanted = String(number || '').trim().toUpperCase();
   if (wanted && !NUMBER_RE.test(wanted)) return { status: 400, body: { code: 'invalid_number' } };
-  const people = await store.listCheckin(wanted || null);
-  return { status: 200, body: { attendees: people.filter((p) => p.orderStatus === 'paid') } };
+  if (wanted) {
+    const [order, people, items] = await Promise.all([store.getOrder(wanted), store.listCheckin(wanted), store.getItemOrders(wanted)]);
+    return { status: 200, body: { attendees: order?.status === 'paid' ? withItems(people, items) : [] } };
+  }
+  const [paid, people, items] = await Promise.all([store.listPaidOrderNumbers(), store.listCheckin(null), store.listPaidItemOrders()]);
+  return { status: 200, body: { attendees: withItems(people.filter((p) => paid.has(p.orderNumber)), items) } };
 }
 
 /** POST /api/checkin/attendees/{id} with { checkedIn?: boolean, itemsGiven?: boolean }. */
@@ -67,25 +94,38 @@ async function updateAttendee({ store, principal, id, body, now = Date.now() }) 
   const no = await refuse({ store, principal, now });
   if (no) return no;
   if (!/^[A-Za-z0-9-]{1,40}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
+  const wantsCheckin = typeof body?.checkedIn === 'boolean';
+  const wantsItems = typeof body?.itemsGiven === 'boolean';
+  if (!wantsCheckin && !wantsItems) return { status: 400, body: { code: 'nothing_to_change' } };
+
+  const person = await store.getCheckin(id);
+  const order = person && await store.getOrder(person.orderNumber);
+  if (!person || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
+
   const patch = {};
+  if (wantsItems && !person.itemsToHandOut) {
+    // A missing items line is filled in from the paid item orders, on the first person only.
+    const [people, items] = await Promise.all([store.listCheckin(person.orderNumber), store.getItemOrders(person.orderNumber)]);
+    const holder = withItems(people, items).find((p) => p.id === person.id);
+    if (!holder?.itemsToHandOut) return { status: 409, body: { code: 'no_items' } };
+    patch.itemsToHandOut = holder.itemsToHandOut;
+  }
+  // Asking for the state already saved changes nothing: the first time and volunteer are kept.
   const at = new Date(now).toISOString();
-  if (typeof body?.checkedIn === 'boolean') {
+  if (wantsCheckin && body.checkedIn !== Boolean(person.checkedIn)) {
     Object.assign(patch, body.checkedIn
       ? { checkedIn: true, checkedInAt: at, checkedInBy: principal.email }
       : { checkedIn: false, checkedInAt: null, checkedInBy: null });
   }
-  if (typeof body?.itemsGiven === 'boolean') {
+  if (wantsItems && body.itemsGiven !== Boolean(person.itemsGiven)) {
     Object.assign(patch, body.itemsGiven
       ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email }
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
   }
-  if (!Object.keys(patch).length) return { status: 400, body: { code: 'nothing_to_change' } };
-  const person = await store.getCheckin(id);
-  if (!person || person.orderStatus !== 'paid') return { status: 404, body: { code: 'not_found' } };
-  if (patch.itemsGiven !== undefined && !person.itemsToHandOut) return { status: 409, body: { code: 'no_items' } };
-  return { status: 200, body: { attendee: await store.updateCheckin(id, patch) } };
+  if (Object.keys(patch).length) await store.updateCheckin(id, patch);
+  return { status: 200, body: { attendee: { ...person, ...patch } } };
 }
 
 const clearVolunteerCache = (store) => volunteerCache.delete(store);
 
-module.exports = { principalOf, volunteersOf, whoAmI, listAttendees, updateAttendee, clearVolunteerCache, VOLUNTEER_SETTING };
+module.exports = { principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, clearVolunteerCache, VOLUNTEER_SETTING };
