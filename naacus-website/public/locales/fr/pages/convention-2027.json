@@ -2,7 +2,7 @@
   "convention2027Page": {
     "eyebrow": "Conférence nationale 2027",
     "partners": "Organisée par NAACUS",
-    "lead": "Rejoignez à Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la Conférence nationale NAACUS 2027.",
+    "lead": "Rejoignez dans la région de Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la Conférence nationale NAACUS.",
     "ctaUpdates": "Recevoir les nouvelles de la conférence",
     "ctaRegister": "S'inscrire",
     "ctaCalendar": "Ajouter au calendrier",
@@ -10,8 +10,8 @@
     "countdownDays": "jours restants",
     "countdownDays_one": "jour restant",
     "countdownToday": "La conférence s'ouvre aujourd'hui",
-    "liveNow": "En cours à Philadelphie",
-    "pastEvent": "Merci de nous avoir rejoints à Philadelphie",
+    "liveNow": "En ce moment dans la région de Philadelphie",
+    "pastEvent": "Merci de nous avoir rejoints dans la région de Philadelphie",
     "factsTitle": "L'essentiel",
     "factWhen": "Quand",
     "factWhere": "Où",
@@ -20,7 +20,7 @@
     "factFormat": "Format",
     "factFormatValue": "En présentiel",
     "scheduleEyebrow": "Programme",
-    "scheduleTitle": "Quatre jours à Philadelphie",
+    "scheduleTitle": "Quatre jours dans la région de Philadelphie",
     "scheduleLead": "La Conférence nationale NAACUS 2027 se tient du jeudi 29 juillet au dimanche 1er août 2027. Le programme détaillé jour par jour sera publié ici.",
     "schedulePart1": "Partie 1",
     "schedulePart2": "Partie 2",
@@ -46,11 +46,11 @@
     "detailsCta": "Voir les détails de la conférence",
     "flyerAlt": "Affiche « Réservez la date » de la conférence NAACUS 2027",
     "backToEvents": "Tous les événements",
-    "jsonLdDescription": "La conférence nationale NAACUS à Philadelphie, Pennsylvanie, du 29 juillet au 1er août 2027.",
+    "jsonLdDescription": "La Conférence nationale NAACUS 2027 à Neumann University à Aston (Pennsylvanie), dans la région de Philadelphie, du 29 juillet au 1er août 2027.",
     "revamp": {
       "eyebrowOpen": "Les inscriptions sont ouvertes",
-      "lede": "Rejoignez à Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la fête.",
-      "whereShort": "Philadelphie, PA",
+      "lede": "Rejoignez dans la région de Philadelphie des catholiques africains de tous les États-Unis pour la prière, la fraternité, la formation et la fête.",
+      "whereShort": "Région de Philadelphie · Neumann University",
       "countdown": "Compte à rebours",
       "earlyBird": "Tarif préférentiel",
       "until": "Jusqu’au {{date}}",
@@ -58,8 +58,8 @@
       "open": "Ouvertes",
       "openingSoon": "Ouverture prochaine",
       "programmeEyebrow": "Programme",
-      "programmeTitle_one": "Une journée à Philadelphie",
-      "programmeTitle_other": "{{words}} à Philadelphie",
+      "programmeTitle_one": "Une journée dans la région de Philadelphie",
+      "programmeTitle_other": "{{words}} dans la région de Philadelphie",
       "day": {
         "first": "Journée d’ouverture",
         "middle": "Jour {{n}}",
@@ -122,9 +122,17 @@
         "programme": "Programme",
         "registration": "Inscription",
         "map": "Plan",
-        "travel": "Hôtel et transport"
+        "travel": "Hôtel et transport",
+        "venue": "Lieu"
       },
-      "mapEyebrow": "Plan de la conférence"
+      "mapEyebrow": "Plan de la conférence",
+      "venue": {
+        "eyebrow": "Lieu · Région de Philadelphie",
+        "area": "Juste à côté de Philadelphie, dans le comté de Delaware. L’aéroport international de Philadelphie (PHL) est le plus proche.",
+        "directions": "Itinéraire",
+        "openMap": "Ouvrir la carte de la conférence",
+        "mapTitle": "Carte de Neumann University, Aston (Pennsylvanie)"
+      }
     },
     "carousel": {
       "label": "Photos d’arrière-plan",
@@ -137,7 +145,7 @@
       "credits": "Crédits photo :",
       "slides": {
         "skyline": {
-          "caption": "Philadelphie, notre ville d’accueil",
+          "caption": "Philadelphie, notre région d’accueil",
           "alt": "Les gratte-ciel du centre de Philadelphie au coucher du soleil, avec One Liberty Place et les tours Comcast"
         },
         "cathedral": {
@@ -158,7 +166,7 @@
   "registration2027": {
     "back": "Conférence nationale NAACUS 2027",
     "title": "S’inscrire à la conférence",
-    "meta": "Du 29 juillet au 1er août 2027 · Philadelphie, PA",
+    "meta": "Du 29 juillet au 1er août 2027 · Région de Philadelphie · Neumann University",
     "loading": "Chargement du formulaire d’inscription…",
     "unavailable": "L’inscription n’est pas disponible pour le moment. Réessayez dans quelques minutes ou écrivez à {{email}}.",
     "steps": {
@@ -372,13 +380,13 @@
       "checking": "Confirmation de votre paiement…",
       "pendingTitle": "Nous confirmons votre paiement",
       "pendingText": "Cela prend généralement quelques secondes. Vous pouvez garder cette page ouverte ; nous vous enverrons aussi un courriel.",
-      "headline": "Vous êtes inscrit. À bientôt à Philadelphie !",
+      "headline": "Vous êtes inscrit. À bientôt dans la région de Philadelphie !",
       "numberLabel": "Votre numéro d’inscription est",
       "emailSent": "Nous avons envoyé une confirmation à {{email}}. Cela peut prendre quelques minutes : vérifiez aussi vos courriels indésirables. Stripe envoie un reçu de paiement séparé.",
       "when": "Quand",
       "whenValue": "Du 29 juillet au 1er août 2027",
       "where": "Où",
-      "whereValue": "Philadelphie, PA",
+      "whereValue": "Région de Philadelphie · Neumann University, Aston (Pennsylvanie)",
       "paid": "Payé",
       "attendees": "Participants",
       "hotel": "Hôtel",
@@ -451,7 +459,7 @@
       "optional": "facultatif",
       "lede": "Vendus par NAACUS pour la conférence et payés avec votre inscription.",
       "pickupTitle": "À retirer à l’accueil.",
-      "pickupText": "Vos articles vous attendent avec vos badges à Philadelphie. Ils ne sont pas expédiés.",
+      "pickupText": "Vos articles vous attendent avec vos badges sur place, à la conférence. Ils ne sont pas expédiés.",
       "size": "Taille",
       "addSize": "Ajouter la taille {{size}}",
       "inOrder": "Dans votre commande :",

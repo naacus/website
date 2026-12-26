@@ -71,13 +71,13 @@ const pageIntentConfig = {
   },
   '/2027': {
     en: {
-      audience: 'Members, clergy and families planning to attend the NAACUS 2027 National Conference in Philadelphia.',
+      audience: 'Members, clergy and families planning to attend the NAACUS 2027 National Conference at Neumann University, in the Philadelphia area.',
       understanding: 'This page gives the conference dates, location and ways to take part so people can plan early.',
       nextStepLabel: 'Ask About the Conference',
       nextStepPath: '/contact',
     },
     fr: {
-      audience: 'Membres, clergé et familles qui prévoient de participer à la Conférence nationale NAACUS 2027 à Philadelphie.',
+      audience: 'Membres, clergé et familles qui prévoient de participer à la Conférence nationale NAACUS 2027 à Neumann University, dans la région de Philadelphie.',
       understanding: 'Cette page présente les dates, le lieu et les façons de participer pour préparer sa venue à l’avance.',
       nextStepLabel: 'Poser une question sur la conférence',
       nextStepPath: '/contact',

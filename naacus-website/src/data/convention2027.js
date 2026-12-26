@@ -10,7 +10,8 @@ export const convention2027 = {
   pagePath: '/2027',
   startDate: '2027-07-29',
   endDate: '2027-08-01',
-  location: 'Philadelphia, Pennsylvania',
+  location: 'Neumann University, Aston, Pennsylvania',
+  // The conference's name and identity stay "Philadelphia"; the venue is in the Philadelphia area.
   city: 'Philadelphia',
   region: 'PA',
   country: 'US',
@@ -31,7 +32,15 @@ export const convention2027 = {
   ],
   // Owner input pending (see docs/project/website-redesign-plan-dec-2026.md §7).
   theme: null,
-  venue: null, // { name, address, mapUrl }
+  // Confirmed by the committee in December 2026.
+  venue: {
+    name: 'Neumann University',
+    address: '1 N Neumann Dr',
+    locality: 'Aston Township',
+    postalCode: '19014',
+    lat: 39.87556,
+    lng: -75.44047,
+  },
   hotel: null, // { name, bookingUrl, cutoffDate }
   registration: null, // { url, opensOn, closesOn, tiers: [] }
   programme: [],
@@ -129,13 +138,18 @@ export const buildConventionIcs = (event = convention2027, { url = 'https://www.
     `DTSTART;VALUE=DATE:${icsDate(event.startDate)}`,
     `DTEND;VALUE=DATE:${icsDate(addOneDay(event.endDate))}`,
     `SUMMARY:${icsEscape(event.title)}`,
-    `LOCATION:${icsEscape(event.location)}`,
+    `LOCATION:${icsEscape(venueAddressLine(event))}`,
     `DESCRIPTION:${icsEscape(description || url)}`,
     `URL:${url}`,
     'END:VEVENT',
     'END:VCALENDAR',
     '',
   ].join('\r\n');
+
+/** "Neumann University, 1 N Neumann Dr, Aston Township, PA 19014" (falls back to the general location). */
+export const venueAddressLine = (event = convention2027) => (event.venue
+  ? `${event.venue.name}, ${event.venue.address}, ${event.venue.locality}, ${event.region} ${event.venue.postalCode}`
+  : event.location);
 
 /** schema.org Event structured data, limited to verified fields. */
 export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '' } = {}) => {
@@ -156,10 +170,11 @@ export const buildConventionJsonLd = (event = convention2027, { url = 'https://w
       name: event.venue?.name || event.location,
       address: {
         '@type': 'PostalAddress',
-        addressLocality: event.city,
+        addressLocality: event.venue?.locality || event.city,
         addressRegion: event.region,
         addressCountry: event.country,
         ...(event.venue?.address ? { streetAddress: event.venue.address } : {}),
+        ...(event.venue?.postalCode ? { postalCode: event.venue.postalCode } : {}),
       },
     },
     organizer: [

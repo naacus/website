@@ -36,7 +36,7 @@ const allEventsSource = [
   },
   {
     ...convention2027,
-    description: 'Gather with African Catholics from across the United States in Philadelphia for prayer, fellowship, and formation.',
+    description: 'Gather with African Catholics from across the United States in the Philadelphia area for prayer, fellowship, and formation.',
     status: 'upcoming',
   },
 ];
