@@ -149,6 +149,11 @@ const LISTS = [
       t('Pass'), t('Days'), t('FirstName'), t('LastName'), t('BadgeName'), t('Email'),
       t('Parish'), t('Diocese'), t('Dietary'), t('DietaryNote'),
       { name: 'Accessibility', type: 'note' },
+      // Check-in desk: the site writes the items on each registration's first person when it is
+      // paid; volunteers tick Checked in and Items given.
+      { name: 'ItemsToHandOut', displayName: 'Items to hand out', type: 'note' },
+      { name: 'CheckedIn', displayName: 'Checked in', type: 'boolean' },
+      { name: 'ItemsGiven', displayName: 'Items given', type: 'boolean' },
     ],
   },
   {

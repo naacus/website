@@ -26,6 +26,8 @@ function loadConfig(env = process.env) {
   return {
     enabled: env.REGISTRATION_ENABLED === 'true',
     siteUrl: (env.SITE_URL || 'https://www.naacus.org').replace(/\/$/, ''),
+    // Optional: the check-in screen's address, with {number} for the registration number.
+    checkinUrl: env.REGISTRATION_CHECKIN_URL || '',
     currency: (env.REGISTRATION_CURRENCY || 'usd').toLowerCase(),
     stripe: {
       secretKey: env.STRIPE_SECRET_KEY || '',

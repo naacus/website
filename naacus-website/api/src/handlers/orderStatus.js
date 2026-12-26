@@ -2,6 +2,7 @@
 
 const { isRegistrationNumber } = require('../registrationNumber');
 const { markPaidFromSession, inLanguage } = require('./payment');
+const { checkinUrl } = require('../checkin');
 
 const SESSION_RE = /^cs_[A-Za-z0-9_]{10,200}$/;
 
@@ -39,6 +40,8 @@ async function getOrderStatus({ config, stripe, store, sendConfirmation, number,
       email: order.payerEmail,
       language: order.language,
       pass: order.pass,
+      // The check-in code's link, only once the registration is paid.
+      checkinUrl: order.status === 'paid' ? checkinUrl(config, order.number) : null,
       days: order.pass === 'day' && order.days ? String(order.days).split(',').filter(Boolean) : [],
       ticketCount: order.ticketCount,
       currency: order.currency,

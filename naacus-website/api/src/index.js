@@ -13,6 +13,7 @@ const { createOrder } = require('./handlers/createOrder');
 const { handleWebhook } = require('./handlers/webhook');
 const { getOrderStatus } = require('./handlers/orderStatus');
 const { cancelOrder } = require('./handlers/cancelOrder');
+const { checkinUrl } = require('./checkin');
 const { createRateLimiter } = require('./rateLimit');
 
 let deps = null;
@@ -29,7 +30,7 @@ function getDeps() {
     config,
     stripe,
     store: graph ? createSharePointStore(graph, config.graph) : null,
-    sendConfirmation: graph && config.mail.from ? createMailer(graph, config.mail) : async () => { throw new Error('mail not configured'); },
+    sendConfirmation: graph && config.mail.from ? createMailer(graph, config.mail, { checkinUrl: (number) => checkinUrl(config, number) }) : async () => { throw new Error('mail not configured'); },
   };
   return deps;
 }

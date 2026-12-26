@@ -100,6 +100,26 @@ and the server takes no orders.
 4. Also try: cancelling on Stripe's page (banner, nothing charged), a refund from Stripe
    (status `refunded`), and an unknown promo code.
 
+## 6. Check-in at the conference
+
+Each paid registration gets a **check-in code** (QR) in its confirmation email and on the
+confirmation page. The code holds only a link to the committee's check-in screen, filtered to
+the registration number. That screen is inside the committee's private SharePoint site, so
+anyone else who scans a code sees nothing.
+
+1. **Attendees columns** (`node scripts/provision-sharepoint.js` adds them; it needs
+   `fullcontrol` while it runs): `ItemsToHandOut` (written by the site on each registration's
+   first person when it is paid), `CheckedIn` and `ItemsGiven` (ticked by volunteers).
+2. **Attendees views**: `Check-in desk` (paid, grouped by registration number, with Checked in,
+   Items to hand out and Items given), `Not arrived yet`, `Arrived`, `Items not given`. The QR
+   link opens `Check-in desk` with `?FilterField1=OrderNumber&FilterValue1=<number>`.
+3. **Optional app setting** `REGISTRATION_CHECKIN_URL`: another check-in address, with
+   `{number}` where the registration number goes. Without it the site uses
+   `https://naacus.sharepoint.com/sites/NAACUS2027/Lists/Attendees/Check-in%20desk.aspx?FilterField1=OrderNumber&FilterValue1={number}`.
+
+If the columns are not there yet, payments still go through: the site only logs that it could
+not write the items to hand out.
+
 ## Local development
 
 `npm start` runs the real server code (`src/setupProxy.js`) against an in-memory copy of the
