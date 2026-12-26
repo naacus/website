@@ -62,7 +62,7 @@ const LISTS = [
       { Title: 'Young adult', TicketType: 'young_adult', TitleFr: 'Jeune adulte', WhoEn: '18 to 30', WhoFr: '18 à 30 ans', CountsAsAdult: true, SortOrder: 3, Status: 'Draft' },
       { Title: 'Youth', TicketType: 'youth', TitleFr: 'Jeune', WhoEn: '13 to 17', WhoFr: '13 à 17 ans', CountsAsAdult: false, SortOrder: 4, Status: 'Draft' },
       { Title: 'Child', TicketType: 'child', TitleFr: 'Enfant', WhoEn: '5 to 12', WhoFr: '5 à 12 ans', CountsAsAdult: false, SortOrder: 5, Status: 'Draft' },
-      { Title: 'Infant', TicketType: 'infant', TitleFr: 'Bébé', WhoEn: 'Under 5', WhoFr: 'Moins de 5 ans', CountsAsAdult: false, SortOrder: 6, Status: 'Draft', EarlyBirdPrice: 0, RegularPrice: 0, LatePrice: 0 },
+      { Title: 'Infant', TicketType: 'infant', TitleFr: 'Bébé', WhoEn: 'Under 5', WhoFr: 'Moins de 5 ans', CountsAsAdult: false, SortOrder: 6, Status: 'Draft', EarlyBirdPrice: 0, RegularPrice: 0, LatePrice: 0, DayPassPrice: 0 },
       { Title: 'Clergy and religious', TicketType: 'clergy', TitleFr: 'Clergé et religieux', WhoEn: 'Priests, deacons, sisters, brothers, seminarians', WhoFr: 'Prêtres, diacres, religieuses, religieux, séminaristes', CountsAsAdult: true, SortOrder: 7, Status: 'Draft' },
     ],
   },

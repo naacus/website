@@ -1,7 +1,49 @@
 'use strict';
 
-// Marking an order paid, shared by the webhook and the status check. Only ever called with a
-// Checkout session the server itself read from Stripe (signed event or API call).
+// Marking an order paid, shared by the webhook, the status check and the stale-order sweep.
+// Only ever called with a Checkout session the server itself read from Stripe (signed event or
+// API call).
+
+const { loadEventData } = require('../eventData');
+
+// The email claim: while the email is being sent, ConfirmationSentAt holds the claim time moved
+// back 100 years (a date before 2000). Once sent it holds the real time. A claim older than ten
+// minutes belongs to a call that stopped (timeout, restart): another call may take it over.
+const CLAIM_SHIFT_YEARS = 100;
+const CLAIM_LIFETIME_MS = 10 * 60 * 1000;
+const claimValue = (now) => {
+  const d = new Date(now);
+  d.setUTCFullYear(d.getUTCFullYear() - CLAIM_SHIFT_YEARS);
+  return d.toISOString();
+};
+function claimState(value, now) {
+  if (!value) return 'free';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime()) || d.getUTCFullYear() >= 2000) return 'sent';
+  d.setUTCFullYear(d.getUTCFullYear() + CLAIM_SHIFT_YEARS);
+  return now.getTime() - d.getTime() > CLAIM_LIFETIME_MS ? 'free' : 'claimed';
+}
+
+/** Session and item names in the payer's language, from the committee's lists when they still exist. */
+async function inLanguage(store, language, choices, items, now) {
+  if (language !== 'fr') return { choices, items };
+  let event = null;
+  try {
+    event = await loadEventData(store, { now: now.getTime() });
+  } catch {
+    return { choices, items };
+  }
+  return {
+    choices: choices.map((c) => {
+      const s = event.sessions.find((x) => x.id === c.sessionId);
+      return s?.title?.fr ? { ...c, sessionTitle: s.title.fr } : c;
+    }),
+    items: items.map((i) => {
+      const it = event.items.find((x) => x.id === i.itemId);
+      return it?.title?.fr ? { ...i, label: i.option ? `${it.title.fr} · ${i.option}` : it.title.fr } : i;
+    }),
+  };
+}
 
 async function markPaidFromSession({ config, store, sendConfirmation, session, now = new Date(), log = () => {} }) {
   const number = session.metadata?.registrationNumber || session.client_reference_id;
@@ -17,41 +59,40 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
     || (session.payment_status === 'no_payment_required' && session.status === 'complete');
   if (!settled) return { handled: false, reason: 'not paid yet' };
 
-  let current = order;
-  if (order.status !== 'paid' && order.status !== 'refunded') {
-    const patch = {
-      status: 'paid',
-      paidAt: now.toISOString(),
-      amountPaidCents: session.amount_total || 0,
-      stripeSessionId: session.id,
-      stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id,
-    };
-    await store.updateOrder(number, patch);
-    current = { ...order, ...patch };
-  }
+  // Paid only if still unpaid when written: a refund that lands first is final.
+  const { order: current } = await store.changeOrder(number, (o) => (o.status === 'paid' || o.status === 'refunded' ? null : {
+    status: 'paid',
+    paidAt: now.toISOString(),
+    amountPaidCents: session.amount_total || 0,
+    stripeSessionId: session.id,
+    stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id,
+  }));
+  if (current.status !== 'paid') return { handled: true, number };
 
-  if (current.status === 'paid') {
-    // Held seats and items become the payer's; waiting-list places stay on the waiting list.
-    // Both steps only move rows that are still held, so a repeated event changes nothing.
-    await store.setSessionChoiceStatus(number, ['held'], 'confirmed');
-    await store.setItemOrderStatus(number, ['held'], 'paid');
-  }
+  // Held seats and items become the payer's; waiting-list places stay on the waiting list.
+  // Both steps only move rows that are still held, so a repeated event changes nothing.
+  await store.setSessionChoiceStatus(number, ['held'], 'confirmed');
+  await store.setItemOrderStatus(number, ['held'], 'paid');
 
   // The webhook and the confirmation page can get here at the same moment, and each event may
   // arrive twice: only the call that claims the order sends the email.
-  if (!current.confirmationSentAt && current.status === 'paid' && await store.claimConfirmation(number, new Date().toISOString())) {
+  const claim = await store.changeOrder(number, (o) => (o.status === 'paid' && claimState(o.confirmationSentAt, now) === 'free'
+    ? { confirmationSentAt: claimValue(now) } : null));
+  if (claim.changed) {
     try {
       const [attendees, choices, items] = await Promise.all([
         store.getAttendees(number), store.getSessionChoices(number), store.getItemOrders(number),
       ]);
-      await sendConfirmation(current, attendees, { siteUrl: config.siteUrl, choices, items });
+      const named = await inLanguage(store, current.language, choices, items, now);
+      await sendConfirmation(claim.order, attendees, { siteUrl: config.siteUrl, ...named });
     } catch (error) {
       // Give the claim back so the next attempt (Stripe's retry) sends it.
-      await store.releaseConfirmation(number).catch(() => {});
+      await store.changeOrder(number, () => ({ confirmationSentAt: null })).catch(() => {});
       throw error;
     }
+    await store.changeOrder(number, () => ({ confirmationSentAt: new Date().toISOString() }));
   }
   return { handled: true, number };
 }
 
-module.exports = { markPaidFromSession };
+module.exports = { markPaidFromSession, inLanguage, claimState, claimValue };

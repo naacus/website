@@ -6,8 +6,8 @@ import { Button, Eyebrow } from '../components/ui';
 import { getConventionUpdatesMailto } from '../data/convention2027';
 import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import {
-  fetchCatalog, submitOrder, cancelOrder, rememberCheckout, takeCheckout, reconcileDraft, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
-  validateStep, stepOfField, toPayload, fieldId, ticketCount, sessionProgress, slotId,
+  fetchCatalog, submitOrder, cancelOrder, rememberCheckout, openCheckout, forgetCheckout, handOverLookup, reconcileDraft, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
+  validateStep, stepOfField, toPayload, fieldId, ticketCount, sessionProgress, slotId, CONFIRMATION_PATH,
 } from '../data/registration2027';
 import {
   RegistrationHero, StepBar, OrderSummary, ErrorSummary, WithEmail, STEP_KEYS,
@@ -158,7 +158,9 @@ export default function Registration2027Page() {
   const styles = useStyles();
   const location = useLocation();
   const language = (i18n.language || 'en').startsWith('fr') ? 'fr' : 'en';
-  const cancelled = new URLSearchParams(location.search).get('cancelled') === '1';
+  const navigate = useNavigate();
+  // Back from Stripe: by its "Back" link (?cancelled=1) or the browser's Back button.
+  const returning = new URLSearchParams(location.search).get('cancelled') === '1' || Boolean(openCheckout());
   // The page itself always asks the server, which decides (REGISTRATION_ENABLED, the SharePoint
   // dates and prices): the committee can test it from a direct link before it opens. The
   // site's buttons stay on "Save the date" until featureFlags.showConvention2027Registration.
@@ -167,7 +169,9 @@ export default function Registration2027Page() {
   const [catalog, setCatalog] = useState(null);
   const [loadState, setLoadState] = useState('loading');
   const [draft, setDraft] = useState(() => loadDraft(language));
-  const [step, setStep] = useState(() => (cancelled && ticketCount(loadDraft(language).tickets) ? 5 : 1));
+  const [step, setStep] = useState(() => (returning && ticketCount(loadDraft(language).tickets) ? 5 : 1));
+  // none | checking | cancelled | unresolved: the Checkout the payer left, until its outcome is known.
+  const [checkoutState, setCheckoutState] = useState('none');
   const [errors, setErrors] = useState({});
   const [openIndex, setOpenIndex] = useState(0);
   const [focusDay, setFocusDay] = useState(null);
@@ -180,36 +184,78 @@ export default function Registration2027Page() {
   const started = useRef(false);
   const firstRender = useRef(true);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      // Back from Stripe without paying: release that order first, so its places show as free.
-      const open = cancelled ? takeCheckout() : null;
-      if (open) await cancelOrder(open.number, open.session);
-      const { ok, body } = await fetchCatalog();
-      if (!active) return;
-      if (!ok) {
-        setLoadState(body?.state === 'not_open' ? 'not_open' : 'unavailable');
-        return;
-      }
-      setCatalog(body);
-      setLoadState(body.state);
-      // A draft saved earlier may hold choices the committee has since withdrawn.
-      if (body.state === 'open') {
-        setDraft((current) => {
-          const result = reconcileDraft(current, body);
-          if (result.removed) setStaleRemoved(true);
-          return result.draft;
-        });
-      }
-    })();
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  /**
+   * The payer left for Stripe and came back. Close that Checkout and free its places; if it was
+   * paid (or is being paid) meanwhile, show the confirmation instead. The saved session stays
+   * until the outcome is known, and Pay waits for it, so nobody pays twice.
+   */
+  const resolveCheckout = useCallback(async () => {
+    const open = openCheckout();
+    if (!open) return 'none';
+    setCheckoutState('checking');
+    const { ok, status, body } = await cancelOrder(open.number, open.session);
+    if (ok && (body.status === 'cancelled' || body.status === 'expired')) {
+      forgetCheckout();
+      setCheckoutState('cancelled');
+      sendToGoogleAnalytics('registration_payment_cancelled', { event_category: 'registration' });
+      return 'cancelled';
+    }
+    if ((ok && (body.status === 'paid' || body.status === 'refunded')) || status === 409) {
+      handOverLookup(open.number, open.session);
+      forgetCheckout();
+      navigate(CONFIRMATION_PATH, { replace: true });
+      return 'paid';
+    }
+    if (status === 404) {
+      forgetCheckout();
+      setCheckoutState('none');
+      return 'none';
+    }
+    setCheckoutState('unresolved');
+    return 'unresolved';
+  }, [navigate]);
+
+  const loadCatalog = useCallback(async (isActive = () => true) => {
+    const { ok, body } = await fetchCatalog();
+    if (!isActive()) return;
+    if (!ok) {
+      setLoadState(body?.state === 'not_open' ? 'not_open' : 'unavailable');
+      return;
+    }
+    setCatalog(body);
+    setLoadState(body.state);
+    // A draft saved earlier may hold choices the committee has since withdrawn.
+    if (body.state === 'open') {
+      setDraft((current) => {
+        const result = reconcileDraft(current, body);
+        if (result.removed) {
+          setStaleRemoved(true);
+          // Nothing left to register: start again from the tickets.
+          if (!ticketCount(result.draft.tickets)) setStep(1);
+        }
+        return result.draft;
+      });
+    }
   }, []);
 
   useEffect(() => {
-    if (cancelled) sendToGoogleAnalytics('registration_payment_cancelled', { event_category: 'registration' });
-  }, [cancelled]);
+    let active = true;
+    (async () => {
+      // Release a Checkout left open first, so its places show as free in the catalog.
+      if ((await resolveCheckout()) === 'paid') return;
+      await loadCatalog(() => active);
+    })();
+    // The browser's Back button can restore this page from its cache without reloading it.
+    const onShow = async (event) => {
+      if (!event.persisted) return;
+      if ((await resolveCheckout()) !== 'paid') await loadCatalog();
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      active = false;
+      window.removeEventListener('pageshow', onShow);
+    };
+  }, [resolveCheckout, loadCatalog]);
 
   useEffect(() => { saveDraft(draft); }, [draft]);
 
@@ -354,6 +400,17 @@ export default function Registration2027Page() {
     }
     setSubmitting(true);
     setFormError('');
+    // An earlier Checkout whose outcome is still unknown: settle it before opening another.
+    if (checkoutState === 'checking' || checkoutState === 'unresolved') {
+      const outcome = await resolveCheckout();
+      if (outcome === 'paid') return;
+      if (outcome === 'unresolved') {
+        setSubmitting(false);
+        setFormError(t('registration2027.errors.server'));
+        setTimeout(() => errorRef.current?.focus(), 0);
+        return;
+      }
+    }
     sendToGoogleAnalytics('begin_checkout', { currency: (catalog.currency || 'usd').toUpperCase(), value: total / 100, items_count: count });
     const { ok, status, body } = await submitOrder(toPayload(draft, catalog));
     const localCheckout = process.env.NODE_ENV === 'development' && /^\/2027\/register\/confirmation\?/.test(body.checkoutUrl || '');
@@ -380,6 +437,9 @@ export default function Registration2027Page() {
 
   const jump = (item) => {
     const parts = item.field.split('.');
+    // The field may be on another step (a server answer can list session and item errors).
+    const target = stepOfField(item.field);
+    if (target && target !== step) setStep(target);
     if (item.field.startsWith('attendees.')) setOpenIndex(Number(parts[1]));
     if (parts[0] === 'attendees' && parts[2] === 'slot') setFocusDay({ day: parts[3].slice(0, 10) });
     if (item.field.startsWith('sessions.')) {
@@ -462,7 +522,7 @@ export default function Registration2027Page() {
               <p className={styles.bannerText}>{t('registration2027.review.staleText')}</p>
             </div>
           )}
-          {cancelled && step === 5 && (
+          {checkoutState === 'cancelled' && step === 5 && (
             <div className={styles.banner} role="status">
               <p className={styles.bannerTitle}>{t('registration2027.review.cancelled')}</p>
               <p className={styles.bannerText}>{t('registration2027.review.cancelledText')}</p>

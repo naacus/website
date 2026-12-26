@@ -91,7 +91,14 @@ function buildIcs(number, siteUrl) {
 function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [] }) {
   const lang = order.language === 'fr' ? 'fr' : 'en';
   const t = TEXT[lang];
-  const people = attendees.map((a) => `${a.firstName} ${a.lastName} · ${t.types[a.type] || a.type} · ${t.passes[a.pass] || a.pass}`);
+  // A day pass names its days: "Day pass (Fri, Jul 30 · Sat, Jul 31)".
+  const dayList = order.pass === 'day' && order.days
+    ? String(order.days).split(',').filter(Boolean).map((d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', {
+      weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
+    })).join(' · ')
+    : '';
+  const passName = (pass) => `${t.passes[pass] || pass}${pass === 'day' && dayList ? ` (${dayList})` : ''}`;
+  const people = attendees.map((a) => `${a.firstName} ${a.lastName} · ${t.types[a.type] || a.type} · ${passName(a.pass)}`);
   const live = (row) => row.status !== 'cancelled' && row.status !== 'refunded';
   const sessionLines = attendees.flatMap((a) => choices
     .filter((c) => c.position === a.position && live(c))

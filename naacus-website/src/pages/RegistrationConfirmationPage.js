@@ -10,8 +10,11 @@ import { RegistrationHero, WithEmail } from '../components/registration/Registra
 import { formatDayShort, formatTime } from '../components/registration/RegistrationExtras';
 import useNoIndex from '../components/registration/useNoIndex';
 
+// Every 2 seconds for the first half-minute, then more slowly (up to once a minute) for as long
+// as the page stays open: the pending message tells visitors they can keep it open.
 const POLL_MS = 2000;
 const POLL_LIMIT = 15;
+const nextDelay = (tries) => (tries < POLL_LIMIT ? POLL_MS : Math.min(60000, 5000 * 2 ** Math.min(4, Math.floor((tries - POLL_LIMIT) / 3))));
 
 const useStyles = makeStyles({
   wrap: {
@@ -110,9 +113,12 @@ export default function RegistrationConfirmationPage() {
       const { ok, status, body } = await fetchOrderStatus(number, session);
       if (!active) return;
       if (!ok) {
-        if (status === 404) setState('not_found');
-        else if (tries < POLL_LIMIT) timer = setTimeout(check, POLL_MS);
-        else setState('pending');
+        if (status === 404) {
+          setState('not_found');
+          return;
+        }
+        if (tries >= POLL_LIMIT) setState('pending');
+        timer = setTimeout(check, nextDelay(tries));
         return;
       }
       setOrder(body);
@@ -121,7 +127,7 @@ export default function RegistrationConfirmationPage() {
       } else if (body.status === 'refunded') {
         setState('refunded');
       } else if (body.status === 'pending') {
-        if (tries < POLL_LIMIT) timer = setTimeout(check, POLL_MS);
+        timer = setTimeout(check, nextDelay(tries));
         setState(tries < POLL_LIMIT ? 'checking' : 'pending');
       } else {
         setState('incomplete');
@@ -199,7 +205,10 @@ export default function RegistrationConfirmationPage() {
           <div className={styles.panelSection}>
             <h3 className={styles.panelTitle}>{k('attendees')}</h3>
             <p className={styles.panelText}>{order.attendees.map((a) => `${a.firstName} ${a.lastName}, ${typeName(a.type)}`).join(' · ')}</p>
-            <p className={styles.panelText} style={{ color: 'var(--ink-muted)' }}>{t(`registration2027.tickets.${order.pass}`)}</p>
+            <p className={styles.panelText} style={{ color: 'var(--ink-muted)' }}>
+              {t(`registration2027.tickets.${order.pass}`)}
+              {order.pass === 'day' && order.days?.length > 0 && ` · ${order.days.map((d) => formatDayShort(d, language)).join(', ')}`}
+            </p>
           </div>
           {order.items?.length > 0 && (
             <div className={styles.panelSection}>

@@ -1,7 +1,7 @@
 'use strict';
 
 const { isRegistrationNumber } = require('../registrationNumber');
-const { markPaidFromSession } = require('./payment');
+const { markPaidFromSession, inLanguage } = require('./payment');
 
 const SESSION_RE = /^cs_[A-Za-z0-9_]{10,200}$/;
 
@@ -26,9 +26,10 @@ async function getOrderStatus({ config, stripe, store, sendConfirmation, number,
     }
   }
 
-  const [attendees, choices, items] = await Promise.all([
+  const [attendees, rawChoices, rawItems] = await Promise.all([
     store.getAttendees(number), store.getSessionChoices(number), store.getItemOrders(number),
   ]);
+  const { choices, items } = await inLanguage(store, order.language, rawChoices, rawItems, now);
   const live = (row) => row.status !== 'cancelled' && row.status !== 'refunded';
   return {
     status: 200,
@@ -38,6 +39,7 @@ async function getOrderStatus({ config, stripe, store, sendConfirmation, number,
       email: order.payerEmail,
       language: order.language,
       pass: order.pass,
+      days: order.pass === 'day' && order.days ? String(order.days).split(',').filter(Boolean) : [],
       ticketCount: order.ticketCount,
       currency: order.currency,
       amountCents: order.amountPaidCents ?? order.totalCents,

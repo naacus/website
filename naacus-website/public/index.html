@@ -43,9 +43,11 @@
           var order = p.get('order');
           var session = p.get('session');
           if (!order || !session) return;
-          sessionStorage.setItem('naacus27-order-lookup', JSON.stringify({ order: order, session: session }));
+          // Kept in memory too, for browsers that block storage; the address is cleaned either way.
+          window.__naacusOrderLookup = { order: order, session: session };
+          try { sessionStorage.setItem('naacus27-order-lookup', JSON.stringify(window.__naacusOrderLookup)); } catch (e) { /* memory copy */ }
           history.replaceState(null, '', location.pathname);
-        } catch (e) { /* storage blocked: the page still reads the address */ }
+        } catch (e) { /* URLSearchParams or history missing: very old browser */ }
       })();
       gtag('js', new Date());
       gtag('config', 'G-0PWQTGEVJ6');

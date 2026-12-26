@@ -148,6 +148,15 @@ function createSharePointStore(graph, lists) {
     }
   }
 
+  async function syncAttendees(number, status) {
+    const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,OrderStatus');
+    for (const person of people) {
+      if (person.fields.OrderStatus === status) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: { OrderStatus: status } });
+    }
+  }
+
   async function findOrderItem(number) {
     const items = await findItems(ordersPath, `fields/Title eq ${literal(number)}`, orderSelect);
     return items[0] || null;
@@ -183,37 +192,48 @@ function createSharePointStore(graph, lists) {
       // Keep each attendee's order status in step, so the committee can filter the attendee list.
       // Attendees first, order last: if a step fails, the order keeps its old status and a retry
       // runs everything again.
-      if (patch.status) {
-        const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber');
-        for (const person of people) {
-          // eslint-disable-next-line no-await-in-loop
-          await graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: { OrderStatus: patch.status } });
-        }
-      }
+      if (patch.status) await syncAttendees(number, patch.status);
       await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', body: toFields(patch, ORDER_COLUMNS) });
     },
 
-    /** Marks the confirmation email as being sent; false if another call got there first. */
-    async claimConfirmation(number, at) {
-      const item = await findOrderItem(number);
-      if (!item || item.fields.ConfirmationSentAt) return false;
-      try {
-        // If-Match: SharePoint refuses the write (412) when the row changed since it was read.
-        await graph(`${ordersPath}/${item.id}/fields`, {
-          method: 'PATCH',
-          headers: { 'If-Match': item.eTag || item['@odata.etag'] || '*' },
-          body: { ConfirmationSentAt: at },
-        });
-        return true;
-      } catch (error) {
-        if (error.status === 412) return false;
-        throw error;
+    /**
+     * Changes an order only if it is still as it was read: decide(order) returns the patch, or
+     * null for no change. SharePoint refuses the write (412) when another call changed the row
+     * in between; the order is then read again and decided again. A null in the patch clears
+     * that column. Returns { order, changed }.
+     */
+    async changeOrder(number, decide) {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        const item = await findOrderItem(number);
+        if (!item) throw new Error('order not found');
+        const order = fromFields(item.fields, ORDER_COLUMNS);
+        const patch = decide(order);
+        if (!patch) {
+          // A lost race may have left attendees on our status: put them back in step.
+          // eslint-disable-next-line no-await-in-loop
+          if (attempt > 0) await syncAttendees(number, order.status);
+          return { order, changed: false };
+        }
+        // eslint-disable-next-line no-await-in-loop
+        if (patch.status && patch.status !== order.status) await syncAttendees(number, patch.status);
+        const body = toFields(patch, ORDER_COLUMNS);
+        Object.entries(patch).forEach(([key, value]) => { if (value === null && ORDER_COLUMNS[key]) body[ORDER_COLUMNS[key]] = null; });
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', headers: { 'If-Match': item.eTag || item['@odata.etag'] }, body });
+          return { order: { ...order, ...patch }, changed: true };
+        } catch (error) {
+          if (error.status !== 412) throw error;
+        }
       }
+      throw new Error(`order ${number} kept changing`);
     },
 
-    async releaseConfirmation(number) {
-      const item = await findOrderItem(number);
-      if (item) await graph(`${ordersPath}/${item.id}/fields`, { method: 'PATCH', body: { ConfirmationSentAt: null } });
+    /** Pending orders created before this time: holds that may have been left behind. */
+    async findStalePending(beforeIso) {
+      const items = await findItems(ordersPath, `fields/Status eq 'pending' and fields/CreatedAt lt ${literal(beforeIso)}`, orderSelect);
+      return items.map((item) => fromFields(item.fields, ORDER_COLUMNS));
     },
 
     async findOrderByPaymentIntent(paymentIntentId) {

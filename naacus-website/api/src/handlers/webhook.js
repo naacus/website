@@ -54,9 +54,11 @@ async function handleWebhook({ config, stripe, store, sendConfirmation, rawBody,
           }
         }
         if (order) {
-          await store.updateOrder(order.number, {
-            refundedCents: object.amount_refunded,
-            ...(object.refunded ? { status: 'refunded' } : {}),
+          // Refund events can arrive out of order: keep the largest total, and a full refund is final.
+          await store.changeOrder(order.number, (o) => {
+            const refundedCents = Math.max(Number(o.refundedCents) || 0, Number(object.amount_refunded) || 0);
+            const status = object.refunded ? 'refunded' : o.status;
+            return refundedCents === Number(o.refundedCents) && status === o.status ? null : { refundedCents, status };
           });
           // A full refund gives the seats back; a partial refund changes nothing else.
           if (object.refunded) {

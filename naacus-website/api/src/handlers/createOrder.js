@@ -24,8 +24,12 @@ const CHECKOUT_MINUTES = 35;
  * prices it by today's date, saves it as pending (holding session seats and items) and opens a
  * Stripe Checkout session. The browser never sends an amount.
  */
-async function createOrder({ config, stripe, store, body, now = new Date(), log = () => {} }) {
+async function createOrder({ config, stripe, store, sendConfirmation, body, now = new Date(), log = () => {} }) {
   if (missingSettings(config).length) return { status: 503, body: { code: 'unavailable' } };
+  // Free any places left behind by orders that never finished (at most every few minutes).
+  // Required here, not at the top: sweep.js requires this file.
+  await require('../sweep').sweepStaleOrders({ config, stripe, store, sendConfirmation, now, log })
+    .catch((error) => log(`stale-order sweep failed: ${error.message}`));
 
   let event;
   try {
@@ -201,6 +205,9 @@ async function createOrder({ config, stripe, store, body, now = new Date(), log 
   try {
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      // Cards (with Apple Pay and Google Pay) settle at once. Delayed methods such as bank debits
+      // would keep places held for days before failing or succeeding.
+      payment_method_types: ['card'],
       line_items: lineItems,
       customer_email: record.payerEmail,
       client_reference_id: number,
@@ -218,7 +225,16 @@ async function createOrder({ config, stripe, store, body, now = new Date(), log 
     return { status: 503, body: { code: 'unavailable' } };
   }
 
-  await store.updateOrder(number, { stripeSessionId: session.id });
+  try {
+    await store.updateOrder(number, { stripeSessionId: session.id });
+  } catch (error) {
+    // The payer can't be sent to a session the order doesn't know: close it and free the places.
+    // If that fails too, the stale-order sweep releases the order once the session has expired.
+    log(`saving the session for ${number} failed: ${error.message}`);
+    await stripe.checkout.sessions.expire(session.id).catch(() => {});
+    await releaseOrder(store, number, 'cancelled').catch(() => {});
+    return { status: 503, body: { code: 'unavailable' } };
+  }
   // The browser keeps the session id while the payer is at Stripe, so "Back" can release the order.
   return { status: 201, body: { number, checkoutUrl: session.url, session: session.id } };
 }
@@ -247,11 +263,13 @@ async function overbooked(store, event, order, extras, body) {
 
 /** An unpaid order ends: its seats, waiting-list places and items go back on sale. */
 async function releaseOrder(store, number, status) {
+  const order = await store.getOrder(number);
+  if (order && (order.status === 'paid' || order.status === 'refunded')) return;
   // Rows first, order last: if a step fails, the order keeps its old status and the next
-  // attempt (Stripe's retry, or the payer's "Back") runs every step again.
+  // attempt (Stripe's retry, the payer's "Back", or the stale-order sweep) runs every step again.
   await store.setSessionChoiceStatus(number, ['held', 'waiting'], 'cancelled');
   await store.setItemOrderStatus(number, ['held'], 'cancelled');
-  await store.updateOrder(number, { status });
+  if (order) await store.changeOrder(number, (o) => (o.status === 'paid' || o.status === 'refunded' ? null : { status }));
 }
 
 module.exports = { createOrder, releaseOrder };

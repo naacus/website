@@ -422,6 +422,10 @@ function SlotChoice({ slot, person, index, language, error, serverErrors, errorT
   const errorId = `${groupName}-error`;
   const filledUp = slot.sessions.find((s) => serverErrors[`sessions.${s.id}`]);
   const field = `attendees.${index}.slot.${slot.id}`;
+  // Error links focus this slot's first choice that can be taken (a full session without a
+  // waiting list is disabled and can't take focus); "No session" when none can.
+  const target = slot.sessions.findIndex((s) => !(s.full && !s.waitingList));
+  const idOf = (i, s) => (i === target ? fieldId(field) : `${groupName}-${s.id}`);
   return (
     <fieldset className={styles.fieldset} aria-describedby={error || filledUp ? errorId : undefined}>
       <legend className={styles.legend}>{t('registration2027.sessions.chooseOne', { count: slot.sessions.length })}</legend>
@@ -439,14 +443,14 @@ function SlotChoice({ slot, person, index, language, error, serverErrors, errorT
           return (
             <label
               key={s.id}
-              htmlFor={i === 0 ? fieldId(field) : `${groupName}-${s.id}`}
+              htmlFor={idOf(i, s)}
               className={mergeClasses(styles.option, answer === s.id && styles.optionOn, disabled && styles.optionOff)}
             >
               <input
                 type="radio"
                 className={styles.radio}
                 name={groupName}
-                id={i === 0 ? fieldId(field) : `${groupName}-${s.id}`}
+                id={idOf(i, s)}
                 checked={answer === s.id}
                 disabled={disabled}
                 onChange={() => onChange(s.id)}
@@ -459,8 +463,8 @@ function SlotChoice({ slot, person, index, language, error, serverErrors, errorT
             </label>
           );
         })}
-        <label className={mergeClasses(styles.option, answer === 'none' && styles.optionOn)}>
-          <input type="radio" className={styles.radio} name={groupName} checked={answer === 'none'} onChange={() => onChange('none')} />
+        <label htmlFor={target === -1 ? fieldId(field) : `${groupName}-none`} className={mergeClasses(styles.option, answer === 'none' && styles.optionOn)}>
+          <input type="radio" id={target === -1 ? fieldId(field) : `${groupName}-none`} className={styles.radio} name={groupName} checked={answer === 'none'} onChange={() => onChange('none')} />
           <span className={styles.optionTitle}>{t('registration2027.sessions.noSession')}</span>
         </label>
       </div>

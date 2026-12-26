@@ -25,18 +25,44 @@ async function getToken({ tenantId, clientId, clientSecret }, fetchImpl = fetch)
   return tokenCache.value;
 }
 
-function createGraphClient(graphConfig, fetchImpl = fetch) {
+const MAX_TRIES = 4;
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * Waits before another try, or null to give up. SharePoint answers 429 (throttled) without
+ * doing the work, so any request may try again after Retry-After. A 503/504 may or may not have
+ * done the work, so only requests that are safe to repeat (reads and updates) try again: a
+ * repeated POST could add a row twice.
+ */
+function retryDelay(res, method, attempt) {
+  if (attempt >= MAX_TRIES) return null;
+  const safe = method === 'GET' || method === 'PATCH';
+  if (res.status !== 429 && !(safe && (res.status === 503 || res.status === 504))) return null;
+  const after = Number(res.headers?.get?.('Retry-After'));
+  return Math.min(Number.isFinite(after) && after > 0 ? after * 1000 : 500 * 2 ** attempt, 10000);
+}
+
+function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}) {
   return async function graph(path, { method = 'GET', body, headers = {} } = {}) {
-    const token = await getToken(graphConfig, fetchImpl);
-    const res = await fetchImpl(`https://graph.microsoft.com/v1.0${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-        ...headers,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    for (let attempt = 1; ; attempt += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const token = await getToken(graphConfig, fetchImpl);
+      // eslint-disable-next-line no-await-in-loop
+      res = await fetchImpl(`https://graph.microsoft.com/v1.0${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          ...headers,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const delay = retryDelay(res, method, attempt);
+      if (delay === null) break;
+      // eslint-disable-next-line no-await-in-loop
+      await wait(delay);
+    }
     if (res.status === 202 || res.status === 204) return null;
     const data = await res.json().catch(() => null);
     if (!res.ok) {
@@ -49,4 +75,4 @@ function createGraphClient(graphConfig, fetchImpl = fetch) {
   };
 }
 
-module.exports = { createGraphClient };
+module.exports = { createGraphClient, retryDelay };

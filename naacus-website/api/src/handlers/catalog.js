@@ -58,7 +58,21 @@ function publicItems(event, itemsTaken, now) {
  * GET /api/registration/catalog: what the registration form may offer right now.
  * Visitors only ever see open / not_open / closed / sold_out; missing settings read as not_open.
  */
-async function getCatalog({ config, store, now = new Date(), log = () => {} }) {
+// Public counts change constantly but only need to be roughly right for display: they are
+// kept 15 seconds per store, so a busy catalog doesn't read every order each time. Orders
+// always count afresh before reserving (createOrder.js).
+const COUNTS_MS = 15 * 1000;
+const countsCache = new WeakMap();
+async function publicCounts(store, now) {
+  const hit = countsCache.get(store);
+  if (hit && now.getTime() - hit.at < COUNTS_MS) return hit.value;
+  const [places, sessionsTaken, itemsTaken] = await Promise.all([store.countTakenPlaces(), store.countSessionsTaken(), store.countItemsTaken()]);
+  const value = { places, sessionsTaken, itemsTaken };
+  countsCache.set(store, { at: now.getTime(), value });
+  return value;
+}
+
+async function getCatalog({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
   const base = { currency: config.currency, maxTickets: MAX_TICKETS, regions: REGIONS };
   const missing = missingSettings(config);
   if (missing.length) {
@@ -89,12 +103,16 @@ async function getCatalog({ config, store, now = new Date(), log = () => {} }) {
     return { status: 200, body: { ...dated, state: 'not_open' } };
   }
 
+  if (stripe) {
+    await require('../sweep').sweepStaleOrders({ config, stripe, store, sendConfirmation, now, log })
+      .catch((error) => log(`stale-order sweep failed: ${error.message}`));
+  }
+  const { places, sessionsTaken, itemsTaken } = await publicCounts(store, now);
   let placesLeft = null;
   if (event.capacity) {
-    placesLeft = Math.max(0, event.capacity - await store.countTakenPlaces());
+    placesLeft = Math.max(0, event.capacity - places);
     if (placesLeft === 0) return { status: 200, body: { ...dated, state: 'sold_out' } };
   }
-  const [sessionsTaken, itemsTaken] = await Promise.all([store.countSessionsTaken(), store.countItemsTaken()]);
 
   return {
     status: 200,

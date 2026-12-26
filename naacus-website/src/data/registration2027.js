@@ -46,14 +46,22 @@ const CHECKOUT_KEY = 'naacus27-open-checkout';
 export function rememberCheckout(number, session) {
   try { window.sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify({ number, session })); } catch { /* ignore */ }
 }
-export function takeCheckout() {
+/** The Checkout the payer left for, if its outcome isn't known yet (kept until it is). */
+export function openCheckout() {
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(CHECKOUT_KEY) || 'null');
-    window.sessionStorage.removeItem(CHECKOUT_KEY);
     return saved && typeof saved.number === 'string' && typeof saved.session === 'string' ? saved : null;
   } catch {
     return null;
   }
+}
+export function forgetCheckout() {
+  try { window.sessionStorage.removeItem(CHECKOUT_KEY); } catch { /* ignore */ }
+}
+/** Hands the order lookup to the confirmation page without putting it in the address. */
+export function handOverLookup(number, session) {
+  window.__naacusOrderLookup = { order: number, session };
+  try { window.sessionStorage.setItem(LOOKUP_KEY, JSON.stringify(window.__naacusOrderLookup)); } catch { /* memory copy */ }
 }
 
 // public/index.html moves ?order=&session= off the confirmation page's address before Google
@@ -62,9 +70,11 @@ const LOOKUP_KEY = 'naacus27-order-lookup';
 export function readOrderLookup(search) {
   const params = new URLSearchParams(search);
   if (params.get('order') && params.get('session')) return { number: params.get('order'), session: params.get('session') };
+  const valid = (saved) => saved && typeof saved.order === 'string' && typeof saved.session === 'string';
+  if (valid(window.__naacusOrderLookup)) return { number: window.__naacusOrderLookup.order, session: window.__naacusOrderLookup.session };
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(LOOKUP_KEY) || 'null');
-    if (saved && typeof saved.order === 'string' && typeof saved.session === 'string') return { number: saved.order, session: saved.session };
+    if (valid(saved)) return { number: saved.order, session: saved.session };
   } catch {
     // ignore
   }
