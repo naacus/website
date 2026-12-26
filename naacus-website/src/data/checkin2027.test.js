@@ -1,0 +1,26 @@
+import { groupByRegistration, matches, conferenceTime, loginUrl } from './checkin2027';
+
+test('groups people by registration, in position order', () => {
+  const groups = groupByRegistration([
+    { orderNumber: 'B', position: 2 }, { orderNumber: 'A', position: 1 }, { orderNumber: 'B', position: 1 },
+  ]);
+  expect(groups.map((g) => g.number)).toEqual(['B', 'A']);
+  expect(groups[0].people.map((p) => p.position)).toEqual([1, 2]);
+});
+
+test('search ignores case and accents, and finds numbers and badge names', () => {
+  const p = { fullName: 'Hélène Mbuyi', firstName: 'Hélène', lastName: 'Mbuyi', badgeName: 'Lena', orderNumber: 'NAACUS27-7KQ2MD' };
+  expect(matches(p, 'helene')).toBe(true);
+  expect(matches(p, 'lena')).toBe(true);
+  expect(matches(p, '7kq2')).toBe(true);
+  expect(matches(p, 'okafor')).toBe(false);
+});
+
+test('times are shown in Philadelphia time', () => {
+  expect(conferenceTime('2027-07-29T13:42:00Z', 'en')).toBe('9:42 AM');
+  expect(conferenceTime('2027-07-29T13:42:00Z', 'fr')).toBe('09:42');
+});
+
+test('sign-in returns to the same page', () => {
+  expect(loginUrl('/2027/checkin?r=NAACUS27-AB')).toBe('/.auth/login/aad?post_login_redirect_uri=%2F2027%2Fcheckin%3Fr%3DNAACUS27-AB');
+});

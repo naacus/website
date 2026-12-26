@@ -583,6 +583,64 @@
       "summaryNote": "Les articles sont à retirer à l’accueil. Vous payez sur la page sécurisée de Stripe."
     }
   },
+  "checkin2027": {
+    "title": "Accueil des participants",
+    "intro": "Scannez un code ou cherchez, cochez qui est arrivé et remettez les articles.",
+    "signedInAs": "Connecté : {{email}}",
+    "signOut": "Se déconnecter",
+    "signInTitle": "Connectez-vous pour utiliser l’accueil",
+    "signInText": "L’accueil est réservé aux bénévoles de NAACUS 2027. Connectez-vous avec le compte Microsoft que le comité a ajouté à la liste des bénévoles.",
+    "signIn": "Se connecter avec Microsoft",
+    "deniedTitle": "Ce compte n’est pas sur la liste des bénévoles",
+    "deniedText": "Vous êtes connecté avec {{email}}. Demandez au comité de la conférence d’ajouter cette adresse à la liste des bénévoles, ou connectez-vous avec un autre compte.",
+    "signInOther": "Se connecter avec un autre compte",
+    "loading": "Chargement de l’accueil…",
+    "error": "L’accueil est inaccessible. Vérifiez la connexion et réessayez.",
+    "retry": "Réessayer",
+    "notFoundTitle": "Aucune inscription payée avec ce numéro",
+    "notFoundText": "Vérifiez le numéro dans le courriel du participant, ou cherchez par nom.",
+    "paid": "payée",
+    "allDone": "Tout le monde est là · articles remis",
+    "people": "Personnes · {{here}} sur {{count}} arrivées",
+    "badge": "badge « {{name}} »",
+    "checkedInAt": "Arrivé à {{time}}",
+    "itemsTitle": "Articles à remettre",
+    "itemsPaid": "Payés avec l’inscription",
+    "itemsGiven": "Articles remis",
+    "itemsGivenAt": "Remis à {{time}}",
+    "itemsGivenFor": "Articles remis à {{name}}",
+    "note": "{{name}} : {{note}}",
+    "searchTitle": "Pas de code ? Cherchez",
+    "searchLabel": "Nom ou numéro d’inscription",
+    "noMatch": "Aucune inscription payée ne correspond à « {{q}} ».",
+    "allArrivals": "Toutes les arrivées",
+    "notSaved": "Non enregistré. Vérifiez la connexion et réessayez.",
+    "switchLabel": "{{name}} est arrivé",
+    "updated": "Mis à jour à {{time}}",
+    "groupHere": "{{here}} sur {{count}} arrivées",
+    "empty": "Personne à afficher ici.",
+    "tabs": {
+      "desk": "Accueil",
+      "notArrived": "Pas encore arrivés",
+      "arrived": "Arrivés",
+      "itemsNotGiven": "Articles non remis"
+    },
+    "counters": {
+      "arrived": "Arrivés",
+      "notArrived": "Pas encore arrivés",
+      "items": "Personnes avec des articles encore à remettre"
+    },
+    "columns": {
+      "name": "Nom",
+      "badge": "Nom sur le badge",
+      "type": "Type",
+      "parish": "Paroisse",
+      "diet": "Régime ou allergie",
+      "checkedIn": "Arrivée",
+      "items": "Articles à remettre",
+      "itemsGiven": "Articles remis"
+    }
+  },
   "events": {
     "upcomingEvents": "Événements à Venir",
     "pastEvents": "Événements Passés",
@@ -2303,6 +2361,10 @@
       "registration2027Confirmation": {
         "title": "Inscription confirmée | Conférence nationale NAACUS 2027",
         "description": "Votre inscription à la Conférence nationale NAACUS 2027."
+      },
+      "checkin2027": {
+        "title": "Accueil des participants | Conférence nationale NAACUS 2027",
+        "description": "Accueil des participants pour les bénévoles de NAACUS 2027."
       }
     }
   },

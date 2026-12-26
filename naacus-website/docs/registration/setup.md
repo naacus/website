@@ -103,22 +103,32 @@ and the server takes no orders.
 ## 6. Check-in at the conference
 
 Each paid registration gets a **check-in code** (QR) in its confirmation email and on the
-confirmation page. The code holds only a link to the committee's check-in screen, filtered to
-the registration number. That screen is inside the committee's private SharePoint site, so
-anyone else who scans a code sees nothing.
+confirmation page. The code holds only a link to the **check-in desk**,
+`https://www.naacus.org/2027/checkin?r=<registration number>`.
 
-1. **Attendees columns** (`node scripts/provision-sharepoint.js` adds them; it needs
-   `fullcontrol` while it runs): `ItemsToHandOut` (written by the site on each registration's
-   first person when it is paid), `CheckedIn` and `ItemsGiven` (ticked by volunteers).
-2. **Attendees views**: `Check-in desk` (file `Checkin desk.aspx`: SharePoint drops the hyphen; paid, grouped by registration number, with Checked in,
-   Items to hand out and Items given), `Not arrived yet`, `Arrived`, `Items not given`. The QR
-   link opens `Check-in desk` with `?FilterField1=OrderNumber&FilterValue1=<number>`.
-3. **Optional app setting** `REGISTRATION_CHECKIN_URL`: another check-in address, with
-   `{number}` where the registration number goes. Without it the site uses
-   `https://naacus.sharepoint.com/sites/NAACUS2027/Lists/Attendees/Checkin%20desk.aspx?FilterField1=OrderNumber&FilterValue1={number}`.
+**Who can use the desk.** Volunteers sign in with a Microsoft account (work or personal), through
+the website's built-in Microsoft sign-in. The committee lists them in **Registration settings**,
+one row per volunteer: Title `CheckinVolunteer`, Value the email they sign in with (Notes: their
+name). Anyone else who signs in, or scans a code, sees nothing. Changes apply within a minute.
 
-If the columns are not there yet, payments still go through: the site only logs that it could
-not write the items to hand out.
+**What the desk does.**
+- On a phone, a scanned code opens that registration: switch on each person who is here and
+  "Items given"; allergy and accessibility notes show underneath. "No code? Search instead"
+  finds a registration by name or number.
+- `/2027/checkin` without a number shows all arrivals: counters, the tabs Check-in desk, Not
+  arrived yet, Arrived, Items not given, and the same switches. It refreshes every 30 seconds.
+- Each switch saves at once and records the time and the volunteer.
+
+**SharePoint.** Everything is stored on the Attendees list, so the list views (Check-in desk,
+Not arrived yet, Arrived, Items not given) keep working as a backup. Columns:
+`ItemsToHandOut` (written by the site when a registration is paid), `CheckedIn`, `CheckedInAt`,
+`CheckedInBy`, `ItemsGiven`, `ItemsGivenAt`, `ItemsGivenBy` (written by the desk).
+`node scripts/provision-sharepoint.js` adds missing columns (it needs `fullcontrol` while it runs).
+
+**Optional app setting** `REGISTRATION_CHECKIN_URL`: another address for the QR code, with
+`{number}` where the registration number goes. Leave it empty to use the desk.
+
+If a column is missing, payments still go through; the desk reports that it can't save.
 
 ## Local development
 

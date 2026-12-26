@@ -154,6 +154,11 @@ const LISTS = [
       { name: 'ItemsToHandOut', displayName: 'Items to hand out', type: 'note' },
       { name: 'CheckedIn', displayName: 'Checked in', type: 'boolean' },
       { name: 'ItemsGiven', displayName: 'Items given', type: 'boolean' },
+      // Written by the check-in desk at www.naacus.org/2027/checkin: when, and which volunteer.
+      { name: 'CheckedInAt', displayName: 'Checked in at', type: 'datetime' },
+      { name: 'CheckedInBy', displayName: 'Checked in by', type: 'text' },
+      { name: 'ItemsGivenAt', displayName: 'Items given at', type: 'datetime' },
+      { name: 'ItemsGivenBy', displayName: 'Items given by', type: 'text' },
     ],
   },
   {
