@@ -206,8 +206,9 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
       // Cards (with Apple Pay and Google Pay) settle at once. Delayed methods such as bank debits
-      // would keep places held for days before failing or succeeding.
-      payment_method_types: ['card'],
+      // would keep places held for days before failing or succeeding. Since Stripe API 2026-12-16
+      // this is allowed_payment_method_types (payment_method_types is refused).
+      allowed_payment_method_types: ['card'],
       line_items: lineItems,
       customer_email: record.payerEmail,
       client_reference_id: number,

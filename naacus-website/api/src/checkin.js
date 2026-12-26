@@ -7,7 +7,7 @@
 
 const QRCode = require('qrcode');
 
-const DEFAULT_CHECKIN_URL = 'https://naacus.sharepoint.com/sites/NAACUS2027/Lists/Attendees/Check-in%20desk.aspx'
+const DEFAULT_CHECKIN_URL = 'https://naacus.sharepoint.com/sites/NAACUS2027/Lists/Attendees/Checkin%20desk.aspx'
   + '?FilterField1=OrderNumber&FilterValue1={number}';
 
 /** The link inside the QR code for one registration. */
