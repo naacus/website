@@ -17,7 +17,6 @@
 // Entity Services
 export * as membershipService from './membershipService';
 export * as volunteerService from './volunteerService';
-export * as newsletterService from './newsletterService';
 export * as contactService from './contactService';
 export * as donationService from './donationService';
 export * as eventService from './eventService';

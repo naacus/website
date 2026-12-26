@@ -2,7 +2,6 @@
 export const featureFlags = {
   showHomeGallery: true,
   showHomeEvents: false,
-  showHomeNewsletter: false, // also needs siteLinks.newsletterSignupUrl
   // Homepage Contact & Donate (wording from NAACUS leadership; no tax-deductibility claim).
   showHomeDonate: true,
   showHomeContactForm: false,

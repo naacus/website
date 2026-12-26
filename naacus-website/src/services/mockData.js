@@ -20,11 +20,6 @@ const membershipStore = [];
 const volunteerStore = [];
 
 /**
- * Newsletter Subscriber Mock Data
- */
-const newsletterStore = [];
-
-/**
  * Contact Inquiry Mock Data
  */
 const contactStore = [];
@@ -67,7 +62,6 @@ export const getCurrentTimestamp = () => {
 export const mockDataStores = {
   membershipStore,
   volunteerStore,
-  newsletterStore,
   contactStore,
   donationStore,
   eventsStore,
@@ -80,7 +74,6 @@ export const mockDataStores = {
 export const resetAllStores = () => {
   membershipStore.length = 0;
   volunteerStore.length = 0;
-  newsletterStore.length = 0;
   contactStore.length = 0;
   donationStore.length = 0;
   eventsStore = {

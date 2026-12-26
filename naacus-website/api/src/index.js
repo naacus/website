@@ -16,6 +16,9 @@ const { cancelOrder } = require('./handlers/cancelOrder');
 const { checkinUrl } = require('./checkin');
 const checkinDesk = require('./handlers/checkinDesk');
 const { createRateLimiter } = require('./rateLimit');
+const newsletter = require('./newsletter/handlers');
+const { createNewsletterStore } = require('./newsletter/store');
+const { createNewsletterMailer } = require('./newsletter/emails');
 
 let deps = null;
 
@@ -32,6 +35,10 @@ function getDeps() {
     stripe,
     store: graph ? createSharePointStore(graph, config.graph) : null,
     sendConfirmation: graph && config.mail.from ? createMailer(graph, config.mail, { checkinUrl: (number) => checkinUrl(config, number) }) : async () => { throw new Error('mail not configured'); },
+    newsletterStore: graph && config.newsletter.subscribersListId ? createNewsletterStore(graph, config.newsletter) : null,
+    sendNewsletterMail: graph && config.newsletter.from
+      ? createNewsletterMailer(graph, { ...config.newsletter, siteUrl: config.siteUrl })
+      : async () => { throw new Error('newsletter mail not configured'); },
   };
   return deps;
 }
@@ -167,3 +174,45 @@ app.http('registrationStripeWebhook', {
     }));
   },
 });
+
+// ---- Newsletter (www.naacus.org/newsletters, /newsletter/confirm, /newsletter/manage) ----
+const signupLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 });
+const linkLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60 * 1000 });
+const newsletterRoute = (name, route, methods, limiter, run) => app.http(name, {
+  route,
+  methods,
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    if (!limiter.allow(clientIp(request))) return reply({ status: 429, body: { code: 'too_many_requests' } });
+    const d = getDeps();
+    if (!d.newsletterStore) return reply({ status: 503, body: { code: 'unavailable' } });
+    let body = {};
+    if (request.method === 'POST') {
+      const text = await request.text();
+      if (text.length > 8 * 1024) return reply({ status: 413, body: { code: 'too_large' } });
+      try {
+        body = JSON.parse(text || '{}');
+      } catch {
+        return reply({ status: 400, body: { code: 'invalid_json' } });
+      }
+    }
+    try {
+      return reply(await run(request, body, {
+        store: d.newsletterStore,
+        send: d.sendNewsletterMail,
+        now: () => Date.now(),
+        log: (m) => context.log(m),
+      }));
+    } catch (error) {
+      context.error(`newsletter ${name} failed: ${error.message}`);
+      return reply({ status: 503, body: { code: 'unavailable' } });
+    }
+  },
+});
+newsletterRoute('newsletterSubscribe', 'newsletter/subscribe', ['POST'], signupLimiter, (r, body, d) => newsletter.subscribe({ ...d, body }));
+newsletterRoute('newsletterResend', 'newsletter/resend', ['POST'], signupLimiter, (r, body, d) => newsletter.resend({ ...d, body }));
+newsletterRoute('newsletterConfirm', 'newsletter/confirm', ['POST'], linkLimiter, (r, body, d) => newsletter.confirm({ ...d, body }));
+newsletterRoute('newsletterGetPreferences', 'newsletter/preferences', ['GET'], linkLimiter, (r, body, d) => newsletter.getPreferences({ ...d, token: r.query.get('token') }));
+newsletterRoute('newsletterSavePreferences', 'newsletter/preferences', ['POST'], linkLimiter, (r, body, d) => newsletter.savePreferences({ ...d, body }));
+newsletterRoute('newsletterUnsubscribe', 'newsletter/unsubscribe', ['POST'], linkLimiter, (r, body, d) => newsletter.unsubscribe({ ...d, body }));
+newsletterRoute('newsletterResubscribe', 'newsletter/resubscribe', ['POST'], linkLimiter, (r, body, d) => newsletter.resubscribe({ ...d, body }));

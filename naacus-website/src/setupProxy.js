@@ -13,6 +13,9 @@ const { createOrder } = require('../api/src/handlers/createOrder');
 const { getOrderStatus } = require('../api/src/handlers/orderStatus');
 const { cancelOrder } = require('../api/src/handlers/cancelOrder');
 const checkinDesk = require('../api/src/handlers/checkinDesk');
+const newsletter = require('../api/src/newsletter/handlers');
+const { createMemoryNewsletterStore } = require('../api/src/newsletter/store');
+const { manageUrl, confirmUrl } = require('../api/src/newsletter/emails');
 
 const SITE = 'http://localhost:3000';
 const config = loadConfig({
@@ -163,6 +166,18 @@ function readJson(req) {
 
 const send = (res, { status, body }) => res.status(status).json(body);
 
+// Newsletter: the real server code on an in-memory list. Emails are not sent: their links are
+// printed in this terminal, so the confirm and manage pages can be tried.
+const newsletterDeps = {
+  store: createMemoryNewsletterStore(),
+  now: () => Date.now(),
+  log: (m) => console.log(`[newsletter mock] ${m}`),
+  send: async (kind, sub) => {
+    const link = kind === 'confirm' ? confirmUrl(SITE, sub.token, sub.language) : manageUrl(SITE, sub.token, sub.language);
+    console.log(`[newsletter mock] ${kind} email to ${sub.email}: ${link}`);
+  },
+};
+
 module.exports = function setupRegistrationMock(app) {
   app.get('/.auth/me', (req, res) => res.json({ clientPrincipal: mockEmail === 'none' ? null : { identityProvider: 'aad', userDetails: mockEmail, userRoles: ['anonymous', 'authenticated'] } }));
   app.get('/.auth/login/aad', (req, res) => res.redirect(req.query.post_login_redirect_uri || '/'));
@@ -187,4 +202,13 @@ module.exports = function setupRegistrationMock(app) {
   app.get('/api/registration/orders/:number', async (req, res) => send(res, await getOrderStatus({
     config, stripe, store, sendConfirmation, number: req.params.number, sessionId: req.query.session, log,
   })));
+
+  const nl = (run) => async (req, res) => send(res, await run({ ...newsletterDeps, body: await readJson(req) }));
+  app.post('/api/newsletter/subscribe', nl(newsletter.subscribe));
+  app.post('/api/newsletter/resend', nl(newsletter.resend));
+  app.post('/api/newsletter/confirm', nl(newsletter.confirm));
+  app.post('/api/newsletter/preferences', nl(newsletter.savePreferences));
+  app.post('/api/newsletter/unsubscribe', nl(newsletter.unsubscribe));
+  app.post('/api/newsletter/resubscribe', nl(newsletter.resubscribe));
+  app.get('/api/newsletter/preferences', async (req, res) => send(res, await newsletter.getPreferences({ ...newsletterDeps, token: req.query.token })));
 };

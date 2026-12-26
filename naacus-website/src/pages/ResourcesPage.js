@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, CtaBand, Eyebrow, PageHero } from '../components/ui';
-import { getPublishedNewsletters, NEWSLETTER_SUBSCRIBE_MAILTO } from '../data/newslettersData';
+import { getPublishedNewsletters } from '../data/newslettersData';
 import { faqData } from '../data/faqData';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
@@ -291,7 +291,7 @@ function ResourcesPage() {
               {issues.length > 0 ? (
                 <Button size="lg" href="/newsletters" onClick={go('/newsletters')}>{t('resourcesPage.allIssues')}</Button>
               ) : (
-                <Button size="lg" href={NEWSLETTER_SUBSCRIBE_MAILTO}>{t('resourcesPage.subscribe')}</Button>
+                <Button size="lg" href="/newsletters#subscribe" onClick={go('/newsletters#subscribe')}>{t('resourcesPage.subscribe')}</Button>
               )}
             </div>
             {issues.length > 0 ? (

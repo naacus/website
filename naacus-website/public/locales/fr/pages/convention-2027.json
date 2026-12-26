@@ -185,7 +185,6 @@
       "soonTitle": "L’inscription en ligne ouvre bientôt",
       "soonText": "Recevez les nouvelles de la conférence : nous vous dirons le jour de l’ouverture.",
       "opensOn": "L’inscription en ligne ouvre le {{date}}.",
-      "soonCta": "Recevoir les nouvelles de la conférence",
       "closedTitle": "L’inscription en ligne est fermée",
       "closedText": "Écrivez à {{email}} pour savoir s’il est possible de s’inscrire sur place.",
       "closedCta": "Contacter le comité",

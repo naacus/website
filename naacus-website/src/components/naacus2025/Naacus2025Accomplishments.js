@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
-import { getConventionUpdatesMailto } from '../../data/convention2027';
+import { CONVENTION_UPDATES_PATH } from '../../data/convention2027';
 import { Button, CtaBand, PageHero, SectionHeading } from '../ui';
 
 const GALLERY_URL = 'https://www.sikapalens.com/kwame-frimpong---family--kids-birthday-graduation';
@@ -272,7 +272,7 @@ function Naacus2025Accomplishments() {
           primary={t('naacus2025.ctaBandPrimary')}
           primaryHref="/2027"
           secondary={t('naacus2025.ctaBandSecondary')}
-          secondaryHref={getConventionUpdatesMailto()}
+          secondaryHref={CONVENTION_UPDATES_PATH}
         />
       </div>
     </>

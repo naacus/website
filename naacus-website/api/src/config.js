@@ -38,6 +38,13 @@ function loadConfig(env = process.env) {
       from: env.REGISTRATION_MAIL_FROM || '',
       replyTo: env.REGISTRATION_REPLY_TO || 'info@naacus.org',
     },
+    // The newsletter's list may live on another SharePoint site; by default the same one.
+    newsletter: {
+      siteId: env.NEWSLETTER_SITE_ID || graph.siteId,
+      subscribersListId: env.SHAREPOINT_NEWSLETTER_SUBSCRIBERS_LIST_ID || '',
+      from: env.NEWSLETTER_MAIL_FROM || '',
+      replyTo: env.NEWSLETTER_REPLY_TO || 'info@naacus.org',
+    },
   };
 }
 

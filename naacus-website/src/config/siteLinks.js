@@ -10,8 +10,6 @@ export const siteLinks = {
     whatsapp: null, // WhatsApp community invite link
     linkedin: null,
   },
-  // Newsletter signup form action (e.g. the Mailchimp embed URL). Signup stays hidden until set.
-  newsletterSignupUrl: null,
 };
 
 export default siteLinks;

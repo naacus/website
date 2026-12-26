@@ -9,7 +9,7 @@ jest.mock('react-i18next', () => ({
       'conference2027.detailsCta': 'View convention details',
       'events.attendees': 'Attendees',
       'events.dates': 'Dates',
-      'events.emailForUpdates': 'Email for Updates',
+      'events.emailForUpdates': 'Get updates',
       'events.expectedAttendees': 'Expected Attendees',
       'events.highlights': 'Highlights',
       'events.location': 'Location',
@@ -30,19 +30,20 @@ const convention = {
   date: 'July 29-August 1, 2027',
   location: 'Philadelphia, Pennsylvania',
   contactEmail: 'info@naacus.org',
+  pagePath: '/2027',
   registrationUrl: null,
   highlights: ['conference2027.schedule.nationalConvention'],
 };
 
-test('featured event omits absent attendees, translates highlights, and offers email updates', () => {
+test('featured event omits absent attendees, translates highlights, and leads to the updates signup', () => {
   render(<FeaturedEventCard event={convention} />);
 
   expect(screen.queryByText('Attendees')).not.toBeInTheDocument();
   expect(screen.getByText('July 29-August 1, 2027 | NAACUS 2027 National Conference')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /register now/i })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /email for updates/i })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /get updates/i })).toHaveAttribute(
     'href',
-    'mailto:info@naacus.org?subject=NAACUS%202027%20National%20Conference%20updates',
+    '/2027#updates',
   );
 });
 
@@ -58,19 +59,19 @@ test('upcoming event uses a valid registration URL when configured', () => {
     'href',
     'https://example.org/register',
   );
-  expect(screen.queryByRole('link', { name: /email for updates/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /get updates/i })).not.toBeInTheDocument();
 });
 
 test('upcoming event without a valid registration URL or email renders no action', () => {
   render(
     <EventCard
-      event={{ ...convention, contactEmail: null, registrationUrl: '#', highlights: [] }}
+      event={{ ...convention, pagePath: undefined, contactEmail: null, registrationUrl: '#', highlights: [] }}
       isUpcoming
     />,
   );
 
   expect(screen.queryByRole('link', { name: /register now/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /email for updates/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /get updates/i })).not.toBeInTheDocument();
 });
 test('featured event links to its details page and reports each CTA', () => {
   const onCtaClick = jest.fn();
@@ -83,6 +84,11 @@ test('featured event links to its details page and reports each CTA', () => {
   const details = screen.getByRole('link', { name: /view convention details/i });
   expect(details).toHaveAttribute('href', '/2027');
   fireEvent.click(details);
-  fireEvent.click(screen.getByRole('link', { name: /email for updates/i }));
+  fireEvent.click(screen.getByRole('link', { name: /get updates/i }));
   expect(onCtaClick.mock.calls).toEqual([['View details'], ['Get updates']]);
+});
+
+test('another upcoming event with a contact leads to the newsletter signup, never to an email to write', () => {
+  render(<EventCard event={{ ...convention, id: 'retreat', pagePath: undefined, highlights: [] }} isUpcoming />);
+  expect(screen.getByRole('link', { name: /get updates/i })).toHaveAttribute('href', '/newsletters#subscribe');
 });

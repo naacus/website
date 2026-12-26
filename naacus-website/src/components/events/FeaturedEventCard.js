@@ -2,11 +2,11 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { makeStyles, shorthands, Text } from '@fluentui/react-components';
-import { ArrowRight20Regular, Mail20Regular } from '@fluentui/react-icons';
+import { ArrowRight20Regular } from '@fluentui/react-icons';
 import { colors, fonts } from '../../config/theme';
 import { convention2027 } from '../../data/convention2027';
 import { ConventionVisual } from '../ui';
-import { getUpdatesMailto, getValidRegistrationUrl } from './eventActions';
+import { getUpdatesHref, getValidRegistrationUrl } from './eventActions';
 
 const useStyles = makeStyles({
   section: {
@@ -112,7 +112,7 @@ export default function FeaturedEventCard({ event, detailsPath, onCtaClick }) {
 
   if (!event) return null;
   const registrationUrl = getValidRegistrationUrl(event.registrationUrl);
-  const updatesMailto = getUpdatesMailto(event);
+  const updatesHref = getUpdatesHref(event);
   const isConvention = event.id === convention2027.id;
 
   return (
@@ -146,15 +146,14 @@ export default function FeaturedEventCard({ event, detailsPath, onCtaClick }) {
                 <ArrowRight20Regular aria-hidden="true" />
               </Link>
             )}
-            {(registrationUrl || updatesMailto) && (
+            {(registrationUrl || updatesHref) && (
               <a
                 className={`${styles.button} ${detailsPath ? styles.outline : styles.primary}`}
-                href={registrationUrl || updatesMailto}
+                href={registrationUrl || updatesHref}
                 target={registrationUrl ? '_blank' : undefined}
                 rel={registrationUrl ? 'noopener noreferrer' : undefined}
                 onClick={() => onCtaClick?.(registrationUrl ? 'Register' : 'Get updates')}
               >
-                {!registrationUrl && <Mail20Regular aria-hidden="true" />}
                 {t(registrationUrl ? 'events.registerNow' : 'events.emailForUpdates')}
               </a>
             )}
