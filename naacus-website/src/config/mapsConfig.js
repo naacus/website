@@ -1,32 +1,6 @@
 // Neumann University, Aston, PA: venue of the NAACUS 2027 National Conference.
 const FALLBACK_CENTER = { lat: 39.87556, lng: -75.44047 };
 
-function getHostname() {
-  if (typeof window === 'undefined') {
-    return '';
-  }
-
-  return window.location.hostname.toLowerCase();
-}
-
-export function getMapsApiKey() {
-  const hostname = getHostname();
-
-  if (hostname === 'www.naacus.org') {
-    return process.env.REACT_APP_GOOGLE_MAPS_API_KEY_PROD || process.env.REACT_APP_GOOGLE_MAPS_API_KEY || '';
-  }
-
-  if (hostname === 'test.naacus.org') {
-    return process.env.REACT_APP_GOOGLE_MAPS_API_KEY_DEV || process.env.REACT_APP_GOOGLE_MAPS_API_KEY || '';
-  }
-
-  if (process.env.NODE_ENV === 'development') {
-    return process.env.REACT_APP_GOOGLE_MAPS_API_KEY_DEV || process.env.REACT_APP_GOOGLE_MAPS_API_KEY || '';
-  }
-
-  return process.env.REACT_APP_GOOGLE_MAPS_API_KEY || '';
-}
-
 export function getDefaultMapCenter() {
   return FALLBACK_CENTER;
 }

@@ -67,7 +67,7 @@
         "showingCount_other": "{{count}} lieux affiches",
         "ariaLabel": "Carte des lieux du congres",
         "loadingLocations": "Chargement des lieux sur la carte...",
-        "initializing": "Initialisation de la carte..."
+        "initializing": "Chargement de la carte…"
       },
       "directions": {
         "getDirections": "Obtenir l'itineraire",
@@ -77,9 +77,7 @@
         "hint": "Suivez ces etapes pour rester sur la carte NAACUS, ou utilisez \"Ouvrir dans Google Maps\" pour la navigation native."
       },
       "errors": {
-        "missingApiKey": "La cle Google Maps est manquante. Definissez REACT_APP_GOOGLE_MAPS_API_KEY et les cles specifiques aux environnements www/test.",
-        "mapsScriptLoadFailed": "Le script Google Maps n'a pas pu etre charge.",
-        "mapsInitFailed": "Google Maps n'a pas pu etre initialise.",
+        "mapsInitFailed": "La carte n’a pas pu se charger. La liste et les itinéraires fonctionnent toujours.",
         "mapDataLoadFailed": "Impossible de charger les donnees de la carte du congres."
       },
       "revamp": {
@@ -105,10 +103,12 @@
           },
           "car": {
             "title": "En voiture",
-            "text": "Le stationnement sur place ou à proximité sera précisé dès que le comité annoncera le lieu."
+            "text": "Les informations de stationnement à Neumann University seront communiquées avant la conférence."
           }
         },
-        "cityCenter": "le centre de {{city}}"
+        "cityCenter": "le centre de {{city}}",
+        "searchButton": "Chercher sur Google Maps ↗",
+        "searchHint": "Ouvre Google Maps dans un nouvel onglet, autour de Neumann University."
       }
     },
     "moreUpcomingEvents": "Plus d'Événements à Venir",

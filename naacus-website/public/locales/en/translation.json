@@ -724,7 +724,7 @@
         "showingCount_other": "Showing {{count}} locations",
         "ariaLabel": "Conference locations map",
         "loadingLocations": "Loading map locations...",
-        "initializing": "Initializing map..."
+        "initializing": "Loading the map…"
       },
       "directions": {
         "getDirections": "Get Directions",
@@ -734,9 +734,7 @@
         "hint": "Follow these steps to stay on NAACUS map, or use \"Open in Google Maps\" for native navigation."
       },
       "errors": {
-        "missingApiKey": "Google Maps key is missing. Set REACT_APP_GOOGLE_MAPS_API_KEY and environment-specific keys for www/test.",
-        "mapsScriptLoadFailed": "Google Maps script failed to load.",
-        "mapsInitFailed": "Google Maps failed to initialize.",
+        "mapsInitFailed": "The map failed to load. The list and directions still work.",
         "mapDataLoadFailed": "Unable to load conference map data."
       },
       "revamp": {
@@ -762,10 +760,12 @@
           },
           "car": {
             "title": "By car",
-            "text": "Parking at or near the venue will be shared once the committee announces the venue."
+            "text": "Parking details at Neumann University will be shared before the conference."
           }
         },
-        "cityCenter": "central {{city}}"
+        "cityCenter": "central {{city}}",
+        "searchButton": "Search on Google Maps ↗",
+        "searchHint": "Opens Google Maps in a new tab, around Neumann University."
       }
     },
     "support": {
