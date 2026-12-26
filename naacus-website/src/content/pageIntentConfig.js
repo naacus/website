@@ -251,6 +251,34 @@ const pageIntentConfig = {
       nextStepPath: '/contact',
     },
   },
+  '/newsletter/confirm': {
+    en: {
+      audience: 'People confirming their NAACUS newsletter subscription from the email link.',
+      understanding: 'One click confirms the subscription; the summary shows what they will receive and how to change it.',
+      nextStepLabel: 'See Upcoming Events',
+      nextStepPath: '/events',
+    },
+    fr: {
+      audience: 'Personnes qui confirment leur abonnement au bulletin NAACUS depuis le lien reçu par courriel.',
+      understanding: 'Un clic confirme l’abonnement ; le résumé indique ce qu’elles recevront et comment le modifier.',
+      nextStepLabel: 'Voir les événements',
+      nextStepPath: '/events',
+    },
+  },
+  '/newsletter/manage': {
+    en: {
+      audience: 'Subscribers changing how often they hear from NAACUS, or unsubscribing.',
+      understanding: 'Every NAACUS email links here: frequency, topics, language and unsubscribe, with no account or password.',
+      nextStepLabel: 'Read the Newsletters',
+      nextStepPath: '/newsletters',
+    },
+    fr: {
+      audience: 'Abonnés qui modifient la fréquence des messages NAACUS ou se désabonnent.',
+      understanding: 'Chaque message NAACUS renvoie ici : fréquence, sujets, langue et désabonnement, sans compte ni mot de passe.',
+      nextStepLabel: 'Lire les bulletins',
+      nextStepPath: '/newsletters',
+    },
+  },
   '/contact': {
     en: {
       audience: 'Anyone seeking direct connection with NAACUS leadership, teams, or support channels.',
