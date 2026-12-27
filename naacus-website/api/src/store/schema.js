@@ -63,7 +63,7 @@ const LISTS = [
       { Title: 'Youth', TicketType: 'youth', TitleFr: 'Jeune', WhoEn: '13 to 17', WhoFr: '13 à 17 ans', CountsAsAdult: false, SortOrder: 4, Status: 'Draft' },
       { Title: 'Child', TicketType: 'child', TitleFr: 'Enfant', WhoEn: '5 to 12', WhoFr: '5 à 12 ans', CountsAsAdult: false, SortOrder: 5, Status: 'Draft' },
       { Title: 'Infant', TicketType: 'infant', TitleFr: 'Bébé', WhoEn: 'Under 5', WhoFr: 'Moins de 5 ans', CountsAsAdult: false, SortOrder: 6, Status: 'Draft', EarlyBirdPrice: 0, RegularPrice: 0, LatePrice: 0, DayPassPrice: 0 },
-      { Title: 'Clergy and religious', TicketType: 'clergy', TitleFr: 'Clergé et religieux', WhoEn: 'Priests, deacons, sisters, brothers, seminarians', WhoFr: 'Prêtres, diacres, religieuses, religieux, séminaristes', CountsAsAdult: true, SortOrder: 7, Status: 'Draft' },
+      { Title: 'Religious and seminarians', TicketType: 'clergy', TitleFr: 'Religieux et séminaristes', WhoEn: 'Sisters, brothers, seminarians', WhoFr: 'Religieuses, religieux, séminaristes', CountsAsAdult: true, SortOrder: 7, Status: 'Draft' },
     ],
   },
   {
@@ -147,7 +147,10 @@ const LISTS = [
       n('Position'),
       { name: 'AttendeeType', type: 'choice', choices: TICKET_TYPES },
       t('Pass'), t('Days'), t('FirstName'), t('LastName'), t('BadgeName'), t('Email'),
-      t('Parish'), t('Diocese'), t('Dietary'), t('DietaryNote'),
+      t('Parish'), t('Diocese'),
+      // Optional: an African country's people ("Congolese (DR Congo)"), "Other: …" or "Prefer not to say".
+      { name: 'EthnicCommunity', displayName: 'Ethnic community', type: 'text' },
+      t('Dietary'), t('DietaryNote'),
       { name: 'Accessibility', type: 'note' },
       // Check-in desk: the site writes the items on each registration's first person when it is
       // paid; volunteers tick Checked in and Items given.

@@ -358,3 +358,15 @@ test('status: shows each person\'s sessions and the items to pick up', async () 
   assert.deepEqual(status.body.attendees[0].sessions.map((s) => s.title), ['Evening talk']);
   assert.deepEqual(status.body.items, [{ id: 21, title: 'T-shirt · L', option: 'L', quantity: 1 }]);
 });
+
+test('create order: each person’s ethnic community is saved as readable text', async () => {
+  const body = validOrder();
+  body.attendees[0].community = 'NG';
+  body.attendees[1].community = 'other';
+  body.attendees[1].communityOther = 'Haitian';
+  body.attendees[2].community = 'prefer_not';
+  const { result, store } = await placeOrder({ body });
+  assert.equal(result.status, 201);
+  const people = await store.getAttendees(result.body.number);
+  assert.deepEqual(people.map((p) => p.ethnicCommunity), ['Nigerian', 'Other: Haitian', 'Prefer not to say', '']);
+});

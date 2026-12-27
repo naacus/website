@@ -192,7 +192,7 @@
       "categories": {
         "adult": {
           "label": "Adultes",
-          "note": "Conférence complète"
+          "note": "Conférence complète · prêtres et diacres aussi"
         },
         "youngAdult": {
           "label": "Jeunes adultes",
@@ -207,7 +207,7 @@
           "note": "Avec un parent ou un tuteur"
         },
         "clergy": {
-          "label": "Clergé et religieux",
+          "label": "Religieux et séminaristes",
           "note": "Conférence complète"
         }
       },
@@ -354,7 +354,7 @@
     "types": {
       "adult": {
         "name": "Adulte",
-        "who": "18 à 64 ans"
+        "who": "18 à 64 ans · prêtres et diacres aussi"
       },
       "senior": {
         "name": "Aîné",
@@ -377,8 +377,8 @@
         "who": "Moins de 5 ans"
       },
       "clergy": {
-        "name": "Clergé et religieux",
-        "who": "Prêtres, diacres, religieuses, religieux, séminaristes"
+        "name": "Religieux et séminaristes",
+        "who": "Religieuses, religieux, séminaristes"
       }
     },
     "attendees": {
@@ -405,7 +405,13 @@
       "fillIn": "Remplir",
       "edit": "Modifier",
       "keepNote": "Tout ce que vous saisissez est conservé si vous revenez en arrière.",
-      "payerNote": "Je participe (le payeur)"
+      "payerNote": "Je participe (le payeur)",
+      "community": "Communauté ethnique",
+      "communityChoose": "Choisir une communauté",
+      "communityOther": "Autre (à préciser)",
+      "communityPreferNot": "Je préfère ne pas répondre",
+      "communityHint": "Facultatif · aide le comité à préparer les liturgies et les rencontres communautaires",
+      "communityOtherLabel": "Votre communauté"
     },
     "dietary": {
       "none": "Aucun",
@@ -613,6 +619,62 @@
       "fewer": "Un {{item}} de moins",
       "more": "Un {{item}} de plus",
       "summaryNote": "Les articles sont à retirer à l’accueil. Vous payez sur la page sécurisée de Stripe."
+    },
+    "communities": {
+      "DZ": "Algérienne",
+      "AO": "Angolaise",
+      "BJ": "Béninoise",
+      "BW": "Botswanaise",
+      "BF": "Burkinabè",
+      "BI": "Burundaise",
+      "CV": "Cap-verdienne",
+      "CM": "Camerounaise",
+      "CF": "Centrafricaine",
+      "TD": "Tchadienne",
+      "KM": "Comorienne",
+      "CD": "Congolaise (RD Congo)",
+      "CG": "Congolaise (Congo-Brazzaville)",
+      "CI": "Ivoirienne",
+      "DJ": "Djiboutienne",
+      "EG": "Égyptienne",
+      "GQ": "Équato-guinéenne",
+      "ER": "Érythréenne",
+      "SZ": "Swazie (Eswatini)",
+      "ET": "Éthiopienne",
+      "GA": "Gabonaise",
+      "GM": "Gambienne",
+      "GH": "Ghanéenne",
+      "GN": "Guinéenne",
+      "GW": "Bissau-guinéenne",
+      "KE": "Kényane",
+      "LS": "Lésothienne",
+      "LR": "Libérienne",
+      "LY": "Libyenne",
+      "MG": "Malgache",
+      "MW": "Malawite",
+      "ML": "Malienne",
+      "MR": "Mauritanienne",
+      "MU": "Mauricienne",
+      "MA": "Marocaine",
+      "MZ": "Mozambicaine",
+      "NA": "Namibienne",
+      "NE": "Nigérienne",
+      "NG": "Nigériane",
+      "RW": "Rwandaise",
+      "ST": "Santoméenne",
+      "SN": "Sénégalaise",
+      "SC": "Seychelloise",
+      "SL": "Sierra-léonaise",
+      "SO": "Somalienne",
+      "ZA": "Sud-africaine",
+      "SS": "Sud-soudanaise",
+      "SD": "Soudanaise",
+      "TZ": "Tanzanienne",
+      "TG": "Togolaise",
+      "TN": "Tunisienne",
+      "UG": "Ougandaise",
+      "ZM": "Zambienne",
+      "ZW": "Zimbabwéenne"
     }
   },
   "checkin2027": {
