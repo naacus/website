@@ -731,14 +731,15 @@
       },
       "categories": {
         "all": "Tous",
-        "search": "Resultats de recherche",
+        "search": "Résultats de recherche",
         "venue": "Lieux",
-        "church": "Eglises",
-        "hotel": "Hotels",
-        "airport": "Aeroports",
+        "church": "Églises",
+        "hotel": "Hôtels",
+        "airport": "Aéroports",
         "parking": "Stationnements",
         "transport": "Transport",
-        "service": "Services"
+        "service": "Services",
+        "restaurant": "Restaurants"
       },
       "search": {
         "placeholder": "Rechercher des lieux a proximite du lieu principal",
@@ -797,7 +798,41 @@
         },
         "cityCenter": "le centre de {{city}}",
         "searchButton": "Chercher sur Google Maps ↗",
-        "searchHint": "Ouvre Google Maps dans un nouvel onglet, autour de Neumann University."
+        "searchHint": "Ouvre Google Maps dans un nouvel onglet, autour de Neumann University.",
+        "routes": {
+          "title": "Afficher les itinéraires vers le lieu",
+          "hint": "Choisissez une ou plusieurs catégories, ou touchez des lieux dans la liste. Durées en voiture, hors circulation.",
+          "clear": "Effacer",
+          "count_one": "{{count}} itinéraire vers le lieu",
+          "count_other": "{{count}} itinéraires vers le lieu",
+          "time": "{{minutes}} min · {{miles}} mi jusqu’au lieu",
+          "venue": "Neumann University · lieu de la conférence",
+          "venueTag": "Neumann University",
+          "featured": "Recommandé",
+          "african": "Restaurant africain",
+          "one": {
+            "church": "Église",
+            "hotel": "Hôtel",
+            "airport": "Aéroport",
+            "transport": "Transport",
+            "restaurant": "Restaurant"
+          },
+          "more": {
+            "hotel_one": "{{count}} autre hôtel à proximité",
+            "hotel_other": "{{count}} autres hôtels à proximité",
+            "restaurant_one": "{{count}} autre restaurant à proximité",
+            "restaurant_other": "{{count}} autres restaurants à proximité"
+          },
+          "cuisines": {
+            "african": "africaine",
+            "ethiopian": "éthiopienne",
+            "eritrean": "érythréenne",
+            "senegalese": "sénégalaise",
+            "moroccan": "marocaine",
+            "mediterranean": "méditerranéenne"
+          },
+          "scrollMore": "Plus de lieux ci-dessous"
+        }
       }
     },
     "moreUpcomingEvents": "Plus d'Événements à Venir",
