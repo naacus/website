@@ -5,11 +5,12 @@ import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components
 import { Button, SectionHeading } from '../ui';
 import { membershipPlans } from '../../config/membershipPricingConfig';
 import { isModifiedClick } from '../../utils/linkClicks';
+import { formatMoney } from '../../services/membershipApi';
 
 const PLANS = [
-  { key: 'individual', plan: membershipPlans.individual, href: '#membership-form', variant: 'secondary' },
-  { key: 'groupSmall', plan: membershipPlans.groupSmall, href: '/dues-registration', variant: 'sun', featured: true },
-  { key: 'groupLarge', plan: membershipPlans.groupLarge, href: '/dues-registration', variant: 'secondary' },
+  { key: 'individual', type: 'individual', plan: membershipPlans.individual, variant: 'secondary' },
+  { key: 'groupSmall', type: 'group_small', plan: membershipPlans.groupSmall, variant: 'sun', featured: true },
+  { key: 'groupLarge', type: 'group_large', plan: membershipPlans.groupLarge, variant: 'secondary' },
 ];
 
 const useStyles = makeStyles({
@@ -87,14 +88,24 @@ const useStyles = makeStyles({
   stepText: { ...shorthands.margin('0'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)', maxWidth: '300px' },
 });
 
-/** Membership options ($20 individual, $200 / $300 groups) and the three steps to join. */
-export default function MembershipPlans({ formId = 'membership-form' }) {
+/**
+ * Membership options and the three steps to join. Prices come from SharePoint (Membership fees)
+ * once loaded; a type the committee stops offering disappears. Choosing one fills in the form.
+ */
+export default function MembershipPlans({ formId = 'membership-form', fees = null, onChoose = null }) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
-  const money = new Intl.NumberFormat(i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US', {
-    style: 'currency', currency: 'USD', maximumFractionDigits: 0,
-  });
+  const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
+  const plans = PLANS.map((p) => {
+    const offered = fees?.types.find((type) => type.key === p.type);
+    return {
+      ...p,
+      offered: fees ? Boolean(offered) : true,
+      cents: offered ? offered.registrationCents : p.plan.price * 100,
+      duesCents: offered ? offered.duesCents : (p.type === 'individual' ? 1000 : null),
+    };
+  }).filter((p) => p.offered);
 
   const follow = (href) => (event) => {
     if (href.startsWith('#') || isModifiedClick(event)) return;
@@ -107,16 +118,28 @@ export default function MembershipPlans({ formId = 'membership-form' }) {
       <section className={styles.plans} aria-labelledby="membership-plans">
         <SectionHeading id="membership-plans" align="center" eyebrow={t('membership.plans.eyebrow')} title={t('membership.plans.title')} />
         <div className={styles.grid}>
-          {PLANS.map(({ key, plan, href, variant, featured }) => (
+          {plans.map(({ key, type, cents, duesCents, variant, featured }) => (
             <div key={key} className={mergeClasses(styles.card, featured && styles.featured)}>
               {featured && <span className={styles.badge}>{t('membership.plans.badge')}</span>}
               <h3 className={`kit-label ${styles.name}`}>{t(`membership.plans.${key}.name`)}</h3>
               <span className={mergeClasses(styles.price, featured && styles.priceLight)}>
-                {money.format(plan.price)}
+                {formatMoney(cents, lang)}
                 <span className={mergeClasses(styles.per, featured && styles.perLight)}>{t(`membership.plans.${key}.per`)}</span>
               </span>
-              <p className={mergeClasses(styles.text, featured && styles.textLight)}>{t(`membership.plans.${key}.text`)}</p>
-              <Button variant={variant} block href={key === 'individual' ? `#${formId}` : href} onClick={follow(href)}>
+              <p className={mergeClasses(styles.text, featured && styles.textLight)}>
+                {duesCents ? `${t('membership.plans.plusDues', { amount: formatMoney(duesCents, lang) })} ` : ''}
+                {t(`membership.plans.${key}.text`)}
+              </p>
+              <Button
+                variant={variant}
+                block
+                href={`#${formId}`}
+                onClick={(event) => {
+                  if (!onChoose || isModifiedClick(event)) return;
+                  event.preventDefault();
+                  onChoose(type);
+                }}
+              >
                 {t(`membership.plans.${key}.cta`)}
               </Button>
             </div>

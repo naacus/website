@@ -14,7 +14,8 @@ import {
   Spinner,
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
-import { submitVolunteerToSharePoint } from '../services/m365Service';
+import { applyToVolunteer } from '../services/membershipApi';
+import { Button as KitButton } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
 
 const useStyles = makeStyles({
@@ -134,6 +135,34 @@ const useStyles = makeStyles({
     backgroundColor: 'var(--blue-700)',
     ':hover': { backgroundColor: 'var(--blue-950)' },
   },
+  doneShell: {
+    maxWidth: '720px',
+    ...shorthands.margin('0', 'auto'),
+    ...shorthands.padding('32px'),
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('24px'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('20px'),
+    '@media (max-width: 640px)': { ...shorthands.padding('24px', '20px') },
+  },
+  doneBanner: {
+    display: 'flex', alignItems: 'flex-start', ...shorthands.gap('14px'), ...shorthands.padding('16px', '18px'),
+    ...shorthands.borderRadius('14px'), backgroundColor: 'var(--leaf-50)',
+  },
+  doneTick: {
+    width: '30px', height: '30px', flexShrink: 0, ...shorthands.borderRadius('50%'), backgroundColor: 'var(--leaf-500)',
+    color: '#ffffff', display: 'grid', placeItems: 'center', fontWeight: 700,
+  },
+  doneTitle: { ...shorthands.margin('0', '0', '4px'), fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: 600, color: 'var(--blue-950)' },
+  doneText: { ...shorthands.margin('0'), fontSize: '16px', lineHeight: 1.6, color: 'var(--ink-body)', overflowWrap: 'anywhere' },
+  doneFacts: {
+    display: 'grid', gridTemplateColumns: 'max-content 1fr', ...shorthands.gap('8px', '20px'), ...shorthands.margin('0'), fontSize: '16px',
+    '@media (max-width: 480px)': { gridTemplateColumns: '1fr', rowGap: '2px' },
+    '& dt': { color: 'var(--ink-muted)' },
+    '& dd': { ...shorthands.margin('0', '0', '6px'), fontWeight: 700, color: 'var(--ink-strong)' },
+  },
   successMessage: {
     ...shorthands.padding('24px'),
     backgroundColor: '#fef0e6',
@@ -157,10 +186,11 @@ const useStyles = makeStyles({
 });
 
 function VolunteerPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useStyles();
   const { trackForm, trackVolunteerCTA } = useAnalytics();
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(null);
+  const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [formData, setFormData] = useState({
@@ -219,6 +249,14 @@ function VolunteerPage() {
     { key: 'Sunday', label: t('volunteer.sunday') },
   ];
 
+  // Dropdowns show the option's label, not the value saved in SharePoint.
+  const timeLabels = {
+    morning: t('volunteer.timeMorning'), afternoon: t('volunteer.timeAfternoon'), evening: t('volunteer.timeEvening'), flexible: t('volunteer.timeFlexible'),
+  };
+  const hoursLabels = {
+    '1-5': t('volunteer.hours1to5'), '6-10': t('volunteer.hours6to10'), '11-20': t('volunteer.hours11to20'), '20+': t('volunteer.hours20plus'),
+  };
+
   const relationshipOptions = [
     { key: 'Spouse', label: t('volunteer.relationshipOptions.spouse') },
     { key: 'Child', label: t('volunteer.relationshipOptions.child') },
@@ -245,52 +283,49 @@ function VolunteerPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    trackForm('VolunteerForm', 'form_submit', {
-      email: formData.email,
-      interests: formData.volunteerInterests
-    });
+    // No personal details in analytics: only which interests were chosen.
+    trackForm('VolunteerForm', 'form_submit', { interests: formData.volunteerInterests });
     trackVolunteerCTA('Volunteer Form Submitted', 'volunteer_form_submission');
     setIsSubmitting(true);
     setError(null);
-
     try {
-      // Submit to Microsoft 365 SharePoint
-      const result = await submitVolunteerToSharePoint(formData);
-      
-      if (result.success) {
-        console.log('Volunteer form submitted successfully to SharePoint:', result.data);
-        setSubmitted(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        throw new Error(result.error || 'Failed to submit form');
-      }
+      const result = await applyToVolunteer({
+        ...formData,
+        language: i18n.resolvedLanguage === 'fr' ? 'fr' : 'en',
+        website: honeypot,
+      });
+      setSubmitted({ ...result, interests: formData.volunteerInterests });
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     } catch (err) {
-      console.error('Error submitting volunteer form:', err);
-      setError(err.message || 'An error occurred while submitting the form. Please try again.');
+      const messages = {
+        missing_fields: t('volunteer.done.errors.missing'),
+        too_many_requests: t('membership.join.errors.busy'),
+      };
+      setError(messages[err.code] || t('membership.join.errors.unavailable'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   if (submitted) {
+    const interestLabels = submitted.interests
+      .map((key) => volunteerInterestOptions.find((option) => option.key === key)?.label || key)
+      .join(', ');
     return (
       <PageWrapper>
-        <div className={styles.successMessage}>
-          <Text className={styles.successTitle}>{t('volunteer.successTitle')}</Text>
-          <Text className={styles.successText}>
-            {t('volunteer.successMessage')}
-          </Text>
-          <Button
-            appearance="primary"
-            size="large"
-            onClick={() => window.location.href = '/'}
-            style={{ 
-              marginTop: '24px',
-              backgroundColor: '#0047B9',
-            }}
-          >
-            {t('volunteer.returnHome')}
-          </Button>
+        <div className={styles.doneShell} role="region" aria-labelledby="volunteer-done-title">
+          <div className={styles.doneBanner} role="status">
+            <span className={styles.doneTick} aria-hidden="true">✓</span>
+            <div>
+              <h1 id="volunteer-done-title" className={`kit-label kit-serif ${styles.doneTitle}`}>{t('volunteer.done.title', { name: submitted.firstName })}</h1>
+              <div className={styles.doneText}>{t(submitted.emailed === false ? 'volunteer.done.textNoEmail' : 'volunteer.done.text', { email: submitted.email })}</div>
+            </div>
+          </div>
+          <dl className={styles.doneFacts}>
+            <dt>{t('volunteer.done.reference')}</dt><dd>{submitted.reference}</dd>
+            {interestLabels && <><dt>{t('volunteer.done.interests')}</dt><dd>{interestLabels}</dd></>}
+          </dl>
+          <div><KitButton variant="secondary" href="/">{t('volunteer.returnHome')}</KitButton></div>
         </div>
       </PageWrapper>
     );
@@ -324,6 +359,11 @@ function VolunteerPage() {
         </aside>
 
         <form onSubmit={handleSubmit} className={styles.formShell}>
+          {/* Left empty by people; robots fill it in. */}
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}>
+            <label htmlFor="volunteer-website">Website</label>
+            <input id="volunteer-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+          </div>
           {/* Personal Information */}
           <section className={styles.formCard}>
             <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.personalInfo')}</Text>
@@ -497,7 +537,8 @@ function VolunteerPage() {
                   {t('volunteer.timePreference')} <span className={styles.required}>{t('volunteer.required')}</span>
                 </label>
                 <Dropdown
-                  value={formData.timePreference}
+                  value={timeLabels[formData.timePreference] || ''}
+                  selectedOptions={formData.timePreference ? [formData.timePreference] : []}
                   onOptionSelect={(e, data) => handleInputChange('timePreference', data.optionValue)}
                   placeholder={t('volunteer.timePlaceholder')}
                 >
@@ -512,7 +553,8 @@ function VolunteerPage() {
                   {t('volunteer.hoursPerMonth')} <span className={styles.required}>{t('volunteer.required')}</span>
                 </label>
                 <Dropdown
-                  value={formData.hoursPerMonth}
+                  value={hoursLabels[formData.hoursPerMonth] || ''}
+                  selectedOptions={formData.hoursPerMonth ? [formData.hoursPerMonth] : []}
                   onOptionSelect={(e, data) => handleInputChange('hoursPerMonth', data.optionValue)}
                 >
                   <Option value="1-5">{t('volunteer.hours1to5')}</Option>
@@ -544,7 +586,8 @@ function VolunteerPage() {
                 </label>
                 <Dropdown
                   required
-                  value={formData.emergencyRelationship}
+                  value={relationshipOptions.find((option) => option.key === formData.emergencyRelationship)?.label || ''}
+                  selectedOptions={formData.emergencyRelationship ? [formData.emergencyRelationship] : []}
                   onOptionSelect={(e, data) => handleInputChange('emergencyRelationship', data.optionValue || '')}
                 >
                   <Option value="">Select a relationship</Option>
@@ -611,7 +654,7 @@ function VolunteerPage() {
           </Button>
 
           {error && (
-            <div style={{
+            <div role="alert" style={{
               marginTop: '24px',
               padding: '16px',
               backgroundColor: '#fde7e9',

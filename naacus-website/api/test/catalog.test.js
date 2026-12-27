@@ -82,3 +82,26 @@ test('sessions and items: only Published rows with the needed fields, in schedul
   assert.deepEqual(e.items[0].options, ['S', 'M', 'L']);
   assert.deepEqual(e.items[0].stockByOption, { S: 5, M: 0 });
 });
+
+test('session times: the committee may type 12-hour times; unreadable ones are left out', () => {
+  const { parseTime } = require('../src/eventData');
+  const cases = {
+    '14:30': '14:30', '07:30': '07:30', '9:45': '09:45',
+    '10:00 AM': '10:00', '6:00 PM': '18:00', '8:00PM': '20:00', '12:00 PM': '12:00', '12:00 AM': '00:00',
+    '10.00 AM': '10:00', '10;00 AM': '10:00', '9 am': '09:00', '4:30 p.m.': '16:30',
+    '': null, '10': null, '13:00 PM': null, '25:00': null, 'noon': null,
+  };
+  Object.entries(cases).forEach(([typed, expected]) => assert.equal(parseTime(typed), expected, typed));
+  const e = event({ sessions: [{ id: 1, Title: 'Reception', Day: '2027-07-29T07:00:00Z', StartTime: '6:00 PM', EndTime: '8:00PM', SignUp: true }] });
+  assert.equal(e.sessions[0].start, '18:00');
+  assert.equal(e.sessions[0].end, '20:00');
+  assert.equal(e.sessions[0].day, '2027-07-29');
+});
+
+test('ticket types carry the committee\'s "who it is for" text when given', () => {
+  const lists = eventLists();
+  lists.ticketPrices.find((r) => r.TicketType === 'clergy').WhoEn = 'Deacons, sisters, brothers, seminarians';
+  const e = parseEventData(lists);
+  assert.deepEqual(e.types.find((t) => t.id === 'clergy').who, { en: 'Deacons, sisters, brothers, seminarians', fr: 'Deacons, sisters, brothers, seminarians' });
+  assert.equal(e.types.find((t) => t.id === 'adult').who.en, '');
+});

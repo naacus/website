@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   makeStyles,
@@ -14,14 +14,14 @@ import {
   Textarea,
   Card,
   Spinner,
-  RadioGroup,
-  Radio,
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
 import MembershipCanDo from '../components/membership/MembershipCanDo';
 import MembershipPlans from '../components/membership/MembershipPlans';
+import MembershipTypeChoice from '../components/membership/MembershipTypeChoice';
 import ParishFinder from '../components/ParishFinder';
-import { submitMembershipToSharePoint } from '../services/m365Service';
+import { fetchMembershipFees, formatMoney, joinMembership } from '../services/membershipApi';
+import { isPrerender } from '../utils/motion';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { fetchCountries, formatCountriesForDropdown } from '../services/countryService';
 
@@ -140,6 +140,27 @@ const useStyles = makeStyles({
     lineHeight: '1.6',
     display: 'block',
   },
+  notice: {
+    ...shorthands.padding('14px', '18px'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: 'var(--sun-50)',
+    ...shorthands.border('1px', 'solid', '#F1DFA5'),
+    color: 'var(--ink-strong)',
+    fontSize: '15px',
+    lineHeight: 1.55,
+    marginBottom: '20px',
+  },
+  testNotice: {
+    marginTop: '16px',
+    ...shorthands.padding('12px', '16px'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: '#fef9d7',
+    ...shorthands.border('1.5px', 'solid', '#f2d33b'),
+    fontSize: '14px',
+    lineHeight: 1.55,
+    color: 'var(--ink-strong)',
+  },
+  payNote: { display: 'block', textAlign: 'center', marginTop: '10px', fontSize: '13px', color: 'var(--ink-muted)' },
   formGridWithTopMargin: {
     display: 'grid',
     gridTemplateColumns: 'repeat(2, 1fr)',
@@ -152,24 +173,24 @@ const useStyles = makeStyles({
   },
 });
 
+// The form is kept while the person is at Stripe, so "Back" or a cancelled payment keeps their answers.
+const DRAFT_KEY = 'naacus-membership-draft';
+
 function MembershipPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useStyles();
   const { trackPageViewEvent } = useAnalytics();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [showSuccessBeforeRedirect, setShowSuccessBeforeRedirect] = useState(false);
-  const redirectTimeoutRef = useRef(null);
+  const [fees, setFees] = useState(null);
+  const [feesFailed, setFeesFailed] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
 
   useEffect(() => {
     trackPageViewEvent('MembershipPage');
   }, [trackPageViewEvent]);
 
-  useEffect(() => () => {
-    if (redirectTimeoutRef.current) {
-      window.clearTimeout(redirectTimeoutRef.current);
-    }
-  }, []);
 
   const [formData, setFormData] = useState({
     // Essential fields only
@@ -178,8 +199,6 @@ function MembershipPage() {
     email: '',
     phone: '',
     membershipType: 'individual',
-    paymentMethod: 'stripe', // 'stripe' or 'manual'
-    planId: 'individual',
     organization: '', // For group memberships
     groupMemberCount: '', // For group memberships
     // Optional fields moved to profile completion later
@@ -212,28 +231,34 @@ function MembershipPage() {
   const [loadingCountries, setLoadingCountries] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
 
-  const duesItemsForCheckout = t('donation.duesRegistrationPage.itemsList', {
-    returnObjects: true,
-    defaultValue: [],
-  });
+  useEffect(() => {
+    // The pre-rendered page has no API: it keeps the spinner, and the browser loads the fees.
+    if (isPrerender()) return undefined;
+    let live = true;
+    fetchMembershipFees()
+      .then((data) => {
+        if (!live) return;
+        setFees(data);
+        // Keep the chosen type if the committee still offers it, else the first one offered.
+        setFormData((prev) => (data.types.some((type) => type.key === prev.membershipType)
+          ? prev
+          : { ...prev, membershipType: data.types[0]?.key || '' }));
+      })
+      .catch(() => { if (live) setFeesFailed(true); });
+    return () => { live = false; };
+  }, []);
 
-  const checkoutItemsWithStripeLinkId = useMemo(() => (
-    Array.isArray(duesItemsForCheckout)
-      ? duesItemsForCheckout.filter((item) => typeof item?.stripeLinkId === 'string' && item.stripeLinkId.trim())
-      : []
-  ), [duesItemsForCheckout]);
-
-  const hasIndividualCheckout = checkoutItemsWithStripeLinkId.some((item) => item.id === 'membershipRegistration');
-  const hasGroupSmallCheckout = checkoutItemsWithStripeLinkId.some((item) => item.id === 'groupMembership2to100');
-  const hasGroupLargeCheckout = checkoutItemsWithStripeLinkId.some((item) => item.id === 'groupMembership100plus');
-
-  const availableMembershipTypes = useMemo(() => ([
-    hasIndividualCheckout ? 'individual' : null,
-    hasGroupSmallCheckout ? 'group_small' : null,
-    hasGroupLargeCheckout ? 'group_large' : null,
-  ].filter(Boolean)), [hasIndividualCheckout, hasGroupSmallCheckout, hasGroupLargeCheckout]);
-
-  const defaultAvailableMembershipType = availableMembershipTypes[0] || 'individual';
+  // Back from Stripe without paying: bring back the answers.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('cancelled')) return;
+    setCancelled(true);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+      if (saved && typeof saved === 'object') setFormData((prev) => ({ ...prev, ...saved }));
+    } catch {
+      // A damaged draft is ignored.
+    }
+  }, []);
 
   // Filter countries based on search input
   const filteredCountries = countrySearch
@@ -262,29 +287,6 @@ function MembershipPage() {
     loadCountries();
   }, []);
 
-  useEffect(() => {
-    // Do not auto-update while checkout options are unavailable (e.g., translations still loading).
-    if (availableMembershipTypes.length === 0) {
-      return;
-    }
-
-    if (!availableMembershipTypes.includes(formData.membershipType)) {
-      setFormData((prev) => {
-        if (
-          prev.membershipType === defaultAvailableMembershipType
-          && prev.planId === defaultAvailableMembershipType
-        ) {
-          return prev;
-        }
-
-        return {
-          ...prev,
-          membershipType: defaultAvailableMembershipType,
-          planId: defaultAvailableMembershipType,
-        };
-      });
-    }
-  }, [availableMembershipTypes, defaultAvailableMembershipType, formData.membershipType]);
 
   const ministryOptions = [
     { key: 'Youth Ministry', label: t('membership.ministryYouth') },
@@ -349,65 +351,32 @@ function MembershipPage() {
     }));
   };
 
-  const openStripePaymentLink = (planId) => {
-    const planToItemId = {
-      individual: 'membershipRegistration',
-      group_small: 'groupMembership2to100',
-      group_large: 'groupMembership100plus',
-    };
+  const chosenType = fees?.types.find((type) => type.key === formData.membershipType) || null;
+  const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
 
-    const targetItemId = planToItemId[planId] || planToItemId.individual;
-    const targetItem = checkoutItemsWithStripeLinkId.find((item) => item?.id === targetItemId);
-    const targetLink = (targetItem?.stripeLinkId || '').trim();
-
-    const targetUrl = /^https?:\/\//i.test(targetLink)
-      ? targetLink
-      : `https://buy.stripe.com/${targetLink.replace(/^\/+/, '')}`;
-
-    try {
-      const parsed = new URL(targetUrl);
-      const isAllowed = parsed.protocol === 'https:' && ['donate.naacus.org', 'buy.stripe.com'].includes(parsed.hostname);
-      if (!isAllowed) {
-        throw new Error('Invalid Stripe payment URL configuration');
-      }
-      window.location.href = targetUrl;
-    } catch (_urlError) {
-      throw new Error('Payment link is not configured for this membership plan. Please contact support.');
-    }
+  const chooseType = (key) => {
+    setFormData((prev) => ({ ...prev, membershipType: key }));
+    document.getElementById('membership-form')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!chosenType) return;
     setIsSubmitting(true);
     setError(null);
-    setShowSuccessBeforeRedirect(false);
-
     try {
-      // Save to backend first; redirect only when persistence succeeds.
-      const result = await submitMembershipToSharePoint(formData);
-      if (!result?.success) {
-        throw new Error(result?.error || 'Unable to save membership application. Please try again.');
-      }
-
-      // Persist submitted form details for post-checkout flows.
-      sessionStorage.setItem('membershipData', JSON.stringify(formData));
-
-      // Show confirmation feedback briefly before sending users to checkout.
-      setShowSuccessBeforeRedirect(true);
-      redirectTimeoutRef.current = window.setTimeout(() => {
-        try {
-          openStripePaymentLink(formData.planId);
-        } catch (redirectError) {
-          console.error('Error redirecting to payment:', redirectError);
-          setShowSuccessBeforeRedirect(false);
-          setError(redirectError.message || 'Unable to redirect to payment. Please try again.');
-        }
-      }, 1800);
+      // Kept for the round trip to Stripe, without what the parish lookup filled in (picked again).
+      const { parishName, parishCity, parishState, diocese, ...draft } = formData; // eslint-disable-line no-unused-vars
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      const { checkoutUrl } = await joinMembership({ ...formData, language: lang, website: honeypot });
+      window.location.assign(checkoutUrl);
     } catch (err) {
-      console.error('Error submitting membership form:', err);
-      setShowSuccessBeforeRedirect(false);
-      setError(err.message || 'An error occurred while submitting the form. Please try again.');
-    } finally {
+      const messages = {
+        missing_fields: t('membership.join.errors.missing'),
+        type_unavailable: t('membership.join.errors.type'),
+        too_many_requests: t('membership.join.errors.busy'),
+      };
+      setError(messages[err.code] || t('membership.join.errors.unavailable'));
       setIsSubmitting(false);
     }
   };
@@ -424,10 +393,18 @@ function MembershipPage() {
     >
       <div className={styles.container}>
 
-        <MembershipCanDo formId="membership-form" />
-        <MembershipPlans formId="membership-form" />
+        <MembershipCanDo formId="membership-form" fees={fees} />
+        <MembershipPlans formId="membership-form" fees={fees} onChoose={chooseType} />
 
         <form id="membership-form" onSubmit={handleSubmit} style={{ scrollMarginTop: '96px' }}>
+          {cancelled && (
+            <div role="status" className={styles.notice}>{t('membership.join.cancelled')}</div>
+          )}
+          {/* Left empty by people; robots fill it in. */}
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}>
+            <label htmlFor="membership-website">Website</label>
+            <input id="membership-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+          </div>
           {/* Simplified Essential Information Only */}
           <Card className={styles.formCard}>
             <Text className={styles.sectionTitle}>{t('membership.personalInfo')}</Text>
@@ -619,28 +596,9 @@ function MembershipPage() {
             <Text className={styles.sectionTitle}>{t('membership.membershipDetails')}</Text>
             <div className={styles.formGrid}>
               <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>
-                  {t('membership.membershipType')} <span className={styles.required}>{t('membership.required')}</span>
-                </label>
-                <RadioGroup
-                  value={formData.membershipType}
-                  onChange={(e) => {
-                    const membershipType = e.currentTarget.value;
-                    handleInputChange('membershipType', membershipType);
-                    
-                    // Update planId based on membership type
-                    const planMapping = {
-                      'individual': 'individual',
-                      'group_small': 'group_small',
-                      'group_large': 'group_large'
-                    };
-                    handleInputChange('planId', planMapping[membershipType] || 'individual');
-                  }}
-                >
-                  {hasIndividualCheckout && <Radio value="individual" label="INDIVIDUAL MEMBERSHIP REGISTRATION = $20.00 per person" />}
-                  {hasGroupSmallCheckout && <Radio value="group_small" label="GROUP MEMBERSHIP REGISTRATION: 2 to 100 members = $200.00 (one time fee)" />}
-                  {hasGroupLargeCheckout && <Radio value="group_large" label="GROUP MEMBERSHIP REGISTRATION: 100+ members = $300.00 (one time fee)" />}
-                </RadioGroup>
+                {fees && <MembershipTypeChoice fees={fees} value={formData.membershipType} onChange={(key) => handleInputChange('membershipType', key)} />}
+                {!fees && !feesFailed && <Spinner size="small" label={t('membership.join.loading')} />}
+                {feesFailed && <div role="alert" className={styles.notice}>{t('membership.join.errors.unavailable')}</div>}
               </div>
               
               {/* Group Membership Fields - Show when group option selected */}
@@ -769,30 +727,26 @@ function MembershipPage() {
             size="large"
             type="submit"
             className={styles.submitButton}
-            disabled={isSubmitting || showSuccessBeforeRedirect}
+            disabled={isSubmitting || !chosenType}
           >
             {isSubmitting ? (
               <>
                 <Spinner size="tiny" style={{ marginRight: '8px' }} />
-                {t('membership.submitting')}
+                {t('membership.join.opening')}
               </>
-            ) : showSuccessBeforeRedirect ? (
-              t('membership.proceedPayment')
             ) : (
-              t('membership.submitButton')
+              chosenType ? t('membership.join.payButton', { amount: formatMoney(chosenType.todayCents, lang) }) : t('membership.submitButton')
             )}
           </Button>
-
-          {showSuccessBeforeRedirect && (
-            <div className={styles.successMessage}>
-              <Text className={styles.successTitle}>{t('membership.successTitle')}</Text>
-              <Text className={styles.successText}>{t('membership.successMessage')}</Text>
-              <Text className={styles.successText}>{t('membership.proceedPayment')}...</Text>
+          <Text className={styles.payNote}>{t('membership.join.payNote')}</Text>
+          {fees?.testMode && (
+            <div className={styles.testNotice} role="note">
+              <b>{t('membership.join.testNotice.title')}</b> {t('membership.join.testNotice.text')}
             </div>
           )}
 
           {error && (
-            <div style={{
+            <div role="alert" style={{
               marginTop: '24px',
               padding: '16px',
               backgroundColor: '#fde7e9',

@@ -146,13 +146,10 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Mask sensitive secrets
-        run: |
-          echo "::add-mask::${{ secrets.REACT_APP_AZURE_CLIENT_SECRET }}"
-
       # Create .env.development for develop quality gates.
       # Stripe public key is resolved from Azure Key Vault or GitHub secrets fallback in the previous step.
-      # Azure credentials are injected for M365 (member/volunteer registration, analytics) integration.
+      # No secrets here: everything in this file ends up in the browser. Membership, volunteer and
+      # registration data go through the API (naacus-website/api), whose keys are Azure app settings.
       - name: Create development environment file
         run: |
           cat > .env.development << EOF2
@@ -167,12 +164,9 @@ jobs:
           # This ensures correct redirect URIs for both production (https://www.naacus.org) and dev (http://localhost:3000)
           REACT_APP_AZURE_CLIENT_ID=${{ secrets.REACT_APP_AZURE_CLIENT_ID }}
           REACT_APP_AZURE_TENANT_ID=${{ secrets.REACT_APP_AZURE_TENANT_ID }}
-          REACT_APP_AZURE_CLIENT_SECRET=${{ secrets.REACT_APP_AZURE_CLIENT_SECRET }}
           
           # SharePoint Configuration
           REACT_APP_SHAREPOINT_SITE_URL=${{ secrets.REACT_APP_SHAREPOINT_SITE_URL }}
-          REACT_APP_MEMBERSHIP_LIST_ID=${{ secrets.REACT_APP_MEMBERSHIP_LIST_ID }}
-          REACT_APP_VOLUNTEER_LIST_ID=${{ secrets.REACT_APP_VOLUNTEER_LIST_ID }}
           REACT_APP_EVENT_REGISTRATION_LIST_ID=${{ secrets.REACT_APP_EVENT_REGISTRATION_LIST_ID }}
           REACT_APP_ANALYTICS_LIST_ID=${{ secrets.REACT_APP_ANALYTICS_LIST_ID }}
           

@@ -4,6 +4,7 @@ import { makeStyles, shorthands, Text } from '@fluentui/react-components';
 import { Checkmark20Regular } from '@fluentui/react-icons';
 import { colors, fonts } from '../../config/theme';
 import { membershipPlans } from '../../config/membershipPricingConfig';
+import { formatMoney } from '../../services/membershipApi';
 
 const ITEMS = ['faith', 'connect', 'friends', 'events', 'heritage', 'support', 'serve', 'lead'];
 
@@ -66,13 +67,13 @@ const useStyles = makeStyles({
 });
 
 /** "As a member, you can" (NAACUS leadership list) + individual price card linking to the form below. */
-export default function MembershipCanDo({ formId = 'membership-form' }) {
+export default function MembershipCanDo({ formId = 'membership-form', fees = null }) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const plan = membershipPlans.individual;
-  const amount = new Intl.NumberFormat(i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US', {
-    style: 'currency', currency: plan.currency, maximumFractionDigits: 0,
-  }).format(plan.price);
+  // The committee's fee from SharePoint once loaded; the built-in one until then.
+  const cents = fees?.types.find((type) => type.key === 'individual')?.registrationCents ?? plan.price * 100;
+  const amount = formatMoney(cents, i18n.resolvedLanguage === 'fr' ? 'fr' : 'en');
 
   return (
     <div className={styles.wrap}>
