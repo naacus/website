@@ -3,7 +3,7 @@
 // The confirmation email, in the payer's language, sent through Microsoft 365 (Graph sendMail).
 
 const { checkinPng } = require('./checkin');
-const { brandedEmail, logoAttachment } = require('./emailBrand');
+const { brandedEmail } = require('./emailBrand');
 
 const TEXT = {
   en: {
@@ -174,7 +174,7 @@ function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null } = 
             name: 'naacus-2027.ics',
             contentType: 'text/calendar',
             contentBytes: Buffer.from(message.ics, 'utf8').toString('base64'),
-          }, ...logoAttachment(), ...(qr ? [{
+          }, ...(qr ? [{
             '@odata.type': '#microsoft.graph.fileAttachment',
             name: 'check-in-code.png',
             contentType: 'image/png',

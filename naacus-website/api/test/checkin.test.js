@@ -70,5 +70,4 @@ test('the email shows the check-in code as an inline image, in the payer\'s lang
   const inline = sent[0].attachments.find((a) => a.isInline && a.contentId === CHECKIN_CID);
   assert.ok(inline, 'the check-in code is attached inline');
   assert.equal(inline.contentType, 'image/png');
-  assert.ok(sent[0].attachments.some((a) => a.isInline && a.contentId === 'naacus-emblem'), 'and so is the NAACUS emblem');
 });

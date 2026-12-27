@@ -71,7 +71,7 @@ const TEXT = {
   },
 };
 
-const { brandedEmail, logoAttachment, escapeHtml } = require('../emailBrand');
+const { brandedEmail, escapeHtml } = require('../emailBrand');
 
 const langOf = (code) => (code === 'fr' ? 'fr' : 'en');
 
@@ -142,7 +142,6 @@ function createNewsletterMailer(graph, { from, replyTo, siteUrl }) {
           body: { contentType: 'HTML', content: message.html },
           toRecipients: [{ emailAddress: { address: sub.email } }],
           replyTo: [{ emailAddress: { address: replyTo } }],
-          attachments: logoAttachment(),
         },
         saveToSentItems: false,
       },

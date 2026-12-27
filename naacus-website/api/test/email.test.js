@@ -52,7 +52,7 @@ test('the registration confirmation has the NAACUS look and says who it was sent
     { number: 'NAACUS27-AAAAAA', language: 'en', payerFirstName: 'Ada', payerEmail: 'ada@x.org', pass: 'full', totalCents: 100, currency: 'usd' },
     [], { siteUrl: 'https://www.naacus.org', replyTo: 'info@naacus.org' },
   );
-  assert.ok(mail.html.includes('src="cid:naacus-emblem"'));
+  assert.ok(mail.html.includes('src="https://www.naacus.org/images/naacus-logo.jpg"'));
   assert.ok(mail.html.includes('2027 National Conference'));
   assert.ok(mail.html.includes('This email was sent to ada@x.org.'));
 });

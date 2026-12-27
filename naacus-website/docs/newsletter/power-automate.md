@@ -27,9 +27,9 @@ exactly as written (… menu › Rename) right after you add it.
 ## The pieces every flow shares
 
 **Template** (*Data operation › Compose*): paste the whole of `docs/newsletter/email-template.html`.
-It is the same NAACUS look as every email the website sends (emblem, name, colour band, footer with
-info@naacus.org and the address the email was sent to); the emblem loads from
-`https://www.naacus.org/images/email/naacus-emblem.png`.
+It is the same NAACUS look as every email the website sends: the official NAACUS logo
+(`https://www.naacus.org/images/naacus-logo.jpg`), the colour band, and a footer with
+info@naacus.org and the address the email was sent to.
 
 Inside the loop over subscribers (named **For each subscriber**), add these *Compose* actions in
 this order. `S` stands for `items('For_each_subscriber')`: type the full form in the expression box.
@@ -89,10 +89,9 @@ On each **Get items** of subscribers: … › Settings › Pagination **On**, Th
      `if(equals(outputs('Lang'),'fr'), concat('Cette semaine à la NAACUS · ', formatDateTime(utcNow(), 'd MMMM', 'fr-FR')), concat('This week at NAACUS · ', formatDateTime(utcNow(), 'MMMM d')))`
      Body:
      ```
-     replace(replace(replace(replace(replace(replace(replace(outputs('Template'),
+     replace(replace(replace(replace(replace(replace(outputs('Template'),
        '{{LANG}}', outputs('Lang')),
        '{{TITLE}}', if(equals(outputs('Lang'),'fr'), 'Bulletin de la semaine', 'This week')),
-       '{{MOTTO}}', if(equals(outputs('Lang'),'fr'), 'Ensemble avec le Christ', 'Together with Christ')),
        '{{GREETING}}', outputs('Greeting')),
        '{{CONTENT}}', if(equals(outputs('Lang'),'fr'), outputs('Content_FR'), outputs('Content_EN'))),
        '{{FOOTER}}', outputs('Footer')),

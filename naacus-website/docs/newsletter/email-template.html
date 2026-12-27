@@ -1,25 +1,21 @@
 <!doctype html>
 <!--
   The NAACUS newsletter email, for the Power Automate flows (docs/newsletter/power-automate.md).
-  Generated from api/src/emailBrand.js: every NAACUS email has this same look.
+  Generated from api/src/emailBrand.js: every NAACUS email has this same look and the official
+  NAACUS logo (https://www.naacus.org/images/naacus-logo.jpg).
   Paste this whole file into the flow's "Template" Compose action. The flow replaces:
     {{LANG}}      en or fr
-    {{TITLE}}     Newsletter / Bulletin (or Special announcement, 2027 National Conference…)
-    {{MOTTO}}     Together with Christ / Ensemble avec le Christ
+    {{TITLE}}     Newsletter / Bulletin (or This week, 2027 National Conference…)
     {{GREETING}}  Hello Maria, / Bonjour Maria,
     {{CONTENT}}   the digest rows, or the mailing's body
     {{FOOTER}}    why they get it + Change how often · Unsubscribe
     {{SENTTO}}    This email was sent to maria@example.com. / Ce message a été envoyé à …
-  The emblem loads from www.naacus.org/images/email/naacus-emblem.png.
 -->
 <html lang="{{LANG}}"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
 <body style="margin:0;padding:24px 12px;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#1f2440;font-size:16px;line-height:1.6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border-collapse:separate">
-<tr><td style="background:#041a47;padding:20px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td width="64" valign="middle" style="padding-right:14px"><img src="https://www.naacus.org/images/email/naacus-emblem.png" width="56" height="56" alt="NAACUS" style="display:block;width:56px;height:56px;border:0;border-radius:50%"></td>
-<td valign="middle"><div style="font-family:Georgia,serif;font-size:24px;font-weight:bold;letter-spacing:.02em;color:#ffffff;line-height:1.1">NAACUS</div>
-<div style="font-size:11px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:#a8d26b;line-height:1.6">{{TITLE}}</div></td>
-<td align="right" valign="middle" style="font-family:Georgia,serif;font-style:italic;font-size:13px;color:#cfdcf5">{{MOTTO}}</td></tr></table></td></tr>
+<tr><td align="center" style="padding:28px 28px 18px"><img src="https://www.naacus.org/images/naacus-logo.jpg" width="112" height="141" alt="NAACUS · National Association of African Catholics in the United States" style="display:block;margin:0 auto;width:112px;height:auto;border:0">
+<div style="margin-top:12px;font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#4d7c2a">{{TITLE}}</div></td></tr>
 <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr><td height="8" style="background:#5f9a3c;font-size:0;line-height:0">&nbsp;</td><td height="8" style="background:#f2c14e;font-size:0;line-height:0">&nbsp;</td><td height="8" style="background:#2f6fd6;font-size:0;line-height:0">&nbsp;</td></tr></table></td></tr>
 <tr><td style="padding:32px 28px"><p style="margin:0 0 16px">{{GREETING}}</p>
 {{CONTENT}}</td></tr>
