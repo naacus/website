@@ -466,6 +466,14 @@ function ConferenceMap({ id = 'map' }) {
     const animate = !prefersReducedMotion();
     const points = [];
     const refocus = [];
+    // Pins are toggle buttons for screen readers too, like the list buttons.
+    const announcePin = (marker, location) => {
+      const element = marker.getElement();
+      if (!element) return;
+      element.setAttribute('role', 'button');
+      element.setAttribute('aria-pressed', String(chosenPlaces.has(location.id)));
+      element.setAttribute('aria-label', location.name);
+    };
     // The map frames the routes when there are some, otherwise the places shown.
     const routePoints = [];
 
@@ -505,6 +513,7 @@ function ConferenceMap({ id = 'map' }) {
         .on('click', () => pinHandlersRef.current.click(location))
         .on('keydown', (event) => pinHandlersRef.current.key(event, location))
         .addTo(group);
+      announcePin(marker, location);
       if (refocusPlaceRef.current === location.id) refocus.push(marker);
       points.push([location.lat, location.lng]);
     });
@@ -523,6 +532,7 @@ function ConferenceMap({ id = 'map' }) {
         .on('click', () => pinHandlersRef.current.click(location))
         .on('keydown', (event) => pinHandlersRef.current.key(event, location))
         .addTo(group);
+      announcePin(marker, location);
       if (refocusPlaceRef.current === location.id) refocus.push(marker);
       points.push([location.lat, location.lng]);
     });
@@ -582,6 +592,16 @@ function ConferenceMap({ id = 'map' }) {
                 <b className={styles.itemName}>{t('events.mapHub.revamp.routes.venue')}</b>
                 <span className={styles.itemMeta}>{venue.address}</span>
               </span>
+              <a
+                className={styles.directions}
+                href={buildGoogleDirectionsUrl(venue)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${t('events.mapHub.revamp.directions')}: ${venue.name}`}
+                onClick={() => trackCTA('directions_click', 'convention_map', venue.name)}
+              >
+                {t('events.mapHub.revamp.directions')}
+              </a>
             </div>
           )}
           <span id={`${id}-routes`} className={styles.routesLabel}>{t('events.mapHub.revamp.routes.title')}</span>
