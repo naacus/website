@@ -3,10 +3,12 @@
 // The confirmation email, in the payer's language, sent through Microsoft 365 (Graph sendMail).
 
 const { checkinPng } = require('./checkin');
+const { brandedEmail, logoAttachment } = require('./emailBrand');
 
 const TEXT = {
   en: {
     subject: (n) => `Your NAACUS 2027 registration: ${n}`,
+    title: '2027 National Conference',
     hello: (name) => `Dear ${name},`,
     intro: 'Thank you for registering for the NAACUS 2027 National Conference. Your registration is confirmed.',
     number: 'Registration number',
@@ -33,6 +35,7 @@ const TEXT = {
   },
   fr: {
     subject: (n) => `Votre inscription NAACUS 2027 : ${n}`,
+    title: 'Conférence nationale 2027',
     hello: (name) => `Bonjour ${name},`,
     intro: 'Merci de vous être inscrit à la Conférence nationale NAACUS 2027. Votre inscription est confirmée.',
     number: 'Numéro d’inscription',
@@ -126,10 +129,7 @@ function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = 
     [t.paid, amount],
   ];
 
-  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;padding:24px;background:#faf7ef;font-family:Arial,Helvetica,sans-serif;color:#1f2440">
-<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px">
-<h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:24px;color:#041a47">NAACUS 2027 National Conference</h1>
-<p>${escapeHtml(t.hello(order.payerFirstName))}</p>
+  const body = `<p style="margin-top:0">${escapeHtml(t.hello(order.payerFirstName))}</p>
 <p>${escapeHtml(t.intro)}</p>
 ${withCheckin ? `<div style="margin:16px 0;padding:16px;border:2px solid #041a47;border-radius:12px;text-align:center">
 <img src="cid:${CHECKIN_CID}" width="160" height="160" alt="${escapeHtml(`${t.checkin}: ${order.number}`)}" style="display:block;margin:0 auto;max-width:100%;height:auto">
@@ -145,8 +145,8 @@ ${list(t.pickUp, itemLines)}
 <p>${escapeHtml(t.changes(replyTo))}</p>
 <p style="color:#5b6078">${escapeHtml(t.receipt)} ${escapeHtml(t.calendar)}</p>
 <p>${escapeHtml(t.closing)}<br>${escapeHtml(t.signature)}</p>
-<p style="color:#5b6078;font-size:13px"><a href="${escapeHtml(`${siteUrl}/2027`)}" style="color:#0047b9">${escapeHtml(`${siteUrl.replace(/^https?:\/\//, '')}/2027`)}</a></p>
-</div></body></html>`;
+<p style="color:#5b6078;font-size:13px;margin-bottom:0"><a href="${escapeHtml(`${siteUrl}/2027`)}" style="color:#0047b9">${escapeHtml(`${siteUrl.replace(/^https?:\/\//, '')}/2027`)}</a></p>`;
+  const html = brandedEmail({ lang, title: t.title, body, recipient: order.payerEmail, contact: replyTo });
 
   return {
     subject: t.subject(order.number),
@@ -174,7 +174,7 @@ function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null } = 
             name: 'naacus-2027.ics',
             contentType: 'text/calendar',
             contentBytes: Buffer.from(message.ics, 'utf8').toString('base64'),
-          }, ...(qr ? [{
+          }, ...logoAttachment(), ...(qr ? [{
             '@odata.type': '#microsoft.graph.fileAttachment',
             name: 'check-in-code.png',
             contentType: 'image/png',

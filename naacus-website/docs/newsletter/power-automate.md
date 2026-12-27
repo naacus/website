@@ -27,6 +27,9 @@ exactly as written (… menu › Rename) right after you add it.
 ## The pieces every flow shares
 
 **Template** (*Data operation › Compose*): paste the whole of `docs/newsletter/email-template.html`.
+It is the same NAACUS look as every email the website sends (emblem, name, colour band, footer with
+info@naacus.org and the address the email was sent to); the emblem loads from
+`https://www.naacus.org/images/email/naacus-emblem.png`.
 
 Inside the loop over subscribers (named **For each subscriber**), add these *Compose* actions in
 this order. `S` stands for `items('For_each_subscriber')`: type the full form in the expression box.
@@ -79,20 +82,21 @@ On each **Get items** of subscribers: … › Settings › Pagination **On**, Th
    - **Compose** named **Footer**:
      ```
      if(equals(outputs('Lang'),'fr'),
-       concat('Vous recevez ce message chaque semaine à ', items('For_each_subscriber')?['Title'], '.<br><a href="', outputs('Manage_link'), '" style="color:#0047b9">Changer la fréquence</a> · <a href="', outputs('Manage_link'), '" style="color:#0047b9">Se désabonner</a><br>National Association of African Catholics in the United States · <a href="mailto:info@naacus.org" style="color:#0047b9">info@naacus.org</a>'),
-       concat('You get this email every week as ', items('For_each_subscriber')?['Title'], '.<br><a href="', outputs('Manage_link'), '" style="color:#0047b9">Change how often</a> · <a href="', outputs('Manage_link'), '" style="color:#0047b9">Unsubscribe</a><br>National Association of African Catholics in the United States · <a href="mailto:info@naacus.org" style="color:#0047b9">info@naacus.org</a>'))
+       concat('Vous recevez ce message chaque semaine à ', items('For_each_subscriber')?['Title'], '.<br><a href="', outputs('Manage_link'), '" style="color:#0047b9">Changer la fréquence</a> · <a href="', outputs('Manage_link'), '" style="color:#0047b9">Se désabonner</a>'),
+       concat('You get this email every week as ', items('For_each_subscriber')?['Title'], '.<br><a href="', outputs('Manage_link'), '" style="color:#0047b9">Change how often</a> · <a href="', outputs('Manage_link'), '" style="color:#0047b9">Unsubscribe</a>'))
      ```
    - **Send**: Subject
      `if(equals(outputs('Lang'),'fr'), concat('Cette semaine à la NAACUS · ', formatDateTime(utcNow(), 'd MMMM', 'fr-FR')), concat('This week at NAACUS · ', formatDateTime(utcNow(), 'MMMM d')))`
      Body:
      ```
-     replace(replace(replace(replace(replace(replace(outputs('Template'),
+     replace(replace(replace(replace(replace(replace(replace(outputs('Template'),
        '{{LANG}}', outputs('Lang')),
-       '{{HEADING}}', if(equals(outputs('Lang'),'fr'), 'La NAACUS cette semaine', 'NAACUS this week')),
-       '{{TAGLINE}}', formatDateTime(utcNow(), 'MMMM d, yyyy')),
+       '{{TITLE}}', if(equals(outputs('Lang'),'fr'), 'Bulletin de la semaine', 'This week')),
+       '{{MOTTO}}', if(equals(outputs('Lang'),'fr'), 'Ensemble avec le Christ', 'Together with Christ')),
        '{{GREETING}}', outputs('Greeting')),
        '{{CONTENT}}', if(equals(outputs('Lang'),'fr'), outputs('Content_FR'), outputs('Content_EN'))),
-       '{{FOOTER}}', outputs('Footer'))
+       '{{FOOTER}}', outputs('Footer')),
+       '{{SENTTO}}', concat(if(equals(outputs('Lang'),'fr'), 'Ce message a été envoyé à ', 'This email was sent to '), items('For_each_subscriber')?['Title'], '.'))
      ```
    - **Pause** (2 seconds).
 
@@ -123,7 +127,7 @@ Audience) and, when it is ready, sets **Status** to **Send**.
      in place of the "every week" sentence.
    - **Send**: Subject
      `if(and(equals(outputs('Lang'),'fr'), not(empty(triggerOutputs()?['body/SubjectFr']))), triggerOutputs()?['body/SubjectFr'], triggerOutputs()?['body/Title'])`
-     Body: the Flow 1 expression, with `'{{HEADING}}', 'NAACUS'`, `'{{TAGLINE}}', if(equals(outputs('Lang'),'fr'), 'Ensemble avec le Christ', 'Together with Christ')` and
+     Body: the Flow 1 expression, with `'{{TITLE}}', if(equals(outputs('Lang'),'fr'), 'Bulletin', 'Newsletter')` and
      `'{{CONTENT}}', if(and(equals(outputs('Lang'),'fr'), not(empty(triggerOutputs()?['body/BodyFr']))), triggerOutputs()?['body/BodyFr'], triggerOutputs()?['body/BodyEn'])`.
    - **Pause** (2 seconds).
 7. **Update item** named **Mark sent**: Id, Title from the trigger; Status `Sent`;

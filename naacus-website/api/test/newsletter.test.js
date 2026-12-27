@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const nl = require('../src/newsletter/handlers');
 const { createMemoryNewsletterStore, SUBSCRIBER_COLUMNS } = require('../src/newsletter/store');
 const { NEWSLETTER_LISTS, newsletterListByKey } = require('../src/newsletter/schema');
-const { buildConfirmEmail, buildWelcomeEmail, buildManageEmail } = require('../src/newsletter/emails');
+const { buildConfirmEmail, buildWelcomeEmail, buildManageEmail, createNewsletterMailer } = require('../src/newsletter/emails');
 const { graphColumn } = require('../src/store/schema');
 const { loadConfig } = require('../src/config');
 const { envName } = require('../scripts/provision-sharepoint');
@@ -206,4 +206,21 @@ test('emails link to the right pages, in the right language, and escape names', 
   assert.ok(w.html.includes('/newsletter/manage?token='));
   assert.ok(w.html.includes('/2027'));
   assert.match(buildManageEmail(sub, opts).html, /Modifier mes choix/);
+});
+
+test('every newsletter email carries the NAACUS emblem, name and the address it was sent to', async () => {
+  const sub = { email: 'maria@x.org', firstName: 'Maria', language: 'en', frequency: 'Weekly', announcements: true, token: 'T'.repeat(32) };
+  const opts = { siteUrl: 'https://www.naacus.org', contact: 'info@naacus.org' };
+  for (const build of [buildConfirmEmail, buildManageEmail, buildWelcomeEmail]) {
+    const { html } = build(sub, opts);
+    assert.ok(html.includes('src="cid:naacus-emblem"'), `${build.name}: emblem`);
+    assert.ok(html.includes('>NAACUS</div>'), `${build.name}: name`);
+    assert.ok(html.includes('This email was sent to maria@x.org.'), `${build.name}: recipient`);
+    assert.ok(html.includes('mailto:info@naacus.org'), `${build.name}: contact`);
+  }
+  const sent = [];
+  const graph = async (path, req) => { sent.push(req.body.message); };
+  await createNewsletterMailer(graph, { from: 'newsletter@naacus.org', replyTo: 'info@naacus.org', siteUrl: 'https://www.naacus.org' })('confirm', sub);
+  const logo = sent[0].attachments.find((a) => a.contentId === 'naacus-emblem');
+  assert.ok(logo && logo.isInline && logo.contentBytes.length > 1000, 'the emblem is attached inline');
 });
