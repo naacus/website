@@ -64,6 +64,32 @@ async function convertFile(filePath, maxWidth, quality) {
   );
 }
 
+// Smaller copies for phones and small slots, used with srcSet (e.g. 0cddcc4-640.webp).
+// Without them a phone downloads the full 1920px photo, which slows the first screen.
+const VARIANTS = [
+  { file: 'hero/0cddcc4.webp', widths: [640, 1024] },
+  { file: 'hero/921e3ed.webp', widths: [640] },
+  { file: 'hero/2074c6e.webp', widths: [640, 1024] },
+  { file: 'naacus-logo.webp', widths: [160] },
+];
+
+async function makeVariants() {
+  let pending = 0;
+  for (const { file, widths } of VARIANTS) {
+    const source = path.join(IMAGES_DIR, file);
+    if (!fs.existsSync(source)) continue;
+    for (const width of widths) {
+      const target = source.replace(/\.webp$/, `-${width}.webp`);
+      if (fs.existsSync(target)) continue;
+      pending++;
+      if (CHECK_MODE) { console.log(`  MISSING variant: ${path.relative(IMAGES_DIR, target)}`); continue; }
+      await sharp(source).resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toFile(target);
+      console.log(`  ✓ ${path.relative(IMAGES_DIR, target)} (${(fs.statSync(target).size / 1024).toFixed(0)} KB)`);
+    }
+  }
+  return pending;
+}
+
 const CHECK_MODE = process.argv.includes('--check');
 
 async function main() {
@@ -110,6 +136,8 @@ async function main() {
       }
     }
   }
+
+  pending += await makeVariants();
 
   if (CHECK_MODE) {
     if (pending > 0) {

@@ -307,7 +307,7 @@ function Header() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <button type="button" className={styles.brand} onClick={() => go(null, 'logo_home')} aria-label={t('header.goHome')}>
-          <img src="/images/naacus-logo.webp" alt="" aria-hidden="true" className={styles.logo} width="40" height="50" />
+          <img src="/images/naacus-logo-160.webp" alt="" aria-hidden="true" className={styles.logo} width="40" height="50" />
           <span className={styles.words}>
             <span className={styles.name}>{t('header.title')}</span>
             <span className={mergeClasses(styles.tagline, longLabels && styles.taglineWrap)}>{t('header.shortTagline')}</span>

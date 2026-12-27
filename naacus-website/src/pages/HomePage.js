@@ -690,7 +690,15 @@ function HomePage() {
   return (
     <>
       <div className={styles.open}>
-        <img className={styles.openImg} src="/images/hero/0cddcc4.webp" alt={t('hero.photoAlt')} fetchPriority="high" />
+        <img
+          className={styles.openImg}
+          src="/images/hero/0cddcc4.webp"
+          srcSet="/images/hero/0cddcc4-640.webp 640w, /images/hero/0cddcc4-1024.webp 1024w, /images/hero/0cddcc4.webp 1920w"
+          // Phones show a 320px-high strip (about 552px of the photo's width); larger screens the full width.
+          sizes="(max-width: 768px) 552px, 100vw"
+          alt={t('hero.photoAlt')}
+          fetchPriority="high"
+        />
         <div className={styles.openShade} aria-hidden="true" />
         <div className={styles.openInner}>
           <section className={styles.welcome} aria-labelledby="home-title">
@@ -841,7 +849,7 @@ function HomePage() {
           </div>
           <div className={styles.mosaic}>
             <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tileTall, styles.tilePhoneWide)} href="/ministries/women" onClick={go('/ministries/women')}>
-              <img className={styles.tileImg} src="/images/hero/921e3ed.webp" alt="" loading="lazy" />
+              <img className={styles.tileImg} src="/images/hero/921e3ed.webp" srcSet="/images/hero/921e3ed-640.webp 640w, /images/hero/921e3ed.webp 1300w" sizes="(max-width: 768px) 100vw, 50vw" alt="" loading="lazy" />
               <span className={styles.tileShade} aria-hidden="true" />
               <span className={styles.tileText}>
                 <b className={mergeClasses(styles.tileTitleLg, styles.tilePhoneTitleLg)}>{ministryById.women?.title || t('homeMinistries.tiles.women.title')}</b>
@@ -849,7 +857,7 @@ function HomePage() {
               </span>
             </a>
             <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tilePhoneSmall)} href="/ministries/youth" onClick={go('/ministries/youth')}>
-              <img className={styles.tileImg} src="/images/hero/2074c6e.webp" alt="" loading="lazy" />
+              <img className={styles.tileImg} src="/images/hero/2074c6e.webp" srcSet="/images/hero/2074c6e-640.webp 640w, /images/hero/2074c6e-1024.webp 1024w, /images/hero/2074c6e.webp 1920w" sizes="(max-width: 768px) 100vw, 50vw" alt="" loading="lazy" />
               <span className={styles.tileShade} aria-hidden="true" />
               <span className={styles.tileText}>
                 <b className={mergeClasses(styles.tileTitle, styles.tilePhoneTitle)}>{ministryById.youth?.title || t('homeMinistries.tiles.youth.title')}</b>
