@@ -27,6 +27,7 @@ import ContactPage from './pages/ContactPage';
 import PrivacyPage from './pages/PrivacyPage';
 import DonationPage from './pages/DonationPage';
 import DuesRegistrationPage from './pages/DuesRegistrationPage';
+import { MembershipWelcomePage } from './pages/MembershipPages';
 import FAQPage from './pages/FAQPage';
 import FeedbackPage from './pages/FeedbackPage';
 import PrayerLibraryPage from './pages/PrayerLibraryPage';
@@ -59,6 +60,7 @@ const routeMetaKeys = {
   '/fellowship-ministries': 'meta.routes.fellowshipMinistries',
   '/programs-activities': 'meta.routes.programsActivities',
   '/dues-registration': 'meta.routes.duesRegistration',
+  '/membership/welcome': 'meta.routes.membershipWelcome',
   '/2025': 'meta.routes.naacus2025',
   '/2027': 'meta.routes.convention2027',
   '/2027/register': 'meta.routes.registration2027',
@@ -146,6 +148,7 @@ function AppContent() {
           <Route path="/ministries/:id" element={<MinistryDetail />} />
           <Route path="/programs-activities" element={<ProgramsActivitiesPage />} />
           <Route path="/membership" element={<MembershipPage />} />
+          <Route path="/membership/welcome" element={<MembershipWelcomePage />} />
           <Route path="/volunteer" element={<VolunteerPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
           <Route path="/prayer-library" element={<PrayerLibraryPage />} />

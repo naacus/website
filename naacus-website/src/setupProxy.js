@@ -20,6 +20,9 @@ const checkinDesk = require('../api/src/handlers/checkinDesk');
 const newsletter = require('../api/src/newsletter/handlers');
 const { createMemoryNewsletterStore } = require('../api/src/newsletter/store');
 const { manageUrl, confirmUrl } = require('../api/src/newsletter/emails');
+const members = require('../api/src/members/handlers');
+const { createMemoryMembershipStore } = require('../api/src/members/store');
+const { createMembershipMailer } = require('../api/src/members/emails');
 
 const SITE = 'http://localhost:3000';
 const config = loadConfig({
@@ -140,7 +143,7 @@ const stripe = {
       async create(params) {
         const id = `cs_test_local${Math.random().toString(36).slice(2, 14)}`;
         const amount = params.line_items.reduce((sum, l) => sum + l.price_data.unit_amount * l.quantity, 0);
-        sessions.set(id, { number: params.metadata.registrationNumber, amount: params.discounts ? Math.round(amount * 0.9) : amount });
+        sessions.set(id, { metadata: params.metadata, amount: params.discounts ? Math.round(amount * 0.9) : amount });
         if (process.env.REGISTRATION_MOCK_BACK === '1') {
           sessions.get(id).back = true;
           return { id, url: params.cancel_url.replace(SITE, '') };
@@ -150,7 +153,7 @@ const stripe = {
       async retrieve(id) {
         const saved = sessions.get(id);
         return saved && !saved.back
-          ? { id, status: 'complete', payment_status: 'paid', amount_total: saved.amount, payment_intent: `pi_${id}`, metadata: { registrationNumber: saved.number } }
+          ? { id, status: 'complete', payment_status: 'paid', amount_total: saved.amount, payment_intent: `pi_${id}`, metadata: saved.metadata }
           : { id, status: 'open', payment_status: 'unpaid', metadata: {} };
       },
       async expire(id) {
@@ -238,4 +241,52 @@ module.exports = function setupRegistrationMock(app) {
   app.post('/api/newsletter/unsubscribe', nl(newsletter.unsubscribe));
   app.post('/api/newsletter/resubscribe', nl(newsletter.resubscribe));
   app.get('/api/newsletter/preferences', async (req, res) => send(res, await newsletter.getPreferences({ ...newsletterDeps, token: req.query.token })));
+
+  // Membership and volunteering: the real server code on in-memory lists, with the committee's
+  // starting fees and settings. A member with dues due (dues@example.org) can ask for a dues link.
+  const md = (run) => async (req, res) => send(res, await run({ ...membershipDeps, now: new Date(), body: await readJson(req) }));
+  app.get('/api/membership/fees', async (req, res) => send(res, await members.getFees({ ...membershipDeps, now: new Date() })));
+  app.post('/api/membership/join', md(members.join));
+  app.get('/api/membership/members/:number', async (req, res) => send(res, await members.getMemberStatus({
+    ...membershipDeps, now: new Date(), number: req.params.number, sessionId: req.query.session,
+  })));
+  app.post('/api/membership/dues-link', md(members.sendDuesLink));
+  app.get('/api/membership/dues', async (req, res) => send(res, await members.getDues({ ...membershipDeps, now: new Date(), token: req.query.link })));
+  app.post('/api/membership/dues', md(members.payDues));
+  app.post('/api/volunteer/applications', md(members.applyToVolunteer));
+  app.post('/api/membership/tasks', md(members.runTasks));
 };
+
+const membershipStore = createMemoryMembershipStore({
+  fees: [
+    { type: 'Individual', registrationFee: 20, annualDues: 10, status: 'Published' },
+    { type: 'Group 2 to 100', registrationFee: 200, annualDues: null, status: 'Published' },
+    { type: 'Group more than 100', registrationFee: 300, annualDues: null, status: 'Published' },
+  ],
+  settings: (process.env.MEMBERSHIP_MOCK_SETTINGS || '').split(';').filter(Boolean).map((pair) => {
+    const [name, value] = pair.split('=');
+    return { name, value };
+  }),
+  members: [{
+    number: 'NAACUS-M-DUES42', type: 'Individual', status: 'Dues due', firstName: 'Joseph', lastName: 'Okafor',
+    email: 'dues@example.org', language: 'en', duesPaidThrough: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
+  }],
+});
+const membershipDeps = {
+  config: { siteUrl: SITE },
+  stripe,
+  store: membershipStore,
+  testMode: true,
+  log: (m) => console.log(`[membership mock] ${m}`),
+  send: createMembershipMailer(async (_, req) => {
+    const m = req.body.message;
+    const link = (m.body.content.match(/href="([^"]*(?:dues-registration\?link|ministries)[^"]*)"/) || [])[1];
+    console.log(`[membership mock] email "${m.subject}" to ${m.toRecipients[0].emailAddress.address}${link ? `: ${link.replace(/&amp;/g, '&')}` : ''}`);
+    if (!mailDir) return;
+    const dir = path.join(mailDir, `members-${Date.now()}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'email.html'), `<p><b>${m.subject}</b></p>${m.body.content}`);
+    (m.attachments || []).forEach((a) => fs.writeFileSync(path.join(dir, a.name), Buffer.from(a.contentBytes, 'base64')));
+  }, { from: 'local@example.org', replyTo: 'info@naacus.org', siteUrl: SITE, testMode: true }),
+};
+

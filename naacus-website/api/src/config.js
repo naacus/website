@@ -40,6 +40,19 @@ function loadConfig(env = process.env) {
       // Folder in the site's Documents library: every file in it goes with each confirmation.
       filesFolder: env.REGISTRATION_EMAIL_FILES_FOLDER || 'Confirmation email files',
     },
+    // Membership and volunteering: 5 lists on the registration site (scripts/provision-sharepoint.js --membership).
+    membership: {
+      siteId: env.MEMBERSHIP_SITE_ID || graph.siteId,
+      settingsListId: env.SHAREPOINT_MEMBERSHIP_SETTINGS_LIST_ID || '',
+      feesListId: env.SHAREPOINT_MEMBERSHIP_FEES_LIST_ID || '',
+      membersListId: env.SHAREPOINT_MEMBERS_LIST_ID || '',
+      paymentsListId: env.SHAREPOINT_MEMBERSHIP_PAYMENTS_LIST_ID || '',
+      volunteersListId: env.SHAREPOINT_VOLUNTEER_APPLICATIONS_LIST_ID || '',
+      from: env.MEMBERSHIP_MAIL_FROM || env.REGISTRATION_MAIL_FROM || '',
+      replyTo: env.MEMBERSHIP_REPLY_TO || 'info@naacus.org',
+      // Secret shared with the hourly GitHub job (.github/workflows/membership-tasks.yml).
+      tasksKey: env.MEMBERSHIP_TASKS_KEY || '',
+    },
     // The newsletter's list may live on another SharePoint site; by default the same one.
     newsletter: {
       siteId: env.NEWSLETTER_SITE_ID || graph.siteId,

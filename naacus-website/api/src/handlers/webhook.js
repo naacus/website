@@ -16,7 +16,9 @@ async function endUnpaid(store, object, status) {
   if (order && ENDED.includes(order.status)) await releaseOrder(store, number, order.status === 'pending' ? status : order.status);
 }
 
-async function handleWebhook({ config, stripe, store, sendConfirmation, rawBody, signature, now = new Date(), log = () => {} }) {
+async function handleWebhook({
+  config, stripe, store, sendConfirmation, rawBody, signature, now = new Date(), log = () => {}, onMembershipPaid = null,
+}) {
   if (!config.stripe.webhookSecret) return { status: 503, body: { code: 'unavailable' } };
   let event;
   try {
@@ -27,6 +29,20 @@ async function handleWebhook({ config, stripe, store, sendConfirmation, rawBody,
   }
 
   const object = event.data?.object || {};
+  // Membership sessions share the Stripe account and this address; they never touch orders.
+  if (object.metadata?.kind === 'membership') {
+    if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+      return { status: 200, body: { received: true } };
+    }
+    if (!onMembershipPaid) return { status: 500, body: { code: 'retry' } };
+    try {
+      await onMembershipPaid(object);
+    } catch (error) {
+      log(`webhook membership ${event.type} failed: ${error.message}`);
+      return { status: 500, body: { code: 'retry' } };
+    }
+    return { status: 200, body: { received: true } };
+  }
   try {
     switch (event.type) {
       case 'checkout.session.completed':

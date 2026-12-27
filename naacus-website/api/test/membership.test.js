@@ -1,0 +1,357 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Stripe = require('stripe');
+const m = require('../src/members/handlers');
+const dues = require('../src/members/dues');
+const { cleanMembership, cleanVolunteer } = require('../src/members/forms');
+const { createMemoryMembershipStore, MEMBER_COLUMNS, PAYMENT_COLUMNS, VOLUNTEER_COLUMNS, FEE_COLUMNS, SETTING_COLUMNS } = require('../src/members/store');
+const { MEMBERSHIP_LISTS, membershipListByKey } = require('../src/members/schema');
+const { build, membershipReceipt } = require('../src/members/emails');
+const { handleWebhook } = require('../src/handlers/webhook');
+const { graphColumn } = require('../src/store/schema');
+const { loadConfig } = require('../src/config');
+const { envName } = require('../scripts/provision-sharepoint');
+
+const config = loadConfig({ SITE_URL: 'https://www.naacus.org', STRIPE_WEBHOOK_SECRET: 'whsec_test' });
+const NOW = new Date('2026-12-27T17:00:00Z');
+
+const FEES = [
+  { type: 'Individual', registrationFee: 20, annualDues: 10, status: 'Published' },
+  { type: 'Group 2 to 100', registrationFee: 200, annualDues: null, status: 'Published' },
+  { type: 'Group more than 100', registrationFee: 300, annualDues: null, status: 'Draft' },
+];
+
+function fakeStripe() {
+  const sessions = [];
+  return {
+    sessions,
+    checkout: {
+      sessions: {
+        async create(params) {
+          const s = { id: `cs_test_${String(sessions.length + 1).padStart(12, '0')}`, url: `https://checkout.stripe.com/c/${sessions.length + 1}`, ...params };
+          sessions.push(s);
+          return s;
+        },
+        async retrieve(id) { return sessions.find((s) => s.id === id); },
+      },
+    },
+  };
+}
+
+function setup({ settings = [], members = [], volunteers = [] } = {}) {
+  const store = createMemoryMembershipStore({ fees: FEES.map((f) => ({ ...f })), settings, members, volunteers });
+  const stripe = fakeStripe();
+  const sent = [];
+  const send = async (kind, data) => { sent.push({ kind, data }); };
+  const deps = { config, stripe, store, send, now: NOW, log: () => {} };
+  return { store, stripe, sent, deps };
+}
+
+const APPLICANT = {
+  membershipType: 'individual', firstName: ' Joseph ', lastName: 'Okafor', email: 'Joseph@Example.com', phone: '(215) 555-0134',
+  ministryInterests: ['Youth Ministry', 'Music & Liturgy'], language: 'en', unknownField: 'dropped',
+};
+const paidSession = (session) => ({ ...session, payment_status: 'paid', status: 'complete', amount_total: session.line_items.reduce((s, l) => s + l.price_data.unit_amount, 0), payment_intent: 'pi_1' });
+
+// ---- dues rules ----
+
+test('dues: 12 months by default, the first year paid at joining', () => {
+  const s = dues.readSettings([]);
+  assert.deepEqual(s, { duesPeriod: '12 months', firstYearDues: 'Paid at joining', reminderDays: 30 });
+  const plan = dues.joinPlan({ registrationCents: 2000, duesCents: 1000 }, s, '2026-12-27');
+  assert.equal(plan.totalCents, 3000);
+  assert.equal(plan.kind, 'Registration and first dues');
+  assert.equal(plan.periodThrough, '2027-12-27');
+});
+
+test('dues: the committee can switch to the calendar year and include the first year', () => {
+  const s = dues.readSettings([{ name: 'DuesPeriod', value: 'Calendar year' }, { name: 'FirstYearDues', value: 'included in registration fee' }, { name: 'ReminderDaysBefore', value: '45' }]);
+  assert.equal(s.duesPeriod, 'Calendar year');
+  assert.equal(s.reminderDays, 45);
+  const plan = dues.joinPlan({ registrationCents: 2000, duesCents: 1000 }, s, '2027-03-01');
+  assert.equal(plan.totalCents, 2000);
+  assert.equal(plan.periodThrough, '2027-12-31');
+  assert.equal(plan.firstYearIncluded, true);
+  // Late in the year, the payment covers next year too.
+  assert.equal(dues.joinPlan({ registrationCents: 2000, duesCents: 1000 }, s, '2027-12-01').periodThrough, '2028-12-31');
+});
+
+test('dues: mistyped settings fall back to the defaults', () => {
+  assert.deepEqual(dues.readSettings([{ name: 'DuesPeriod', value: 'yearly' }, { name: 'ReminderDaysBefore', value: 'soon' }]), dues.DEFAULT_SETTINGS);
+});
+
+test('dues: types with no dues pay the registration fee only and never expire', () => {
+  const plan = dues.joinPlan({ registrationCents: 20000, duesCents: null }, dues.readSettings([]), '2026-12-27');
+  assert.equal(plan.totalCents, 20000);
+  assert.equal(plan.periodThrough, null);
+  assert.equal(dues.statusFor({ duesPaidThrough: null }, dues.DEFAULT_SETTINGS, '2030-01-01'), 'Active');
+});
+
+test('dues: renewing early adds a year; renewing late starts today; Feb 29 becomes Feb 28', () => {
+  const fee = { duesCents: 1000 };
+  const s = dues.DEFAULT_SETTINGS;
+  assert.equal(dues.renewalPlan({ duesPaidThrough: '2027-12-27' }, fee, s, '2027-12-01').periodThrough, '2028-12-27');
+  assert.equal(dues.renewalPlan({ duesPaidThrough: '2027-03-01' }, fee, s, '2028-02-29').periodThrough, '2029-02-28');
+  const cal = { ...s, duesPeriod: 'Calendar year' };
+  assert.equal(dues.renewalPlan({ duesPaidThrough: '2027-12-31' }, fee, cal, '2027-11-15').periodThrough, '2028-12-31');
+  assert.equal(dues.renewalPlan({ duesPaidThrough: null }, { duesCents: null }, s, '2027-01-01'), null);
+});
+
+test('dues: status and reminders follow ReminderDaysBefore', () => {
+  const s = dues.DEFAULT_SETTINGS;
+  const member = { duesPaidThrough: '2027-12-27', remindersSent: '' };
+  assert.equal(dues.statusFor(member, s, '2027-11-01'), 'Active');
+  assert.equal(dues.statusFor(member, s, '2027-11-27'), 'Dues due');
+  assert.equal(dues.statusFor(member, s, '2027-12-28'), 'Lapsed');
+  assert.equal(dues.reminderDue(member, s, '2027-11-26'), null);
+  assert.equal(dues.reminderDue(member, s, '2027-11-27').kind, 'before');
+  assert.equal(dues.reminderDue({ ...member, remindersSent: '2027-12-27:before' }, s, '2027-12-01'), null);
+  assert.equal(dues.reminderDue({ ...member, remindersSent: '2027-12-27:before' }, s, '2027-12-27').kind, 'day');
+});
+
+test('fees: only Published types with a registration fee', () => {
+  assert.deepEqual(dues.readFees(FEES).map((f) => [f.key, f.registrationCents, f.duesCents]), [['individual', 2000, 1000], ['group_small', 20000, null]]);
+});
+
+// ---- forms ----
+
+test('forms: required answers, cleaned text, groups need a name and a size', () => {
+  const ok = cleanMembership(APPLICANT);
+  assert.deepEqual(ok.missing, []);
+  assert.equal(ok.record.firstName, 'Joseph');
+  assert.equal(ok.record.email, 'joseph@example.com');
+  assert.equal(ok.record.ministryInterests, 'Youth Ministry; Music & Liturgy');
+  assert.equal('unknownField' in ok.record, false);
+  assert.deepEqual(cleanMembership({ ...APPLICANT, membershipType: 'group_small' }).missing, ['groupName', 'groupMemberCount']);
+  assert.deepEqual(cleanMembership({ ...APPLICANT, email: 'nope', phone: '12' }).missing, ['email', 'phone']);
+  assert.equal(cleanMembership({ ...APPLICANT, whyJoin: '<script>x</script>' }).record.whyJoin, 'scriptx/script');
+  const v = cleanVolunteer({ firstName: 'Grace' });
+  assert.ok(v.missing.includes('volunteerInterests') && v.missing.includes('whyVolunteer'));
+});
+
+// ---- joining and paying ----
+
+test('join saves the application as Awaiting payment and opens Checkout with server amounts', async () => {
+  const { store, stripe, deps } = setup();
+  const res = await m.join({ ...deps, body: { ...APPLICANT, amount: 1 } });
+  assert.equal(res.status, 201);
+  assert.match(res.body.number, m.MEMBER_RE);
+  const row = store.tables.members[0];
+  assert.equal(row.status, 'Awaiting payment');
+  assert.equal(row.type, 'Individual');
+  assert.equal(row.stripeSessionId, stripe.sessions[0].id);
+  const s = stripe.sessions[0];
+  assert.deepEqual(s.line_items.map((l) => l.price_data.unit_amount), [2000, 1000]);
+  assert.equal(s.line_items[1].price_data.product_data.name, 'NAACUS annual dues · through December 27, 2027');
+  assert.equal(s.metadata.kind, 'membership');
+  assert.equal(s.metadata.purpose, 'join');
+  assert.match(s.success_url, /\/membership\/welcome\?member=NAACUS-M-/);
+});
+
+test('join refuses a type the committee has not published, and a retry reuses the unpaid row', async () => {
+  const { store, deps } = setup();
+  assert.equal((await m.join({ ...deps, body: { ...APPLICANT, membershipType: 'group_large', organization: 'X', groupMemberCount: 150 } })).body.code, 'type_unavailable');
+  await m.join({ ...deps, body: APPLICANT });
+  await m.join({ ...deps, body: { ...APPLICANT, phone: '215 555 0199' } });
+  assert.equal(store.tables.members.length, 1);
+  assert.equal(store.tables.members[0].phone, '215 555 0199');
+});
+
+test('the hidden bot field looks like success and saves nothing', async () => {
+  const { store, stripe, deps } = setup();
+  assert.equal((await m.join({ ...deps, body: { ...APPLICANT, website: 'spam' } })).status, 201);
+  assert.equal((await m.applyToVolunteer({ ...deps, body: { website: 'spam' } })).status, 201);
+  assert.equal(store.tables.members.length + store.tables.volunteers.length + stripe.sessions.length, 0);
+});
+
+test('payment: Active with dues date, one payment row, one welcome email with the receipt data; repeat is safe', async () => {
+  const { store, stripe, sent, deps } = setup();
+  const { body } = await m.join({ ...deps, body: APPLICANT });
+  const session = paidSession(stripe.sessions[0]);
+  await m.markMembershipPaid({ ...deps, session });
+  await m.markMembershipPaid({ ...deps, session });
+  const row = store.tables.members[0];
+  assert.equal(row.status, 'Active');
+  assert.equal(row.duesPaidThrough, '2027-12-27');
+  assert.ok(row.joinedOn);
+  assert.equal(store.tables.payments.length, 1);
+  assert.equal(store.tables.payments[0].kind, 'Registration and first dues');
+  assert.equal(store.tables.payments[0].amountPaid, 30);
+  assert.ok(store.tables.payments[0].emailSentAt);
+  assert.deepEqual(sent.map((s) => s.kind), ['welcome']);
+  assert.deepEqual(sent[0].data.payment.lines.map((l) => l.cents), [2000, 1000]);
+  assert.equal(body.number, row.number);
+});
+
+test('payment: an unpaid session changes nothing', async () => {
+  const { store, stripe, deps } = setup();
+  await m.join({ ...deps, body: APPLICANT });
+  await m.markMembershipPaid({ ...deps, session: { ...stripe.sessions[0], payment_status: 'unpaid' } });
+  assert.equal(store.tables.members[0].status, 'Awaiting payment');
+  assert.equal(store.tables.payments.length, 0);
+});
+
+test('welcome page answers only with the payer\'s session, and asks Stripe while the webhook lags', async () => {
+  const { stripe, deps } = setup();
+  const { body } = await m.join({ ...deps, body: APPLICANT });
+  const id = stripe.sessions[0].id;
+  assert.equal((await m.getMemberStatus({ ...deps, number: body.number, sessionId: 'cs_test_wrongwrongwrong' })).status, 404);
+  const pending = await m.getMemberStatus({ ...deps, number: body.number, sessionId: id });
+  assert.equal(pending.body.paid, false);
+  Object.assign(stripe.sessions[0], paidSession(stripe.sessions[0]));
+  const paid = await m.getMemberStatus({ ...deps, number: body.number, sessionId: id });
+  assert.equal(paid.body.paid, true);
+  assert.equal(paid.body.duesPaidThrough, '2027-12-27');
+  assert.equal(paid.body.type, 'individual');
+});
+
+test('webhook: membership sessions go to the membership handler and never to orders', async () => {
+  const stripe = new Stripe('sk_test_dummy');
+  const payload = JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed', data: { object: { id: 'cs_x', metadata: { kind: 'membership', memberNumber: 'NAACUS-M-ABCDEF' } } } });
+  const signature = stripe.webhooks.generateTestHeaderString({ payload, secret: 'whsec_test' });
+  const seen = [];
+  const store = { getOrder: async () => { throw new Error('orders must not be read'); } };
+  const res = await handleWebhook({ config, stripe, store, rawBody: payload, signature, onMembershipPaid: async (s) => seen.push(s.id) });
+  assert.equal(res.status, 200);
+  assert.deepEqual(seen, ['cs_x']);
+  const retry = await handleWebhook({ config, stripe, store, rawBody: payload, signature, onMembershipPaid: async () => { throw new Error('SharePoint down'); } });
+  assert.equal(retry.status, 500);
+});
+
+// ---- dues renewal ----
+
+const ACTIVE = { number: 'NAACUS-M-ABCDEF', type: 'Individual', status: 'Dues due', firstName: 'Joseph', lastName: 'Okafor', email: 'joseph@example.com', language: 'fr', duesPaidThrough: '2027-01-10' };
+
+test('dues link: same answer whether or not the email is on file; only members with dues get a link', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }, { ...ACTIVE, number: 'NAACUS-M-GROUPX', type: 'Group 2 to 100', email: 'group@example.com' }] });
+  const known = await m.sendDuesLink({ ...deps, body: { email: 'JOSEPH@example.com' } });
+  const unknown = await m.sendDuesLink({ ...deps, body: { email: 'nobody@example.com' } });
+  const group = await m.sendDuesLink({ ...deps, body: { email: 'group@example.com' } });
+  assert.deepEqual(known, unknown);
+  assert.deepEqual(group, unknown);
+  assert.deepEqual(sent.map((s) => s.kind), ['duesLink']);
+  assert.match(sent[0].data.url, /^https:\/\/www\.naacus\.org\/dues-registration\?link=[A-Za-z0-9_-]{32}&lang=fr$/);
+  assert.ok(store.tables.members[0].duesToken);
+});
+
+test('dues link: comes in the language of the page it was asked from, which is kept for later emails', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email, language: 'en' } });
+  assert.match(sent[0].data.url, /&lang=en$/);
+  assert.equal(sent[0].data.member.language, 'en');
+  assert.equal(store.tables.members[0].language, 'en');
+});
+
+test('dues page and payment: one more year, then Active; expired links are refused', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const info = await m.getDues({ ...deps, token: link });
+  assert.equal(info.status, 200);
+  assert.equal(info.body.paidThrough, '2027-01-10');
+  assert.equal(info.body.newThrough, '2028-01-10');
+  assert.equal(info.body.cents, 1000);
+  const pay = await m.payDues({ ...deps, body: { link } });
+  assert.equal(pay.status, 201);
+  assert.equal(stripe.sessions[0].metadata.purpose, 'dues');
+  await m.markMembershipPaid({ ...deps, session: paidSession(stripe.sessions[0]) });
+  const row = store.tables.members[0];
+  assert.equal(row.duesPaidThrough, '2028-01-10');
+  assert.equal(row.status, 'Active');
+  assert.equal(row.duesToken, null);
+  assert.equal(sent.at(-1).kind, 'renewed');
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 404);
+  assert.equal((await m.getDues({ ...deps, token: 'x'.repeat(32), now: new Date('2030-01-01') })).body.code, 'link_expired');
+});
+
+// ---- volunteers ----
+
+const VOLUNTEER = {
+  firstName: 'Grace', lastName: 'Mensah', email: 'grace@example.com', phone: '215-555-0100', city: 'Philadelphia', state: 'PA',
+  volunteerInterests: ['Youth Programs', 'Translation Services'], availability: ['Saturday'], timePreference: 'Morning',
+  hoursPerMonth: '6-10', emergencyName: 'Kofi Mensah', emergencyRelationship: 'Spouse', emergencyPhone: '215-555-0101',
+  whyVolunteer: 'To serve.', backgroundCheckConsent: true, language: 'fr',
+};
+
+test('volunteer: saved as New with a reference, and the applicant is emailed', async () => {
+  const { store, sent, deps } = setup();
+  const res = await m.applyToVolunteer({ ...deps, body: VOLUNTEER });
+  assert.equal(res.status, 201);
+  assert.match(res.body.reference, /^NAACUS-V-[A-Z2-9]{6}$/);
+  const row = store.tables.volunteers[0];
+  assert.equal(row.status, 'New');
+  assert.equal(row.volunteerInterests, 'Youth Programs; Translation Services');
+  assert.equal(row.backgroundCheckConsent, true);
+  assert.deepEqual(sent.map((s) => s.kind), ['volunteerReceived']);
+  assert.equal((await m.applyToVolunteer({ ...deps, body: { ...VOLUNTEER, whyVolunteer: '' } })).body.code, 'missing_fields');
+});
+
+test('volunteer: the application is kept even when the email fails', async () => {
+  const { store, deps } = setup();
+  const res = await m.applyToVolunteer({ ...deps, send: async () => { throw new Error('mail down'); }, body: VOLUNTEER });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.emailed, false);
+  assert.equal(store.tables.volunteers.length, 1);
+});
+
+// ---- hourly tasks ----
+
+test('tasks: reminder once, Dues due then Lapsed, volunteer welcome once', async () => {
+  const members = [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }, { ...ACTIVE, number: 'NAACUS-M-LATEXX', status: 'Active', duesPaidThrough: '2026-12-01' }];
+  const volunteers = [{ reference: 'NAACUS-V-AAAAAA', status: 'Accepted', firstName: 'Grace', email: 'g@example.com', language: 'en' }, { reference: 'NAACUS-V-BBBBBB', status: 'New', email: 'n@example.com' }];
+  const { store, sent, deps } = setup({ members, volunteers });
+  const first = await m.runTasks(deps);
+  assert.deepEqual(first.body, { reminders: 1, statusChanges: 2, welcomes: 1, errors: 0 });
+  assert.equal(store.tables.members[0].status, 'Dues due');
+  assert.equal(store.tables.members[1].status, 'Lapsed');
+  assert.equal(store.tables.members[0].remindersSent, '2027-01-20:before');
+  assert.ok(store.tables.volunteers[0].welcomeSentOn);
+  assert.deepEqual(sent.map((s) => s.kind), ['reminder', 'volunteerWelcome']);
+  const again = await m.runTasks(deps);
+  assert.deepEqual(again.body, { reminders: 0, statusChanges: 0, welcomes: 0, errors: 0 });
+});
+
+test('tasks key: compared exactly', () => {
+  assert.equal(m.tasksKeyMatches('secret-key', 'secret-key'), true);
+  assert.equal(m.tasksKeyMatches('secret-key', 'secret-kez'), false);
+  assert.equal(m.tasksKeyMatches('', ''), false);
+  assert.equal(m.tasksKeyMatches('secret-key', undefined), false);
+});
+
+// ---- emails, receipt, lists ----
+
+test('emails: English and French, test notice only in test mode, volunteer summary', () => {
+  const member = { ...ACTIVE, language: 'en' };
+  const welcome = build('welcome', { member, paidThrough: '2027-12-27' }, { siteUrl: 'https://www.naacus.org', testMode: true });
+  assert.equal(welcome.subject, 'TEST · Welcome to NAACUS · NAACUS-M-ABCDEF');
+  assert.match(welcome.html, /Dues paid through/);
+  assert.match(welcome.html, /December 27, 2027/);
+  const fr = build('reminder', { member: { ...ACTIVE }, when: 'before', cents: 1000, url: 'https://x' }, { siteUrl: 'https://www.naacus.org', testMode: false });
+  assert.equal(fr.subject, 'Votre cotisation NAACUS arrive à échéance le 10 janvier 2027');
+  assert.match(fr.html, /Payer ma cotisation de 10/);
+  const v = build('volunteerReceived', { volunteer: { ...VOLUNTEER, language: 'en', reference: 'NAACUS-V-AAAAAA', volunteerInterests: 'Youth Programs' } }, { siteUrl: '', testMode: false });
+  assert.equal(v.subject, 'We received your volunteer application');
+  assert.match(v.html, /NAACUS-V-AAAAAA/);
+  assert.match(v.html, /Youth Programs/);
+});
+
+test('receipt: membership lines and the member number', async () => {
+  const pdf = await membershipReceipt({ ...ACTIVE, language: 'fr' }, { paidAt: NOW.toISOString(), amountCents: 3000, lines: [{ kind: 'registration', cents: 2000 }, { kind: 'dues', cents: 1000, through: '2027-12-27' }] }, { testMode: true, replyTo: 'info@naacus.org' });
+  assert.equal(pdf.name, 'Recu-NAACUS-M-ABCDEF.pdf');
+  assert.equal(pdf.body.subarray(0, 5).toString(), '%PDF-');
+});
+
+test('lists: every column the server writes exists, and the setup script can create them all', () => {
+  const maps = { members: MEMBER_COLUMNS, membershipPayments: PAYMENT_COLUMNS, volunteerApplications: VOLUNTEER_COLUMNS, membershipFees: FEE_COLUMNS, membershipSettings: SETTING_COLUMNS };
+  Object.entries(maps).forEach(([key, map]) => {
+    const names = new Set(['Title', ...membershipListByKey(key).columns.map((c) => c.name)]);
+    Object.values(map).forEach((c) => assert.ok(names.has(c), `${key} is missing ${c}`));
+  });
+  MEMBERSHIP_LISTS.forEach((list) => list.columns.forEach((c) => assert.ok(graphColumn(c), `${list.key}.${c.name}`)));
+  const env = MEMBERSHIP_LISTS.map((l) => envName(l.key));
+  assert.deepEqual(env, ['SHAREPOINT_MEMBERSHIP_SETTINGS_LIST_ID', 'SHAREPOINT_MEMBERSHIP_FEES_LIST_ID', 'SHAREPOINT_MEMBERS_LIST_ID', 'SHAREPOINT_MEMBERSHIP_PAYMENTS_LIST_ID', 'SHAREPOINT_VOLUNTEER_APPLICATIONS_LIST_ID']);
+  const cfg = loadConfig(Object.fromEntries(env.map((e) => [e, e.toLowerCase()])));
+  assert.deepEqual(Object.values(cfg.membership).slice(1, 6), env.map((e) => e.toLowerCase()));
+});

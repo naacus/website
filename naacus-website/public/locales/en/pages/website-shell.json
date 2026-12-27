@@ -205,6 +205,10 @@
       "checkin2027": {
         "title": "Check-in desk | NAACUS 2027 National Conference",
         "description": "Check-in desk for NAACUS 2027 volunteers."
+      },
+      "membershipWelcome": {
+        "title": "Welcome | NAACUS Membership",
+        "description": "Your NAACUS membership is confirmed."
       }
     }
   },

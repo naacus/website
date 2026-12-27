@@ -1,0 +1,46 @@
+# Membership and volunteers: setup
+
+The forms on /membership, /dues-registration and /volunteer call the website's API
+(`api/src/members`). The API writes to SharePoint with the website's app registration and
+takes payments with the same Stripe account and webhook as conference registration.
+
+## 1. Lists
+
+```
+GRAPH_ACCESS_TOKEN=$(az account get-access-token --resource-type ms-graph --query accessToken -o tsv) \
+  node api/scripts/provision-sharepoint.js --site https://naacus.sharepoint.com/sites/NAACUS2027 --membership
+```
+
+Run it as a **site owner** signed in to the Azure CLI. Or sign in as the website's app, as for the
+registration lists, after raising its site permission to `fullcontrol`
+(docs/registration/sharepoint-admin.md, step 3); lower it back to `write` afterwards.
+
+Creates the 5 lists with their columns and starting rows (settings, and the fees shown on the
+site before: Individual $20 + $10 dues, groups $200 and $300). Safe to run again. It prints the
+list IDs for step 2.
+
+## 2. Azure app settings (Static Web App)
+
+| Setting | Value |
+|---|---|
+| SHAREPOINT_MEMBERSHIP_SETTINGS_LIST_ID | from step 1 |
+| SHAREPOINT_MEMBERSHIP_FEES_LIST_ID | from step 1 |
+| SHAREPOINT_MEMBERS_LIST_ID | from step 1 |
+| SHAREPOINT_MEMBERSHIP_PAYMENTS_LIST_ID | from step 1 |
+| SHAREPOINT_VOLUNTEER_APPLICATIONS_LIST_ID | from step 1 |
+| MEMBERSHIP_TASKS_KEY | a long random secret (also a GitHub secret, step 3) |
+| MEMBERSHIP_MAIL_FROM | optional; defaults to REGISTRATION_MAIL_FROM |
+
+The Graph, Stripe and webhook settings are the registration ones. Stripe sends membership
+payments to the same webhook address; the API tells them apart (`metadata.kind = membership`).
+
+## 3. Hourly job
+
+`.github/workflows/membership-tasks.yml` calls `POST /api/membership/tasks` every hour with the
+header `x-tasks-key`. Add the repository secret **MEMBERSHIP_TASKS_KEY** with the same value as
+the app setting. Without it the job does nothing.
+
+## 4. Going live
+
+Stripe live keys switch membership out of test mode too (no "Test only" notice, no TEST in
+email subjects). Before that, delete the Members and Membership payments rows marked Test.

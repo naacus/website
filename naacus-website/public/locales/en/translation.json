@@ -1667,7 +1667,7 @@
       "individual": {
         "name": "Individual",
         "per": "per person · registration",
-        "text": "Plus $10 annual dues. For individuals and each member of a family.",
+        "text": "For individuals and each member of a family.",
         "cta": "Join as an individual"
       },
       "groupSmall": {
@@ -1690,7 +1690,80 @@
       "step2Title": "Pay securely",
       "step2Text": "Card, Apple Pay or Google Pay through Stripe.",
       "step3Title": "Welcome to the family",
-      "step3Text": "A welcome email, the newsletter, and an invitation to your ministry."
+      "step3Text": "A welcome email, the newsletter, and an invitation to your ministry.",
+      "plusDues": "Plus {{amount}} annual dues."
+    },
+    "join": {
+      "types": {
+        "individual": "Individual",
+        "group_small": "Group · 2 to 100",
+        "group_large": "Group · more than 100"
+      },
+      "typeText": {
+        "individual": "For one person",
+        "group_small": "Communities, associations, parish groups",
+        "group_large": "Large communities, diocesan apostolates"
+      },
+      "registration": "registration",
+      "duesEachYear": "+ {{amount}} dues each year",
+      "oneTime": "one time",
+      "summaryTitle": "Your membership",
+      "registrationFee": "Registration fee",
+      "annualDues": "Annual dues",
+      "duesUntil": "Annual dues · until {{date}}",
+      "totalToday": "Total today",
+      "renewNote": "Next year you get a reminder to renew your dues. Your registration fee is paid only once.",
+      "firstYearIncluded": "Your first year of dues is included, until {{date}}. Your registration fee is paid only once.",
+      "loading": "Loading membership types…",
+      "opening": "Opening secure payment…",
+      "payButton": "Continue to secure payment · {{amount}}",
+      "payNote": "You pay on Stripe’s secure page. Card, Apple Pay or Google Pay.",
+      "cancelled": "Your payment was not completed, and nothing was charged. Your answers are still here: you can try again.",
+      "errors": {
+        "missing": "Please fill in every field marked with *.",
+        "type": "This membership type is no longer offered. Please choose another one.",
+        "busy": "Too many tries in a short time. Please wait a few minutes and try again.",
+        "unavailable": "We couldn’t reach our system just now. Please try again in a few minutes, or write to info@naacus.org."
+      },
+      "testNotice": {
+        "title": "Test only",
+        "text": "Membership payments run in Stripe test mode for committee testing: no card is charged, and memberships made here are not valid."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Membership",
+      "checking": "We’re confirming your payment…",
+      "title": "Welcome to the NAACUS family, {{name}}!",
+      "lede": "Your payment is confirmed. We sent your welcome email and receipt to {{email}}.",
+      "renewedLede": "Thank you! Your dues are paid. We sent your receipt to {{email}}.",
+      "number": "Member number",
+      "type": "Membership",
+      "paidThrough": "Dues paid through",
+      "ministries": "Explore our ministries",
+      "volunteer": "Volunteer with us",
+      "slowTitle": "Your payment is being confirmed",
+      "slowText": "This is taking longer than usual. You will receive an email at {{email}} as soon as it is confirmed. You don’t need to pay again.",
+      "notFoundTitle": "We couldn’t find this payment",
+      "notFoundText": "If you paid, you will receive an email with your member number. Questions? Write to info@naacus.org.",
+      "renewedTitle": "Thank you, {{name}}!"
+    },
+    "dues": {
+      "eyebrow": "Membership dues",
+      "title": "Pay your annual dues",
+      "lede": "Enter the email you used when you joined. We’ll send you a secure link to pay.",
+      "cancelled": "Your payment was not completed, and nothing was charged.",
+      "badEmail": "Please enter a valid email address.",
+      "send": "Send me the link",
+      "sent": "If this email belongs to a member, a link is on its way. It works for 24 hours.",
+      "notMember": "Not a member yet?",
+      "join": "Join NAACUS",
+      "renewTitle": "Renew your dues",
+      "member": "Member",
+      "after": "After paying",
+      "pay": "Pay {{amount}} securely",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Links to pay dues work for a limited time. Ask for a new one: it takes a minute.",
+      "newLink": "Get a new link"
     }
   },
   "volunteer": {
@@ -1787,6 +1860,16 @@
       "step2Text": "Our volunteer coordinator contacts you to talk about roles that match.",
       "step3Title": "Serve where you are needed",
       "step3Text": "At national events, in a ministry, or from home."
+    },
+    "done": {
+      "title": "Thank you, {{name}}!",
+      "text": "We received your volunteer application and sent a copy to {{email}}. Someone from the volunteer team will contact you.",
+      "textNoEmail": "We received your volunteer application. Someone from the volunteer team will contact you at {{email}}.",
+      "reference": "Reference",
+      "interests": "Interests",
+      "errors": {
+        "missing": "Please fill in every field marked with *, and choose at least one interest and one day."
+      }
     }
   },
   "donation": {
@@ -2585,6 +2668,10 @@
       "checkin2027": {
         "title": "Check-in desk | NAACUS 2027 National Conference",
         "description": "Check-in desk for NAACUS 2027 volunteers."
+      },
+      "membershipWelcome": {
+        "title": "Welcome | NAACUS Membership",
+        "description": "Your NAACUS membership is confirmed."
       }
     }
   },

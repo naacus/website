@@ -15,7 +15,7 @@ describe('Dues registration page accessibility', () => {
       </FluentProvider>,
     );
 
-    const heading = await screen.findByRole('heading', { name: /donation\.duesRegistrationPage\.title|dues and registration/i });
+    const heading = await screen.findByRole('heading', { name: /membership\.dues\.title|pay your annual dues/i });
     expect(heading).toBeInTheDocument();
 
     const results = await axe(container, {

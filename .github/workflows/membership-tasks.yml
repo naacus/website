@@ -1,0 +1,38 @@
+name: Membership tasks (hourly)
+
+# Once an hour, asks the website to do its membership chores (naacus-website/api/src/members/handlers.js runTasks):
+# dues reminder emails, member statuses (Dues due, Lapsed) and the volunteer welcome email when the
+# committee sets Status to Accepted. Each step is recorded in SharePoint, so a repeated run sends nothing twice.
+#
+# Needs the repository secret MEMBERSHIP_TASKS_KEY, with the same value as the Static Web App's
+# application setting of the same name. Without it, the job skips (and says so in its summary).
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: membership-tasks
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run membership tasks
+        env:
+          TASKS_KEY: ${{ secrets.MEMBERSHIP_TASKS_KEY }}
+        run: |
+          if [ -z "$TASKS_KEY" ]; then
+            echo "MEMBERSHIP_TASKS_KEY is not set: nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=$(curl -sS -o result.json -w '%{http_code}' --max-time 240 -X POST \
+            -H "x-tasks-key: $TASKS_KEY" -H 'Content-Type: application/json' -d '{}' \
+            https://www.naacus.org/api/membership/tasks)
+          echo "HTTP $status: $(cat result.json)" >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" = "200" ]

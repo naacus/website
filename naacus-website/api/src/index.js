@@ -20,6 +20,9 @@ const { createRateLimiter } = require('./rateLimit');
 const newsletter = require('./newsletter/handlers');
 const { createNewsletterStore } = require('./newsletter/store');
 const { createNewsletterMailer } = require('./newsletter/emails');
+const members = require('./members/handlers');
+const { createMembershipStore } = require('./members/store');
+const { createMembershipMailer } = require('./members/emails');
 
 let deps = null;
 
@@ -43,6 +46,10 @@ function getDeps() {
     sendNewsletterMail: graph && config.newsletter.from
       ? createNewsletterMailer(graph, { ...config.newsletter, siteUrl: config.siteUrl })
       : async () => { throw new Error('newsletter mail not configured'); },
+    membershipStore: graph && config.membership.membersListId ? createMembershipStore(graph, config.membership) : null,
+    sendMembershipMail: graph && config.membership.from
+      ? createMembershipMailer(graph, { ...config.membership, siteUrl: config.siteUrl, testMode: isTestMode(config) })
+      : async () => { throw new Error('membership mail not configured'); },
   };
   return deps;
 }
@@ -194,6 +201,11 @@ app.http('registrationStripeWebhook', {
       rawBody,
       signature: request.headers.get('stripe-signature'),
       log: (m) => context.log(m),
+      onMembershipPaid: d.membershipStore
+        ? (session) => members.markMembershipPaid({
+          store: d.membershipStore, send: d.sendMembershipMail, session, testMode: isTestMode(d.config), log: (m) => context.log(m),
+        })
+        : null,
     }));
   },
 });
@@ -239,3 +251,55 @@ newsletterRoute('newsletterGetPreferences', 'newsletter/preferences', ['GET'], l
 newsletterRoute('newsletterSavePreferences', 'newsletter/preferences', ['POST'], linkLimiter, (r, body, d) => newsletter.savePreferences({ ...d, body }));
 newsletterRoute('newsletterUnsubscribe', 'newsletter/unsubscribe', ['POST'], linkLimiter, (r, body, d) => newsletter.unsubscribe({ ...d, body }));
 newsletterRoute('newsletterResubscribe', 'newsletter/resubscribe', ['POST'], linkLimiter, (r, body, d) => newsletter.resubscribe({ ...d, body }));
+
+// ---- Membership and volunteering (www.naacus.org/membership, /dues-registration, /volunteer) ----
+const formLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 });
+const readLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60 * 1000 });
+const membershipRoute = (name, route, methods, limiter, run) => app.http(name, {
+  route,
+  methods,
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    if (limiter && !limiter.allow(clientIp(request))) return reply({ status: 429, body: { code: 'too_many_requests' } });
+    const d = getDeps();
+    let body = {};
+    if (request.method === 'POST') {
+      const text = await request.text();
+      if (text.length > 32 * 1024) return reply({ status: 413, body: { code: 'too_large' } });
+      try {
+        body = JSON.parse(text || '{}');
+      } catch {
+        return reply({ status: 400, body: { code: 'invalid_json' } });
+      }
+    }
+    try {
+      return reply(await run(request, body, {
+        config: d.config,
+        stripe: d.stripe,
+        store: d.membershipStore,
+        send: d.sendMembershipMail,
+        testMode: isTestMode(d.config),
+        now: new Date(),
+        log: (m) => context.log(m),
+      }));
+    } catch (error) {
+      context.error(`membership ${name} failed: ${error.message}`);
+      return reply({ status: 503, body: { code: 'unavailable' } });
+    }
+  },
+});
+membershipRoute('membershipFees', 'membership/fees', ['GET'], readLimiter, (r, body, d) => members.getFees(d));
+membershipRoute('membershipJoin', 'membership/join', ['POST'], formLimiter, (r, body, d) => members.join({ ...d, body }));
+membershipRoute('membershipStatus', 'membership/members/{number}', ['GET'], readLimiter, (r, body, d) => members.getMemberStatus({
+  ...d, number: r.params.number, sessionId: r.query.get('session'),
+}));
+membershipRoute('membershipDuesLink', 'membership/dues-link', ['POST'], formLimiter, (r, body, d) => members.sendDuesLink({ ...d, body }));
+membershipRoute('membershipDues', 'membership/dues', ['GET'], readLimiter, (r, body, d) => members.getDues({ ...d, token: r.query.get('link') }));
+membershipRoute('membershipPayDues', 'membership/dues', ['POST'], formLimiter, (r, body, d) => members.payDues({ ...d, body }));
+membershipRoute('volunteerApply', 'volunteer/applications', ['POST'], formLimiter, (r, body, d) => members.applyToVolunteer({ ...d, body }));
+// Hourly, from the GitHub job: refused without the shared key.
+membershipRoute('membershipTasks', 'membership/tasks', ['POST'], null, (r, body, d) => {
+  if (!d.config.membership.tasksKey) return { status: 503, body: { code: 'unavailable' } };
+  if (!members.tasksKeyMatches(d.config.membership.tasksKey, r.headers.get('x-tasks-key'))) return { status: 401, body: { code: 'unauthorized' } };
+  return members.runTasks(d);
+});
