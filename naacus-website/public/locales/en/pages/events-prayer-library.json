@@ -41,7 +41,8 @@
         "airport": "Airports",
         "parking": "Parking",
         "transport": "Transit",
-        "service": "Services"
+        "service": "Services",
+        "restaurant": "Restaurants"
       },
       "search": {
         "placeholder": "Search nearby places around the main venue",
@@ -100,7 +101,41 @@
         },
         "cityCenter": "central {{city}}",
         "searchButton": "Search on Google Maps ↗",
-        "searchHint": "Opens Google Maps in a new tab, around Neumann University."
+        "searchHint": "Opens Google Maps in a new tab, around Neumann University.",
+        "routes": {
+          "title": "Show routes to the venue",
+          "hint": "Choose one or more categories, or tap places in the list. Drive times are without traffic.",
+          "clear": "Clear",
+          "count_one": "{{count}} route to the venue",
+          "count_other": "{{count}} routes to the venue",
+          "time": "{{minutes}} min · {{miles}} mi to the venue",
+          "venue": "Neumann University · the venue",
+          "venueTag": "Neumann University",
+          "featured": "Recommended",
+          "african": "African restaurant",
+          "one": {
+            "church": "Church",
+            "hotel": "Hotel",
+            "airport": "Airport",
+            "transport": "Transit",
+            "restaurant": "Restaurant"
+          },
+          "more": {
+            "hotel_one": "{{count}} more hotel nearby",
+            "hotel_other": "{{count}} more hotels nearby",
+            "restaurant_one": "{{count}} more restaurant nearby",
+            "restaurant_other": "{{count}} more restaurants nearby"
+          },
+          "cuisines": {
+            "african": "African",
+            "ethiopian": "Ethiopian",
+            "eritrean": "Eritrean",
+            "senegalese": "Senegalese",
+            "moroccan": "Moroccan",
+            "mediterranean": "Mediterranean"
+          },
+          "scrollMore": "More places below"
+        }
       }
     },
     "support": {
