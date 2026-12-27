@@ -35,16 +35,29 @@ export const convention2027 = {
   // Confirmed by the committee in December 2026.
   venue: {
     name: 'Neumann University',
-    address: '1 N Neumann Dr',
-    locality: 'Aston Township',
+    address: '1 Neumann Dr',
+    locality: 'Aston',
     postalCode: '19014',
     lat: 39.87556,
     lng: -75.44047,
   },
   hotel: null, // { name, bookingUrl, cutoffDate }
+  // Where to stay, from the committee (December 2026). Rates and booking come when registration opens.
+  // `key` names the translated label and note under convention2027Page.stay.
+  accommodation: [
+    { id: 'neumann-residence', key: 'residence', kind: 'campus', address: '1 Neumann Dr, Aston, PA 19014', lat: 39.87556, lng: -75.44047 },
+    { id: 'hampton-chadds-ford', name: 'Hampton Inn & Suites Chadds Ford', kind: 'hotel', address: '40 State Farm Dr, Glen Mills, PA 19342', lat: 39.88346, lng: -75.54105 },
+    { id: 'best-western-concordville', name: 'Best Western Plus Concordville Hotel', kind: 'hotel', address: '675 Conchester Hwy, Glen Mills, PA 19342', lat: 39.88471, lng: -75.52421 },
+  ],
   registration: null, // { url, opensOn, closesOn, tiers: [] }
   programme: [],
-  speakers: [],
+  // Confirmed by the committee (December 2026). Names stay as written; roles and titles are translated
+  // under convention2027Page.speakers.<key>.
+  speakers: [
+    { key: 'keynote', name: 'Fr. Cornelius Ejiogu, S.S.J.' },
+    { key: 'openingMass', name: 'Bishop Jerome Feudjio' },
+    { key: 'closingMass', name: 'Bishop Efren V. Esmilla' },
+  ],
   sponsors: [],
   faq: [],
 };
@@ -146,7 +159,7 @@ export const buildConventionIcs = (event = convention2027, { url = 'https://www.
     '',
   ].join('\r\n');
 
-/** "Neumann University, 1 N Neumann Dr, Aston Township, PA 19014" (falls back to the general location). */
+/** "Neumann University, 1 Neumann Dr, Aston, PA 19014" (falls back to the general location). */
 export const venueAddressLine = (event = convention2027) => (event.venue
   ? `${event.venue.name}, ${event.venue.address}, ${event.venue.locality}, ${event.region} ${event.venue.postalCode}`
   : event.location);

@@ -11,8 +11,26 @@
       "category": "venue",
       "lat": 39.87556,
       "lng": -75.44047,
-      "address": "1 N Neumann Dr, Aston Township, PA 19014",
-      "description": "Venue of the NAACUS 2027 National Conference."
+      "address": "1 Neumann Dr, Aston, PA 19014",
+      "description": "Venue of the NAACUS 2027 National Conference, with rooms in its residence hall."
+    },
+    {
+      "id": "hotel-hampton-chadds-ford",
+      "name": "Hampton Inn & Suites Chadds Ford",
+      "category": "hotel",
+      "lat": 39.88346,
+      "lng": -75.54105,
+      "address": "40 State Farm Dr, Glen Mills, PA 19342",
+      "description": "Hotel near the conference venue."
+    },
+    {
+      "id": "hotel-best-western-concordville",
+      "name": "Best Western Plus Concordville Hotel",
+      "category": "hotel",
+      "lat": 39.88471,
+      "lng": -75.52421,
+      "address": "675 Conchester Hwy, Glen Mills, PA 19342",
+      "description": "Hotel near the conference venue."
     },
     {
       "id": "church-cathedral",

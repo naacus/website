@@ -219,6 +219,46 @@ const useStyles = makeStyles({
   rowSub: { color: 'var(--ink-muted)', fontSize: '14px' },
   rowValue: { color: 'var(--blue-950)', fontWeight: 700, whiteSpace: 'nowrap' },
 
+  people: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('88px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0') } },
+  stay: { ...shorthands.padding('88px', '0', '0'), '@media (max-width: 768px)': { ...shorthands.padding('64px', '0', '0') } },
+  cardGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    ...shorthands.gap('20px'),
+    listStyleType: 'none',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('14px') },
+  },
+  card: {
+    height: '100%',
+    boxSizing: 'border-box',
+    backgroundColor: '#ffffff',
+    ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
+    ...shorthands.borderRadius('24px'),
+    ...shorthands.padding('28px'),
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('8px'),
+    '@media (max-width: 768px)': { ...shorthands.padding('22px') },
+  },
+  cardRole: { fontSize: '12px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-700)', marginTop: '8px' },
+  cardName: { ...serif, ...shorthands.margin('0'), fontSize: '24px', lineHeight: 1.2, color: 'var(--blue-950)' },
+  cardText: { ...shorthands.margin('0'), fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)' },
+  cardAddress: { ...shorthands.margin('0'), fontStyle: 'normal', fontSize: '16px', lineHeight: 1.5, color: 'var(--ink-strong)' },
+  cardLink: {
+    marginTop: 'auto',
+    alignSelf: 'flex-start',
+    minHeight: '44px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    fontSize: '15px',
+    fontWeight: 600,
+    color: 'var(--blue-700)',
+    textDecoration: 'none',
+    ':hover': { textDecoration: 'underline' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
+  },
   travel: { ...shorthands.padding('72px', '0', '104px'), '@media (max-width: 768px)': { ...shorthands.padding('56px', '0', '64px') } },
   travelStack: { ...wrap, display: 'flex', flexDirection: 'column', ...shorthands.gap('28px') },
   travelTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(2rem, 3.4vw, 2.5rem)', color: 'var(--blue-950)' },
@@ -261,13 +301,23 @@ const useStyles = makeStyles({
 
 const TRAVEL_ICONS = {
   hotel: 'M3 21h18M5 21V10l7-5 7 5v11M10 21v-6h4v6',
+  campus: 'M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01',
+  keynote: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3',
+  mass: 'M12 3v18M7 8h10',
   air: 'M10.5 13.5 3 11l1.5-1.5 8 1 4-4.5a2.1 2.1 0 0 1 3 3l-4.5 4 1 8L14.5 22l-2.5-7.5-3.5 3V20L7 21.5 6 18l-3.5-1L4 15.5h2.5z',
   train: 'M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM5 11h14M9 21l1.5-4M15 21l-1.5-4',
   car: 'M5 12l2-5h10l2 5M3 12h18v5H3zM7 17v2M17 17v2',
 };
 // Sections of the page, in order, for the "On this page" bar.
 const SHOW_VENUE = Boolean(featureFlags.showConvention2027Venue && convention2027.venue);
-const SECTIONS = ['programme', SHOW_VENUE && 'venue', 'registration', 'map', 'travel'].filter(Boolean);
+const SPEAKERS = featureFlags.showConvention2027Speakers && Array.isArray(convention2027.speakers) ? convention2027.speakers : [];
+const STAYS = featureFlags.showConvention2027Stay && Array.isArray(convention2027.accommodation) ? convention2027.accommodation : [];
+const SECTIONS = ['programme', SPEAKERS.length && 'speakers', SHOW_VENUE && 'venue', 'registration', STAYS.length && 'stay', 'map', 'travel'].filter(Boolean);
+const CardIcon = ({ name, className }) => (
+  <span className={className} aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={TRAVEL_ICONS[name]} /></svg>
+  </span>
+);
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
 // Scroll to a section and move keyboard focus there, so the next Tab continues inside it.
@@ -296,7 +346,6 @@ function Convention2027Page() {
   const registrationUrl = getOpenRegistrationUrl();
   const registration = convention2027.registration || {};
   const tiers = Array.isArray(registration.tiers) ? registration.tiers : [];
-  const hotel = convention2027.hotel;
   const programme = Array.isArray(convention2027.programme) ? convention2027.programme : [];
   const description = t('convention2027Page.jsonLdDescription');
 
@@ -384,14 +433,6 @@ function Convention2027Page() {
   ];
 
   const travel = [
-    {
-      key: 'hotel',
-      title: t('convention2027Page.revamp.plan.hotel.title'),
-      href: hotel?.bookingUrl || null,
-      text: hotel?.name
-        ? t('convention2027Page.revamp.plan.hotel.textKnown', { name: hotel.name })
-        : t('convention2027Page.revamp.plan.hotel.text'),
-    },
     ...['air', 'train', 'car'].map((key) => ({
       key,
       title: t(`events.mapHub.revamp.travel.${key}.title`),
@@ -469,6 +510,28 @@ function Convention2027Page() {
         </div>
       </section>
 
+      {SPEAKERS.length > 0 && (
+        <section id="speakers" className={styles.people} aria-labelledby="convention-speakers-title">
+          <div className={styles.stack}>
+            <div className={styles.head}>
+              <Eyebrow as="span">{t('convention2027Page.speakers.eyebrow')}</Eyebrow>
+              <h2 id="convention-speakers-title" className={styles.h2}>{t('convention2027Page.speakers.title')}</h2>
+              <p className={styles.body}>{t('convention2027Page.speakers.lede')}</p>
+            </div>
+            <ul className={styles.cardGrid}>
+              {SPEAKERS.map((person) => (
+                <li key={person.key} className={styles.card}>
+                  <CardIcon name={person.key === 'keynote' ? 'keynote' : 'mass'} className={styles.icon} />
+                  <span className={styles.cardRole}>{t(`convention2027Page.speakers.${person.key}.role`)}</span>
+                  <h3 className={styles.cardName}>{person.name}</h3>
+                  <p className={styles.cardText}>{t(`convention2027Page.speakers.${person.key}.title`)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {SHOW_VENUE && (
         <section id="venue" className={styles.venue} aria-labelledby="convention-venue-title">
           <div className={styles.venueGrid}>
@@ -545,11 +608,48 @@ function Convention2027Page() {
         </div>
       </section>
 
+      {STAYS.length > 0 && (
+        <section id="stay" className={styles.stay} aria-labelledby="convention-stay-title">
+          <div className={styles.stack}>
+            <div className={styles.head}>
+              <Eyebrow as="span">{t('convention2027Page.stay.eyebrow')}</Eyebrow>
+              <h2 id="convention-stay-title" className={styles.h2}>{t('convention2027Page.stay.title')}</h2>
+              <p className={styles.body}>{t('convention2027Page.stay.lede')}</p>
+            </div>
+            <ul className={styles.cardGrid}>
+              {STAYS.map((place) => {
+                const name = place.key ? t(`convention2027Page.stay.${place.key}.name`) : place.name;
+                return (
+                  <li key={place.id} className={styles.card}>
+                    <CardIcon name={place.kind === 'campus' ? 'campus' : 'hotel'} className={styles.icon} />
+                    <span className={styles.cardRole}>{t(`convention2027Page.stay.${place.kind}`)}</span>
+                    <h3 className={styles.cardName}>{name}</h3>
+                    <address className={styles.cardAddress}>{place.address}</address>
+                    {place.key && <p className={styles.cardText}>{t(`convention2027Page.stay.${place.key}.note`)}</p>}
+                    <a
+                      className={styles.cardLink}
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place.key ? place.address : `${place.name}, ${place.address}`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${t('convention2027Page.stay.directions')}: ${name}`}
+                      onClick={() => track(`Stay: directions ${place.id}`)}
+                    >
+                      {t('convention2027Page.stay.directions')}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className={styles.note}>{t('convention2027Page.stay.booking')}</p>
+          </div>
+        </section>
+      )}
+
       <ConferenceMap id="map" />
 
       <section id="travel" className={styles.travel} aria-labelledby="convention-travel-title">
         <div className={styles.travelStack}>
-          <h2 id="convention-travel-title" className={styles.travelTitle}>{t('convention2027Page.revamp.sections.travel')}</h2>
+          <h2 id="convention-travel-title" className={styles.travelTitle}>{t('events.mapHub.revamp.travelTitle')}</h2>
           <ul className={styles.travelGrid}>
             {travel.map((item) => {
               const inner = (

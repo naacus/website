@@ -96,13 +96,6 @@
           "note": "Conférence complète"
         }
       },
-      "plan": {
-        "hotel": {
-          "title": "Hôtel",
-          "text": "Les détails du bloc de chambres à tarif de groupe seront communiqués à l’ouverture des inscriptions.",
-          "textKnown": "Bloc de chambres à tarif de groupe au {{name}}."
-        }
-      },
       "ctaTitle": "Aidez des familles à venir à Philadelphie",
       "ctaText": "Soutenez la formation, la liturgie, la participation des jeunes et les frais de rassemblement de notre communauté nationale.",
       "ctaPrimary": "Donner pour la conférence",
@@ -122,8 +115,10 @@
         "programme": "Programme",
         "registration": "Inscription",
         "map": "Plan",
-        "travel": "Hôtel et transport",
-        "venue": "Lieu"
+        "travel": "Transport",
+        "venue": "Lieu",
+        "speakers": "Intervenants",
+        "stay": "Où loger"
       },
       "mapEyebrow": "Plan de la conférence",
       "venue": {
@@ -161,6 +156,36 @@
           "alt": "Des membres de la NAACUS, des prêtres et des religieuses réunis lors d’une rencontre"
         }
       }
+    },
+    "speakers": {
+      "eyebrow": "Intervenants et célébrants",
+      "title": "Ceux qui nous guideront",
+      "lede": "Le discours d’ouverture et les messes d’ouverture et de clôture du Congrès national NAACUS 2027.",
+      "keynote": {
+        "role": "Conférencier principal",
+        "title": "Curé de Our Lady of Perpetual Help, archidiocèse de Washington, et consultant pour les catholiques africains aux États-Unis."
+      },
+      "openingMass": {
+        "role": "Messe d’ouverture",
+        "title": "Évêque de Saint Thomas (îles Vierges américaines) et évêque référent pour les catholiques africains aux États-Unis."
+      },
+      "closingMass": {
+        "role": "Messe de clôture",
+        "title": "Évêque auxiliaire de Philadelphie, archidiocèse de Philadelphie."
+      }
+    },
+    "stay": {
+      "eyebrow": "Hébergement",
+      "title": "Où loger",
+      "lede": "Des chambres sur le campus de Neumann University, ou dans l’un des deux hôtels voisins de Glen Mills. Les trois figurent sur la carte de la conférence.",
+      "campus": "Sur le campus",
+      "hotel": "Hôtel",
+      "directions": "Itinéraire",
+      "residence": {
+        "name": "Résidence universitaire de Neumann University",
+        "note": "Séjournez là où se tient la conférence."
+      },
+      "booking": "Les tarifs et la réservation sont communiqués à l’ouverture des inscriptions."
     }
   },
   "registration2027": {
@@ -388,8 +413,8 @@
       "whereValue": "Région de Philadelphie · Neumann University, Aston (Pennsylvanie)",
       "paid": "Payé",
       "attendees": "Participants",
-      "hotel": "Hôtel",
-      "hotelText": "L’hôtel de la conférence et son lien de réservation vous seront envoyés dès l’ouverture du bloc de chambres.",
+      "hotel": "Où loger",
+      "hotelText": "La résidence universitaire de Neumann University et deux hôtels voisins figurent sur la page de la conférence. Les tarifs et la réservation sont communiqués à l’ouverture des inscriptions.",
       "change": "Besoin d’un changement ?",
       "changeText": "Écrivez à {{email}} avec votre numéro d’inscription pour changer un nom, ajouter une personne ou annuler.",
       "calendar": "Ajouter à l’agenda",
