@@ -5,6 +5,7 @@
 
 const { TYPE_IDS, typeById, MAX_TICKETS } = require('./catalog');
 const { COUNTRIES, isRegionOf } = require('./regions');
+const { COMMUNITY_CHOICES, OTHER: COMMUNITY_OTHER } = require('./communities');
 
 const DIETARY = ['none', 'vegetarian', 'vegan', 'halal', 'gluten_free', 'allergy'];
 const LANGUAGES = ['en', 'fr'];
@@ -20,6 +21,7 @@ const LIMITS = {
   email: 254,
   parish: 80,
   diocese: 80,
+  communityOther: 60,
   dietaryNote: 120,
   accessibility: 200,
   city: 80,
@@ -104,6 +106,9 @@ function validateOrder(input, { passes = ['full'], dayPassDays = [] } = {}) {
       email,
       parish: text(f('parish'), a.parish, { max: LIMITS.parish }),
       diocese: text(f('diocese'), a.diocese, { max: LIMITS.diocese }),
+      // Optional; an unknown value is treated as not answered.
+      community: COMMUNITY_CHOICES.includes(a.community) ? a.community : '',
+      communityOther: a.community === COMMUNITY_OTHER ? text(f('communityOther'), a.communityOther, { max: LIMITS.communityOther }) : '',
       dietary,
       dietaryNote: dietary === 'allergy' ? dietaryNote : '',
       accessibility: text(f('accessibility'), a.accessibility, { max: LIMITS.accessibility }),

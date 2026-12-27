@@ -1,6 +1,7 @@
 'use strict';
 
 const { registrationWindow, offeredPasses, priceFor } = require('../catalog');
+const { communityText } = require('../communities');
 const { missingSettings } = require('../config');
 const { loadEventData } = require('../eventData');
 const { validateOrder } = require('../validation');
@@ -14,7 +15,7 @@ const TYPE_NAMES = {
   youth: 'Youth',
   child: 'Child',
   infant: 'Infant',
-  clergy: 'Clergy and religious',
+  clergy: 'Religious and seminarians',
 };
 // Unpaid orders hold seats and items for at most this long (Stripe's minimum is 30 minutes).
 const CHECKOUT_MINUTES = 35;
@@ -125,6 +126,7 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
     email: a.email,
     parish: a.parish,
     diocese: a.diocese,
+    ethnicCommunity: communityText(a.community, a.communityOther),
     dietary: a.dietary,
     dietaryNote: a.dietaryNote,
     accessibility: a.accessibility,

@@ -6,6 +6,7 @@ import {
   DIETARY, LIMITS, fieldId, formatMoney, ticketCount,
 } from '../../data/registration2027';
 import { WithEmail } from './RegistrationParts';
+import { COMMUNITY_CODES, COMMUNITY_OTHER, COMMUNITY_PREFER_NOT } from '../../data/communities2027';
 // eslint-disable-next-line import/no-cycle
 import { ItemsSection, sessionsReviewLines } from './RegistrationExtras';
 
@@ -350,9 +351,18 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
 }
 
 function AttendeeFields({ attendee, index, adult, errors, onChange, errorText, isFirstAdult, payerAttending, onAttending }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = useStyles();
   const f = (name) => `attendees.${index}.${name}`;
+  // Countries sorted by their name in the visitor's language, then "Other" and "Prefer not to say".
+  const communityOptions = [
+    { value: '', label: t('registration2027.attendees.communityChoose') },
+    ...COMMUNITY_CODES
+      .map((code) => ({ value: code, label: t(`registration2027.communities.${code}`) }))
+      .sort((a, b) => a.label.localeCompare(b.label, i18n.language)),
+    { value: COMMUNITY_OTHER, label: t('registration2027.attendees.communityOther') },
+    { value: COMMUNITY_PREFER_NOT, label: t('registration2027.attendees.communityPreferNot') },
+  ];
   const fieldProps = (name, extra = {}) => ({
     id: fieldId(f(name)),
     value: attendee[name] || '',
@@ -386,6 +396,16 @@ function AttendeeFields({ attendee, index, adult, errors, onChange, errorText, i
       />
       <Field label={t('registration2027.attendees.parish')} hint={t('registration2027.attendees.optional')} maxLength={LIMITS.parish} {...fieldProps('parish')} />
       <Field label={t('registration2027.attendees.diocese')} hint={t('registration2027.attendees.optional')} maxLength={LIMITS.diocese} {...fieldProps('diocese')} />
+      <Field
+        label={t('registration2027.attendees.community')}
+        type="select"
+        hint={t('registration2027.attendees.communityHint')}
+        options={communityOptions}
+        {...fieldProps('community')}
+      />
+      {attendee.community === COMMUNITY_OTHER && (
+        <Field label={t('registration2027.attendees.communityOtherLabel')} hint={t('registration2027.attendees.optional')} maxLength={LIMITS.communityOther} autoComplete="off" {...fieldProps('communityOther')} />
+      )}
       <Field
         label={t('registration2027.attendees.dietary')}
         type="select"

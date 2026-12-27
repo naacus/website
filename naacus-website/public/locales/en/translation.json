@@ -192,7 +192,7 @@
       "categories": {
         "adult": {
           "label": "Adults",
-          "note": "Full conference"
+          "note": "Full conference · priests and deacons too"
         },
         "youngAdult": {
           "label": "Young adults",
@@ -207,7 +207,7 @@
           "note": "With a parent or guardian"
         },
         "clergy": {
-          "label": "Clergy and religious",
+          "label": "Religious and seminarians",
           "note": "Full conference"
         }
       },
@@ -354,7 +354,7 @@
     "types": {
       "adult": {
         "name": "Adult",
-        "who": "18 to 64"
+        "who": "18 to 64 · priests and deacons too"
       },
       "senior": {
         "name": "Senior",
@@ -377,8 +377,8 @@
         "who": "Under 5"
       },
       "clergy": {
-        "name": "Clergy and religious",
-        "who": "Priests, deacons, sisters, brothers, seminarians"
+        "name": "Religious and seminarians",
+        "who": "Sisters, brothers, seminarians"
       }
     },
     "attendees": {
@@ -405,7 +405,13 @@
       "fillIn": "Fill in",
       "edit": "Edit",
       "keepNote": "Everything you type is kept if you go back.",
-      "payerNote": "I am attending (the payer)"
+      "payerNote": "I am attending (the payer)",
+      "community": "Ethnic community",
+      "communityChoose": "Choose a community",
+      "communityOther": "Other (type it)",
+      "communityPreferNot": "Prefer not to say",
+      "communityHint": "Optional · helps the committee plan liturgies and community gatherings",
+      "communityOtherLabel": "Your community"
     },
     "dietary": {
       "none": "None",
@@ -613,6 +619,66 @@
       "fewer": "One fewer {{item}}",
       "more": "One more {{item}}",
       "summaryNote": "Items are picked up at check-in. You pay on Stripe’s secure page."
+    },
+    "communities": {
+      "DZ": "Algerian",
+      "AO": "Angolan",
+      "BJ": "Beninese",
+      "BW": "Botswanan",
+      "BF": "Burkinabè",
+      "BI": "Burundian",
+      "CV": "Cape Verdean",
+      "CM": "Cameroonian",
+      "CF": "Central African",
+      "TD": "Chadian",
+      "KM": "Comorian",
+      "CD": "Congolese (DR Congo)",
+      "CG": "Congolese (Republic of the Congo)",
+      "CI": "Ivorian",
+      "DJ": "Djiboutian",
+      "EG": "Egyptian",
+      "GQ": "Equatorial Guinean",
+      "ER": "Eritrean",
+      "SZ": "Swazi (Eswatini)",
+      "ET": "Ethiopian",
+      "GA": "Gabonese",
+      "GM": "Gambian",
+      "GH": "Ghanaian",
+      "GN": "Guinean",
+      "GW": "Bissau-Guinean",
+      "KE": "Kenyan",
+      "LS": "Basotho (Lesotho)",
+      "LR": "Liberian",
+      "LY": "Libyan",
+      "MG": "Malagasy",
+      "MW": "Malawian",
+      "ML": "Malian",
+      "MR": "Mauritanian",
+      "MU": "Mauritian",
+      "MA": "Moroccan",
+      "MZ": "Mozambican",
+      "NA": "Namibian",
+      "NE": "Nigerien",
+      "NG": "Nigerian",
+      "RW": "Rwandan",
+      "ST": "São Toméan",
+      "SN": "Senegalese",
+      "SC": "Seychellois",
+      "SL": "Sierra Leonean",
+      "SO": "Somali",
+      "ZA": "South African",
+      "SS": "South Sudanese",
+      "SD": "Sudanese",
+      "TZ": "Tanzanian",
+      "TG": "Togolese",
+      "TN": "Tunisian",
+      "UG": "Ugandan",
+      "ZM": "Zambian",
+      "ZW": "Zimbabwean"
+    },
+    "testNotice": {
+      "title": "Test registration only",
+      "text": "This form is open for committee testing. Payments run in Stripe test mode: no card is charged, and registrations made here are not valid. We will announce when official registration opens."
     }
   },
   "checkin2027": {

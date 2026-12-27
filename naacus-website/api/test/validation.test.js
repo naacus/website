@@ -127,3 +127,24 @@ test('a senior counts as the adult for children in the order', () => {
   }));
   assert.deepEqual(result.errors, []);
 });
+
+test('ethnic community is optional, from the list, with own words only for "other"', () => {
+  const order = validOrder();
+  order.attendees[0].community = 'CD';
+  order.attendees[1].community = 'other';
+  order.attendees[1].communityOther = '  Haitian  ';
+  order.attendees[2].community = 'Atlantis';
+  order.attendees[3].community = 'GH';
+  order.attendees[3].communityOther = 'ignored';
+  const result = validateOrder(order);
+  assert.deepEqual(result.errors, []);
+  const got = result.order.attendees.map((a) => [a.community, a.communityOther]);
+  assert.deepEqual(got, [['CD', ''], ['other', 'Haitian'], ['', ''], ['GH', '']]);
+});
+
+test('own words for "other" community are limited in length', () => {
+  const order = validOrder();
+  order.attendees[0].community = 'other';
+  order.attendees[0].communityOther = 'x'.repeat(61);
+  assert.ok(fields(validateOrder(order)).includes('attendees.0.communityOther:too_long'));
+});

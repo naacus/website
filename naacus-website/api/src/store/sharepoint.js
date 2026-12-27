@@ -78,6 +78,7 @@ const ATTENDEE_COLUMNS = {
   email: 'Email',
   parish: 'Parish',
   diocese: 'Diocese',
+  ethnicCommunity: 'EthnicCommunity',
   dietary: 'Dietary',
   dietaryNote: 'DietaryNote',
   accessibility: 'Accessibility',
