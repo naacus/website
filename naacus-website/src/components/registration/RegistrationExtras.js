@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import {
@@ -162,6 +162,88 @@ const useStyles = makeStyles({
     ...shorthands.border('1px', 'solid', 'var(--line)'),
     ...shorthands.borderRadius('16px'),
     backgroundColor: '#ffffff',
+  },
+  // With a photo: on top of the card, full width; on phones, an 84px square beside the name.
+  itemWithPhoto: {
+    '@media (max-width: 600px)': { display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', columnGap: '14px', rowGap: '8px', alignContent: 'start' },
+  },
+  itemFull: { '@media (max-width: 600px)': { gridColumn: '1 / -1' } },
+  photoButton: {
+    position: 'relative',
+    display: 'block',
+    width: 'calc(100% + 36px)',
+    aspectRatio: '3 / 2',
+    ...shorthands.margin('-18px', '-18px', '8px'),
+    ...shorthands.padding('0'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('15px', '15px', '0', '0'),
+    ...shorthands.overflow('hidden'),
+    backgroundColor: '#f1eee6',
+    cursor: 'zoom-in',
+    ':focus-visible': focusRing,
+    '@media (max-width: 600px)': {
+      width: '84px',
+      height: '84px',
+      aspectRatio: '1 / 1',
+      ...shorthands.margin('0'),
+      ...shorthands.borderRadius('12px'),
+      gridRow: '1 / span 2',
+    },
+  },
+  photo: { display: 'block', width: '100%', height: '100%', objectFit: 'cover' },
+  photoOff: { opacity: 0.5, filter: 'grayscale(0.7)' },
+  photoZoom: {
+    position: 'absolute',
+    right: '12px',
+    bottom: '12px',
+    width: '36px',
+    height: '36px',
+    display: 'grid',
+    placeItems: 'center',
+    ...shorthands.borderRadius('50%'),
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.18)',
+    color: 'var(--blue-950)',
+    '@media (max-width: 600px)': { display: 'none' },
+  },
+  // The larger view: a native dialog, so Esc, focus and the page behind are handled by the browser.
+  dialog: {
+    width: 'min(760px, calc(100vw - 32px))',
+    maxHeight: 'calc(100vh - 32px)',
+    ...shorthands.padding('0'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('18px'),
+    ...shorthands.overflow('hidden'),
+    boxShadow: '0 20px 60px rgba(0, 0, 0, 0.35)',
+    '::backdrop': { backgroundColor: 'rgba(6, 16, 40, 0.78)' },
+  },
+  dialogFigure: { position: 'relative', ...shorthands.margin('0') },
+  dialogImage: { display: 'block', width: '100%', aspectRatio: '3 / 2', maxHeight: 'calc(100vh - 120px)', objectFit: 'contain', backgroundColor: '#f1eee6' },
+  dialogClose: {
+    position: 'absolute',
+    top: '12px',
+    right: '12px',
+    width: '44px',
+    height: '44px',
+    display: 'grid',
+    placeItems: 'center',
+    ...shorthands.padding('0'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('50%'),
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    boxShadow: '0 1px 6px rgba(0, 0, 0, 0.2)',
+    color: 'var(--blue-950)',
+    cursor: 'pointer',
+    ':focus-visible': focusRing,
+  },
+  dialogCaption: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    ...shorthands.gap('16px'),
+    ...shorthands.padding('16px', '22px'),
+    fontWeight: 600,
+    fontSize: '18px',
+    color: 'var(--blue-950)',
   },
   itemTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', ...shorthands.gap('12px') },
   itemName: { fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)', ...shorthands.margin('0') },
@@ -554,6 +636,35 @@ export function ItemsSection({ catalog, draft, update, errors }) {
   );
 }
 
+/** A photo at full size, closed with the button, Esc or a click outside it. */
+function PhotoDialog({ src, name, price, onClose, styles }) {
+  const { t } = useTranslation();
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <dialog
+      ref={ref}
+      className={styles.dialog}
+      aria-label={name}
+      onClose={onClose}
+      onClick={(e) => { if (e.target === ref.current) ref.current.close(); }}
+    >
+      <figure className={styles.dialogFigure}>
+        <img className={styles.dialogImage} src={src} alt={name} />
+        <button type="button" className={styles.dialogClose} onClick={() => ref.current.close()} aria-label={t('registration2027.items.closePhoto')}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <figcaption className={styles.dialogCaption}><span>{name}</span><span>{price}</span></figcaption>
+      </figure>
+    </dialog>
+  );
+}
+
 function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, styles }) {
   const { t } = useTranslation();
   const firstOpen = item.options.find((o) => !o.soldOut)?.value || '';
@@ -566,9 +677,36 @@ function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, sty
   const inOrder = item.options.filter((o) => quantityOf(item.id, o.value) > 0);
   const count = quantityOf(item.id, '');
   const canAdd = !item.soldOut && room > 0 && (item.left === null || item.left === undefined || count < item.left);
+  const [enlarged, setEnlarged] = useState(false);
+  const photoButton = useRef(null);
+  const full = item.photo ? styles.itemFull : undefined;
 
   return (
-    <article className={styles.item} aria-label={name}>
+    <article className={mergeClasses(styles.item, item.photo && styles.itemWithPhoto)} aria-label={name}>
+      {item.photo && (
+        <button type="button" ref={photoButton} className={styles.photoButton} onClick={() => setEnlarged(true)} aria-label={t('registration2027.items.enlargePhoto', { item: name })}>
+          <img
+            className={mergeClasses(styles.photo, item.soldOut && styles.photoOff)}
+            src={item.photo.small}
+            srcSet={`${item.photo.small} 480w, ${item.photo.large} 1200w`}
+            sizes="(max-width: 600px) 84px, 420px"
+            alt=""
+            loading="lazy"
+          />
+          <span className={styles.photoZoom} aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+          </span>
+        </button>
+      )}
+      {item.photo && enlarged && (
+        <PhotoDialog
+          src={item.photo.large}
+          name={name}
+          price={money(item.priceCents)}
+          onClose={() => { setEnlarged(false); photoButton.current?.focus(); }}
+          styles={styles}
+        />
+      )}
       <div className={styles.itemTop}>
         <h4 className={styles.itemName}>{name}</h4>
         <span className={styles.itemPrice}>{money(item.priceCents)}</span>
@@ -577,7 +715,7 @@ function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, sty
 
       {item.options.length ? (
         <>
-          <fieldset className={styles.sizes}>
+          <fieldset className={mergeClasses(styles.sizes, full)}>
             <legend className={styles.sizeLegend}>{t('registration2027.items.size')}</legend>
             {item.options.map((o) => (
               <label key={o.value} className={mergeClasses(styles.size, size === o.value && styles.sizeOn, o.soldOut && styles.sizeOff)}>
@@ -594,16 +732,16 @@ function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, sty
               </label>
             ))}
           </fieldset>
-          {chosen?.left ? <p className={mergeClasses(styles.itemText, styles.few)}>{t('registration2027.items.onlyLeftIn', { count: chosen.left, size })}</p> : null}
+          {chosen?.left ? <p className={mergeClasses(styles.itemText, styles.few, full)}>{t('registration2027.items.onlyLeftIn', { count: chosen.left, size })}</p> : null}
           {item.soldOut ? (
-            <p className={mergeClasses(styles.itemText, styles.full)}>{t('registration2027.items.soldOut')}</p>
+            <p className={mergeClasses(styles.itemText, styles.full, full)}>{t('registration2027.items.soldOut')}</p>
           ) : (
-            <button type="button" className={styles.addButton} disabled={!canAddSize} onClick={() => setQuantity(item.id, size, quantityOf(item.id, size) + 1)}>
+            <button type="button" className={mergeClasses(styles.addButton, full)} disabled={!canAddSize} onClick={() => setQuantity(item.id, size, quantityOf(item.id, size) + 1)}>
               {t('registration2027.items.addSize', { size })}
             </button>
           )}
           {inOrder.length > 0 && (
-            <div className={styles.inOrder} role="status">
+            <div className={mergeClasses(styles.inOrder, full)} role="status">
               <span>{t('registration2027.items.inOrder')} {inOrder.map((o) => `${quantityOf(item.id, o.value)} × ${o.value}`).join(', ')}</span>
               {inOrder.map((o) => (
                 <button
@@ -620,7 +758,7 @@ function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, sty
           )}
         </>
       ) : (
-        <div className={styles.stockRow}>
+        <div className={mergeClasses(styles.stockRow, full)}>
           <span className={mergeClasses(styles.itemText, item.soldOut ? styles.full : item.left ? styles.few : undefined)}>
             {item.soldOut ? t('registration2027.items.soldOut') : item.left ? t('registration2027.items.onlyLeft', { count: item.left }) : t('registration2027.items.inStock')}
           </span>

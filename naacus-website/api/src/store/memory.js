@@ -2,8 +2,9 @@
 
 // In-memory store with the same interface as the SharePoint store. Used by tests and for
 // trying the flow locally; everything is lost when the process stops.
+// files: { photos: { [serverRelativeUrl]: Buffer }, email: [{ name, contentType, body: Buffer }] }
 
-function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessions: [], items: [] }) {
+function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessions: [], items: [] }, files = {}) {
   const orders = new Map();
   const attendees = new Map();
   const choices = [];
@@ -65,6 +66,17 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },
     async listPaidItemOrders() { return copy(itemOrders.filter((r) => r.status === 'paid')); },
     async readSettings() { return JSON.parse(JSON.stringify(eventLists.settings || [])); },
+    async readPhoto(serverRelativeUrl, size) {
+      const body = files.photos?.[serverRelativeUrl];
+      return body ? { body, contentType: 'image/jpeg', size } : null;
+    },
+    async listEmailFiles() {
+      return (files.email || []).map((f, i) => ({ id: String(i), name: f.name, size: f.body.length, contentType: f.contentType }));
+    },
+    async readEmailFile(id) {
+      const f = (files.email || [])[Number(id)];
+      return f ? { body: f.body, contentType: f.contentType } : null;
+    },
     async findOrderByPaymentIntent(paymentIntentId) {
       const order = [...orders.values()].find((o) => o.stripePaymentIntentId === paymentIntentId);
       return order ? { ...order } : null;

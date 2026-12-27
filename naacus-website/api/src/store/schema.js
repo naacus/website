@@ -5,7 +5,8 @@
 // maps by the tests, so the lists and the code never drift apart.
 //
 // Column types: text, note (several lines), number, currency (US dollars), boolean, date,
-// datetime, choice, choices (several values). "Title" is SharePoint's built-in first column;
+// datetime, choice, choices (several values), image (a picture: Graph can't create it, so the
+// setup script asks for it to be added by hand). "Title" is SharePoint's built-in first column;
 // `title` says what it holds in each list.
 
 const ORDER_STATUS = ['pending', 'paid', 'expired', 'cancelled', 'refunded'];
@@ -105,6 +106,7 @@ const LISTS = [
       n('MaxPerOrder'),
       { name: 'SalesEnd', type: 'date' },
       n('SortOrder'),
+      { name: 'Photo', type: 'image', description: 'Shown on the registration form and attached to the confirmation email. JPG or PNG.' },
       { name: 'Status', type: 'choice', choices: PUBLISH_STATUS, default: 'Draft' },
     ],
   },
@@ -200,7 +202,7 @@ const LISTS = [
   },
 ];
 
-/** Microsoft Graph columnDefinition for one column of the schema. */
+/** Microsoft Graph columnDefinition for one column of the schema (null: add it by hand). */
 function graphColumn(col) {
   const base = {
     name: col.name,
@@ -225,6 +227,7 @@ function graphColumn(col) {
         choice: { choices: col.choices, displayAs: col.type === 'choices' ? 'checkBoxes' : 'dropDownMenu', allowTextEntry: false },
         ...(col.default ? { defaultValue: { value: col.default } } : {}),
       };
+    case 'image': return null;
     default:
       throw new Error(`unknown column type ${col.type} for ${col.name}`);
   }

@@ -86,10 +86,11 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
           displayName: list.displayName,
           description: `${list.description} Title = ${list.title}.`,
           list: { template: 'genericList' },
-          columns: list.columns.map(graphColumn),
+          columns: list.columns.map(graphColumn).filter(Boolean),
         },
       });
       isNew = true;
+      list.columns.filter((col) => !graphColumn(col)).forEach((col) => report.warnings.push(`Add by hand in SharePoint: ${list.displayName} › ${col.name} (${col.type} column)`));
       report.created.push(list.displayName);
       log(`Created list: ${list.displayName}`);
     } else {
@@ -97,6 +98,10 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       const names = new Set(cols.map((c) => c.name));
       for (const col of list.columns) {
         if (names.has(col.name)) continue;
+        if (!graphColumn(col)) {
+          report.warnings.push(`Add by hand in SharePoint: ${list.displayName} › ${col.name} (${col.type} column)`);
+          continue;
+        }
         await graph(`/sites/${site.id}/lists/${found.id}/columns`, { method: 'POST', body: graphColumn(col) });
         report.columnsAdded.push(`${list.displayName}.${col.name}`);
         log(`Added column: ${list.displayName} › ${col.name}`);
@@ -175,6 +180,7 @@ async function main() {
   console.log('\nDone.');
   if (report.created.length) console.log(`Lists created: ${report.created.join(', ')}`);
   if (report.columnsAdded.length) console.log(`Columns added: ${report.columnsAdded.join(', ')}`);
+  report.warnings.forEach((w) => console.log(`Note: ${w}`));
   console.log('\nAzure app settings for the website (these are IDs, not secrets):');
   for (const [k, v] of Object.entries(report.env)) console.log(`${k}=${v}`);
 }

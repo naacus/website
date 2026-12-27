@@ -113,6 +113,19 @@ const useStyles = makeStyles({
   },
   count: { minWidth: '20px', textAlign: 'center', fontSize: '18px', fontWeight: 700, color: 'var(--ink-strong)' },
   note: { fontSize: '14px', lineHeight: 1.6, color: 'var(--ink-muted)', ...shorthands.margin('0', '0', '8px') },
+  // Same look as the "Pick up at check-in" note beside the items on the last step.
+  itemsHint: {
+    display: 'grid',
+    gridTemplateColumns: 'auto minmax(0, 1fr)',
+    ...shorthands.gap('12px'),
+    ...shorthands.padding('14px', '16px'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: 'var(--leaf-100, #eef6ec)',
+    ...shorthands.margin('16px', '0', '8px'),
+    fontSize: '15px',
+    lineHeight: 1.55,
+    color: 'var(--ink-body)',
+  },
   notice: { fontSize: '14px', fontWeight: 600, color: 'var(--leaf-700)', ...shorthands.margin('0', '0', '8px') },
   fieldError: { fontSize: '14px', fontWeight: 600, color: 'var(--error)', ...shorthands.margin('0', '0', '12px') },
 
@@ -273,6 +286,12 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
   const count = ticketCount(draft.tickets);
   const max = catalog.maxTickets || 20;
   const types = catalog.types.filter((type) => type.free || type.prices[draft.pass] != null);
+  // The first three items that can still be bought, named in the note that points to the last step.
+  const lang = language.startsWith('fr') ? 'fr' : 'en';
+  const names = (catalog.items || []).filter((item) => !item.soldOut).slice(0, 3).map((item) => item.title?.[lang] || item.title?.en).filter(Boolean);
+  const itemNames = names.length > 1
+    ? `${names.slice(0, -1).join(', ')} ${t('registration2027.tickets.itemsHintAnd')} ${names[names.length - 1]}`
+    : names.join('');
 
   const setPass = (pass) => {
     const offered = new Set(catalog.types.filter((type) => type.free || type.prices[pass] != null).map((type) => type.id));
@@ -346,6 +365,12 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
       {catalog.earlyBirdEndsOn && <p className={styles.notice}>{t('registration2027.tickets.earlyBird', { date: formatDate(catalog.earlyBirdEndsOn, language) })}</p>}
       {catalog.fewPlacesLeft && <p className={styles.notice}>{t('registration2027.tickets.fewLeft')}</p>}
       <p className={styles.note}><WithEmail i18nKey="registration2027.tickets.note" values={{ max }} /></p>
+      {itemNames.length > 0 && (
+        <p className={styles.itemsHint}>
+          <span aria-hidden="true">📦</span>
+          <span>{t('registration2027.tickets.itemsHint', { items: itemNames })}</span>
+        </p>
+      )}
     </>
   );
 }

@@ -12,7 +12,7 @@ secret into a file, a chat or an email: the secret goes straight into Azure Key 
 | Registration settings | Opening and closing dates, price periods, total capacity | Committee |
 | Ticket prices | One row per ticket type, early-bird / regular / late prices | Committee |
 | Sessions | The schedule: speakers, rooms, capacity | Committee |
-| Conference items | T-shirts and other items for sale, stock | Committee |
+| Conference items | T-shirts and other items for sale, stock, photo. The **Photo** picture column can't be made by the setup script: add it by hand (List settings › Create column › Image, named `Photo`) | Committee |
 | Orders | One row per registration | Website |
 | Attendees | One row per person | Website |
 | Session choices | One row per person per session | Website |

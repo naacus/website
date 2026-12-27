@@ -4,6 +4,8 @@
 
 const { checkinPng } = require('./checkin');
 const { brandedEmail } = require('./emailBrand');
+const { buildReceiptPdf } = require('./receipt');
+const { loadEventData } = require('./eventData');
 
 const TEXT = {
   en: {
@@ -23,8 +25,9 @@ const TEXT = {
     paid: 'Amount paid',
     hotel: 'Where to stay: the Neumann University residence hall and two nearby hotels are listed on the conference page, naacus.org/2027. Rates and booking details are shared when registration opens.',
     changes: (email) => `Need a change, such as a name, an added person or a cancellation? Reply to this email or write to ${email}, with your registration number.`,
-    receipt: 'Stripe sends your payment receipt in a separate email.',
-    calendar: 'The attached file adds the conference to your calendar.',
+    receipt: 'Your receipt is attached as a PDF.',
+    photos: 'Photos of your items are attached.',
+    calendar: 'The naacus-2027.ics file adds the conference to your calendar.',
     closing: 'See you in the Philadelphia area!',
     signature: 'The NAACUS 2027 conference committee',
     types: { adult: 'Adult', senior: 'Senior', young_adult: 'Young adult', youth: 'Youth', child: 'Child', infant: 'Infant', clergy: 'Religious and seminarians' },
@@ -53,8 +56,9 @@ const TEXT = {
     paid: 'Montant payé',
     hotel: 'Où loger : la résidence universitaire de Neumann University et deux hôtels voisins figurent sur la page de la conférence, naacus.org/2027. Les tarifs et la réservation sont communiqués à l’ouverture des inscriptions.',
     changes: (email) => `Besoin d’un changement, par exemple un nom, une personne en plus ou une annulation ? Répondez à ce courriel ou écrivez à ${email}, avec votre numéro d’inscription.`,
-    receipt: 'Stripe vous envoie votre reçu de paiement dans un courriel séparé.',
-    calendar: 'Le fichier joint ajoute la conférence à votre agenda.',
+    receipt: 'Votre reçu est joint en PDF.',
+    photos: 'Les photos de vos articles sont jointes.',
+    calendar: 'Le fichier naacus-2027.ics ajoute la conférence à votre agenda.',
     closing: 'À bientôt dans la région de Philadelphie !',
     signature: 'Le comité de la conférence NAACUS 2027',
     types: { adult: 'Adulte', senior: 'Aîné', young_adult: 'Jeune adulte', youth: 'Jeune', child: 'Enfant', infant: 'Bébé', clergy: 'Religieux et séminaristes' },
@@ -106,7 +110,9 @@ function buildIcs(number, siteUrl) {
   ].join('\r\n');
 }
 
-function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [], withCheckin = false, testMode = false }) {
+function buildConfirmationEmail(order, attendees, {
+  siteUrl, replyTo, choices = [], items = [], withCheckin = false, testMode = false, withReceipt = false, withPhotos = false,
+}) {
   const lang = order.language === 'fr' ? 'fr' : 'en';
   const t = TEXT[lang];
   // A day pass names its days: "Day pass (Fri, Jul 30 · Sat, Jul 31)".
@@ -149,10 +155,10 @@ ${withCheckin ? `<div style="margin:16px 0;padding:16px;border:2px solid #041a47
 <h2 style="font-size:16px;color:#041a47;margin:24px 0 8px">${escapeHtml(t.attendees)}</h2>
 <ul style="padding-left:20px;margin:0">${people.map((p) => `<li style="margin:4px 0">${escapeHtml(p)}</li>`).join('')}</ul>
 ${list(t.sessions, sessionLines)}${sessionLines.length ? `<p style="color:#5b6078">${escapeHtml(t.sessionChanges)}</p>` : ''}
-${list(t.pickUp, itemLines)}
+${list(t.pickUp, itemLines)}${withPhotos && itemLines.length ? `<p style="color:#5b6078;margin:8px 0 0">${escapeHtml(t.photos)}</p>` : ''}
 <p style="margin-top:24px">${escapeHtml(t.hotel)}</p>
 <p>${escapeHtml(t.changes(replyTo))}</p>
-<p style="color:#5b6078">${escapeHtml(t.receipt)} ${escapeHtml(t.calendar)}</p>
+<p style="color:#5b6078">${withReceipt ? `${escapeHtml(t.receipt)} ` : ''}${escapeHtml(t.calendar)}</p>
 <p>${escapeHtml(t.closing)}<br>${escapeHtml(t.signature)}</p>
 <p style="color:#5b6078;font-size:13px;margin-bottom:0"><a href="${escapeHtml(`${siteUrl}/2027`)}" style="color:#0047b9">${escapeHtml(`${siteUrl.replace(/^https?:\/\//, '')}/2027`)}</a></p>`;
   const html = brandedEmail({ lang, title: t.title, body, recipient: order.payerEmail });
@@ -164,12 +170,104 @@ ${list(t.pickUp, itemLines)}
   };
 }
 
-function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null, testMode = false } = {}) {
-  return async function sendConfirmation(order, attendees, { siteUrl, choices, items }) {
+// Graph sendMail takes 4 MB in all, and attachments grow by a third in base64: the files stay
+// under 2.9 MB together. The receipt comes first, then item photos, then the committee's files.
+const MAX_ATTACHMENT_BYTES = Math.floor(2.9 * 1024 * 1024);
+const live = (row) => row.status !== 'cancelled' && row.status !== 'refunded';
+const fileName = (name) => String(name).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'item';
+const IMAGE_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
+
+async function confirmationFiles(order, items, { store, folder, replyTo, testMode, used = 0, log = () => {} }) {
+  const lang = order.language === 'fr' ? 'fr' : 'en';
+  const files = [];
+  let total = used;
+  const add = (file) => {
+    if (total + file.body.length > MAX_ATTACHMENT_BYTES) return false;
+    total += file.body.length;
+    files.push(file);
+    return true;
+  };
+
+  try {
+    const receipt = await buildReceiptPdf(order, items, { names: TEXT[lang], testMode, replyTo });
+    add({ kind: 'receipt', name: receipt.name, contentType: 'application/pdf', body: receipt.body });
+  } catch (error) {
+    log(`receipt not made for ${order.number}: ${error.message}`);
+  }
+  if (!store) return files;
+
+  try {
+    const event = await loadEventData(store);
+    const ids = [...new Set(items.filter(live).map((i) => Number(i.itemId)))];
+    for (const id of ids) {
+      const item = event.items.find((x) => x.id === id);
+      if (!item?.photo) continue;
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const photo = await store.readPhoto(item.photo.url, 'large');
+        if (photo && IMAGE_EXT[photo.contentType]) {
+          add({ kind: 'photo', name: `${fileName(item.title[lang] || item.title.en)}.${IMAGE_EXT[photo.contentType]}`, contentType: photo.contentType, body: photo.body });
+        }
+      } catch (error) {
+        log(`photo of item ${id} not attached for ${order.number}: ${error.message}`);
+      }
+    }
+  } catch (error) {
+    log(`item photos not attached for ${order.number}: ${error.message}`);
+  }
+
+  try {
+    const listed = (await store.listEmailFiles(folder)).sort((a, b) => a.name.localeCompare(b.name));
+    const left = [];
+    for (const f of listed) {
+      if (total + (f.size || 0) > MAX_ATTACHMENT_BYTES) {
+        left.push(f.name);
+        continue;
+      }
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const file = await store.readEmailFile(f.id);
+        if (!file || !add({ kind: 'file', name: f.name, contentType: f.contentType, body: file.body })) left.push(f.name);
+      } catch (error) {
+        log(`"${f.name}" not attached for ${order.number}: ${error.message}`);
+      }
+    }
+    if (left.length) log(`"${folder}" files left out of ${order.number}'s email (over the size limit): ${left.join(', ')}`);
+  } catch (error) {
+    log(`"${folder}" files not attached for ${order.number}: ${error.message}`);
+  }
+  return files;
+}
+
+const fileAttachment = ({ name, contentType, body }, extra = {}) => ({
+  '@odata.type': '#microsoft.graph.fileAttachment',
+  name,
+  contentType,
+  contentBytes: body.toString('base64'),
+  ...extra,
+});
+
+function createMailer(graph, { from, replyTo, filesFolder = 'Confirmation email files' }, {
+  checkinUrl: urlFor = null, testMode = false, store = null, log = (m) => console.warn(m),
+} = {}) {
+  return async function sendConfirmation(order, attendees, { siteUrl, choices, items = [] }) {
     // The check-in code is a nice-to-have: if it can't be drawn, the email still goes out.
     let qr = null;
     if (urlFor) qr = await checkinPng(urlFor(order.number)).catch(() => null);
-    const message = buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices, items, withCheckin: Boolean(qr), testMode });
+    const icsBytes = Buffer.byteLength(buildIcs(order.number, siteUrl));
+    const files = await confirmationFiles(order, items, {
+      store, folder: filesFolder, replyTo, testMode, log, used: icsBytes + (qr ? qr.length : 0),
+    });
+    const message = buildConfirmationEmail(order, attendees, {
+      siteUrl,
+      replyTo,
+      choices,
+      items,
+      withCheckin: Boolean(qr),
+      testMode,
+      withReceipt: files.some((f) => f.kind === 'receipt'),
+      withPhotos: files.some((f) => f.kind === 'photo'),
+    });
     await graph(`/users/${encodeURIComponent(from)}/sendMail`, {
       method: 'POST',
       body: {
@@ -178,19 +276,11 @@ function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null, tes
           body: { contentType: 'HTML', content: message.html },
           toRecipients: [{ emailAddress: { address: order.payerEmail } }],
           replyTo: [{ emailAddress: { address: replyTo } }],
-          attachments: [{
-            '@odata.type': '#microsoft.graph.fileAttachment',
-            name: 'naacus-2027.ics',
-            contentType: 'text/calendar',
-            contentBytes: Buffer.from(message.ics, 'utf8').toString('base64'),
-          }, ...(qr ? [{
-            '@odata.type': '#microsoft.graph.fileAttachment',
-            name: 'check-in-code.png',
-            contentType: 'image/png',
-            contentId: CHECKIN_CID,
-            isInline: true,
-            contentBytes: qr.toString('base64'),
-          }] : [])],
+          attachments: [
+            ...files.map((f) => fileAttachment(f)),
+            fileAttachment({ name: 'naacus-2027.ics', contentType: 'text/calendar', body: Buffer.from(message.ics, 'utf8') }),
+            ...(qr ? [fileAttachment({ name: 'check-in-code.png', contentType: 'image/png', body: qr }, { contentId: CHECKIN_CID, isInline: true })] : []),
+          ],
         },
         saveToSentItems: true,
       },
@@ -198,4 +288,4 @@ function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null, tes
   };
 }
 
-module.exports = { buildConfirmationEmail, createMailer, TEXT, CHECKIN_CID };
+module.exports = { buildConfirmationEmail, createMailer, confirmationFiles, TEXT, CHECKIN_CID, MAX_ATTACHMENT_BYTES };

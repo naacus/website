@@ -48,6 +48,10 @@ function publicItems(event, itemsTaken, now) {
       description: item.description,
       priceCents: item.priceCents,
       maxPerOrder: item.maxPerOrder,
+      photo: item.photo ? {
+        small: `/api/registration/items/${item.id}/photo?size=small&v=${item.photo.version}`,
+        large: `/api/registration/items/${item.id}/photo?size=large&v=${item.photo.version}`,
+      } : null,
       options,
       ...whole,
     };

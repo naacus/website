@@ -4,6 +4,7 @@
 // Conference items), read through the store and turned into one plain object. Only rows marked
 // Published are used. Kept for a minute, so a change in SharePoint shows on the site quickly.
 
+const crypto = require('crypto');
 const { TYPES } = require('./catalog');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -102,6 +103,20 @@ function parseStockByOption(value, options) {
   return out;
 }
 
+/**
+ * The Photo column (a SharePoint image column) holds JSON naming the file in the site's library.
+ * Only the path is kept; the version changes with it, so browsers fetch a replaced photo.
+ */
+function parsePhoto(value) {
+  let photo = value;
+  if (typeof photo === 'string') {
+    try { photo = JSON.parse(photo); } catch { return null; }
+  }
+  const url = photo && typeof photo.serverRelativeUrl === 'string' ? photo.serverRelativeUrl : '';
+  if (!/^\/sites\/[^?#]+\.(jpe?g|png|gif|webp|heic)$/i.test(url)) return null;
+  return { url, version: crypto.createHash('sha1').update(url).digest('hex').slice(0, 10) };
+}
+
 function parseItems(rows) {
   return rows.filter(published).map((row) => {
     const options = list(row.Options);
@@ -116,6 +131,7 @@ function parseItems(rows) {
       maxPerOrder: posInt(row.MaxPerOrder) || 10,
       salesEnd: row.SalesEnd ? sharePointDay(row.SalesEnd) : null,
       sortOrder: Number(row.SortOrder) || 99,
+      photo: parsePhoto(row.Photo),
     };
   }).filter((item) => Number.isInteger(item.id) && item.priceCents !== null)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -141,4 +157,4 @@ async function loadEventData(store, { now = Date.now() } = {}) {
 
 const clearEventDataCache = () => { cache = { at: 0, data: null }; };
 
-module.exports = { loadEventData, parseEventData, clearEventDataCache, sharePointDay };
+module.exports = { loadEventData, parseEventData, clearEventDataCache, sharePointDay, parsePhoto };
