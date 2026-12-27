@@ -42,7 +42,7 @@ function brandedEmail({ lang = 'en', title = '', body, footer = '', recipient = 
 <body style="margin:0;padding:24px 12px;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#1f2440;font-size:16px;line-height:1.6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border-collapse:separate">
 <tr><td align="center" style="padding:28px 28px 18px"><img src="${LOGO_URL}" width="112" height="141" alt="NAACUS · National Association of African Catholics in the United States" style="display:block;margin:0 auto;width:112px;height:auto;border:0">
-<div style="margin-top:12px;font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#4d7c2a">${escapeHtml(title || w.tagline)}</div></td></tr>
+<h1 style="margin:12px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;font-weight:bold;letter-spacing:.14em;text-transform:uppercase;color:#4d7c2a">${escapeHtml(title || w.tagline)}</h1></td></tr>
 <tr><td>${BAND}</td></tr>
 <tr><td style="padding:32px 28px">${body}</td></tr>
 <tr><td style="background:#faf7ef;padding:20px 28px;font-size:13px;line-height:1.7;color:#5b6078">${footerLines}</td></tr>

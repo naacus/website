@@ -53,6 +53,6 @@ test('the registration confirmation has the NAACUS look and says who it was sent
     [], { siteUrl: 'https://www.naacus.org', replyTo: 'info@naacus.org' },
   );
   assert.ok(mail.html.includes('src="https://www.naacus.org/images/naacus-logo.jpg"'));
-  assert.ok(mail.html.includes('2027 National Conference'));
+  assert.match(mail.html, /<h1[^>]*>2027 National Conference<\/h1>/, 'the title stays a heading for screen readers');
   assert.ok(mail.html.includes('This email was sent to ada@x.org.'));
 });
