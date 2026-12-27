@@ -80,7 +80,7 @@ const confirmUrl = (siteUrl, token, lang = 'en') => `${siteUrl}/newsletter/confi
 
 const button = (href, label) => `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#0047b9;color:#ffffff;font-weight:bold;text-decoration:none">${escapeHtml(label)}</a></p>`;
 const para = (text, style = '') => `<p style="margin:0 0 16px;${style}">${text}</p>`;
-function buildConfirmEmail(sub, { siteUrl, contact }) {
+function buildConfirmEmail(sub, { siteUrl }) {
   const lang = langOf(sub.language);
   const t = TEXT[lang];
   const choices = [
@@ -96,11 +96,11 @@ function buildConfirmEmail(sub, { siteUrl, contact }) {
     + para(escapeHtml(t.team), 'margin:0');
   return {
     subject: t.confirm.subject,
-    html: brandedEmail({ lang, title: t.title, body, recipient: sub.email, contact }),
+    html: brandedEmail({ lang, title: t.title, body, recipient: sub.email }),
   };
 }
 
-function buildManageEmail(sub, { siteUrl, contact }) {
+function buildManageEmail(sub, { siteUrl }) {
   const lang = langOf(sub.language);
   const t = TEXT[lang];
   const body = para(escapeHtml(t.hello(sub.firstName)))
@@ -110,11 +110,11 @@ function buildManageEmail(sub, { siteUrl, contact }) {
     + para(escapeHtml(t.team), 'margin:0');
   return {
     subject: t.manage.subject,
-    html: brandedEmail({ lang, title: t.title, body, recipient: sub.email, contact }),
+    html: brandedEmail({ lang, title: t.title, body, recipient: sub.email }),
   };
 }
 
-function buildWelcomeEmail(sub, { siteUrl, contact }) {
+function buildWelcomeEmail(sub, { siteUrl }) {
   const lang = langOf(sub.language);
   const t = TEXT[lang];
   const body = para(escapeHtml(t.welcome.intro))
@@ -124,7 +124,7 @@ function buildWelcomeEmail(sub, { siteUrl, contact }) {
   const footer = `${escapeHtml(t.welcome.stop)} <a href="${escapeHtml(manageUrl(siteUrl, sub.token, lang))}" style="color:#0047b9">${escapeHtml(t.welcome.unsubscribe)}</a>`;
   return {
     subject: t.welcome.subject,
-    html: brandedEmail({ lang, title: t.welcome.title, body, footer, recipient: sub.email, contact }),
+    html: brandedEmail({ lang, title: t.welcome.title, body, footer, recipient: sub.email }),
   };
 }
 
@@ -133,7 +133,7 @@ const BUILDERS = { confirm: buildConfirmEmail, manage: buildManageEmail, welcome
 /** Sends one of the three emails from the newsletter mailbox. */
 function createNewsletterMailer(graph, { from, replyTo, siteUrl }) {
   return async function send(kind, sub) {
-    const message = BUILDERS[kind](sub, { siteUrl, contact: replyTo });
+    const message = BUILDERS[kind](sub, { siteUrl });
     await graph(`/users/${encodeURIComponent(from)}/sendMail`, {
       method: 'POST',
       body: {

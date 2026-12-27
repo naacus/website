@@ -146,7 +146,7 @@ ${list(t.pickUp, itemLines)}
 <p style="color:#5b6078">${escapeHtml(t.receipt)} ${escapeHtml(t.calendar)}</p>
 <p>${escapeHtml(t.closing)}<br>${escapeHtml(t.signature)}</p>
 <p style="color:#5b6078;font-size:13px;margin-bottom:0"><a href="${escapeHtml(`${siteUrl}/2027`)}" style="color:#0047b9">${escapeHtml(`${siteUrl.replace(/^https?:\/\//, '')}/2027`)}</a></p>`;
-  const html = brandedEmail({ lang, title: t.title, body, recipient: order.payerEmail, contact: replyTo });
+  const html = brandedEmail({ lang, title: t.title, body, recipient: order.payerEmail });
 
   return {
     subject: t.subject(order.number),

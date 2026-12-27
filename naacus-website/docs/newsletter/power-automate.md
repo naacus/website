@@ -29,7 +29,8 @@ exactly as written (… menu › Rename) right after you add it.
 **Template** (*Data operation › Compose*): paste the whole of `docs/newsletter/email-template.html`.
 It is the same NAACUS look as every email the website sends: the official NAACUS logo
 (`https://www.naacus.org/images/naacus-logo.jpg`), the colour band, and a footer with
-info@naacus.org and the address the email was sent to.
+info@naacus.org and the address the email was sent to. The file is generated from
+`api/src/emailBrand.js` (`node api/scripts/build-email-template.js`); a test fails if it drifts.
 
 Inside the loop over subscribers (named **For each subscriber**), add these *Compose* actions in
 this order. `S` stands for `items('For_each_subscriber')`: type the full form in the expression box.

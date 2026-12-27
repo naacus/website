@@ -219,3 +219,19 @@ test('every newsletter email carries the NAACUS logo and the address it was sent
     assert.ok(html.includes('mailto:info@naacus.org'), `${build.name}: contact`);
   }
 });
+
+test('the Power Automate template is the shared layout, regenerated (no drift)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { powerAutomateTemplate } = require('../src/emailBrand');
+  const file = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'newsletter', 'email-template.html'), 'utf8');
+  assert.equal(file, powerAutomateTemplate(), 'run: node scripts/build-email-template.js');
+  for (const key of ['{{LANG}}', '{{TITLE}}', '{{GREETING}}', '{{CONTENT}}', '{{FOOTER}}', '{{SENTTO}}']) assert.ok(file.includes(key), key);
+});
+
+test('the footer always points readers to info@naacus.org, whatever the reply-to', () => {
+  const sub = { email: 'a@x.org', language: 'en', frequency: 'Weekly', token: 'T'.repeat(32) };
+  const { html } = buildConfirmEmail(sub, { siteUrl: 'https://www.naacus.org', contact: 'someone-else@naacus.org' });
+  assert.ok(html.includes('mailto:info@naacus.org'));
+  assert.ok(!html.includes('someone-else@naacus.org'));
+});
