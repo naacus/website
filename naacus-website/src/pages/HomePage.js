@@ -694,8 +694,8 @@ function HomePage() {
           className={styles.openImg}
           src="/images/hero/0cddcc4.webp"
           srcSet="/images/hero/0cddcc4-640.webp 640w, /images/hero/0cddcc4-1024.webp 1024w, /images/hero/0cddcc4.webp 1920w"
-          // Phones show a 320px-high strip (about 552px of the photo's width); larger screens the full width.
-          sizes="(max-width: 768px) 552px, 100vw"
+          // The photo spans the screen; on phones it also fills a 320px-high strip, which needs 552px of width.
+          sizes="(max-width: 552px) 552px, 100vw"
           alt={t('hero.photoAlt')}
           fetchPriority="high"
         />
@@ -849,7 +849,8 @@ function HomePage() {
           </div>
           <div className={styles.mosaic}>
             <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tileTall, styles.tilePhoneWide)} href="/ministries/women" onClick={go('/ministries/women')}>
-              <img className={styles.tileImg} src="/images/hero/921e3ed.webp" srcSet="/images/hero/921e3ed-640.webp 640w, /images/hero/921e3ed.webp 1300w" sizes="(max-width: 768px) 100vw, 50vw" alt="" loading="lazy" />
+              {/* Slot sizes allow for object-fit: cover: the tile's height times the photo's shape when that is wider than the tile. */}
+              <img className={styles.tileImg} src="/images/hero/921e3ed.webp" srcSet="/images/hero/921e3ed-640.webp 640w, /images/hero/921e3ed.webp 1300w" sizes="(max-width: 440px) 420px, (max-width: 768px) 100vw, (max-width: 1024px) 680px, 1020px" alt="" loading="lazy" />
               <span className={styles.tileShade} aria-hidden="true" />
               <span className={styles.tileText}>
                 <b className={mergeClasses(styles.tileTitleLg, styles.tilePhoneTitleLg)}>{ministryById.women?.title || t('homeMinistries.tiles.women.title')}</b>
@@ -857,7 +858,7 @@ function HomePage() {
               </span>
             </a>
             <a className={mergeClasses(styles.tile, styles.tilePhoto, styles.tilePhoneSmall)} href="/ministries/youth" onClick={go('/ministries/youth')}>
-              <img className={styles.tileImg} src="/images/hero/2074c6e.webp" srcSet="/images/hero/2074c6e-640.webp 640w, /images/hero/2074c6e-1024.webp 1024w, /images/hero/2074c6e.webp 1920w" sizes="(max-width: 768px) 100vw, 50vw" alt="" loading="lazy" />
+              <img className={styles.tileImg} src="/images/hero/2074c6e.webp" srcSet="/images/hero/2074c6e-640.webp 640w, /images/hero/2074c6e-1024.webp 1024w, /images/hero/2074c6e.webp 1920w" sizes="(max-width: 768px) 360px, (max-width: 1024px) 640px, 470px" alt="" loading="lazy" />
               <span className={styles.tileShade} aria-hidden="true" />
               <span className={styles.tileText}>
                 <b className={mergeClasses(styles.tileTitle, styles.tilePhoneTitle)}>{ministryById.youth?.title || t('homeMinistries.tiles.youth.title')}</b>
