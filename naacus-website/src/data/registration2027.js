@@ -2,6 +2,8 @@
 // fills the steps, and the browser-side checks. The server (api/src/validation.js) runs every
 // rule again and decides; these checks only make the form quicker to fill.
 
+import { COMMUNITY_OTHER } from './communities2027';
+
 export const REGISTRATION_PATH = '/2027/register';
 export const CONFIRMATION_PATH = '/2027/register/confirmation';
 const DRAFT_KEY = 'naacus27-registration-draft';
@@ -9,7 +11,7 @@ const DRAFT_KEY = 'naacus27-registration-draft';
 export const TYPE_ORDER = ['adult', 'senior', 'young_adult', 'youth', 'child', 'infant', 'clergy'];
 export const DIETARY = ['none', 'vegetarian', 'vegan', 'halal', 'gluten_free', 'allergy'];
 export const LIMITS = {
-  name: 60, badgeName: 30, email: 254, parish: 80, diocese: 80, dietaryNote: 120,
+  name: 60, badgeName: 30, email: 254, parish: 80, diocese: 80, communityOther: 60, dietaryNote: 120,
   accessibility: 200, city: 80, chapter: 80, groupName: 80, emergencyName: 80, region: 80,
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -83,6 +85,8 @@ export function readOrderLookup(search) {
 
 export const emptyAttendee = (type) => ({
   type, firstName: '', lastName: '', badgeName: '', email: '', parish: '', diocese: '',
+  // Ethnic community (optional): a country code from communities2027.js, 'other' or 'prefer_not'.
+  community: '', communityOther: '',
   dietary: 'none', dietaryNote: '', accessibility: '',
   // Session answers by time slot: { '2027-07-30-1100': 12 }, or 'none' for no session at that time.
   sessionAnswers: {},
@@ -304,6 +308,7 @@ export function validateStep(step, draft, catalog) {
       if (email && !EMAIL_RE.test(email)) add(f('email'), 'invalid');
       text(f('parish'), a.parish, LIMITS.parish, false);
       text(f('diocese'), a.diocese, LIMITS.diocese, false);
+      if (a.community === COMMUNITY_OTHER) text(f('communityOther'), a.communityOther, LIMITS.communityOther, false);
       if (a.dietary === 'allergy') text(f('dietaryNote'), a.dietaryNote, LIMITS.dietaryNote, true);
       text(f('accessibility'), a.accessibility, LIMITS.accessibility, false);
     });
@@ -368,6 +373,8 @@ export function toPayload(draft, catalog) {
       const { sessionAnswers, ...a } = attendee;
       return {
         ...a,
+        community: a.community || '',
+        communityOther: a.community === COMMUNITY_OTHER ? a.communityOther : '',
         dietaryNote: a.dietary === 'allergy' ? a.dietaryNote : '',
         sessions: chosenSessions(catalog, attendee, draft).map((session) => session.id),
       };
