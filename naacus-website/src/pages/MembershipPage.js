@@ -365,7 +365,9 @@ function MembershipPage() {
     setIsSubmitting(true);
     setError(null);
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(formData));
+      // Kept for the round trip to Stripe, without what the parish lookup filled in (picked again).
+      const { parishName, parishCity, parishState, diocese, ...draft } = formData; // eslint-disable-line no-unused-vars
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       const { checkoutUrl } = await joinMembership({ ...formData, language: lang, website: honeypot });
       window.location.assign(checkoutUrl);
     } catch (err) {
