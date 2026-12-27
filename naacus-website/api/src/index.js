@@ -4,7 +4,7 @@
 // Routes are served under /api by Static Web Apps.
 
 const { app } = require('@azure/functions');
-const { loadConfig } = require('./config');
+const { loadConfig, isTestMode } = require('./config');
 const { createGraphClient } = require('./graph');
 const { createSharePointStore } = require('./store/sharepoint');
 const { createMailer } = require('./email');
@@ -34,7 +34,7 @@ function getDeps() {
     config,
     stripe,
     store: graph ? createSharePointStore(graph, config.graph) : null,
-    sendConfirmation: graph && config.mail.from ? createMailer(graph, config.mail, { checkinUrl: (number) => checkinUrl(config, number) }) : async () => { throw new Error('mail not configured'); },
+    sendConfirmation: graph && config.mail.from ? createMailer(graph, config.mail, { checkinUrl: (number) => checkinUrl(config, number), testMode: isTestMode(config) }) : async () => { throw new Error('mail not configured'); },
     newsletterStore: graph && config.newsletter.subscribersListId ? createNewsletterStore(graph, config.newsletter) : null,
     sendNewsletterMail: graph && config.newsletter.from
       ? createNewsletterMailer(graph, { ...config.newsletter, siteUrl: config.siteUrl })

@@ -2,7 +2,7 @@
 
 const { MAX_TICKETS, registrationWindow, offeredPasses, priceFor, todayInPhiladelphia } = require('../catalog');
 const { REGIONS } = require('../regions');
-const { missingSettings } = require('../config');
+const { missingSettings, isTestMode } = require('../config');
 const { loadEventData } = require('../eventData');
 const { itemLeft, sessionLeft } = require('../extras');
 
@@ -119,6 +119,7 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
     body: {
       ...dated,
       state: 'open',
+      testMode: isTestMode(config),
       window,
       earlyBirdEndsOn: window === 'early' ? event.earlyBirdEndsOn : null,
       passes,

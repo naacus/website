@@ -8,6 +8,9 @@ const { brandedEmail } = require('./emailBrand');
 const TEXT = {
   en: {
     subject: (n) => `Your NAACUS 2027 registration: ${n}`,
+    testSubject: 'TEST · ',
+    testTitle: 'Test only',
+    testText: 'This registration was made during committee testing. No payment was taken and it is not a valid registration.',
     title: '2027 National Conference',
     hello: (name) => `Dear ${name},`,
     intro: 'Thank you for registering for the NAACUS 2027 National Conference. Your registration is confirmed.',
@@ -35,6 +38,9 @@ const TEXT = {
   },
   fr: {
     subject: (n) => `Votre inscription NAACUS 2027 : ${n}`,
+    testSubject: 'TEST · ',
+    testTitle: 'Test uniquement',
+    testText: 'Cette inscription a été faite pendant les tests du comité. Aucun paiement n’a été encaissé et elle n’est pas valable.',
     title: 'Conférence nationale 2027',
     hello: (name) => `Bonjour ${name},`,
     intro: 'Merci de vous être inscrit à la Conférence nationale NAACUS 2027. Votre inscription est confirmée.',
@@ -100,7 +106,7 @@ function buildIcs(number, siteUrl) {
   ].join('\r\n');
 }
 
-function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [], withCheckin = false }) {
+function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = [], items = [], withCheckin = false, testMode = false }) {
   const lang = order.language === 'fr' ? 'fr' : 'en';
   const t = TEXT[lang];
   // A day pass names its days: "Day pass (Fri, Jul 30 · Sat, Jul 31)".
@@ -129,7 +135,10 @@ function buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices = 
     [t.paid, amount],
   ];
 
-  const body = `<p style="margin-top:0">${escapeHtml(t.hello(order.payerFirstName))}</p>
+  const body = `${testMode ? `<div style="margin:0 0 20px;padding:14px 16px;border:1.5px solid #f2d33b;background:#fef9d7;border-radius:12px">
+<div style="font-weight:bold;color:#041a47">${escapeHtml(t.testTitle)}</div>
+<div style="color:#3b3f55;margin-top:4px">${escapeHtml(t.testText)}</div></div>
+` : ''}<p style="margin-top:0">${escapeHtml(t.hello(order.payerFirstName))}</p>
 <p>${escapeHtml(t.intro)}</p>
 ${withCheckin ? `<div style="margin:16px 0;padding:16px;border:2px solid #041a47;border-radius:12px;text-align:center">
 <img src="cid:${CHECKIN_CID}" width="160" height="160" alt="${escapeHtml(`${t.checkin}: ${order.number}`)}" style="display:block;margin:0 auto;max-width:100%;height:auto">
@@ -149,18 +158,18 @@ ${list(t.pickUp, itemLines)}
   const html = brandedEmail({ lang, title: t.title, body, recipient: order.payerEmail });
 
   return {
-    subject: t.subject(order.number),
+    subject: `${testMode ? t.testSubject : ''}${t.subject(order.number)}`,
     html,
     ics: buildIcs(order.number, siteUrl),
   };
 }
 
-function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null } = {}) {
+function createMailer(graph, { from, replyTo }, { checkinUrl: urlFor = null, testMode = false } = {}) {
   return async function sendConfirmation(order, attendees, { siteUrl, choices, items }) {
     // The check-in code is a nice-to-have: if it can't be drawn, the email still goes out.
     let qr = null;
     if (urlFor) qr = await checkinPng(urlFor(order.number)).catch(() => null);
-    const message = buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices, items, withCheckin: Boolean(qr) });
+    const message = buildConfirmationEmail(order, attendees, { siteUrl, replyTo, choices, items, withCheckin: Boolean(qr), testMode });
     await graph(`/users/${encodeURIComponent(from)}/sendMail`, {
       method: 'POST',
       body: {

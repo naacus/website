@@ -675,6 +675,10 @@
       "UG": "Ougandaise",
       "ZM": "Zambienne",
       "ZW": "Zimbabwéenne"
+    },
+    "testNotice": {
+      "title": "Inscription de test uniquement",
+      "text": "Ce formulaire est ouvert pour les tests du comité. Les paiements passent par le mode test de Stripe : aucune carte n’est débitée et les inscriptions faites ici ne sont pas valables. Nous annoncerons l’ouverture officielle des inscriptions."
     }
   },
   "checkin2027": {
