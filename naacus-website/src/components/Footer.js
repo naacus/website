@@ -155,14 +155,23 @@ const useStyles = makeStyles({
     ':hover': { color: '#ffffff', textDecorationLine: 'underline' },
     ...focus,
   },
+  // The nonprofit's legal name and 501(c)(3) status, which Google Ad Grants reviewers look for.
+  org: {
+    maxWidth: '820px',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('20px', '0', '0'),
+    borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+    fontSize: '13.5px',
+    lineHeight: 1.6,
+    color: '#A9B8D8',
+  },
   legal: {
     display: 'flex',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     ...shorthands.gap('24px', '12px'),
-    ...shorthands.padding('20px', '0', '28px'),
-    borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+    ...shorthands.padding('12px', '0', '28px'),
     fontSize: '13.5px',
     color: '#A9B8D8',
     '@media (max-width: 560px)': { flexDirection: 'column', alignItems: 'flex-start' },
@@ -265,7 +274,7 @@ function Footer() {
           <div className={mergeClasses(styles.col, styles.brandCol)}>
             <span className={styles.brand}>
               <span className={styles.brandDisc} aria-hidden="true">
-                <img src="/images/naacus-logo.webp" alt="" className={styles.brandLogo} width="40" height="40" loading="lazy" />
+                <img src="/images/naacus-logo-160.webp" alt="" className={styles.brandLogo} width="40" height="40" loading="lazy" />
               </span>
               <span className={styles.brandName}>{t('header.title')}</span>
             </span>
@@ -293,6 +302,7 @@ function Footer() {
           ))}
         </div>
 
+        <p className={styles.org}>{t('footer.organization')}</p>
         <div className={styles.legal}>
           <span>© {currentYear} NAACUS. {t('footer.rights')}</span>
           <span className={styles.legalLinks}>
