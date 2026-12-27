@@ -7,8 +7,6 @@ import { msalConfig, sharePointScopes, sharePointConfig } from '../config/msalCo
 
 // App-only Graph client (no user prompt) for public submissions
 let appGraphClient = null;
-let appTokenCache = null;
-let appTokenExpiresAt = null;
 
 // Check if Azure AD is configured
 const hasAzureConfig = !!(
@@ -88,44 +86,10 @@ async function getGraphClient() {
   }
 }
 
-// Get app-only access token using client credentials (no user login)
+// App-only access needs a client secret, which must never be in the browser: the website's API
+// (naacus-website/api) does that work on the server. Kept as a function so callers fail clearly.
 async function getAppAccessToken() {
-  if (appTokenCache && appTokenExpiresAt && Date.now() < appTokenExpiresAt - 300000) {
-    return appTokenCache;
-  }
-
-  const hasSecretConfig = !!(
-    process.env.REACT_APP_AZURE_CLIENT_ID &&
-    process.env.REACT_APP_AZURE_TENANT_ID &&
-    sharePointConfig.clientSecret
-  );
-
-  if (!hasSecretConfig) {
-    throw new Error('Azure app credentials not configured for app-only access.');
-  }
-
-  const tokenEndpoint = `https://login.microsoftonline.com/${process.env.REACT_APP_AZURE_TENANT_ID}/oauth2/v2.0/token`;
-  const response = await fetch(tokenEndpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: process.env.REACT_APP_AZURE_CLIENT_ID,
-      client_secret: sharePointConfig.clientSecret,
-      scope: 'https://graph.microsoft.com/.default',
-      grant_type: 'client_credentials',
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    console.error('Error getting app-only token:', error);
-    throw new Error('Unable to get app-only token for SharePoint');
-  }
-
-  const data = await response.json();
-  appTokenCache = data.access_token;
-  appTokenExpiresAt = Date.now() + data.expires_in * 1000;
-  return appTokenCache;
+  throw new Error('App-only SharePoint access runs on the server (naacus-website/api), not in the browser.');
 }
 
 async function getAppGraphClient() {
@@ -178,11 +142,9 @@ async function getSiteId(graphClient, siteUrl) {
  */
 export async function submitEventRegistrationToSharePoint(formData) {
   try {
-    if (!process.env.REACT_APP_AZURE_CLIENT_ID || !process.env.REACT_APP_AZURE_TENANT_ID || !sharePointConfig.clientSecret) {
-      return {
-        success: false,
-        error: 'Azure credentials not configured. Please set REACT_APP_AZURE_CLIENT_ID, REACT_APP_AZURE_TENANT_ID, and REACT_APP_AZURE_CLIENT_SECRET environment variables.',
-      };
+    // Registration is saved by the website's API; this browser path is no longer available.
+    if (!process.env.REACT_APP_AZURE_CLIENT_ID) {
+      return { success: false, error: 'Registrations are saved by the website server.' };
     }
 
     if (!sharePointConfig.siteUrl || !sharePointConfig.eventRegistrationListId) {

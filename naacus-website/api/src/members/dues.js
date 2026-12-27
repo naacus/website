@@ -21,10 +21,15 @@ const toCents = (value) => {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
 
-/** Published membership types, in the form's order. A type without a registration fee is left out. */
-function readFees(rows) {
+/**
+ * Membership types with their fees, in the form's order. A type without a registration fee is left
+ * out. New members see only Published types; existing members renew at their type's dues even when
+ * the committee sets it to Draft (Draft stops new sign-ups, not renewals).
+ */
+function readFees(rows, { renewals = false } = {}) {
   return TYPES.map((type) => {
-    const row = rows.find((r) => r.type === type.label && r.status === 'Published');
+    const matching = rows.filter((r) => r.type === type.label);
+    const row = matching.find((r) => r.status === 'Published') || (renewals ? matching[0] : null);
     const registrationCents = row ? toCents(row.registrationFee) : null;
     if (registrationCents === null) return null;
     const duesCents = toCents(row.annualDues);

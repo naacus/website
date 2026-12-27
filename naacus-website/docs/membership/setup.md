@@ -40,7 +40,15 @@ payments to the same webhook address; the API tells them apart (`metadata.kind =
 header `x-tasks-key`. Add the repository secret **MEMBERSHIP_TASKS_KEY** with the same value as
 the app setting. Without it the job does nothing.
 
-## 4. Going live
+## 4. Existing members (before switching over)
+
+The dues page sends links only to people in the **Members** list. Before announcing it, the
+committee adds current members there (one row each): Member number (`NAACUS-M-` + 6 letters or
+digits, or their existing number), Membership type, Status **Active** (or Dues due / Lapsed),
+first and last name, Email (lower case), Language, and **Dues paid through**. Anyone not on the
+list who asks for a link sees "write to info@naacus.org", and the committee adds them.
+
+## 5. Going live
 
 Stripe live keys switch membership out of test mode too (no "Test only" notice, no TEST in
 email subjects). Before that, delete the Members and Membership payments rows marked Test.

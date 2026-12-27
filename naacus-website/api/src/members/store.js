@@ -20,6 +20,8 @@ const MEMBER_COLUMNS = {
   groupName: 'GroupName',
   groupMemberCount: 'GroupMemberCount',
   parishName: 'ParishName',
+  parishCity: 'ParishCity',
+  parishState: 'ParishState',
   diocese: 'Diocese',
   community: 'Community',
   countryOfOrigin: 'CountryOfOrigin',
@@ -40,6 +42,10 @@ const MEMBER_COLUMNS = {
   stripeSessionId: 'StripeSessionId',
   duesToken: 'DuesToken',
   duesTokenExpires: 'DuesTokenExpires',
+  reminderToken: 'ReminderToken',
+  reminderTokenExpires: 'ReminderTokenExpires',
+  duesLinkSentAt: 'DuesLinkSentAt',
+  duesLinkPending: 'DuesLinkPending',
   testMode: 'TestMode',
 };
 
@@ -52,6 +58,7 @@ const PAYMENT_COLUMNS = {
   paidAt: 'PaidAt',
   stripeSessionId: 'StripeSessionId',
   stripePaymentIntentId: 'StripePaymentIntentId',
+  memberUpdatedAt: 'MemberUpdatedAt',
   emailSentAt: 'EmailSentAt',
   testMode: 'TestMode',
 };
@@ -88,10 +95,17 @@ const VOLUNTEER_COLUMNS = {
 const FEE_COLUMNS = { type: 'Title', registrationFee: 'RegistrationFee', annualDues: 'AnnualDues', status: 'Status' };
 const SETTING_COLUMNS = { name: 'Title', value: 'Value' };
 
+// Date-only columns. Written at noon UTC, so a SharePoint site on any U.S. time zone stores the
+// same calendar day; read back as YYYY-MM-DD (SharePoint returns an instant on that day).
+const DATE_KEYS = new Set(['dateOfBirth', 'duesPaidThrough', 'periodFrom', 'periodThrough']);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const writeDay = (value) => (typeof value === 'string' && DAY_RE.test(value) ? `${value}T12:00:00Z` : value);
+const readDay = (value) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null);
+
 const toFields = (map, record) => {
   const fields = {};
   Object.entries(map).forEach(([key, column]) => {
-    if (record[key] !== undefined) fields[column] = record[key];
+    if (record[key] !== undefined) fields[column] = DATE_KEYS.has(key) ? writeDay(record[key]) : record[key];
   });
   return fields;
 };
@@ -100,7 +114,8 @@ const fromItem = (map, item) => {
   const record = { id: String(item.id) };
   Object.entries(map).forEach(([key, column]) => {
     const value = item.fields?.[column];
-    record[key] = value === undefined ? null : value;
+    if (value === undefined || value === null) record[key] = null;
+    else record[key] = DATE_KEYS.has(key) ? readDay(value) : value;
   });
   return record;
 };
@@ -135,6 +150,9 @@ function graphList(graph, siteId, listId, map) {
     async update(id, changes) {
       await graph(`${items}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: toFields(map, changes) });
     },
+    async remove(id) {
+      await graph(`${items}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
   };
 }
 
@@ -149,12 +167,15 @@ function createMembershipStore(graph, cfg) {
     listSettings: () => (cfg.settingsListId ? settings.query('') : Promise.resolve([])),
     findMember: (number) => members.findOne('Title', number),
     findMembersByEmail: (email) => members.query(`fields/Email eq ${literal(email)}`, 20),
-    findMemberByToken: (token) => members.findOne('DuesToken', token),
+    // A member can hold two links at once: one they asked for, one from a reminder.
+    findMemberByToken: async (token) => (await members.findOne('DuesToken', token)) || members.findOne('ReminderToken', token),
     // Status is indexed; the committee's lists stay small, so dates are compared here.
     listMembersByStatus: (statuses) => members.query(statuses.map((s) => `fields/Status eq ${literal(s)}`).join(' or ')),
     createMember: (record) => members.create(record),
     updateMember: (id, changes) => members.update(id, changes),
     findPayment: (sessionId) => payments.findOne('StripeSessionId', sessionId),
+    findPayments: (sessionId) => payments.query(`fields/StripeSessionId eq ${literal(sessionId)}`, 10),
+    deletePayment: (id) => payments.remove(id),
     createPayment: (record) => payments.create(record),
     updatePayment: (id, changes) => payments.update(id, changes),
     createVolunteer: (record) => volunteers.create(record),
@@ -186,11 +207,13 @@ function createMemoryMembershipStore({ fees = [], settings = [], members = [], p
     async listSettings() { return settings.map(copy); },
     async findMember(number) { return copy(members.find((r) => r.number === number)); },
     async findMembersByEmail(email) { return members.filter((r) => r.email === email).map(copy); },
-    async findMemberByToken(token) { return copy(members.find((r) => r.duesToken === token)); },
+    async findMemberByToken(token) { return copy(members.find((r) => r.duesToken === token || r.reminderToken === token)); },
     async listMembersByStatus(statuses) { return members.filter((r) => statuses.includes(r.status)).map(copy); },
     async createMember(record) { return add('members', record); },
     async updateMember(id, changes) { patch('members', id, changes); },
     async findPayment(sessionId) { return copy(payments.find((r) => r.stripeSessionId === sessionId)); },
+    async findPayments(sessionId) { return payments.filter((r) => r.stripeSessionId === sessionId).map(copy); },
+    async deletePayment(id) { tables.payments.splice(tables.payments.findIndex((r) => r.id === id), 1); },
     async createPayment(record) { return add('payments', record); },
     async updatePayment(id, changes) { patch('payments', id, changes); },
     async createVolunteer(record) { return add('volunteers', record); },

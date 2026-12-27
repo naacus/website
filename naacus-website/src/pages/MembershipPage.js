@@ -248,16 +248,19 @@ function MembershipPage() {
     return () => { live = false; };
   }, []);
 
-  // Back from Stripe without paying: bring back the answers.
+  // Back from Stripe without paying (its cancel link, or the browser's Back): bring back the answers.
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('cancelled')) return;
-    setCancelled(true);
+    if (new URLSearchParams(window.location.search).has('cancelled')) setCancelled(true);
     try {
       const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
       if (saved && typeof saved === 'object') setFormData((prev) => ({ ...prev, ...saved }));
     } catch {
-      // A damaged draft is ignored.
+      // A damaged or blocked draft is ignored.
     }
+    // A page the browser shows again from its cache keeps its state: let the button work again.
+    const onShow = (event) => { if (event.persisted) setIsSubmitting(false); };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
   // Filter countries based on search input
@@ -366,14 +369,16 @@ function MembershipPage() {
     setError(null);
     try {
       // Kept for the round trip to Stripe, without what the parish lookup filled in (picked again).
+      // Best effort: blocked or full storage never stops the application.
       const { parishName, parishCity, parishState, diocese, ...draft } = formData; // eslint-disable-line no-unused-vars
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* not kept */ }
       const { checkoutUrl } = await joinMembership({ ...formData, language: lang, website: honeypot });
       window.location.assign(checkoutUrl);
     } catch (err) {
       const messages = {
         missing_fields: t('membership.join.errors.missing'),
         type_unavailable: t('membership.join.errors.type'),
+        group_size: t('membership.join.errors.groupSize'),
         too_many_requests: t('membership.join.errors.busy'),
       };
       setError(messages[err.code] || t('membership.join.errors.unavailable'));

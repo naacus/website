@@ -30,11 +30,12 @@ function fakeStripe() {
     checkout: {
       sessions: {
         async create(params) {
-          const s = { id: `cs_test_${String(sessions.length + 1).padStart(12, '0')}`, url: `https://checkout.stripe.com/c/${sessions.length + 1}`, ...params };
+          const s = { id: `cs_test_${String(sessions.length + 1).padStart(12, '0')}`, url: `https://checkout.stripe.com/c/${sessions.length + 1}`, status: 'open', ...params };
           sessions.push(s);
           return s;
         },
         async retrieve(id) { return sessions.find((s) => s.id === id); },
+        async expire(id) { const s = sessions.find((x) => x.id === id); s.status = 'expired'; return s; },
       },
     },
   };
@@ -150,13 +151,26 @@ test('join saves the application as Awaiting payment and opens Checkout with ser
   assert.match(s.success_url, /\/membership\/welcome\?member=NAACUS-M-/);
 });
 
-test('join refuses a type the committee has not published, and a retry reuses the unpaid row', async () => {
+test('join refuses a type the committee has not published; each application is its own row', async () => {
   const { store, deps } = setup();
   assert.equal((await m.join({ ...deps, body: { ...APPLICANT, membershipType: 'group_large', organization: 'X', groupMemberCount: 150 } })).body.code, 'type_unavailable');
   await m.join({ ...deps, body: APPLICANT });
-  await m.join({ ...deps, body: { ...APPLICANT, phone: '215 555 0199' } });
-  assert.equal(store.tables.members.length, 1);
-  assert.equal(store.tables.members[0].phone, '215 555 0199');
+  await m.join({ ...deps, body: { ...APPLICANT, firstName: 'Ada', phone: '215 555 0199' } });
+  assert.equal(store.tables.members.length, 2);
+  assert.deepEqual(store.tables.members.map((r) => r.firstName), ['Joseph', 'Ada']);
+  assert.notEqual(store.tables.members[0].number, store.tables.members[1].number);
+});
+
+test('join: the group size must fit the type, and the parish location is kept', async () => {
+  const { store, deps } = setup();
+  const group = { ...APPLICANT, membershipType: 'group_small', organization: 'St. Martin choir' };
+  const tooBig = await m.join({ ...deps, body: { ...group, groupMemberCount: 150 } });
+  assert.equal(tooBig.status, 400);
+  assert.equal(tooBig.body.code, 'group_size');
+  assert.equal((await m.join({ ...deps, body: { ...group, groupMemberCount: 1 } })).body.code, 'group_size');
+  const ok = await m.join({ ...deps, body: { ...group, groupMemberCount: 40, parishName: 'St. Cyprian', parishCity: 'Philadelphia', parishState: 'PA' } });
+  assert.equal(ok.status, 201);
+  assert.deepEqual([store.tables.members[0].parishCity, store.tables.members[0].parishState], ['Philadelphia', 'PA']);
 });
 
 test('the hidden bot field looks like success and saves nothing', async () => {
@@ -303,14 +317,39 @@ test('tasks: reminder once, Dues due then Lapsed, volunteer welcome once', async
   const volunteers = [{ reference: 'NAACUS-V-AAAAAA', status: 'Accepted', firstName: 'Grace', email: 'g@example.com', language: 'en' }, { reference: 'NAACUS-V-BBBBBB', status: 'New', email: 'n@example.com' }];
   const { store, sent, deps } = setup({ members, volunteers });
   const first = await m.runTasks(deps);
-  assert.deepEqual(first.body, { reminders: 1, statusChanges: 2, welcomes: 1, errors: 0 });
+  assert.deepEqual(first.body, { reminders: 1, statusChanges: 2, linksResent: 0, welcomes: 1, errors: 0 });
   assert.equal(store.tables.members[0].status, 'Dues due');
   assert.equal(store.tables.members[1].status, 'Lapsed');
   assert.equal(store.tables.members[0].remindersSent, '2027-01-20:before');
   assert.ok(store.tables.volunteers[0].welcomeSentOn);
   assert.deepEqual(sent.map((s) => s.kind), ['reminder', 'volunteerWelcome']);
   const again = await m.runTasks(deps);
-  assert.deepEqual(again.body, { reminders: 0, statusChanges: 0, welcomes: 0, errors: 0 });
+  assert.deepEqual(again.body, { reminders: 0, statusChanges: 0, linksResent: 0, welcomes: 0, errors: 0 });
+});
+
+test('tasks: the status is saved even when the reminder email fails, and the reminder is tried again', async () => {
+  const { store, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }] });
+  const failing = await m.runTasks({ ...deps, send: async () => { throw new Error('mail down'); } });
+  assert.equal(failing.body.errors, 1);
+  assert.equal(store.tables.members[0].status, 'Dues due');
+  assert.ok(!store.tables.members[0].remindersSent);
+  const retry = await m.runTasks(deps);
+  assert.equal(retry.body.reminders, 1);
+});
+
+test('tasks: both reminders share one link that stays valid, and a requested link does not cancel it', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }] });
+  await m.runTasks(deps);
+  const firstLink = new URL(sent[0].data.url).searchParams.get('link');
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const asked = new URL(sent[1].data.url).searchParams.get('link');
+  assert.notEqual(asked, firstLink);
+  assert.equal((await m.getDues({ ...deps, token: firstLink })).status, 200);
+  assert.equal((await m.getDues({ ...deps, token: asked })).status, 200);
+  await m.runTasks({ ...deps, now: new Date('2027-01-20T15:00:00Z') });
+  const dayLink = new URL(sent[2].data.url).searchParams.get('link');
+  assert.equal(dayLink, firstLink);
+  assert.equal((await m.getDues({ ...deps, token: firstLink, now: new Date('2027-02-10T15:00:00Z') })).status, 200);
 });
 
 test('tasks key: compared exactly', () => {
@@ -354,4 +393,142 @@ test('lists: every column the server writes exists, and the setup script can cre
   assert.deepEqual(env, ['SHAREPOINT_MEMBERSHIP_SETTINGS_LIST_ID', 'SHAREPOINT_MEMBERSHIP_FEES_LIST_ID', 'SHAREPOINT_MEMBERS_LIST_ID', 'SHAREPOINT_MEMBERSHIP_PAYMENTS_LIST_ID', 'SHAREPOINT_VOLUNTEER_APPLICATIONS_LIST_ID']);
   const cfg = loadConfig(Object.fromEntries(env.map((e) => [e, e.toLowerCase()])));
   assert.deepEqual(Object.values(cfg.membership).slice(1, 6), env.map((e) => e.toLowerCase()));
+});
+
+// ---- review fixes: payments that are safe to retry ----
+
+test('payment: a failed member update or email is finished by the next try, never skipped', async () => {
+  const { store, stripe, sent, deps } = setup();
+  await m.join({ ...deps, body: APPLICANT });
+  const session = paidSession(stripe.sessions[0]);
+  const realUpdate = store.updateMember;
+  store.updateMember = async () => { throw new Error('SharePoint busy'); };
+  await assert.rejects(m.markMembershipPaid({ ...deps, session }));
+  store.updateMember = realUpdate;
+  assert.equal(store.tables.payments.length, 1);
+  assert.equal(store.tables.members[0].status, 'Awaiting payment');
+  await assert.rejects(m.markMembershipPaid({ ...deps, session, send: async () => { throw new Error('mail down'); } }));
+  assert.equal(store.tables.members[0].status, 'Active');
+  assert.ok(!store.tables.payments[0].emailSentAt);
+  await m.markMembershipPaid({ ...deps, session });
+  assert.deepEqual(sent.map((s) => s.kind), ['welcome']);
+  assert.ok(store.tables.payments[0].emailSentAt);
+});
+
+test('payment: a copy of the payment row made by another server is removed', async () => {
+  const { store, stripe, deps } = setup();
+  await m.join({ ...deps, body: APPLICANT });
+  const session = paidSession(stripe.sessions[0]);
+  const realCreate = store.createPayment;
+  store.createPayment = async (record) => { await realCreate(record); return realCreate(record); };
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.payments.length, 1);
+});
+
+test('payment: a late payment for an earlier period never shortens the paid-through date', async () => {
+  const { store, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2029-01-10' }] });
+  const session = { id: 'cs_test_latelatelate1', payment_status: 'paid', status: 'complete', amount_total: 1000, metadata: { kind: 'membership', memberNumber: ACTIVE.number, purpose: 'dues', paymentKind: 'Annual dues', periodThrough: '2028-01-10' } };
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.members[0].duesPaidThrough, '2029-01-10');
+});
+
+test('welcome page: the lookup records the payment but leaves the email to the webhook', async () => {
+  const { store, stripe, sent, deps } = setup();
+  const { body } = await m.join({ ...deps, body: APPLICANT });
+  Object.assign(stripe.sessions[0], paidSession(stripe.sessions[0]));
+  const res = await m.getMemberStatus({ ...deps, number: body.number, sessionId: stripe.sessions[0].id });
+  assert.equal(res.body.paid, true);
+  assert.equal(sent.length, 0);
+  await m.markMembershipPaid({ ...deps, session: stripe.sessions[0] });
+  assert.deepEqual(sent.map((s) => s.kind), ['welcome']);
+  assert.equal(store.tables.payments.length, 1);
+});
+
+// ---- review fixes: dues ----
+
+test('dues page: an open payment page is reused, a paid one is recorded instead of charging twice', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const first = await m.payDues({ ...deps, body: { link } });
+  const second = await m.payDues({ ...deps, body: { link } });
+  assert.equal(second.body.checkoutUrl, first.body.checkoutUrl);
+  assert.equal(stripe.sessions.length, 1);
+  Object.assign(stripe.sessions[0], { payment_status: 'paid', status: 'complete', amount_total: 1000 });
+  const third = await m.payDues({ ...deps, body: { link } });
+  assert.equal(third.status, 409);
+  assert.equal(third.body.code, 'already_paid');
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('dues page: after a renewal is paid, the next year can be paid too', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: new URL(sent[0].data.url).searchParams.get('link') } });
+  await m.markMembershipPaid({ ...deps, session: { ...stripe.sessions[0], payment_status: 'paid', status: 'complete', amount_total: 1000 } });
+  Object.assign(stripe.sessions[0], { payment_status: 'paid', status: 'complete' });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const next = await m.payDues({ ...deps, body: { link: new URL(sent[sent.length - 1].data.url).searchParams.get('link') } });
+  assert.equal(next.status, 201);
+  assert.equal(stripe.sessions[1].metadata.periodThrough, '2029-01-10');
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+});
+
+test('dues: members of a type set to Draft can still renew', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  store.tables.fees[0].status = 'Draft';
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 1);
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  assert.equal((await m.getDues({ ...deps, token: link })).body.cents, 1000);
+  assert.equal((await m.getFees(deps)).body.types.some((t) => t.key === 'individual'), false);
+});
+
+test('dues link: one email for every membership on the address, and none again within 10 minutes', async () => {
+  const members = [0, 1, 2, 3].map((i) => ({ ...ACTIVE, id: String(i + 1), number: `NAACUS-M-ABCDE${'FGHJ'[i]}` }));
+  const { sent, deps } = setup({ members });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].data.links.length, 4);
+  const html = build('duesLink', sent[0].data, { siteUrl: 'https://www.naacus.org', testMode: false }).html;
+  assert.match(html, /NAACUS-M-ABCDEJ/);
+  const again = await m.sendDuesLink({ ...deps, now: new Date(NOW.getTime() + 5 * 60 * 1000), body: { email: ACTIVE.email } });
+  assert.equal(again.status, 202);
+  assert.equal(sent.length, 1);
+  await m.sendDuesLink({ ...deps, now: new Date(NOW.getTime() + 11 * 60 * 1000), body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 2);
+});
+
+test('dues link: a failed email is sent again by the hourly task, with the same link', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-06-10' }] });
+  const failed = await m.sendDuesLink({ ...deps, send: async () => { throw new Error('mail down'); }, body: { email: ACTIVE.email } });
+  assert.equal(failed.status, 202);
+  assert.equal(store.tables.members[0].duesLinkPending, true);
+  const token = store.tables.members[0].duesToken;
+  const report = await m.runTasks(deps);
+  assert.equal(report.body.linksResent, 1);
+  assert.equal(new URL(sent[0].data.url).searchParams.get('link'), token);
+  assert.equal(store.tables.members[0].duesLinkPending, false);
+});
+
+// ---- review fixes: dates ----
+
+test('dates: written to SharePoint at noon UTC, read back as the calendar day; emails accept either', async () => {
+  const { createMembershipStore } = require('../src/members/store');
+  const calls = [];
+  const graph = async (path, opts = {}) => {
+    calls.push({ path, opts });
+    if (opts.method === 'POST') return { id: 7 };
+    return { value: [{ id: 7, fields: { Title: ACTIVE.number, DuesPaidThrough: '2027-01-10T05:00:00Z', DateOfBirth: '1980-03-02T12:00:00Z' } }] };
+  };
+  const s = createMembershipStore(graph, { siteId: 'site', membersListId: 'members' });
+  await s.createMember({ number: ACTIVE.number, duesPaidThrough: '2027-01-10', dateOfBirth: '1980-03-02' });
+  assert.equal(calls[0].opts.body.fields.DuesPaidThrough, '2027-01-10T12:00:00Z');
+  assert.equal(calls[0].opts.body.fields.DateOfBirth, '1980-03-02T12:00:00Z');
+  const row = await s.findMember(ACTIVE.number);
+  assert.equal(row.duesPaidThrough, '2027-01-10');
+  assert.equal(row.dateOfBirth, '1980-03-02');
+  const reminder = build('reminder', { member: { ...ACTIVE, language: 'en', duesPaidThrough: '2027-01-10T05:00:00Z' }, when: 'before', cents: 1000, url: 'https://x' }, { siteUrl: '', testMode: false });
+  assert.match(reminder.subject, /January 10, 2027/);
 });

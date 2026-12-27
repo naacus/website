@@ -49,6 +49,25 @@
           history.replaceState(null, '', location.pathname);
         } catch (e) { /* URLSearchParams or history missing: very old browser */ }
       })();
+      // Membership: the welcome page's ?member=&session= and the dues page's ?link= open a member's
+      // details. Same treatment: kept in this tab, removed from the address (?lang= stays).
+      (function () {
+        try {
+          var path = location.pathname.replace(/\/$/, '');
+          var p = new URLSearchParams(location.search);
+          var keep = function (name, value) {
+            window[name] = value;
+            try { sessionStorage.setItem(name, JSON.stringify(value)); } catch (e) { /* memory copy */ }
+          };
+          if (path === '/membership/welcome' && p.get('member') && p.get('session')) {
+            keep('naacusMemberLookup', { member: p.get('member'), session: p.get('session') });
+          } else if (path === '/dues-registration' && p.get('link')) {
+            keep('naacusDuesLink', { link: p.get('link') });
+          } else return;
+          var lang = p.get('lang');
+          history.replaceState(null, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
+        } catch (e) { /* very old browser */ }
+      })();
       gtag('js', new Date());
       gtag('config', 'G-0PWQTGEVJ6');
     </script>
