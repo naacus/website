@@ -192,7 +192,7 @@
       "categories": {
         "adult": {
           "label": "Adultes",
-          "note": "Conférence complète · prêtres et diacres aussi"
+          "note": "Conférence complète · prêtres aussi"
         },
         "youngAdult": {
           "label": "Jeunes adultes",
@@ -356,7 +356,7 @@
     "types": {
       "adult": {
         "name": "Adulte",
-        "who": "18 à 64 ans · prêtres et diacres aussi"
+        "who": "18 à 64 ans · prêtres aussi"
       },
       "senior": {
         "name": "Aîné",
@@ -380,7 +380,7 @@
       },
       "clergy": {
         "name": "Religieux et séminaristes",
-        "who": "Religieuses, religieux, séminaristes"
+        "who": "Diacres, religieuses, religieux, séminaristes"
       }
     },
     "attendees": {

@@ -8,7 +8,8 @@ const crypto = require('crypto');
 const { TYPES } = require('./catalog');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Times as the committee types them: 14:30, 2:30 PM, 2.30pm, 9 AM (a stray ; for : too).
+const TIME_RE = /^(\d{1,2})(?:\s*[:.;]\s*([0-5]\d))?\s*([AaPp])?\.?\s*(?:[Mm]\.?)?$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CACHE_MS = 60 * 1000;
 
@@ -23,6 +24,20 @@ const cents = (value) => {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
+/** A session time as HH:MM (24-hour), or null when it can't be read. */
+function time(value) {
+  const m = TIME_RE.exec(str(value));
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = m[2] || '00';
+  const half = m[3] ? m[3].toLowerCase() : null;
+  if (!half && !m[2]) return null; // a bare "10" is too vague
+  if (half) {
+    if (hour < 1 || hour > 12) return null;
+    hour = (hour % 12) + (half === 'p' ? 12 : 0);
+  } else if (hour > 23) return null;
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+}
 const list = (value) => str(value).split(',').map((v) => v.trim()).filter(Boolean);
 const published = (row) => str(row.Status) === 'Published';
 
@@ -60,6 +75,8 @@ function parseTicketPrices(rows) {
       id: type.id,
       adult: type.adult,
       sortOrder: Number(row.SortOrder) || 99,
+      // "Who it is for", as the committee words it; the site's own text is used when empty.
+      who: { en: str(row.WhoEn), fr: str(row.WhoFr) || str(row.WhoEn) },
       prices: {
         early: cents(row.EarlyBirdPrice),
         regular: cents(row.RegularPrice),
@@ -79,8 +96,8 @@ function parseSessions(rows) {
       id: Number(row.id),
       title: { en: str(row.Title), fr: str(row.TitleFr) || str(row.Title) },
       day: sharePointDay(row.Day),
-      start: TIME_RE.test(str(row.StartTime)) ? str(row.StartTime) : null,
-      end: TIME_RE.test(str(row.EndTime)) ? str(row.EndTime) : null,
+      start: time(row.StartTime),
+      end: time(row.EndTime),
       speaker: str(row.Speaker),
       room: str(row.Room),
       openTo: openTo.length ? openTo : ['everyone'],
@@ -157,4 +174,4 @@ async function loadEventData(store, { now = Date.now() } = {}) {
 
 const clearEventDataCache = () => { cache = { at: 0, data: null }; };
 
-module.exports = { loadEventData, parseEventData, clearEventDataCache, sharePointDay, parsePhoto };
+module.exports = { loadEventData, parseEventData, clearEventDataCache, sharePointDay, parsePhoto, parseTime: time };

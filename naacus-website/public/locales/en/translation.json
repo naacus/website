@@ -192,7 +192,7 @@
       "categories": {
         "adult": {
           "label": "Adults",
-          "note": "Full conference · priests and deacons too"
+          "note": "Full conference · priests too"
         },
         "youngAdult": {
           "label": "Young adults",
@@ -356,7 +356,7 @@
     "types": {
       "adult": {
         "name": "Adult",
-        "who": "18 to 64 · priests and deacons too"
+        "who": "18 to 64 · priests too"
       },
       "senior": {
         "name": "Senior",
@@ -380,7 +380,7 @@
       },
       "clergy": {
         "name": "Religious and seminarians",
-        "who": "Sisters, brothers, seminarians"
+        "who": "Deacons, sisters, brothers, seminarians"
       }
     },
     "attendees": {
