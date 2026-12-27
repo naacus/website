@@ -29,7 +29,7 @@ const CATEGORY_META = {
 };
 
 // One height for the panel and the map on desktop, so both fit on screen under the sticky header.
-const DESK_HEIGHT = 'clamp(560px, calc(100vh - var(--header-height) - 48px), 820px)';
+const DESK_HEIGHT = 'clamp(360px, calc(100vh - var(--header-height) - 48px), 820px)';
 
 const lwrap = {
   maxWidth: '1264px',
@@ -345,6 +345,8 @@ function ConferenceMap({ id = 'map' }) {
     setChosenPlaces((current) => toggle(current, location.id));
     trackCTA('map_route', 'convention_map', location.name);
   };
+  // The place whose map pin was activated, so its new pin gets focus back after the redraw.
+  const refocusPlaceRef = useRef(null);
   const choosePlaceRef = useRef(choosePlace);
   choosePlaceRef.current = choosePlace;
 
@@ -439,6 +441,20 @@ function ConferenceMap({ id = 'map' }) {
     mapInstanceRef.current = null;
   }, []);
 
+  // Pins act like the list buttons: click, Enter or Space shows or hides that place's route.
+  const activatePin = (location) => {
+    refocusPlaceRef.current = location.id;
+    choosePlaceRef.current(location);
+  };
+  const activatePinByKey = (event, location) => {
+    const key = event.originalEvent?.key;
+    if (key !== 'Enter' && key !== ' ') return;
+    event.originalEvent.preventDefault();
+    activatePin(location);
+  };
+  const pinHandlersRef = useRef({ click: activatePin, key: activatePinByKey });
+  pinHandlersRef.current = { click: activatePin, key: activatePinByKey };
+
   // The venue, the numbered pins (matching the list) and the routes to the venue.
   useEffect(() => {
     const L = leafletRef.current;
@@ -449,6 +465,7 @@ function ConferenceMap({ id = 'map' }) {
     layerRef.current = group;
     const animate = !prefersReducedMotion();
     const points = [];
+    const refocus = [];
     // The map frames the routes when there are some, otherwise the places shown.
     const routePoints = [];
 
@@ -484,27 +501,37 @@ function ConferenceMap({ id = 'map' }) {
       pin.style.color = PIN_TEXT[location.category] || '#ffffff';
       pin.textContent = String(index + 1);
       const icon = L.divIcon({ className: styles.pinIcon, html: pin.outerHTML, iconSize: [32, 32], iconAnchor: [16, 16] });
-      L.marker([location.lat, location.lng], { icon, title: location.name, alt: location.name, keyboard: true })
-        .on('click', () => choosePlaceRef.current(location))
+      const marker = L.marker([location.lat, location.lng], { icon, title: location.name, alt: location.name, keyboard: true })
+        .on('click', () => pinHandlersRef.current.click(location))
+        .on('keydown', (event) => pinHandlersRef.current.key(event, location))
         .addTo(group);
+      if (refocusPlaceRef.current === location.id) refocus.push(marker);
       points.push([location.lat, location.lng]);
     });
 
     shownLocations.filter((location) => !isFeatured(location)).forEach((location) => {
+      let marker = null;
       const dot = document.createElement('span');
       dot.className = mergeClasses(styles.smallPin, chosenPlaces.has(location.id) && styles.pinOn);
       dot.style.backgroundColor = PIN_COLORS[location.category] || 'var(--blue-700)';
-      L.marker([location.lat, location.lng], {
+      marker = L.marker([location.lat, location.lng], {
         icon: L.divIcon({ className: styles.pinIcon, html: dot.outerHTML, iconSize: [18, 18], iconAnchor: [9, 9] }),
         title: location.name,
         alt: location.name,
         keyboard: true,
       })
-        .on('click', () => choosePlaceRef.current(location))
+        .on('click', () => pinHandlersRef.current.click(location))
+        .on('keydown', (event) => pinHandlersRef.current.key(event, location))
         .addTo(group);
+      if (refocusPlaceRef.current === location.id) refocus.push(marker);
       points.push([location.lat, location.lng]);
     });
 
+    // Keyboard users keep their place: the pin they pressed is focused again (without scrolling the page).
+    if (refocus.length) {
+      refocus[0].getElement()?.focus({ preventScroll: true });
+      refocusPlaceRef.current = null;
+    }
     const frame = routePoints.length ? [...routePoints, ...(venue ? [[venue.lat, venue.lng]] : [])] : points;
     if (!frame.length) map.setView([center.lat, center.lng], 11, { animate });
     else if (frame.length === 1) map.setView(frame[0], 14, { animate });
