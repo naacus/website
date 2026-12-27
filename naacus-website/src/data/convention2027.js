@@ -30,8 +30,8 @@ export const convention2027 = {
       translationKey: 'conference2027.schedule.nationalConvention',
     },
   ],
-  // Owner input pending (see docs/project/website-redesign-plan-dec-2026.md §7).
-  theme: null,
+  // Given by the committee in December 2026; text in conference2027.theme (EN/FR).
+  theme: { translationKey: 'conference2027.theme' },
   // Confirmed by the committee in December 2026.
   venue: {
     name: 'Neumann University',

@@ -50,7 +50,7 @@ const useStyles = makeStyles({
     '@media (max-height: 760px) and (min-width: 861px)': { paddingTop: '36px' },
     '@media (max-width: 860px)': { minHeight: '0', paddingTop: '40px' },
   },
-  heroText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('18px'), maxWidth: '600px' },
+  heroText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('18px'), maxWidth: '600px', '@media (max-height: 800px) and (min-width: 861px)': { ...shorthands.gap('12px') } },
   h1: {
     ...serif,
     ...shorthands.margin('0'),
@@ -60,6 +60,19 @@ const useStyles = makeStyles({
     '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '50px' },
     '@media (max-width: 860px)': { fontSize: '42px' },
   },
+  // The conference theme, under the title: serif italic in sun yellow, with its Scripture verses.
+  theme: { ...shorthands.margin('-4px', '0', '0'), display: 'flex', flexDirection: 'column', ...shorthands.gap('4px') },
+  themeTitle: {
+    ...serif,
+    fontStyle: 'italic',
+    fontWeight: 500,
+    fontSize: '26px',
+    lineHeight: 1.2,
+    color: 'var(--sun-300)',
+    '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '22px' },
+    '@media (max-width: 860px)': { fontSize: '21px' },
+  },
+  themeVerses: { fontSize: '14px', letterSpacing: '0.02em', color: '#c9d5ee' },
   lede: {
     ...shorthands.margin('0'),
     fontSize: '19px',
@@ -450,6 +463,13 @@ function Convention2027Page() {
               {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen') : t('conference2027.eyebrow')}
             </Eyebrow>
             <h1 id="convention-2027-page-title" className={styles.h1}>{t('conference2027.title')}</h1>
+            {convention2027.theme && (
+              <p className={styles.theme}>
+                <span className="visually-hidden">{t(`${convention2027.theme.translationKey}.label`)}: </span>
+                <span className={styles.themeTitle}>{t(`${convention2027.theme.translationKey}.title`)}</span>
+                <span className={styles.themeVerses}>{t(`${convention2027.theme.translationKey}.verses`)}</span>
+              </p>
+            )}
             <p className={styles.lede}>{t('convention2027Page.revamp.lede')}</p>
             <div className={styles.actions}>
               {registrationUrl ? (

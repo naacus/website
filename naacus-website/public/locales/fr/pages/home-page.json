@@ -115,6 +115,11 @@
       "sentence": "Quatre jours de prière, de fraternité, de formation et de fête.",
       "pause": "Mettre l’animation en pause",
       "play": "Relancer l’animation"
+    },
+    "theme": {
+      "title": "Une seule foi, une seule famille, une seule mission",
+      "verses": "Isaïe 43, 18-19 · Éphésiens 4, 3-4",
+      "label": "Thème de la conférence"
     }
   },
   "mission": {

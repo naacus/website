@@ -115,6 +115,11 @@
       "sentence": "Four days of prayer, fellowship, formation and celebration.",
       "pause": "Pause animation",
       "play": "Play animation"
+    },
+    "theme": {
+      "title": "One Faith, One Family, One Mission",
+      "verses": "Isaiah 43:18–19 · Ephesians 4:3–4",
+      "label": "Conference theme"
     }
   },
   "mission": {
