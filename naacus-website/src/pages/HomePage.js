@@ -690,11 +690,11 @@ function HomePage() {
   return (
     <>
       <div className={styles.open}>
+        {/* The photo spans the screen; on phones it also fills a 320px-high strip, which needs 552px of width. */}
         <img
           className={styles.openImg}
           src="/images/hero/0cddcc4.webp"
           srcSet="/images/hero/0cddcc4-640.webp 640w, /images/hero/0cddcc4-1024.webp 1024w, /images/hero/0cddcc4.webp 1920w"
-          // The photo spans the screen; on phones it also fills a 320px-high strip, which needs 552px of width.
           sizes="(max-width: 552px) 552px, 100vw"
           alt={t('hero.photoAlt')}
           fetchPriority="high"
