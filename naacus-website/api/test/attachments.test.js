@@ -153,3 +153,28 @@ test('a SharePoint problem with photos or files never stops the confirmation', a
   assert.equal(message.body.content.includes(TEXT.en.photos), false);
   assert.equal(logs.length, 2);
 });
+
+test('one committee file that fails to download doesn\'t stop the others', async () => {
+  const store = storeWith({ email: [
+    { name: 'A broken.pdf', contentType: 'application/pdf', body: Buffer.from('a') },
+    { name: 'B program.pdf', contentType: 'application/pdf', body: Buffer.from('b') },
+  ] });
+  const read = store.readEmailFile;
+  store.readEmailFile = async (id) => { if (id === '0') throw new Error('timeout'); return read(id); };
+  const logs = [];
+  const message = await send(store, { log: (m) => logs.push(m) });
+  assert.ok(message.attachments.some((a) => a.name === 'B program.pdf'));
+  assert.equal(message.attachments.some((a) => a.name === 'A broken.pdf'), false);
+  assert.match(logs.join('\n'), /A broken\.pdf/);
+});
+
+test('the SharePoint store follows every page of the email files folder', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const pages = {
+    first: { value: [{ id: '1', name: 'a.pdf', size: 1, file: { mimeType: 'application/pdf' } }], '@odata.nextLink': 'https://graph.microsoft.com/v1.0/next-page' },
+    next: { value: [{ id: '2', name: 'b.pdf', size: 1, file: {} }, { id: '3', name: 'folder' }] },
+  };
+  const graph = async (path) => (path === '/next-page' ? pages.next : pages.first);
+  const files = await createSharePointStore(graph, { siteId: 'site' }).listEmailFiles('Confirmation email files');
+  assert.deepEqual(files.map((f) => [f.id, f.contentType]), [['1', 'application/pdf'], ['2', 'application/octet-stream']]);
+});

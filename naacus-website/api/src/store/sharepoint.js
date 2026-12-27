@@ -315,8 +315,16 @@ function createSharePointStore(graph, lists) {
 
     /** Files in a folder of the site's Documents library (none if the folder doesn't exist). */
     async listEmailFiles(folder) {
-      const page = await graph(`${site}/drive/root:/${encodeURIComponent(folder)}:/children?$select=id,name,size,file&$top=50`).catch(notFound);
-      return (page?.value || []).filter((f) => f.file)
+      const children = [];
+      let next = `${site}/drive/root:/${encodeURIComponent(folder)}:/children?$select=id,name,size,file&$top=200`;
+      while (next) {
+        // eslint-disable-next-line no-await-in-loop
+        const page = await graph(next).catch(notFound);
+        if (!page) break;
+        children.push(...(page.value || []));
+        next = page['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+      }
+      return children.filter((f) => f.file)
         .map((f) => ({ id: f.id, name: f.name, size: f.size, contentType: f.file.mimeType || 'application/octet-stream' }));
     },
     async readEmailFile(id) {

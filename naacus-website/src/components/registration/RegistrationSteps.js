@@ -286,9 +286,9 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
   const count = ticketCount(draft.tickets);
   const max = catalog.maxTickets || 20;
   const types = catalog.types.filter((type) => type.free || type.prices[draft.pass] != null);
-  // The first three items on sale, named in the note that points to the last step.
+  // The first three items that can still be bought, named in the note that points to the last step.
   const lang = language.startsWith('fr') ? 'fr' : 'en';
-  const names = (catalog.items || []).slice(0, 3).map((item) => item.title?.[lang] || item.title?.en).filter(Boolean);
+  const names = (catalog.items || []).filter((item) => !item.soldOut).slice(0, 3).map((item) => item.title?.[lang] || item.title?.en).filter(Boolean);
   const itemNames = names.length > 1
     ? `${names.slice(0, -1).join(', ')} ${t('registration2027.tickets.itemsHintAnd')} ${names[names.length - 1]}`
     : names.join('');

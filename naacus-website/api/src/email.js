@@ -202,10 +202,14 @@ async function confirmationFiles(order, items, { store, folder, replyTo, testMod
     for (const id of ids) {
       const item = event.items.find((x) => x.id === id);
       if (!item?.photo) continue;
-      // eslint-disable-next-line no-await-in-loop
-      const photo = await store.readPhoto(item.photo.url, 'large');
-      if (photo && IMAGE_EXT[photo.contentType]) {
-        add({ kind: 'photo', name: `${fileName(item.title[lang] || item.title.en)}.${IMAGE_EXT[photo.contentType]}`, contentType: photo.contentType, body: photo.body });
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const photo = await store.readPhoto(item.photo.url, 'large');
+        if (photo && IMAGE_EXT[photo.contentType]) {
+          add({ kind: 'photo', name: `${fileName(item.title[lang] || item.title.en)}.${IMAGE_EXT[photo.contentType]}`, contentType: photo.contentType, body: photo.body });
+        }
+      } catch (error) {
+        log(`photo of item ${id} not attached for ${order.number}: ${error.message}`);
       }
     }
   } catch (error) {
@@ -220,9 +224,13 @@ async function confirmationFiles(order, items, { store, folder, replyTo, testMod
         left.push(f.name);
         continue;
       }
-      // eslint-disable-next-line no-await-in-loop
-      const file = await store.readEmailFile(f.id);
-      if (!file || !add({ kind: 'file', name: f.name, contentType: f.contentType, body: file.body })) left.push(f.name);
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const file = await store.readEmailFile(f.id);
+        if (!file || !add({ kind: 'file', name: f.name, contentType: f.contentType, body: file.body })) left.push(f.name);
+      } catch (error) {
+        log(`"${f.name}" not attached for ${order.number}: ${error.message}`);
+      }
     }
     if (left.length) log(`"${folder}" files left out of ${order.number}'s email (over the size limit): ${left.join(', ')}`);
   } catch (error) {
