@@ -57,7 +57,7 @@ export const convention2027 = {
   speakers: [
     { key: 'keynote', name: 'Fr. Cornelius Ejiogu, S.S.J.', photo: '/images/speakers/fr-cornelius-ejiogu' },
     { key: 'openingMass', name: 'Bishop Jerome Feudjio' },
-    { key: 'closingMass', name: 'Bishop Efren V. Esmilla' },
+    { key: 'closingMass', name: 'Bishop Efren V. Esmilla', photo: '/images/speakers/bishop-efren-esmilla' },
   ],
   sponsors: [],
   faq: [],
