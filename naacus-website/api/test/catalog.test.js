@@ -105,3 +105,17 @@ test('ticket types carry the committee\'s "who it is for" text when given', () =
   assert.deepEqual(e.types.find((t) => t.id === 'clergy').who, { en: 'Deacons, sisters, brothers, seminarians', fr: 'Deacons, sisters, brothers, seminarians' });
   assert.equal(e.types.find((t) => t.id === 'adult').who.en, '');
 });
+
+test('catalog: sends the committee\'s "who" text, even when only the French is filled in', async () => {
+  const { getCatalog } = require('../src/handlers/catalog');
+  const { createMemoryStore } = require('../src/store/memory');
+  const { clearEventDataCache } = require('../src/eventData');
+  const { makeConfig, makeStripe } = require('./helpers');
+  const lists = eventLists();
+  lists.ticketPrices.find((r) => r.TicketType === 'clergy').WhoFr = 'Diacres, religieuses, religieux, séminaristes';
+  clearEventDataCache();
+  const result = await getCatalog({ config: makeConfig(), stripe: makeStripe(), store: createMemoryStore(lists), now: day('2027-02-10') });
+  const types = result.body.types;
+  assert.deepEqual(types.find((t) => t.id === 'clergy').who, { en: '', fr: 'Diacres, religieuses, religieux, séminaristes' });
+  assert.equal(types.find((t) => t.id === 'adult').who, null);
+});
