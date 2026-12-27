@@ -123,11 +123,14 @@ function AppContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // The check-in desk is an app for volunteers (installable): its own bar, no site header or footer.
+  const isApp = location.pathname.replace(/\/+$/, '') === '/2027/checkin';
+
   return (
     <div className="App">
-      <a href="#main-content" className="skip-link">Skip to main content</a>
-      <SiteTopBar />
-      <Header />
+      {!isApp && <a href="#main-content" className="skip-link">Skip to main content</a>}
+      {!isApp && <SiteTopBar />}
+      {!isApp && <Header />}
       <main id="main-content">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -163,10 +166,14 @@ function AppContent() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      <Footer />
-      <BackToTop />
-      <ChatWidget />
-      <CookieConsent />
+      {!isApp && (
+        <>
+          <Footer />
+          <BackToTop />
+          <ChatWidget />
+          <CookieConsent />
+        </>
+      )}
     </div>
   );
 }

@@ -722,7 +722,7 @@
     "groupHere": "{{here}} sur {{count}} arrivées",
     "empty": "Personne à afficher ici.",
     "tabs": {
-      "desk": "Accueil",
+      "desk": "Tout le monde",
       "notArrived": "Pas encore arrivés",
       "arrived": "Arrivés",
       "itemsNotGiven": "Articles non remis"
@@ -756,7 +756,10 @@
     "offlineTitle": "Hors ligne · les changements ne sont pas enregistrés",
     "offlineText": "Reconnectez-vous au Wi-Fi ou aux données mobiles. Les interrupteurs reviennent avec la connexion.",
     "backOnline": "De nouveau en ligne. Vous pouvez de nouveau enregistrer les arrivées.",
-    "showLabel": "Afficher"
+    "showLabel": "Afficher",
+    "installButton": "Installer l’application d’accueil",
+    "installIos": "Pour l’installer : touchez Partager, puis Sur l’écran d’accueil.",
+    "installOther": "Pour l’installer : ouvrez le menu du navigateur, puis Installer l’application ou Ajouter à l’écran d’accueil."
   },
   "events": {
     "upcomingEvents": "Événements à Venir",
