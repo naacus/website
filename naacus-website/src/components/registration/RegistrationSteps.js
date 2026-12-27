@@ -348,7 +348,7 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
             <div key={type.id} className={styles.ticketRow}>
               <span className={styles.typeInfo}>
                 <span className={styles.typeName}>{t(`registration2027.types.${type.id}.name`)}</span>
-                <span className={styles.typeWho}>{t(`registration2027.types.${type.id}.who`)}</span>
+                <span className={styles.typeWho}>{type.who?.[language.startsWith('fr') ? 'fr' : 'en'] || t(`registration2027.types.${type.id}.who`)}</span>
               </span>
               <span className={styles.price}>{amount ? formatMoney(amount, catalog.currency, language) : t('registration2027.tickets.free')}</span>
               <Counter

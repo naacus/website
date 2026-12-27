@@ -99,7 +99,7 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
   const types = event.types.map((type) => {
     const prices = {};
     passes.forEach((pass) => { prices[pass] = priceFor(type, pass, window); });
-    return { id: type.id, adult: type.adult, free: Object.values(prices).every((p) => p === 0), prices };
+    return { id: type.id, adult: type.adult, who: type.who?.en ? type.who : null, free: Object.values(prices).every((p) => p === 0), prices };
   }).filter((type) => Object.values(type.prices).some((amount) => amount !== null));
 
   if (!types.some((type) => !type.free)) {
