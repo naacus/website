@@ -211,13 +211,6 @@
           "note": "Full conference"
         }
       },
-      "plan": {
-        "hotel": {
-          "title": "Hotel",
-          "text": "Room block details at a group rate are shared when registration opens.",
-          "textKnown": "{{name}} room block at a group rate."
-        }
-      },
       "ctaTitle": "Help bring families to Philadelphia",
       "ctaText": "Sponsor conference formation, liturgy, youth participation and the costs of gathering our national community.",
       "ctaPrimary": "Give to the conference",
@@ -237,8 +230,10 @@
         "programme": "Programme",
         "registration": "Registration",
         "map": "Map",
-        "travel": "Hotel and travel",
-        "venue": "Venue"
+        "travel": "Travel",
+        "venue": "Venue",
+        "speakers": "Speakers",
+        "stay": "Where to stay"
       },
       "mapEyebrow": "Conference map",
       "venue": {
@@ -276,6 +271,36 @@
           "alt": "NAACUS members, clergy and religious sisters standing together at a gathering"
         }
       }
+    },
+    "speakers": {
+      "eyebrow": "Speakers & celebrants",
+      "title": "Who will lead us",
+      "lede": "The keynote address and the opening and closing Masses of the NAACUS 2027 National Conference.",
+      "keynote": {
+        "role": "Keynote speaker",
+        "title": "Pastor of Our Lady of Perpetual Help, Archdiocese of Washington, and consultant for African Catholics in the United States."
+      },
+      "openingMass": {
+        "role": "Opening Mass",
+        "title": "Bishop of Saint Thomas, U.S. Virgin Islands, and episcopal liaison for African Catholics in the United States."
+      },
+      "closingMass": {
+        "role": "Closing Mass",
+        "title": "Auxiliary Bishop of Philadelphia, Archdiocese of Philadelphia."
+      }
+    },
+    "stay": {
+      "eyebrow": "Accommodation",
+      "title": "Where to stay",
+      "lede": "Rooms on campus at Neumann University, or at one of two hotels in nearby Glen Mills. All three are on the conference map.",
+      "campus": "On campus",
+      "hotel": "Hotel",
+      "directions": "Directions",
+      "residence": {
+        "name": "Neumann University residence hall",
+        "note": "Stay where the conference happens."
+      },
+      "booking": "Room rates and how to book are shared when registration opens."
     }
   },
   "registration2027": {
@@ -503,8 +528,8 @@
       "whereValue": "Philadelphia area · Neumann University, Aston, PA",
       "paid": "Paid",
       "attendees": "Attendees",
-      "hotel": "Hotel",
-      "hotelText": "The conference hotel and its booking link are sent to you as soon as the room block opens.",
+      "hotel": "Where to stay",
+      "hotelText": "The Neumann University residence hall and two nearby hotels are listed on the conference page. Rates and booking details are shared when registration opens.",
       "change": "Need a change?",
       "changeText": "Write to {{email}} with your registration number for a name change, an added person or a cancellation.",
       "calendar": "Add to calendar",
