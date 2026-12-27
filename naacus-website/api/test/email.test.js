@@ -45,3 +45,14 @@ test('English and French texts have the same parts', () => {
   assert.deepEqual(Object.keys(TEXT.fr).sort(), Object.keys(TEXT.en).sort());
   assert.deepEqual(Object.keys(TEXT.fr.types).sort(), Object.keys(TEXT.en.types).sort());
 });
+
+test('the registration confirmation has the NAACUS look and says who it was sent to', () => {
+  const { buildConfirmationEmail } = require('../src/email');
+  const mail = buildConfirmationEmail(
+    { number: 'NAACUS27-AAAAAA', language: 'en', payerFirstName: 'Ada', payerEmail: 'ada@x.org', pass: 'full', totalCents: 100, currency: 'usd' },
+    [], { siteUrl: 'https://www.naacus.org', replyTo: 'info@naacus.org' },
+  );
+  assert.ok(mail.html.includes('src="https://www.naacus.org/images/naacus-logo.jpg"'));
+  assert.match(mail.html, /<h1[^>]*>2027 National Conference<\/h1>/, 'the title stays a heading for screen readers');
+  assert.ok(mail.html.includes('This email was sent to ada@x.org.'));
+});

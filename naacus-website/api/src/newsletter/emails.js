@@ -2,13 +2,13 @@
 
 // The three emails the website sends itself, in the subscriber's language, through Microsoft 365
 // (Graph sendMail). The regular issues and announcements are sent by Power Automate instead
-// (docs/newsletter/power-automate.md) and share this look.
+// (docs/newsletter/power-automate.md) and share the NAACUS look (../emailBrand.js).
 
 const TEXT = {
   en: {
     hello: (name) => (name ? `Hello ${name},` : 'Hello,'),
     team: 'The NAACUS team',
-    org: 'National Association of African Catholics in the United States',
+    title: 'Newsletter',
     confirm: {
       subject: 'Please confirm your NAACUS newsletter',
       intro: 'Thank you for signing up. Please confirm that this is your email address, and we’ll start sending.',
@@ -25,6 +25,7 @@ const TEXT = {
     },
     welcome: {
       subject: 'You’re on the list for NAACUS 2027',
+      title: '2027 National Conference',
       intro: 'Thank you! We’ll write as soon as registration opens for the NAACUS 2027 National Conference, Philadelphia area, July 29 to August 1, 2027.',
       button: 'See the conference page',
       more: 'Want news from NAACUS all year?',
@@ -39,7 +40,7 @@ const TEXT = {
   fr: {
     hello: (name) => (name ? `Bonjour ${name},` : 'Bonjour,'),
     team: 'L’équipe de la NAACUS',
-    org: 'National Association of African Catholics in the United States',
+    title: 'Bulletin',
     confirm: {
       subject: 'Merci de confirmer votre abonnement au bulletin NAACUS',
       intro: 'Merci de votre inscription. Confirmez que cette adresse est bien la vôtre, et nous commencerons les envois.',
@@ -56,6 +57,7 @@ const TEXT = {
     },
     welcome: {
       subject: 'Vous êtes inscrit aux nouvelles de NAACUS 2027',
+      title: 'Conférence nationale 2027',
       intro: 'Merci ! Nous vous écrirons dès l’ouverture des inscriptions à la Conférence nationale NAACUS 2027, région de Philadelphie, du 29 juillet au 1er août 2027.',
       button: 'Voir la page de la conférence',
       more: 'Envie des nouvelles de la NAACUS toute l’année ?',
@@ -69,40 +71,16 @@ const TEXT = {
   },
 };
 
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const { brandedEmail, escapeHtml } = require('../emailBrand');
 
 const langOf = (code) => (code === 'fr' ? 'fr' : 'en');
 
 const manageUrl = (siteUrl, token, lang = 'en') => `${siteUrl}/newsletter/manage?token=${encodeURIComponent(token)}&lang=${langOf(lang)}`;
 const confirmUrl = (siteUrl, token, lang = 'en') => `${siteUrl}/newsletter/confirm?token=${encodeURIComponent(token)}&lang=${langOf(lang)}`;
 
-// The woven band in three colors, as a table so every mail program shows it.
-const BAND = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>'
-  + '<td height="8" style="background:#5f9a3c;font-size:0;line-height:0">&nbsp;</td>'
-  + '<td height="8" style="background:#f2c14e;font-size:0;line-height:0">&nbsp;</td>'
-  + '<td height="8" style="background:#2f6fd6;font-size:0;line-height:0">&nbsp;</td></tr></table>';
-
-function layout({ lang, heading, tagline, body, footer }) {
-  return `<!doctype html><html lang="${lang}"><body style="margin:0;padding:24px 12px;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#1f2440;font-size:16px;line-height:1.6">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border-collapse:separate">
-<tr><td style="background:#041a47;padding:24px 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td style="font-family:Georgia,serif;font-size:22px;font-weight:bold;color:#ffffff">${escapeHtml(heading)}</td>
-<td align="right" style="font-size:13px;color:#cfdcf5">${escapeHtml(tagline)}</td></tr></table></td></tr>
-<tr><td>${BAND}</td></tr>
-<tr><td style="padding:32px">${body}</td></tr>
-<tr><td style="background:#faf7ef;padding:20px 32px;font-size:13px;line-height:1.6;color:#5b6078">${footer}</td></tr>
-</table></body></html>`;
-}
-
 const button = (href, label) => `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#0047b9;color:#ffffff;font-weight:bold;text-decoration:none">${escapeHtml(label)}</a></p>`;
 const para = (text, style = '') => `<p style="margin:0 0 16px;${style}">${text}</p>`;
-const orgLine = (t, contact) => (contact
-  ? `${escapeHtml(t.org)} · <a href="mailto:${escapeHtml(contact)}" style="color:#0047b9">${escapeHtml(contact)}</a>`
-  : escapeHtml(t.org));
-
-function buildConfirmEmail(sub, { siteUrl, contact }) {
+function buildConfirmEmail(sub, { siteUrl }) {
   const lang = langOf(sub.language);
   const t = TEXT[lang];
   const choices = [
@@ -118,11 +96,11 @@ function buildConfirmEmail(sub, { siteUrl, contact }) {
     + para(escapeHtml(t.team), 'margin:0');
   return {
     subject: t.confirm.subject,
-    html: layout({ lang, heading: 'NAACUS', tagline: lang === 'fr' ? 'Ensemble avec le Christ' : 'Together with Christ', body, footer: orgLine(t, contact) }),
+    html: brandedEmail({ lang, title: t.title, body, recipient: sub.email }),
   };
 }
 
-function buildManageEmail(sub, { siteUrl, contact }) {
+function buildManageEmail(sub, { siteUrl }) {
   const lang = langOf(sub.language);
   const t = TEXT[lang];
   const body = para(escapeHtml(t.hello(sub.firstName)))
@@ -132,21 +110,21 @@ function buildManageEmail(sub, { siteUrl, contact }) {
     + para(escapeHtml(t.team), 'margin:0');
   return {
     subject: t.manage.subject,
-    html: layout({ lang, heading: 'NAACUS', tagline: lang === 'fr' ? 'Ensemble avec le Christ' : 'Together with Christ', body, footer: orgLine(t, contact) }),
+    html: brandedEmail({ lang, title: t.title, body, recipient: sub.email }),
   };
 }
 
-function buildWelcomeEmail(sub, { siteUrl, contact }) {
+function buildWelcomeEmail(sub, { siteUrl }) {
   const lang = langOf(sub.language);
   const t = TEXT[lang];
   const body = para(escapeHtml(t.welcome.intro))
     + button(`${siteUrl}/2027`, t.welcome.button)
     + para(`${escapeHtml(t.welcome.more)} <a href="${escapeHtml(`${siteUrl}/newsletters#subscribe`)}" style="color:#0047b9">${escapeHtml(t.welcome.moreLink)}</a>.`, 'color:#5b6078;font-size:15px')
     + para(escapeHtml(t.team), 'margin:0');
-  const footer = `${escapeHtml(t.welcome.stop)} <a href="${escapeHtml(manageUrl(siteUrl, sub.token, lang))}" style="color:#0047b9">${escapeHtml(t.welcome.unsubscribe)}</a><br>${orgLine(t, contact)}`;
+  const footer = `${escapeHtml(t.welcome.stop)} <a href="${escapeHtml(manageUrl(siteUrl, sub.token, lang))}" style="color:#0047b9">${escapeHtml(t.welcome.unsubscribe)}</a>`;
   return {
     subject: t.welcome.subject,
-    html: layout({ lang, heading: 'NAACUS 2027', tagline: lang === 'fr' ? 'Conférence nationale' : 'National Conference', body, footer }),
+    html: brandedEmail({ lang, title: t.welcome.title, body, footer, recipient: sub.email }),
   };
 }
 
@@ -155,7 +133,7 @@ const BUILDERS = { confirm: buildConfirmEmail, manage: buildManageEmail, welcome
 /** Sends one of the three emails from the newsletter mailbox. */
 function createNewsletterMailer(graph, { from, replyTo, siteUrl }) {
   return async function send(kind, sub) {
-    const message = BUILDERS[kind](sub, { siteUrl, contact: replyTo });
+    const message = BUILDERS[kind](sub, { siteUrl });
     await graph(`/users/${encodeURIComponent(from)}/sendMail`, {
       method: 'POST',
       body: {

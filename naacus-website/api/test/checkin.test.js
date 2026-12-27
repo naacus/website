@@ -67,7 +67,7 @@ test('the email shows the check-in code as an inline image, in the payer\'s lang
   const sent = [];
   const graph = async (path, req) => { sent.push(req.body.message); };
   await createMailer(graph, { from: 'conference@naacus.org', replyTo: 'info@naacus.org' }, { checkinUrl: (n) => `https://x.test/${n}` })(order, [], { siteUrl: 'https://www.naacus.org', choices: [], items: [] });
-  const inline = sent[0].attachments.find((a) => a.isInline);
-  assert.equal(inline.contentId, CHECKIN_CID);
+  const inline = sent[0].attachments.find((a) => a.isInline && a.contentId === CHECKIN_CID);
+  assert.ok(inline, 'the check-in code is attached inline');
   assert.equal(inline.contentType, 'image/png');
 });

@@ -207,3 +207,31 @@ test('emails link to the right pages, in the right language, and escape names', 
   assert.ok(w.html.includes('/2027'));
   assert.match(buildManageEmail(sub, opts).html, /Modifier mes choix/);
 });
+
+test('every newsletter email carries the NAACUS logo and the address it was sent to', async () => {
+  const sub = { email: 'maria@x.org', firstName: 'Maria', language: 'en', frequency: 'Weekly', announcements: true, token: 'T'.repeat(32) };
+  const opts = { siteUrl: 'https://www.naacus.org', contact: 'info@naacus.org' };
+  for (const build of [buildConfirmEmail, buildManageEmail, buildWelcomeEmail]) {
+    const { html } = build(sub, opts);
+    assert.ok(html.includes('src="https://www.naacus.org/images/naacus-logo.jpg"'), `${build.name}: logo`);
+    assert.ok(!html.includes('emblem'), `${build.name}: never the emblem`);
+    assert.ok(html.includes('This email was sent to maria@x.org.'), `${build.name}: recipient`);
+    assert.ok(html.includes('mailto:info@naacus.org'), `${build.name}: contact`);
+  }
+});
+
+test('the Power Automate template is the shared layout, regenerated (no drift)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { powerAutomateTemplate } = require('../src/emailBrand');
+  const file = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'newsletter', 'email-template.html'), 'utf8');
+  assert.equal(file, powerAutomateTemplate(), 'run: node scripts/build-email-template.js');
+  for (const key of ['{{LANG}}', '{{TITLE}}', '{{GREETING}}', '{{CONTENT}}', '{{FOOTER}}', '{{SENTTO}}']) assert.ok(file.includes(key), key);
+});
+
+test('the footer always points readers to info@naacus.org, whatever the reply-to', () => {
+  const sub = { email: 'a@x.org', language: 'en', frequency: 'Weekly', token: 'T'.repeat(32) };
+  const { html } = buildConfirmEmail(sub, { siteUrl: 'https://www.naacus.org', contact: 'someone-else@naacus.org' });
+  assert.ok(html.includes('mailto:info@naacus.org'));
+  assert.ok(!html.includes('someone-else@naacus.org'));
+});
