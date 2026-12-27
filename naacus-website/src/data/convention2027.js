@@ -52,9 +52,10 @@ export const convention2027 = {
   registration: null, // { url, opensOn, closesOn, tiers: [] }
   programme: [],
   // Confirmed by the committee (December 2026). Names stay as written; roles and titles are translated
-  // under convention2027Page.speakers.<key>.
+  // under convention2027Page.speakers.<key>. photo: path without extension, with a .webp (320px) and a
+  // -160.webp beside it in public/images/speakers; without one the card shows its icon.
   speakers: [
-    { key: 'keynote', name: 'Fr. Cornelius Ejiogu, S.S.J.' },
+    { key: 'keynote', name: 'Fr. Cornelius Ejiogu, S.S.J.', photo: '/images/speakers/fr-cornelius-ejiogu' },
     { key: 'openingMass', name: 'Bishop Jerome Feudjio' },
     { key: 'closingMass', name: 'Bishop Efren V. Esmilla' },
   ],
