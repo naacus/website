@@ -205,6 +205,10 @@
       "checkin2027": {
         "title": "Accueil des participants | Conférence nationale NAACUS 2027",
         "description": "Accueil des participants pour les bénévoles de NAACUS 2027."
+      },
+      "membershipWelcome": {
+        "title": "Bienvenue | Adhésion NAACUS",
+        "description": "Votre adhésion à la NAACUS est confirmée."
       }
     }
   },

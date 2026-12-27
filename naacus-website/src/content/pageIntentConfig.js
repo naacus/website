@@ -321,6 +321,20 @@ const pageIntentConfig = {
       nextStepPath: '/membership',
     },
   },
+  '/membership/welcome': {
+    en: {
+      audience: 'New members and members who just renewed their dues.',
+      understanding: 'Confirms the payment, the member number and the date dues are paid through.',
+      nextStepLabel: 'Explore our ministries',
+      nextStepPath: '/fellowship-ministries',
+    },
+    fr: {
+      audience: 'Nouveaux membres et membres qui viennent de renouveler leur cotisation.',
+      understanding: 'Confirme le paiement, le numéro de membre et la date jusqu’à laquelle la cotisation est payée.',
+      nextStepLabel: 'Découvrir nos ministères',
+      nextStepPath: '/fellowship-ministries',
+    },
+  },
   '/faq': {
     en: {
       audience: 'New visitors and members with practical questions about NAACUS services and participation.',

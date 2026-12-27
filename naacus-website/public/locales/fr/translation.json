@@ -192,7 +192,7 @@
       "categories": {
         "adult": {
           "label": "Adultes",
-          "note": "Conférence complète · prêtres et diacres aussi"
+          "note": "Conférence complète · prêtres aussi"
         },
         "youngAdult": {
           "label": "Jeunes adultes",
@@ -356,7 +356,7 @@
     "types": {
       "adult": {
         "name": "Adulte",
-        "who": "18 à 64 ans · prêtres et diacres aussi"
+        "who": "18 à 64 ans · prêtres aussi"
       },
       "senior": {
         "name": "Aîné",
@@ -380,7 +380,7 @@
       },
       "clergy": {
         "name": "Religieux et séminaristes",
-        "who": "Religieuses, religieux, séminaristes"
+        "who": "Diacres, religieuses, religieux, séminaristes"
       }
     },
     "attendees": {
@@ -1667,7 +1667,7 @@
       "individual": {
         "name": "Individuelle",
         "per": "par personne · inscription",
-        "text": "Plus 10 $ de cotisation annuelle. Pour chaque personne et chaque membre d’une famille.",
+        "text": "Pour chaque personne et chaque membre d’une famille.",
         "cta": "Adhérer à titre individuel"
       },
       "groupSmall": {
@@ -1690,7 +1690,80 @@
       "step2Title": "Payez en toute sécurité",
       "step2Text": "Carte, Apple Pay ou Google Pay via Stripe.",
       "step3Title": "Bienvenue dans la famille",
-      "step3Text": "Un courriel de bienvenue, la lettre d’information et une invitation à votre ministère."
+      "step3Text": "Un courriel de bienvenue, la lettre d’information et une invitation à votre ministère.",
+      "plusDues": "Plus {{amount}} de cotisation annuelle."
+    },
+    "join": {
+      "types": {
+        "individual": "Individuelle",
+        "group_small": "Groupe · 2 à 100",
+        "group_large": "Groupe · plus de 100"
+      },
+      "typeText": {
+        "individual": "Pour une personne",
+        "group_small": "Communautés, associations, groupes paroissiaux",
+        "group_large": "Grandes communautés, apostolats diocésains"
+      },
+      "registration": "d’inscription",
+      "duesEachYear": "+ {{amount}} de cotisation par an",
+      "oneTime": "paiement unique",
+      "summaryTitle": "Votre adhésion",
+      "registrationFee": "Frais d’inscription",
+      "annualDues": "Cotisation annuelle",
+      "duesUntil": "Cotisation annuelle · jusqu’au {{date}}",
+      "totalToday": "Total aujourd’hui",
+      "renewNote": "L’an prochain, vous recevrez un rappel pour renouveler votre cotisation. Les frais d’inscription ne se paient qu’une fois.",
+      "firstYearIncluded": "Votre première année de cotisation est comprise, jusqu’au {{date}}. Les frais d’inscription ne se paient qu’une fois.",
+      "loading": "Chargement des types d’adhésion…",
+      "opening": "Ouverture du paiement sécurisé…",
+      "payButton": "Continuer vers le paiement sécurisé · {{amount}}",
+      "payNote": "Vous payez sur la page sécurisée de Stripe. Carte, Apple Pay ou Google Pay.",
+      "cancelled": "Votre paiement n’a pas abouti et rien n’a été prélevé. Vos réponses sont toujours là : vous pouvez réessayer.",
+      "errors": {
+        "missing": "Veuillez remplir tous les champs marqués d’un *.",
+        "type": "Ce type d’adhésion n’est plus proposé. Veuillez en choisir un autre.",
+        "busy": "Trop d’essais en peu de temps. Veuillez patienter quelques minutes, puis réessayer.",
+        "unavailable": "Notre système est momentanément injoignable. Veuillez réessayer dans quelques minutes, ou écrire à info@naacus.org."
+      },
+      "testNotice": {
+        "title": "Test uniquement",
+        "text": "Les paiements d’adhésion passent par le mode test de Stripe pour les tests du comité : aucune carte n’est débitée et les adhésions faites ici ne sont pas valables."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Adhésion",
+      "checking": "Nous confirmons votre paiement…",
+      "title": "Bienvenue dans la famille NAACUS, {{name}} !",
+      "lede": "Votre paiement est confirmé. Nous avons envoyé votre message de bienvenue et votre reçu à {{email}}.",
+      "renewedLede": "Merci ! Votre cotisation est payée. Nous avons envoyé votre reçu à {{email}}.",
+      "number": "Numéro de membre",
+      "type": "Adhésion",
+      "paidThrough": "Cotisation payée jusqu’au",
+      "ministries": "Découvrir nos ministères",
+      "volunteer": "Devenir bénévole",
+      "slowTitle": "Votre paiement est en cours de confirmation",
+      "slowText": "Cela prend plus de temps que d’habitude. Vous recevrez un message à {{email}} dès qu’il sera confirmé. Inutile de payer à nouveau.",
+      "notFoundTitle": "Nous ne trouvons pas ce paiement",
+      "notFoundText": "Si vous avez payé, vous recevrez un message avec votre numéro de membre. Des questions ? Écrivez à info@naacus.org.",
+      "renewedTitle": "Merci, {{name}} !"
+    },
+    "dues": {
+      "eyebrow": "Cotisation",
+      "title": "Payer votre cotisation annuelle",
+      "lede": "Saisissez l’adresse e-mail utilisée lors de votre adhésion. Nous vous enverrons un lien sécurisé pour payer.",
+      "cancelled": "Votre paiement n’a pas abouti et rien n’a été prélevé.",
+      "badEmail": "Veuillez saisir une adresse e-mail valide.",
+      "send": "Envoyez-moi le lien",
+      "sent": "Si cette adresse appartient à un membre, un lien vous a été envoyé. Il est valable 24 heures.",
+      "notMember": "Pas encore membre ?",
+      "join": "Adhérer à la NAACUS",
+      "renewTitle": "Renouveler votre cotisation",
+      "member": "Membre",
+      "after": "Après paiement",
+      "pay": "Payer {{amount}} en toute sécurité",
+      "expiredTitle": "Ce lien a expiré",
+      "expiredText": "Les liens de paiement de la cotisation sont valables pour une durée limitée. Demandez-en un nouveau : cela prend une minute.",
+      "newLink": "Obtenir un nouveau lien"
     }
   },
   "volunteer": {
@@ -1787,6 +1860,16 @@
       "step2Text": "Le coordinateur des bénévoles vous appelle pour parler des missions qui vous correspondent.",
       "step3Title": "Servez là où on a besoin de vous",
       "step3Text": "Lors des événements nationaux, dans un ministère ou depuis chez vous."
+    },
+    "done": {
+      "title": "Merci, {{name}} !",
+      "text": "Nous avons reçu votre candidature de bénévole et en avons envoyé une copie à {{email}}. Un membre de l’équipe des bénévoles vous contactera.",
+      "textNoEmail": "Nous avons reçu votre candidature de bénévole. Un membre de l’équipe des bénévoles vous contactera à {{email}}.",
+      "reference": "Référence",
+      "interests": "Centres d’intérêt",
+      "errors": {
+        "missing": "Veuillez remplir tous les champs marqués d’un *, et choisir au moins un centre d’intérêt et un jour."
+      }
     }
   },
   "donation": {
@@ -2585,6 +2668,10 @@
       "checkin2027": {
         "title": "Accueil des participants | Conférence nationale NAACUS 2027",
         "description": "Accueil des participants pour les bénévoles de NAACUS 2027."
+      },
+      "membershipWelcome": {
+        "title": "Bienvenue | Adhésion NAACUS",
+        "description": "Votre adhésion à la NAACUS est confirmée."
       }
     }
   },

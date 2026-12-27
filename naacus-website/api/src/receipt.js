@@ -115,7 +115,10 @@ function receiptLines(order, items, names, lang) {
   return { lines, paid };
 }
 
-async function buildReceiptPdf(order, items, { names, testMode = false, replyTo = 'info@naacus.org' }) {
+// Other receipts (membership) pass their own lines, heading and number label.
+async function buildReceiptPdf(order, items, {
+  names, testMode = false, replyTo = 'info@naacus.org', lines: ownLines = null, heading = null, numberLabel = null,
+}) {
   const lang = order.language === 'fr' ? 'fr' : 'en';
   const t = TEXT[lang];
   const doc = await PDFDocument.create();
@@ -151,12 +154,12 @@ async function buildReceiptPdf(order, items, { names, testMode = false, replyTo 
   }
 
   let y = 650;
-  wrap(regular, printable(regular, t.conference), 9.5, end - left).forEach((l) => { text(l, left, y, { size: 9.5, color: MUTED }); y -= 13; });
+  wrap(regular, printable(regular, heading || t.conference), 9.5, end - left).forEach((l) => { text(l, left, y, { size: 9.5, color: MUTED }); y -= 13; });
 
   y -= 14;
   const paidAt = order.paidAt ? new Date(order.paidAt) : new Date();
   const facts = [
-    [t.number, order.number],
+    [numberLabel || t.number, order.number],
     [t.date, paidAt.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'long', timeZone: 'America/New_York' })],
     [t.by, [`${order.payerFirstName || ''} ${order.payerLastName || ''}`.trim(), order.payerEmail].filter(Boolean).join(' · ')],
   ];
@@ -174,7 +177,9 @@ async function buildReceiptPdf(order, items, { names, testMode = false, replyTo 
   right(t.amount, end, y, { font: bold });
   y -= 8;
   page.drawLine({ start: { x: left, y }, end: { x: end, y }, thickness: 1.5, color: NAVY });
-  const { lines, paid } = receiptLines(order, items, names, lang);
+  const { lines, paid } = ownLines
+    ? { lines: ownLines, paid: order.amountPaidCents ?? ownLines.reduce((sum, l) => sum + l.cents, 0) }
+    : receiptLines(order, items, names, lang);
   lines.forEach((l) => {
     if (y < 130) {
       page = doc.addPage([612, 792]);

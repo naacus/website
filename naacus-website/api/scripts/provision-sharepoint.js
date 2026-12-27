@@ -9,6 +9,7 @@
  *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> --dry-run
  *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site>
  *   node scripts/provision-sharepoint.js --site … --newsletter   (the 3 newsletter lists instead)
+ *   node scripts/provision-sharepoint.js --site … --membership   (the 5 membership and volunteer lists)
  *
  * It signs in as the website's app registration, from three environment variables that the
  * admin sets in their own terminal (never in a file, never in chat):
@@ -23,6 +24,7 @@
 
 const { LISTS, graphColumn } = require('../src/store/schema');
 const { NEWSLETTER_LISTS } = require('../src/newsletter/schema');
+const { MEMBERSHIP_LISTS } = require('../src/members/schema');
 
 const REGISTRATION_LISTS = LISTS;
 const envName = (key) => `SHAREPOINT_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}_LIST_ID`;
@@ -158,7 +160,9 @@ async function main() {
   const siteIndex = args.indexOf('--site');
   const siteUrl = siteIndex >= 0 ? args[siteIndex + 1] : '';
   const dryRun = args.includes('--dry-run');
-  const lists = args.includes('--newsletter') ? NEWSLETTER_LISTS : REGISTRATION_LISTS;
+  let lists = REGISTRATION_LISTS;
+  if (args.includes('--newsletter')) lists = NEWSLETTER_LISTS;
+  if (args.includes('--membership')) lists = MEMBERSHIP_LISTS;
   if (!siteUrl) {
     console.error('Usage: node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> [--dry-run]');
     process.exit(2);
