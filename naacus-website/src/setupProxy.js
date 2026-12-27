@@ -5,10 +5,14 @@
 // (prices, sessions, items), and a stand-in for Stripe whose "payment" jumps straight to the
 // confirmation page. Set REGISTRATION_MOCK_STATE=not_open|closed|sold_out to see the notices.
 
+const fs = require('fs');
+const path = require('path');
 const { loadConfig, LIST_SETTINGS } = require('../api/src/config');
 const { createMemoryStore } = require('../api/src/store/memory');
 const { clearEventDataCache } = require('../api/src/eventData');
 const { getCatalog } = require('../api/src/handlers/catalog');
+const { getItemPhoto } = require('../api/src/handlers/itemPhoto');
+const { createMailer } = require('../api/src/email');
 const { createOrder } = require('../api/src/handlers/createOrder');
 const { getOrderStatus } = require('../api/src/handlers/orderStatus');
 const { cancelOrder } = require('../api/src/handlers/cancelOrder');
@@ -75,10 +79,16 @@ const SESSIONS = [
   s(9, 'Closing Mass', SUN, '10:00', '12:00', { Room: 'Grand ballroom', fr: 'Messe de clôture' }),
 ];
 
+// Sample photos (drawings) for three items; the program book has none, as an item can.
+const photoPath = (name) => `/sites/NAACUS2027/SiteAssets/Lists/local/${name}.jpg`;
+const photoColumn = (name) => JSON.stringify({ type: 'thumbnail', fileName: `${name}.jpg`, serverRelativeUrl: photoPath(name) });
+const PHOTOS = Object.fromEntries(['tshirt', 'tote', 'rosary'].map((name) => [
+  photoPath(name), fs.readFileSync(path.join(__dirname, '..', 'api', 'test', 'fixtures', 'items', `${name}.jpg`)),
+]));
 const ITEMS = [
-  { id: 41, Title: 'Conference T-shirt', TitleFr: 'T-shirt de la conférence', DescriptionEn: 'Cotton, unisex fit, with the NAACUS 2027 design.', DescriptionFr: 'Coton, coupe unisexe, avec le motif NAACUS 2027.', Price: 20, Options: 'S,M,L,XL,2XL,3XL', StockByOption: 'S:40,M:60,L:4,XL:50,2XL:20,3XL:0', MaxPerOrder: 6, SortOrder: 1, Status: 'Published' },
-  { id: 42, Title: 'Tote bag', TitleFr: 'Sac en toile', DescriptionEn: 'Canvas bag with the conference logo.', DescriptionFr: 'Sac en toile avec le logo de la conférence.', Price: 12, Stock: 200, MaxPerOrder: 5, SortOrder: 2, Status: 'Published' },
-  { id: 43, Title: 'Rosary with conference medal', TitleFr: 'Chapelet avec médaille de la conférence', DescriptionEn: 'Blessed at the opening Mass.', DescriptionFr: 'Béni à la messe d’ouverture.', Price: 15, Stock: 150, MaxPerOrder: 5, SortOrder: 3, Status: 'Published' },
+  { id: 41, Title: 'Conference T-shirt', TitleFr: 'T-shirt de la conférence', DescriptionEn: 'Cotton, unisex fit, with the NAACUS 2027 design.', DescriptionFr: 'Coton, coupe unisexe, avec le motif NAACUS 2027.', Price: 20, Options: 'S,M,L,XL,2XL,3XL', StockByOption: 'S:40,M:60,L:4,XL:50,2XL:20,3XL:0', MaxPerOrder: 6, SortOrder: 1, Status: 'Published', Photo: photoColumn('tshirt') },
+  { id: 42, Title: 'Tote bag', TitleFr: 'Sac en toile', DescriptionEn: 'Canvas bag with the conference logo.', DescriptionFr: 'Sac en toile avec le logo de la conférence.', Price: 12, Stock: 200, MaxPerOrder: 5, SortOrder: 2, Status: 'Published', Photo: photoColumn('tote') },
+  { id: 43, Title: 'Rosary with conference medal', TitleFr: 'Chapelet avec médaille de la conférence', DescriptionEn: 'Blessed at the opening Mass.', DescriptionFr: 'Béni à la messe d’ouverture.', Price: 15, Stock: 150, MaxPerOrder: 5, SortOrder: 3, Status: 'Published', Photo: photoColumn('rosary') },
   { id: 44, Title: 'Commemorative program book', TitleFr: 'Livret-programme souvenir', DescriptionEn: 'Schedule, speakers and photos of the 2027 conference.', DescriptionFr: 'Programme, intervenants et photos de la conférence 2027.', Price: 10, Stock: 0, MaxPerOrder: 5, SortOrder: 4, Status: 'Published' },
 ];
 
@@ -93,7 +103,7 @@ const store = createMemoryStore({
   })),
   sessions: SESSIONS.map((row) => ({ ...row, id: String(row.id) })),
   items: ITEMS.map((row) => ({ ...row, id: String(row.id) })),
-});
+}, { photos: PHOTOS });
 // Seats already taken by earlier (sample) registrations: one session nearly full, one full.
 store.createSessionChoices([
   ...Array.from({ length: 54 }, (_, i) => ({ orderNumber: 'NAACUS27-SAMPLE', position: i + 1, sessionId: 12, status: 'confirmed' })),
@@ -151,7 +161,19 @@ const stripe = {
     },
   },
 };
-const sendConfirmation = async () => {};
+// Emails are not sent. With REGISTRATION_MOCK_MAIL_DIR set, each confirmation is saved there
+// (email.html and its attachments) by the real mailer, to check them locally.
+const mailDir = process.env.REGISTRATION_MOCK_MAIL_DIR;
+const sendConfirmation = mailDir
+  ? createMailer(async (_, req) => {
+    const m = req.body.message;
+    const dir = path.join(mailDir, `${Date.now()}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'email.html'), `<p><b>${m.subject}</b></p>${m.body.content}`);
+    m.attachments.forEach((a) => fs.writeFileSync(path.join(dir, a.name), Buffer.from(a.contentBytes, 'base64')));
+    console.log(`[registration mock] confirmation saved in ${dir}`);
+  }, { from: 'local@example.org', replyTo: 'info@naacus.org', filesFolder: 'Confirmation email files' }, { store, testMode: true })
+  : async () => {};
 const log = (m) => console.log(`[registration mock] ${m}`);
 
 function readJson(req) {
@@ -186,6 +208,11 @@ module.exports = function setupRegistrationMock(app) {
   app.get('/api/checkin/attendees', async (req, res) => send(res, await checkinDesk.listAttendees({ store, principal: mockPrincipal(), number: req.query.number || '' })));
   app.post('/api/checkin/attendees/:id', async (req, res) => send(res, await checkinDesk.updateAttendee({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
 
+  app.get('/api/registration/items/:id/photo', async (req, res) => {
+    const result = await getItemPhoto({ store, id: req.params.id, size: req.query.size, log });
+    if (result.status !== 200) return res.status(result.status).end();
+    return res.set({ 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600' }).send(result.body);
+  });
   app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
 
   app.post('/api/registration/orders', async (req, res) => {

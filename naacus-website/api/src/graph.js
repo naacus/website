@@ -43,7 +43,8 @@ function retryDelay(res, method, attempt) {
 }
 
 function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}) {
-  return async function graph(path, { method = 'GET', body, headers = {} } = {}) {
+  // binary: true returns { body: Buffer, contentType } instead of JSON (file and photo downloads).
+  return async function graph(path, { method = 'GET', body, headers = {}, binary = false } = {}) {
     let res;
     for (let attempt = 1; ; attempt += 1) {
       // eslint-disable-next-line no-await-in-loop
@@ -62,6 +63,9 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
       if (delay === null) break;
       // eslint-disable-next-line no-await-in-loop
       await wait(delay);
+    }
+    if (binary && res.ok) {
+      return { body: Buffer.from(await res.arrayBuffer()), contentType: res.headers?.get?.('content-type') || 'application/octet-stream' };
     }
     if (res.status === 202 || res.status === 204) return null;
     const data = await res.json().catch(() => null);

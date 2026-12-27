@@ -349,7 +349,9 @@
       "note": "Les jeunes et les enfants doivent avoir un parent ou un tuteur dans la même commande. Groupes de plus de {{max}} personnes : écrivez à {{email}}.",
       "earlyBird": "Tarif préférentiel jusqu’au {{date}}.",
       "fewLeft": "Peu de places restantes : inscrivez-vous vite.",
-      "continue": "Continuer vers les participants"
+      "continue": "Continuer vers les participants",
+      "itemsHint": "Des articles de la conférence comme {{items}} peuvent être ajoutés à la dernière étape, avant le paiement.",
+      "itemsHintAnd": "et"
     },
     "types": {
       "adult": {
@@ -618,7 +620,9 @@
       "onlyLeftIn_other": "Plus que {{count}} en {{size}}",
       "fewer": "Un {{item}} de moins",
       "more": "Un {{item}} de plus",
-      "summaryNote": "Les articles sont à retirer à l’accueil. Vous payez sur la page sécurisée de Stripe."
+      "summaryNote": "Les articles sont à retirer à l’accueil. Vous payez sur la page sécurisée de Stripe.",
+      "enlargePhoto": "Agrandir la photo : {{item}}",
+      "closePhoto": "Fermer"
     },
     "communities": {
       "DZ": "Algérienne",

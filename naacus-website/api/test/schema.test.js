@@ -32,8 +32,8 @@ test('every ticket type the server sells has a row in Ticket prices', () => {
   assert.deepEqual(seeded, [...TYPE_IDS].sort());
 });
 
-test('every column turns into a Graph column definition', () => {
-  for (const list of LISTS) list.columns.forEach((c) => assert.ok(graphColumn(c).name));
+test('every column turns into a Graph column definition, except pictures added by hand', () => {
+  for (const list of LISTS) list.columns.forEach((c) => (c.type === 'image' ? assert.equal(graphColumn(c), null) : assert.ok(graphColumn(c).name)));
   assert.deepEqual(graphColumn({ name: 'Day', type: 'date' }).dateTime, { format: 'dateOnly', displayAs: 'standard' });
   assert.equal(graphColumn({ name: 'OpenTo', type: 'choices', choices: ['a'] }).choice.displayAs, 'checkBoxes');
 });

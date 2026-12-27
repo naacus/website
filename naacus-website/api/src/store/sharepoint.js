@@ -144,6 +144,23 @@ function createSharePointStore(graph, lists) {
   const choiceSelect = Object.values(CHOICE_COLUMNS).join(',');
   const itemOrderSelect = Object.values(ITEM_ORDER_COLUMNS).join(',');
 
+  // Document libraries by path (/sites/NAACUS2027/SiteAssets): photo columns keep their files
+  // in Site Assets, a library Graph lists only when asked for system lists.
+  let libraries = null;
+  async function libraryFor(serverRelativeUrl) {
+    if (!libraries) {
+      const page = await graph(`${site}/lists?$select=id,name,system&$expand=drive($select=id,webUrl)&$top=200`);
+      libraries = (page.value || []).filter((l) => l.drive && /^[\w!-]+$/.test(l.drive.id))
+        .map((l) => ({ driveId: l.drive.id, path: decodeURIComponent(new URL(l.drive.webUrl).pathname) }));
+    }
+    const lib = libraries.find((l) => serverRelativeUrl.startsWith(`${l.path}/`));
+    return lib ? { driveId: lib.driveId, rest: serverRelativeUrl.slice(lib.path.length + 1) } : null;
+  }
+  const notFound = (error) => {
+    if (error.status === 404) return null;
+    throw error;
+  };
+
   const rowsOf = async (listId) => (await findItems(itemsOf(listId), '', ''))
     .map((item) => ({ ...item.fields, id: item.id }));
 
@@ -286,6 +303,25 @@ function createSharePointStore(graph, lists) {
       return items.map((item) => fromFields(item.fields, ITEM_ORDER_COLUMNS));
     },
     async readSettings() { return rowsOf(lists.settingsListId); },
+
+    /** An item photo, made smaller by SharePoint: small fits 480px, large fits 1200px. */
+    async readPhoto(serverRelativeUrl, size) {
+      const found = await libraryFor(serverRelativeUrl);
+      if (!found) return null;
+      const path = found.rest.split('/').map(encodeURIComponent).join('/');
+      const box = size === 'large' ? 'c1200x1200' : 'c480x480';
+      return graph(`/drives/${found.driveId}/root:/${path}:/thumbnails/0/${box}/content`, { binary: true }).catch(notFound);
+    },
+
+    /** Files in a folder of the site's Documents library (none if the folder doesn't exist). */
+    async listEmailFiles(folder) {
+      const page = await graph(`${site}/drive/root:/${encodeURIComponent(folder)}:/children?$select=id,name,size,file&$top=50`).catch(notFound);
+      return (page?.value || []).filter((f) => f.file)
+        .map((f) => ({ id: f.id, name: f.name, size: f.size, contentType: f.file.mimeType || 'application/octet-stream' }));
+    },
+    async readEmailFile(id) {
+      return graph(`${site}/drive/items/${encodeURIComponent(id)}/content`, { binary: true }).catch(notFound);
+    },
 
     async findOrderByPaymentIntent(paymentIntentId) {
       const items = await findItems(ordersPath, `fields/StripePaymentIntentId eq ${literal(paymentIntentId)}`, orderSelect);

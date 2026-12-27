@@ -349,7 +349,9 @@
       "note": "Young people and children need a parent or guardian in the same order. Groups of more than {{max}} people: write to {{email}}.",
       "earlyBird": "Early-bird price until {{date}}.",
       "fewLeft": "Few places left: register soon.",
-      "continue": "Continue to attendees"
+      "continue": "Continue to attendees",
+      "itemsHint": "Conference items such as {{items}} can be added on the last step, before you pay.",
+      "itemsHintAnd": "and"
     },
     "types": {
       "adult": {
@@ -618,7 +620,9 @@
       "onlyLeftIn_other": "Only {{count}} left in {{size}}",
       "fewer": "One fewer {{item}}",
       "more": "One more {{item}}",
-      "summaryNote": "Items are picked up at check-in. You pay on Stripe’s secure page."
+      "summaryNote": "Items are picked up at check-in. You pay on Stripe’s secure page.",
+      "enlargePhoto": "Enlarge photo: {{item}}",
+      "closePhoto": "Close"
     },
     "communities": {
       "DZ": "Algerian",

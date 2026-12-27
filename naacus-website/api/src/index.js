@@ -9,6 +9,7 @@ const { createGraphClient } = require('./graph');
 const { createSharePointStore } = require('./store/sharepoint');
 const { createMailer } = require('./email');
 const { getCatalog } = require('./handlers/catalog');
+const { getItemPhoto } = require('./handlers/itemPhoto');
 const { createOrder } = require('./handlers/createOrder');
 const { handleWebhook } = require('./handlers/webhook');
 const { getOrderStatus } = require('./handlers/orderStatus');
@@ -30,11 +31,14 @@ function getDeps() {
   const stripe = config.stripe.secretKey ? new Stripe(config.stripe.secretKey) : null;
   const graphReady = config.graph.tenantId && config.graph.clientId && config.graph.clientSecret;
   const graph = graphReady ? createGraphClient(config.graph) : null;
+  const store = graph ? createSharePointStore(graph, config.graph) : null;
   deps = {
     config,
     stripe,
-    store: graph ? createSharePointStore(graph, config.graph) : null,
-    sendConfirmation: graph && config.mail.from ? createMailer(graph, config.mail, { checkinUrl: (number) => checkinUrl(config, number), testMode: isTestMode(config) }) : async () => { throw new Error('mail not configured'); },
+    store,
+    sendConfirmation: graph && config.mail.from
+      ? createMailer(graph, config.mail, { checkinUrl: (number) => checkinUrl(config, number), testMode: isTestMode(config), store })
+      : async () => { throw new Error('mail not configured'); },
     newsletterStore: graph && config.newsletter.subscribersListId ? createNewsletterStore(graph, config.newsletter) : null,
     sendNewsletterMail: graph && config.newsletter.from
       ? createNewsletterMailer(graph, { ...config.newsletter, siteUrl: config.siteUrl })
@@ -60,6 +64,25 @@ app.http('registrationCatalog', {
   handler: async (request, context) => {
     const d = getDeps();
     return reply(await getCatalog({ ...d, log: (m) => context.log(m) }));
+  },
+});
+
+// Photos change rarely and their address carries a version: browsers may keep them an hour.
+app.http('registrationItemPhoto', {
+  route: 'registration/items/{id}/photo',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    const d = getDeps();
+    const result = await getItemPhoto({
+      store: d.store, id: request.params.id, size: request.query.get('size'), log: (m) => context.log(m),
+    });
+    if (result.status !== 200) return { status: result.status, headers: { 'Cache-Control': 'no-store' } };
+    return {
+      status: 200,
+      headers: { 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' },
+      body: result.body,
+    };
   },
 });
 

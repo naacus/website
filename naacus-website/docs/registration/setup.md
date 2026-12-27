@@ -23,7 +23,12 @@ test registration has gone through.
 | Registration settings | Change **Value** only: `RegistrationOpensOn`, `EarlyBirdEndsOn`, `RegularPriceEndsOn`, `RegistrationClosesOn` (YYYY-MM-DD, Philadelphia time, deadlines included), `TotalCapacity`, `DayPassDays` (comma-separated dates), `TermsVersion` |
 | Ticket prices | One row per ticket type: early-bird, regular, late and day-pass prices in dollars. Empty price = not sold in that period. Set **Status** to Published |
 | Sessions | One row per session: day, start and end time (24-hour, `14:00`), speaker, room. Tick **Sign up** only for sessions people choose; leave it off for Masses, prayer, keynotes and meals. **Capacity** (empty = no limit), **Waiting list**, **Open to** (Everyone, Adults, Youth, Children). Sessions with the same day and start time become "choose one". Status Published |
-| Conference items | Name, price, **Options** (sizes, `S,M,L,XL`), **Stock** or **StockByOption** (`S:60,M:90`), **Max per order**, **Sales end**. Status Published |
+| Conference items | Name, price, **Options** (sizes, `S,M,L,XL`), **Stock** or **StockByOption** (`S:60,M:90`), **Max per order**, **Sales end**, **Photo** (optional, JPG or PNG: shown on the form and attached to the email). Status Published. Files under a row's **Attachments** stay in SharePoint and never show on the site |
+
+**Files sent with every confirmation email:** put them in Documents › **Confirmation email
+files** (for example the program or a venue map). Each email also carries a PDF receipt and a
+photo of each item bought. All files together must stay under about 3 MB; files that don't
+fit are left out (the email still goes) and the site's log names them. Keep this folder small.
 
 Registration stays closed until the dates are filled in and at least one ticket type is
 Published with a price for the current period. Children 5–12 choose only sessions opened to

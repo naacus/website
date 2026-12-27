@@ -37,6 +37,8 @@ function loadConfig(env = process.env) {
     mail: {
       from: env.REGISTRATION_MAIL_FROM || '',
       replyTo: env.REGISTRATION_REPLY_TO || 'info@naacus.org',
+      // Folder in the site's Documents library: every file in it goes with each confirmation.
+      filesFolder: env.REGISTRATION_EMAIL_FILES_FOLDER || 'Confirmation email files',
     },
     // The newsletter's list may live on another SharePoint site; by default the same one.
     newsletter: {
