@@ -34,6 +34,13 @@ test('catalog: open with the SharePoint prices for the current period', async ()
   assert.equal(result.body.types.find((t) => t.id === 'infant').free, true);
 });
 
+test('catalog: says it is a test while Stripe uses test keys, and not with live keys', async () => {
+  const testing = await getCatalog({ config: makeConfig(), stripe: makeStripe(), store: makeStore(), now: OPEN_DAY });
+  assert.equal(testing.body.testMode, true);
+  const live = await getCatalog({ config: makeConfig({ STRIPE_SECRET_KEY: 'sk_live_dummy' }), stripe: makeStripe(), store: makeStore(), now: OPEN_DAY });
+  assert.equal(live.body.testMode, false);
+});
+
 test('catalog: closed after the closing date, sold out at capacity', async () => {
   const closed = await getCatalog({ config: makeConfig(), stripe: makeStripe(), store: makeStore(), now: day('2027-07-20') });
   assert.equal(closed.body.state, 'closed');

@@ -64,4 +64,12 @@ function missingSettings(config) {
   return missing;
 }
 
-module.exports = { loadConfig, missingSettings, LIST_SETTINGS };
+/**
+ * True unless the site holds a live Stripe key. While it is true, the form and the
+ * confirmation email say registrations are for testing only; live keys remove the notice.
+ */
+function isTestMode(config) {
+  return !/^(sk|rk)_live_/.test(config.stripe.secretKey || '');
+}
+
+module.exports = { loadConfig, missingSettings, isTestMode, LIST_SETTINGS };

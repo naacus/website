@@ -517,6 +517,12 @@ export default function Registration2027Page() {
       <p className="visually-hidden" aria-live="polite">{announcement}</p>
       <div className={styles.main}>
         <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); if (step === 5) onPay(); else onContinue(); }}>
+          {catalog.testMode && (
+            <div className={styles.banner} role="note">
+              <p className={styles.bannerTitle}>{t('registration2027.testNotice.title')}</p>
+              <p className={styles.bannerText}>{t('registration2027.testNotice.text')}</p>
+            </div>
+          )}
           <StepBar step={step} />
           <OrderSummary placement="bar" {...summaryProps} />
           {staleRemoved && (

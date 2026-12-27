@@ -56,3 +56,16 @@ test('the registration confirmation has the NAACUS look and says who it was sent
   assert.match(mail.html, /<h1[^>]*>2027 National Conference<\/h1>/, 'the title stays a heading for screen readers');
   assert.ok(mail.html.includes('This email was sent to ada@x.org.'));
 });
+
+test('in test mode the email says so, in the subject and at the top, in both languages', () => {
+  const en = buildConfirmationEmail(order, attendees, { ...options, testMode: true });
+  assert.equal(en.subject, 'TEST · Your NAACUS 2027 registration: NAACUS27-7KQ2MD');
+  const notice = en.html.indexOf(TEXT.en.testText);
+  assert.ok(notice !== -1);
+  assert.ok(notice < en.html.indexOf('Dear Joseph'));
+  const fr = buildConfirmationEmail({ ...order, language: 'fr' }, attendees, { ...options, testMode: true });
+  assert.equal(fr.subject, 'TEST · Votre inscription NAACUS 2027 : NAACUS27-7KQ2MD');
+  assert.ok(fr.html.includes('Test uniquement'));
+  const real = buildConfirmationEmail(order, attendees, options);
+  assert.equal(real.html.includes(TEXT.en.testTitle), false);
+});

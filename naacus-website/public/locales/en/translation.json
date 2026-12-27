@@ -675,6 +675,10 @@
       "UG": "Ugandan",
       "ZM": "Zambian",
       "ZW": "Zimbabwean"
+    },
+    "testNotice": {
+      "title": "Test registration only",
+      "text": "This form is open for committee testing. Payments run in Stripe test mode: no card is charged, and registrations made here are not valid. We will announce when official registration opens."
     }
   },
   "checkin2027": {
