@@ -33,7 +33,9 @@ const missingOf = (record, required) => required.filter((key) => {
 function cleanMembership(body = {}) {
   const typeKey = ['individual', 'group_small', 'group_large'].includes(body.membershipType) ? body.membershipType : '';
   const group = typeKey.startsWith('group');
-  const count = Number.parseInt(body.groupMemberCount, 10);
+  // The whole value must be a whole number: parseInt would read "2e2" (200) as 2.
+  const rawCount = String(body.groupMemberCount ?? '').trim();
+  const count = /^[0-9]{1,6}$/.test(rawCount) ? Number(rawCount) : NaN;
   const record = {
     typeKey,
     firstName: line(body.firstName, 60),

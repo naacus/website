@@ -168,6 +168,11 @@ test('join: the group size must fit the type, and the parish location is kept', 
   assert.equal(tooBig.status, 400);
   assert.equal(tooBig.body.code, 'group_size');
   assert.equal((await m.join({ ...deps, body: { ...group, groupMemberCount: 1 } })).body.code, 'group_size');
+  // "2e2" is 200, not 2: anything but a plain whole number is no count at all.
+  for (const bad of ['2e2', '40.5', '12abc', '-5']) {
+    assert.equal(cleanMembership({ ...group, groupMemberCount: bad }).record.groupMemberCount, null, bad);
+  }
+  assert.equal(cleanMembership({ ...group, groupMemberCount: ' 40 ' }).record.groupMemberCount, 40);
   const ok = await m.join({ ...deps, body: { ...group, groupMemberCount: 40, parishName: 'St. Cyprian', parishCity: 'Philadelphia', parishState: 'PA' } });
   assert.equal(ok.status, 201);
   assert.deepEqual([store.tables.members[0].parishCity, store.tables.members[0].parishState], ['Philadelphia', 'PA']);
