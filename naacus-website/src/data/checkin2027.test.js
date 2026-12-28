@@ -86,6 +86,9 @@ describe('Activity refresh: only new rows, merged in', () => {
     expect(activityAfter(null)).toBe('');
     expect(activityAfter({ error: true })).toBe('');
     expect(activityAfter({ available: true, activity: [] })).toBe('');
+    // Five minutes after the last full list, the whole list is asked for again.
+    expect(activityAfter(shown, 5 * 60 * 1000)).toBe('');
+    expect(activityAfter(shown, 4 * 60 * 1000)).toBe('2027-07-29T17:58:10.000Z');
   });
 
   it('merges new rows by id, newest first, without repeats', () => {

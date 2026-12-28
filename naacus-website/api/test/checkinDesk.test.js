@@ -464,3 +464,41 @@ test('activity: a bad or too old "after" gives the full list', async () => {
     assert.equal(res.body.full, true);
   }
 });
+
+test('activity: phones asking at the same moment share one SharePoint read', async () => {
+  const store = deskStore();
+  let reads = 0;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  store.listCheckinLog = async () => { reads += 1; await gate; return [{ id: '1', at: new Date().toISOString(), by: 'b@x.org', action: 'checkedIn', orderNumber: 'N', person: 'P', item: '' }]; };
+  const now = Date.now();
+  const asks = [1, 2, 3, 4].map(() => desk.listActivity({ store, principal: volunteer, now }));
+  await new Promise((r) => setImmediate(r));
+  release();
+  const answers = await Promise.all(asks);
+  assert.equal(reads, 1);
+  answers.forEach((a) => assert.equal(a.body.activity.length, 1));
+});
+
+test('activity: a switch saved during a read is topped up at the next read', async () => {
+  const store = deskStore();
+  const t0 = Date.parse('2027-07-29T18:00:00Z');
+  const log = [{ id: '1', at: new Date(t0).toISOString(), by: 'b@x.org', action: 'checkedIn', orderNumber: 'N', person: 'P', item: '' }];
+  let release = () => {};
+  let hold = false;
+  store.listCheckinLog = async (since) => {
+    if (hold) await new Promise((resolve) => { release = resolve; });
+    return log.filter((r) => r.at >= since).sort((a, b) => b.at.localeCompare(a.at));
+  };
+  store.appendCheckinLog = async (entry) => { log.push({ id: String(log.length + 1), at: entry.at, by: entry.by, action: entry.action, orderNumber: entry.orderNumber, person: entry.person, item: '' }); };
+  await desk.listActivity({ store, principal: volunteer, now: t0 + 1000 });
+  hold = true;
+  const slow = desk.listActivity({ store, principal: volunteer, now: t0 + 20000 });
+  await new Promise((r) => setImmediate(r));
+  await desk.record(store, { action: 'checkedIn', at: new Date(t0 + 20500).toISOString(), by: 'helper@naacus.org', orderNumber: 'N', person: 'Q' });
+  release();
+  await slow;
+  hold = false;
+  const next = await desk.listActivity({ store, principal: volunteer, now: t0 + 21000 });
+  assert.equal(next.body.activity.length, 2);
+});

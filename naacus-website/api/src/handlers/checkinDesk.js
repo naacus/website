@@ -277,14 +277,41 @@ const ACTIVITY_MAX = 1000;
 const ACTIVITY_FRESH_MS = 10 * 1000;
 const ACTIVITY_OVERLAP_MS = 2 * 60 * 1000;
 const ACTIVITY_REBUILD_MS = 5 * 60 * 1000;
-const activityCache = new WeakMap(); // store -> Map(view -> { rows, checkedAt, builtAt })
+const activityCache = new WeakMap(); // store -> Map(view -> { rows, checkedAt, builtAt, pending, gen })
 
 const newestFirst = (a, b) => String(b.at).localeCompare(String(a.at)) || String(b.id).localeCompare(String(a.id));
 const pick = ({ id, at, by, action, orderNumber, person, item }) => ({ id, at, by, action, orderNumber, person, item });
 
+/** A switch was saved: every copy is due for a top-up, including one whose read is under way. */
 function staleActivity(store) {
   const views = activityCache.get(store);
-  if (views) views.forEach((entry) => { entry.checkedAt = 0; });
+  if (views) views.forEach((state) => { state.checkedAt = 0; state.gen += 1; });
+}
+
+/** One SharePoint read for a view: a full rebuild, or a top-up with the rows since the newest. */
+async function readActivity(store, state, by, since, now) {
+  const limit = ACTIVITY_MAX + 1;
+  const gen = state.gen;
+  const topUp = state.rows && now - state.builtAt < ACTIVITY_REBUILD_MS;
+  let rows;
+  if (topUp) {
+    const newest = state.rows[0] ? Date.parse(state.rows[0].at) : NaN;
+    const from = Number.isNaN(newest) ? since : new Date(Math.max(Date.parse(since), newest - ACTIVITY_OVERLAP_MS)).toISOString();
+    const fresh = await store.listCheckinLog(from, { by, limit });
+    if (fresh === null) return null;
+    const merged = new Map(state.rows.map((r) => [r.id, r]));
+    fresh.forEach((r) => merged.set(r.id, pick(r)));
+    rows = [...merged.values()];
+  } else {
+    rows = await store.listCheckinLog(since, { by, limit });
+    if (rows === null) return null;
+    rows = rows.map(pick);
+    state.builtAt = now;
+  }
+  state.rows = rows.filter((r) => r.at >= since).sort(newestFirst).slice(0, limit);
+  // A switch saved while this read was under way may be missing from it: top up again next time.
+  state.checkedAt = state.gen === gen ? now : 0;
+  return state.rows;
 }
 
 /** Rows of one view (newest first, at most ACTIVITY_MAX + 1), or null when the log isn't set up. */
@@ -293,25 +320,15 @@ async function activityRows(store, by, since, now) {
   if (!activityCache.has(store)) activityCache.set(store, new Map());
   const views = activityCache.get(store);
   const view = by ? `by:${by}` : 'all';
-  const entry = views.get(view);
-  const limit = ACTIVITY_MAX + 1;
-  if (entry && now - entry.checkedAt < ACTIVITY_FRESH_MS) return entry.rows.filter((r) => r.at >= since);
-  if (entry && now - entry.builtAt < ACTIVITY_REBUILD_MS) {
-    const newest = entry.rows[0] ? Date.parse(entry.rows[0].at) : NaN;
-    const from = Number.isNaN(newest) ? since : new Date(Math.max(Date.parse(since), newest - ACTIVITY_OVERLAP_MS)).toISOString();
-    const fresh = await store.listCheckinLog(from, { by, limit });
-    if (fresh === null) return null;
-    const merged = new Map(entry.rows.map((r) => [r.id, r]));
-    fresh.forEach((r) => merged.set(r.id, pick(r)));
-    entry.rows = [...merged.values()].filter((r) => r.at >= since).sort(newestFirst).slice(0, limit);
-    entry.checkedAt = now;
-    return entry.rows;
+  if (!views.has(view)) views.set(view, { rows: null, checkedAt: 0, builtAt: 0, pending: null, gen: 0 });
+  const state = views.get(view);
+  if (state.rows && now - state.checkedAt < ACTIVITY_FRESH_MS) return state.rows.filter((r) => r.at >= since);
+  // Phones that ask while a read is under way wait for that read instead of starting their own.
+  if (!state.pending) {
+    state.pending = readActivity(store, state, by, since, now).finally(() => { state.pending = null; });
   }
-  const rows = await store.listCheckinLog(since, { by, limit });
-  if (rows === null) return null;
-  const clean = rows.map(pick).sort(newestFirst).slice(0, limit);
-  views.set(view, { rows: clean, checkedAt: now, builtAt: now });
-  return clean;
+  const rows = await state.pending;
+  return rows && rows.filter((r) => r.at >= since);
 }
 
 async function listActivity({ store, principal, mine = false, after = '', now = Date.now() }) {

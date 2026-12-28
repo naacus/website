@@ -484,10 +484,16 @@ export default function CheckinDeskPage() {
     // Each read has a number: an answer for an earlier read never replaces a newer one.
     let seq = 0;
     let shown = 0;
+    let fullAt = 0;
     const read = () => {
       const mine = ++seq;
-      fetchActivity(activityWho === 'mine', activityAfter(current)).then((a) => {
-        if (live && mine > shown) { shown = mine; current = mergeActivity(current, a); setActivity(current); }
+      fetchActivity(activityWho === 'mine', activityAfter(current, Date.now() - fullAt)).then((a) => {
+        if (live && mine > shown) {
+          shown = mine;
+          if (a.full) fullAt = Date.now();
+          current = mergeActivity(current, a);
+          setActivity(current);
+        }
       }).catch(() => { if (live && mine > shown) setActivity((a) => a || { error: true }); });
     };
     const visible = () => document.visibilityState !== 'hidden' && navigator.onLine !== false;

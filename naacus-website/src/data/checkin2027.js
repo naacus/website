@@ -54,9 +54,13 @@ export async function fetchActivity(mine = false, after = '') {
 // A refresh asks from a little before the newest row it has, so a row saved late is not missed.
 export const ACTIVITY_OVERLAP_MS = 2 * 60 * 1000;
 export const ACTIVITY_MAX = 1000;
+// Every 5 minutes the whole list is asked for again and replaces the merged one: a row saved very
+// late, or one older than the seven days shown, is then set right.
+export const ACTIVITY_FULL_MS = 5 * 60 * 1000;
 
 /** Where the next refresh starts: two minutes before the newest row shown ('' = ask for everything). */
-export function activityAfter(current) {
+export function activityAfter(current, sinceFull = 0) {
+  if (sinceFull >= ACTIVITY_FULL_MS) return '';
   const newest = current?.available && !current.error && current.activity?.[0]?.at;
   const ms = newest ? Date.parse(newest) : NaN;
   return Number.isNaN(ms) ? '' : new Date(ms - ACTIVITY_OVERLAP_MS).toISOString();
