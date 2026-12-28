@@ -75,3 +75,35 @@ test('a time from another day carries its weekday', () => {
   expect(conferenceMoment('2027-07-29T14:05:00Z', 'en', now)).toBe('Thu 10:05 AM');
   expect(conferenceMoment('2027-07-29T14:05:00Z', 'fr', now)).toBe('jeu. 10:05');
 });
+
+describe('Activity refresh: only new rows, merged in', () => {
+  const { activityAfter, mergeActivity } = require('./checkin2027');
+  const row = (id, at) => ({ id, at, by: 'a@x.org', action: 'checkedIn', orderNumber: 'N', person: id, item: '' });
+  const shown = { available: true, activity: [row('2', '2027-07-29T18:00:10.000Z'), row('1', '2027-07-29T18:00:00.000Z')], truncated: false, full: true };
+
+  it('asks from two minutes before the newest row, or for everything', () => {
+    expect(activityAfter(shown)).toBe('2027-07-29T17:58:10.000Z');
+    expect(activityAfter(null)).toBe('');
+    expect(activityAfter({ error: true })).toBe('');
+    expect(activityAfter({ available: true, activity: [] })).toBe('');
+    // Five minutes after the last full list, the whole list is asked for again.
+    expect(activityAfter(shown, 5 * 60 * 1000)).toBe('');
+    expect(activityAfter(shown, 4 * 60 * 1000)).toBe('2027-07-29T17:58:10.000Z');
+  });
+
+  it('merges new rows by id, newest first, without repeats', () => {
+    const merged = mergeActivity(shown, { available: true, activity: [row('3', '2027-07-29T18:01:00.000Z'), row('2', '2027-07-29T18:00:10.000Z')], full: false });
+    expect(merged.activity.map((a) => a.id)).toEqual(['3', '2', '1']);
+    expect(merged.truncated).toBe(false);
+  });
+
+  it('takes a full answer as it is, and keeps at most 1000 rows', () => {
+    const full = { available: true, activity: [row('9', '2027-07-29T19:00:00.000Z')], truncated: false, full: true };
+    expect(mergeActivity(shown, full)).toBe(full);
+    const many = { available: true, activity: Array.from({ length: 1000 }, (_, i) => row(`o${i}`, `2027-07-29T10:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}.000Z`)).reverse(), truncated: false, full: true };
+    const merged = mergeActivity(many, { available: true, activity: [row('new', '2027-07-29T20:00:00.000Z')], full: false });
+    expect(merged.activity).toHaveLength(1000);
+    expect(merged.activity[0].id).toBe('new');
+    expect(merged.truncated).toBe(true);
+  });
+});
