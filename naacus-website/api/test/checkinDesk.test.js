@@ -318,7 +318,7 @@ test('activity: without the Check-in log list, the screen says so and nothing fa
   const store = deskStore();
   store.listCheckinLog = async () => null;
   const res = await desk.listActivity({ store, principal: volunteer });
-  assert.deepEqual(res.body, { available: false, activity: [], truncated: false });
+  assert.deepEqual(res.body, { available: false, activity: [], truncated: false, full: true });
 });
 
 test('who did it on SharePoint: PickedUpBy is written, and left out while the column is missing', async () => {
@@ -371,7 +371,12 @@ test('activity: "only me" is chosen before the limit, and a cut list says so', a
   const rows = [];
   for (let i = 0; i < 1003; i += 1) rows.push({ id: String(i), at: new Date(Date.UTC(2027, 6, 29, 18, 0, i)).toISOString(), by: 'b@x.org', action: 'checkedIn', orderNumber: 'N', person: 'P' });
   rows.push({ id: 'mine', at: '2027-07-29T17:00:00.000Z', by: 'helper@naacus.org', action: 'checkedIn', orderNumber: 'N', person: 'Q' });
-  store.listCheckinLog = async () => [...rows].sort((a, b) => b.at.localeCompare(a.at));
+  const asked = [];
+  store.listCheckinLog = async (since, { by = '', limit = 0 } = {}) => {
+    asked.push({ by, limit });
+    const out = rows.filter((r) => !by || r.by === by).sort((a, b) => b.at.localeCompare(a.at));
+    return limit ? out.slice(0, limit) : out;
+  };
   const now = Date.parse('2027-07-30T00:00:00Z');
   const all = await desk.listActivity({ store, principal: volunteer, now });
   assert.equal(all.body.activity.length, 1000);
@@ -379,6 +384,8 @@ test('activity: "only me" is chosen before the limit, and a cut list says so', a
   const mine = await desk.listActivity({ store, principal: volunteer, mine: true, now });
   assert.deepEqual(mine.body.activity.map((a) => a.id), ['mine']);
   assert.equal(mine.body.truncated, false);
+  // SharePoint is asked for one volunteer's rows, and never for more than it can show.
+  assert.deepEqual(asked, [{ by: '', limit: 1001 }, { by: 'helper@naacus.org', limit: 1001 }]);
 });
 
 test('activity: a slow log write doesn\'t hold up the save', async () => {
@@ -401,4 +408,59 @@ test('activity: lines saved before a failure are logged; the failed one is not',
   const activity = (await desk.listActivity({ store, principal: volunteer })).body.activity;
   assert.equal(activity.length, 1);
   assert.equal(activity[0].action, 'itemHandedOut');
+});
+
+test('activity: phones share one copy, topped up with only the new rows', async () => {
+  const store = deskStore();
+  const t0 = Date.parse('2027-07-29T18:00:00Z');
+  const row = (id, sec, by = 'b@x.org') => ({ id, at: new Date(t0 + sec * 1000).toISOString(), by, action: 'checkedIn', orderNumber: 'N', person: `P${id}`, item: '' });
+  const log = [row('1', 0), row('2', 10)];
+  const asked = [];
+  store.listCheckinLog = async (since, { by = '', limit = 0 } = {}) => {
+    asked.push(since);
+    return log.filter((r) => r.at >= since && (!by || r.by === by)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit || undefined);
+  };
+  const ask = (now, after) => desk.listActivity({ store, principal: volunteer, now, after });
+
+  const first = await ask(t0 + 20000);
+  assert.deepEqual(first.body.activity.map((a) => a.id), ['2', '1']);
+  assert.equal(first.body.full, true);
+  // Three more phones within 10 seconds: no SharePoint read.
+  await ask(t0 + 21000); await ask(t0 + 22000); await ask(t0 + 25000);
+  assert.equal(asked.length, 1);
+
+  // A new row, then a top-up: SharePoint is asked only from shortly before the newest row.
+  log.push(row('3', 40));
+  const later = await ask(t0 + 45000, new Date(t0 + 10000).toISOString());
+  assert.equal(asked.length, 2);
+  assert.equal(asked[1], new Date(t0 + 10000 - 2 * 60 * 1000).toISOString());
+  assert.equal(later.body.full, false);
+  assert.deepEqual(later.body.activity.map((a) => a.id), ['3', '2']);
+
+  // A row written late with an earlier time is still picked up by the overlap.
+  log.push(row('late', 35));
+  const again = await ask(t0 + 60000);
+  assert.deepEqual(again.body.activity.map((a) => a.id), ['3', 'late', '2', '1']);
+});
+
+test('activity: a switch saved here is shown at the next read, not 10 seconds later', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const first = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  const t0 = Date.parse('2027-07-29T18:00:00Z');
+  const before = await desk.listActivity({ store, principal: volunteer, now: t0 });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true }, now: t0 + 1000 });
+  const after = await desk.listActivity({ store, principal: volunteer, now: t0 + 2000 });
+  assert.equal(after.body.activity.length, before.body.activity.length + 1);
+  assert.equal(after.body.activity[0].action, 'checkedIn');
+});
+
+test('activity: a bad or too old "after" gives the full list', async () => {
+  const store = deskStore();
+  const now = Date.now();
+  for (const after of ['nonsense', '2000-01-01T00:00:00Z']) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await desk.listActivity({ store, principal: volunteer, now, after });
+    assert.equal(res.body.full, true);
+  }
 });

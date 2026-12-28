@@ -10,6 +10,8 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
   const choices = [];
   const itemOrders = [];
   const checkinLog = [];
+  // How many times the log was read: lets the tests see the shared copy at work.
+  const memoryReads = { checkinLog: 0 };
   let itemSeq = 0;
   const copy = (rows) => rows.map((row) => ({ ...row }));
   // The order's status wins (the SharePoint store copies it onto each person as OrderStatus).
@@ -96,6 +98,7 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       return order ? { ...order } : null;
     },
     lists: eventLists,
+    reads: memoryReads,
     async readEventLists() {
       return JSON.parse(JSON.stringify(eventLists));
     },
@@ -112,8 +115,11 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       return { ...row };
     },
     async appendCheckinLog(entry) { checkinLog.push({ id: String(checkinLog.length + 1), ...entry }); },
-    async listCheckinLog(since) {
-      return copy(checkinLog.filter((r) => r.at >= since)).sort((a, b) => b.at.localeCompare(a.at));
+    async listCheckinLog(since, { by = '', limit = 0 } = {}) {
+      memoryReads.checkinLog += 1;
+      const rows = copy(checkinLog.filter((r) => r.at >= since && (!by || String(r.by).toLowerCase() === by)))
+        .sort((a, b) => b.at.localeCompare(a.at));
+      return limit ? rows.slice(0, limit) : rows;
     },
     async getSessionChoices(number) { return copy(choices.filter((r) => r.orderNumber === number)); },
     async getItemOrders(number) { return copy(itemOrders.filter((r) => r.orderNumber === number)); },

@@ -40,11 +40,35 @@ export async function saveAttendee(id, patch) {
   return body.attendee;
 }
 
-/** The Check-in log, newest first: { available, activity } (available false: the list isn't set up). */
-export async function fetchActivity(mine = false) {
-  const { status, body } = await call(`/api/checkin/activity${mine ? '?mine=1' : ''}`);
+/**
+ * The Check-in log, newest first: { available, activity, truncated, full } (available false: the
+ * list isn't set up). after: only rows from that time on (full false: merge them in).
+ */
+export async function fetchActivity(mine = false, after = '') {
+  const query = [mine && 'mine=1', after && `after=${encodeURIComponent(after)}`].filter(Boolean).join('&');
+  const { status, body } = await call(`/api/checkin/activity${query ? `?${query}` : ''}`);
   if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
-  return { available: body.available !== false, activity: body.activity || [], truncated: Boolean(body.truncated) };
+  return { available: body.available !== false, activity: body.activity || [], truncated: Boolean(body.truncated), full: body.full !== false };
+}
+
+// A refresh asks from a little before the newest row it has, so a row saved late is not missed.
+export const ACTIVITY_OVERLAP_MS = 2 * 60 * 1000;
+export const ACTIVITY_MAX = 1000;
+
+/** Where the next refresh starts: two minutes before the newest row shown ('' = ask for everything). */
+export function activityAfter(current) {
+  const newest = current?.available && !current.error && current.activity?.[0]?.at;
+  const ms = newest ? Date.parse(newest) : NaN;
+  return Number.isNaN(ms) ? '' : new Date(ms - ACTIVITY_OVERLAP_MS).toISOString();
+}
+
+/** A refresh's answer put together with what the screen shows: new rows merged in by id. */
+export function mergeActivity(current, answer) {
+  if (answer.full || !current?.available || current.error) return answer;
+  const rows = new Map(current.activity.map((a) => [a.id, a]));
+  answer.activity.forEach((a) => rows.set(a.id, a));
+  const merged = [...rows.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(b.id).localeCompare(String(a.id)));
+  return { available: true, activity: merged.slice(0, ACTIVITY_MAX), truncated: current.truncated || merged.length > ACTIVITY_MAX, full: true };
 }
 
 /** One item line handed out (or not): returns { line, attendee } (the first person, with all lines). */

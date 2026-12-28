@@ -81,6 +81,7 @@ async function record(store, entry, log = () => {}, waitMs = LOG_WAIT_MS) {
   // The save is answered within waitMs even if SharePoint is slow: the write goes on meanwhile.
   const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), waitMs); });
   const write = store.appendCheckinLog({ ...entry, summary: SUMMARY[entry.action](entry) })
+    .then(() => staleActivity(store))
     .catch((error) => log(`check-in log not written (${entry.action} ${entry.orderNumber}): ${error.message}`));
   if (await Promise.race([write.then(() => 'done'), late]) === 'late') {
     log(`check-in log slow (${entry.action} ${entry.orderNumber}): answered before it finished`);
@@ -261,20 +262,73 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
 }
 
 /**
- * GET /api/checkin/activity[?mine=1]: the last days' log, newest first (Activity screen); mine: only
- * the signed-in volunteer's, chosen before the limit. truncated: more than ACTIVITY_MAX rows, the
- * newest shown. available is false while the Check-in log list isn't set up.
+ * GET /api/checkin/activity[?mine=1][&after=<time>]: the last days' log, newest first (Activity
+ * screen); mine: only the signed-in volunteer's, chosen before the limit. truncated: more than
+ * ACTIVITY_MAX rows, the newest shown. available is false while the Check-in log list isn't set up.
+ *
+ * Built for a busy check-in day (several phones refreshing every 30 seconds):
+ * - after: the phone asks only for rows from that time on (full: false), and merges them in.
+ * - One copy per view ("all", or one volunteer's) is kept on the server and shared by every phone.
+ *   It is topped up from SharePoint at most every ACTIVITY_FRESH_MS with only the rows since its
+ *   newest (minus ACTIVITY_OVERLAP_MS, for a write that lands late), and read again in full every
+ *   ACTIVITY_REBUILD_MS. A switch saved on this server marks the copies as due for a top-up.
  */
 const ACTIVITY_MAX = 1000;
-async function listActivity({ store, principal, mine = false, now = Date.now() }) {
+const ACTIVITY_FRESH_MS = 10 * 1000;
+const ACTIVITY_OVERLAP_MS = 2 * 60 * 1000;
+const ACTIVITY_REBUILD_MS = 5 * 60 * 1000;
+const activityCache = new WeakMap(); // store -> Map(view -> { rows, checkedAt, builtAt })
+
+const newestFirst = (a, b) => String(b.at).localeCompare(String(a.at)) || String(b.id).localeCompare(String(a.id));
+const pick = ({ id, at, by, action, orderNumber, person, item }) => ({ id, at, by, action, orderNumber, person, item });
+
+function staleActivity(store) {
+  const views = activityCache.get(store);
+  if (views) views.forEach((entry) => { entry.checkedAt = 0; });
+}
+
+/** Rows of one view (newest first, at most ACTIVITY_MAX + 1), or null when the log isn't set up. */
+async function activityRows(store, by, since, now) {
+  if (!store.listCheckinLog) return null;
+  if (!activityCache.has(store)) activityCache.set(store, new Map());
+  const views = activityCache.get(store);
+  const view = by ? `by:${by}` : 'all';
+  const entry = views.get(view);
+  const limit = ACTIVITY_MAX + 1;
+  if (entry && now - entry.checkedAt < ACTIVITY_FRESH_MS) return entry.rows.filter((r) => r.at >= since);
+  if (entry && now - entry.builtAt < ACTIVITY_REBUILD_MS) {
+    const newest = entry.rows[0] ? Date.parse(entry.rows[0].at) : NaN;
+    const from = Number.isNaN(newest) ? since : new Date(Math.max(Date.parse(since), newest - ACTIVITY_OVERLAP_MS)).toISOString();
+    const fresh = await store.listCheckinLog(from, { by, limit });
+    if (fresh === null) return null;
+    const merged = new Map(entry.rows.map((r) => [r.id, r]));
+    fresh.forEach((r) => merged.set(r.id, pick(r)));
+    entry.rows = [...merged.values()].filter((r) => r.at >= since).sort(newestFirst).slice(0, limit);
+    entry.checkedAt = now;
+    return entry.rows;
+  }
+  const rows = await store.listCheckinLog(since, { by, limit });
+  if (rows === null) return null;
+  const clean = rows.map(pick).sort(newestFirst).slice(0, limit);
+  views.set(view, { rows: clean, checkedAt: now, builtAt: now });
+  return clean;
+}
+
+async function listActivity({ store, principal, mine = false, after = '', now = Date.now() }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   const since = new Date(now - ACTIVITY_DAYS * 86400 * 1000).toISOString();
-  const rows = store.listCheckinLog ? await store.listCheckinLog(since) : null;
-  if (!rows) return { status: 200, body: { available: false, activity: [], truncated: false } };
-  const wanted = mine ? rows.filter((r) => String(r.by || '').toLowerCase() === principal.email) : rows;
-  const activity = wanted.slice(0, ACTIVITY_MAX).map(({ id, at, by, action, orderNumber, person, item }) => ({ id, at, by, action, orderNumber, person, item }));
-  return { status: 200, body: { available: true, activity, truncated: wanted.length > ACTIVITY_MAX } };
+  const by = mine ? principal.email : '';
+  const rows = await activityRows(store, by, since, now);
+  if (!rows) return { status: 200, body: { available: false, activity: [], truncated: false, full: true } };
+  // A store that can't filter by volunteer still gives only theirs.
+  const wanted = by ? rows.filter((r) => String(r.by || '').toLowerCase() === by) : rows;
+  const from = after && !Number.isNaN(Date.parse(after)) ? new Date(Date.parse(after)).toISOString() : '';
+  if (from && from >= since) {
+    const recent = wanted.filter((r) => r.at >= from);
+    if (recent.length <= ACTIVITY_MAX) return { status: 200, body: { available: true, activity: recent, truncated: false, full: false } };
+  }
+  return { status: 200, body: { available: true, activity: wanted.slice(0, ACTIVITY_MAX), truncated: wanted.length > ACTIVITY_MAX, full: true } };
 }
 
 const clearVolunteerCache = (store) => volunteerCache.delete(store);

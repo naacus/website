@@ -8,7 +8,7 @@ import useNoIndex from '../components/registration/useNoIndex';
 import { formatDayShort } from '../components/registration/RegistrationExtras';
 import CheckinScanner from '../components/checkin/CheckinScanner';
 import {
-  CHECKIN_PATH, REGISTRATION_NUMBER_RE, applyCheckinAppTags, checkAccess, conferenceMoment, conferenceTime, fetchActivity, fetchAttendees, groupByRegistration,
+  CHECKIN_PATH, REGISTRATION_NUMBER_RE, applyCheckinAppTags, checkAccess, activityAfter, conferenceMoment, conferenceTime, fetchActivity, fetchAttendees, mergeActivity, groupByRegistration,
   itemsSummary, loginUrl, logoutUrl, matches, registerCheckinWorker, saveAttendee, saveItemLine,
 } from '../data/checkin2027';
 
@@ -473,23 +473,29 @@ export default function CheckinDeskPage() {
   // Home, the list and each registration only differ by their query, which the site's own
   // scroll reset ignores: each screen opens at the top.
   useEffect(() => { window.scrollTo(0, 0); }, [listView, itemsView, activityView, number]);
-  // Activity: read on opening, then with the same refresh as the lists.
+  // Activity: read on opening, then with the same refresh as the lists. A refresh asks only for
+  // the rows since shortly before the newest one shown and merges them in; nothing is asked while
+  // the screen is hidden (phone locked, another tab), and coming back refreshes at once.
   useEffect(() => {
     if (access.state !== 'ready' || !activityView) return undefined;
     let live = true;
+    let current = null;
     setActivity(null);
     // Each read has a number: an answer for an earlier read never replaces a newer one.
     let seq = 0;
     let shown = 0;
     const read = () => {
       const mine = ++seq;
-      fetchActivity(activityWho === 'mine').then((a) => {
-        if (live && mine > shown) { shown = mine; setActivity(a); }
+      fetchActivity(activityWho === 'mine', activityAfter(current)).then((a) => {
+        if (live && mine > shown) { shown = mine; current = mergeActivity(current, a); setActivity(current); }
       }).catch(() => { if (live && mine > shown) setActivity((a) => a || { error: true }); });
     };
+    const visible = () => document.visibilityState !== 'hidden' && navigator.onLine !== false;
     read();
-    const timer = window.setInterval(() => { if (navigator.onLine !== false) read(); }, REFRESH_MS);
-    return () => { live = false; window.clearInterval(timer); };
+    const timer = window.setInterval(() => { if (visible()) read(); }, REFRESH_MS);
+    const back = () => { if (visible()) read(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { live = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', back); };
   }, [access.state, activityView, activityWho]);
   useEffect(() => {
     if (!focusShow.current) return;
