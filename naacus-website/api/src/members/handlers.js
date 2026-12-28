@@ -483,13 +483,38 @@ async function closeAttempt(stripe, member, attempt) {
   await Promise.all(mine.map((s) => stripe.checkout.sessions.expire(s.id)));
 }
 
+/**
+ * No dues to pay any more (the committee cleared the amount): a payment already made is recorded,
+ * and a page still open is closed, so nothing stays payable. Returns a reply, or null.
+ */
+async function settleWithoutPlan({ stripe, store, member, now, testMode, log }) {
+  const id = member.stripeSessionId || '';
+  if (!id) return null;
+  try {
+    const reserved = /^pending:([^|]+)\|/.exec(id);
+    if (reserved) {
+      if (minutesSince(reserved[1], now) >= RESERVE_MINUTES) await closeAttempt(stripe, member, id);
+      return null;
+    }
+    const previous = await stripe.checkout.sessions.retrieve(id);
+    if (settled(previous) && previous.metadata?.purpose === 'dues' && !(await store.findPayment(previous.id))?.memberUpdatedAt) {
+      await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
+      return { status: 409, body: { code: 'already_paid' } };
+    }
+    if (previous?.status === 'open') await stripe.checkout.sessions.expire(previous.id);
+  } catch (error) {
+    log(`dues: earlier session for ${member.number} not closed: ${error.message}`);
+  }
+  return null;
+}
+
 /** POST /api/membership/dues: opens Stripe Checkout for one year of dues. */
 async function payDues({ config, stripe, store, body, now = new Date(), testMode = false, log = () => {} }) {
   if (!store || !stripe) return { status: 503, body: { code: 'unavailable' } };
   const member = await memberFromLink(store, body?.link, now);
   if (!member) return LINK_GONE;
   const plan = await renewalFor(store, member, now);
-  if (!plan) return LINK_GONE;
+  if (!plan) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
   // Charged only for the quote the member was shown (amount and renewal date): a change since the
   // page loaded sends it back, to be confirmed before any page is opened or reused. A payment
   // already made is recorded first, whatever the quote.

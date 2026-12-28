@@ -999,3 +999,29 @@ test('dues: a changed price closes the page opened at the old price, even when t
   assert.equal(stripe.sessions[0].status, 'expired');
   assert.equal(stripe.sessions.length, 1);
 });
+
+test('dues: when the committee clears the dues, a page already open stops being payable', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(stripe.sessions[0].status, 'open');
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+});
+
+test('dues: when the committee clears the dues, a payment already made is still recorded', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_paid');
+});
