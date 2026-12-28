@@ -5,60 +5,13 @@
 import { Client } from '@microsoft/microsoft-graph-client';
 
 let graphClient = null;
-let tokenCache = null;
-let tokenExpiresAt = null;
 
-const hasM365Config = !!(
-  process.env.REACT_APP_AZURE_CLIENT_ID &&
-  process.env.REACT_APP_AZURE_TENANT_ID &&
-  process.env.REACT_APP_AZURE_CLIENT_SECRET &&
-  process.env.REACT_APP_ANALYTICS_LIST_ID
-);
+// Writing to SharePoint needs app credentials, which must stay on the server. In the browser this
+// service is off: events go to Google Analytics only (analyticsService.js).
+const hasM365Config = false;
 
-/**
- * Get access token using Client Credentials flow (no user sign-in required)
- */
 async function getAccessToken() {
-  // Return cached token if still valid (with 5 min buffer)
-  if (tokenCache && tokenExpiresAt && Date.now() < tokenExpiresAt - 300000) {
-    return tokenCache;
-  }
-
-  try {
-    const tokenEndpoint = `https://login.microsoftonline.com/${process.env.REACT_APP_AZURE_TENANT_ID}/oauth2/v2.0/token`;
-
-    const response = await fetch(tokenEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        client_id: process.env.REACT_APP_AZURE_CLIENT_ID,
-        client_secret: process.env.REACT_APP_AZURE_CLIENT_SECRET,
-        scope: 'https://graph.microsoft.com/.default',
-        grant_type: 'client_credentials',
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      console.error('📊 M365 token error:', error);
-      return null;
-    }
-
-    const data = await response.json();
-    tokenCache = data.access_token;
-    tokenExpiresAt = Date.now() + data.expires_in * 1000;
-
-    if (process.env.NODE_ENV === 'development') {
-      console.log('📊 M365 access token obtained');
-    }
-
-    return tokenCache;
-  } catch (error) {
-    console.error('📊 Error getting M365 access token:', error);
-    return null;
-  }
+  return null;
 }
 
 /**
@@ -67,7 +20,7 @@ async function getAccessToken() {
 async function initializeGraphClient() {
   if (!hasM365Config) {
     if (process.env.NODE_ENV === 'development') {
-      console.warn('⚠️ M365 analytics not configured. Set REACT_APP_AZURE_CLIENT_ID, REACT_APP_AZURE_TENANT_ID, REACT_APP_AZURE_CLIENT_SECRET, and REACT_APP_ANALYTICS_LIST_ID');
+      console.warn('M365 analytics is server-side only; nothing is written from the browser.');
     }
     return null;
   }
@@ -340,7 +293,7 @@ export function getM365ConfigStatus() {
     configured: hasM365Config,
     clientIdSet: !!process.env.REACT_APP_AZURE_CLIENT_ID,
     tenantIdSet: !!process.env.REACT_APP_AZURE_TENANT_ID,
-    clientSecretSet: !!process.env.REACT_APP_AZURE_CLIENT_SECRET,
+    clientSecretSet: false,
     analyticsListIdSet: !!process.env.REACT_APP_ANALYTICS_LIST_ID,
     siteUrlSet: !!process.env.REACT_APP_SHAREPOINT_SITE_URL,
   };

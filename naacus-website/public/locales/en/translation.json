@@ -1723,7 +1723,8 @@
         "missing": "Please fill in every field marked with *.",
         "type": "This membership type is no longer offered. Please choose another one.",
         "busy": "Too many tries in a short time. Please wait a few minutes and try again.",
-        "unavailable": "We couldn’t reach our system just now. Please try again in a few minutes, or write to info@naacus.org."
+        "unavailable": "We couldn’t reach our system just now. Please try again in a few minutes, or write to info@naacus.org.",
+        "groupSize": "The number of members doesn’t match this type: choose “Group · 2 to 100” or “Group · more than 100”."
       },
       "testNotice": {
         "title": "Test only",
@@ -1763,7 +1764,9 @@
       "pay": "Pay {{amount}} securely",
       "expiredTitle": "This link has expired",
       "expiredText": "Links to pay dues work for a limited time. Ask for a new one: it takes a minute.",
-      "newLink": "Get a new link"
+      "newLink": "Get a new link",
+      "alreadyPaid": "This year’s dues are already paid. Your receipt is on its way by email.",
+      "noEmail": "No email after a few minutes? Check your spam folder, or write to info@naacus.org with your name and we will help you pay."
     }
   },
   "volunteer": {
