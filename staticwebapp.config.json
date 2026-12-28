@@ -31,11 +31,17 @@
     },
     {
       "route": "/2027/checkin",
-      "rewrite": "/checkin.html"
+      "rewrite": "/checkin.html",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
     },
     {
       "route": "/2027/checkin/*",
-      "rewrite": "/checkin.html"
+      "rewrite": "/checkin.html",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
     },
     {
       "route": "/checkin.html",
