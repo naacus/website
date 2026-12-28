@@ -59,11 +59,19 @@ const TERRITORY_WORDS = [
   [/Samoa/, 'AS'],
 ];
 
-const strip = (html) => html
-  .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '')
-  .replace(/<[^>]+>/g, '\n')
-  .replace(/&amp;/g, '&').replace(/&#039;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
-  .split('\n').map((l) => l.trim()).filter(Boolean);
+// The saved page as lines of plain text (only names are read from it; nothing is shown as HTML).
+const ENTITIES = { amp: '&', '#039': "'", apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>' };
+const strip = (html) => {
+  let text = String(html);
+  // Drop script and style blocks (any case), then every remaining tag; repeat until nothing changes.
+  for (let before = ''; before !== text;) {
+    before = text;
+    text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<[^<>]*>/g, '\n');
+  }
+  // Decode entities in one pass, so "&amp;quot;" becomes "&quot;" and not a quote.
+  text = text.replace(/&(amp|#039|apos|quot|nbsp|lt|gt);/g, (_, name) => ENTITIES[name]);
+  return text.split('\n').map((l) => l.trim()).filter(Boolean);
+};
 
 const JURISDICTION = /^(Archdiocese|Diocese|Eparchy|Archeparchy|Personal Ordinariate|Apostolic Exarchate)\b/;
 

@@ -219,7 +219,10 @@ function App() {
 
     // Page views and events follow the cookie choice through Consent Mode (public/index.html);
     // the user properties below write to this browser's storage, so only after Accept.
-    if (localStorage.getItem('cookieConsent') === 'accepted') initializeGoogleAnalytics();
+    const cookieConsent = localStorage.getItem('cookieConsent');
+    if (cookieConsent === 'accepted') {
+      initializeGoogleAnalytics();
+    }
 
     // Track page refresh/reload
     const navigationEntries = performance.getEntriesByType('navigation');

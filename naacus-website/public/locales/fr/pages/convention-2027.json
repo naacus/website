@@ -228,7 +228,8 @@
       },
       "registration": {
         "q": "Quand les inscriptions ouvrent-elles, et combien cela coûte-t-il ?",
-        "a": "Les inscriptions ouvrent bientôt. Les tarifs seront annoncés le jour de l’ouverture. Choisissez « Recevoir les nouvelles » et nous vous écrirons ce jour-là."
+        "a": "Les inscriptions ouvrent bientôt. Les tarifs seront annoncés le jour de l’ouverture. Choisissez « Recevoir les nouvelles » et nous vous écrirons ce jour-là.",
+        "aOpen": "Les inscriptions sont ouvertes. Choisissez « S’inscrire » sur cette page ; les tarifs figurent sur le formulaire d’inscription."
       },
       "who": {
         "q": "Qui peut participer ?",

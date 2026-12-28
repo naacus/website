@@ -207,7 +207,10 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
   const stateChoices = !profile.diocese.trim() || picked?.states.length === 1
     ? null
     : US_STATES.filter(([code]) => !picked?.states.length || picked.states.includes(code));
-  const stateToSave = picked?.states.length === 1 ? picked.states[0] : (stateChoices ? profile.state : '');
+  // A state kept from an earlier diocese is sent only if it is still one of the choices.
+  const stateToSave = picked?.states.length === 1
+    ? picked.states[0]
+    : (stateChoices && stateChoices.some(([code]) => code === profile.state) ? profile.state : '');
   const [profileError, setProfileError] = useState('');
   const started = useRef(false);
   const honeypot = useRef(null);
@@ -231,7 +234,10 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
     }
     if (phase === 'thanks') doneRef.current?.focus();
   }, [phase]);
+  const closedRef = useRef(false);
   const finish = () => {
+    if (closedRef.current) return;
+    closedRef.current = true;
     if (dialogRef.current?.open && typeof dialogRef.current.close === 'function') dialogRef.current.close();
     setPhase('thanks');
     setToast(true);
@@ -270,10 +276,15 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
       website: honeypot.current?.value || '',
     });
     if (result.ok && result.data?.status === 'subscribed') {
-      trackSignup(placement, siteLang);
+      // A filled hidden field means a bot: it sees the usual answer, but no conversion is counted.
+      const bot = Boolean(honeypot.current?.value.trim());
+      if (!bot) trackSignup(placement, siteLang);
+      // The details step starts in the language used for the sign-up.
+      setProfile((p) => ({ ...p, language: siteLang }));
       setFormHeight(formRef.current?.offsetHeight || 0);
       setSentTo(value);
       setProfileKey(result.data.profileKey || '');
+      closedRef.current = false;
       setPhase('saved');
       return;
     }
@@ -291,6 +302,8 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
     setPhase('profileSending');
     const diocese = picked ? picked.name : profile.diocese.trim();
     const result = await saveProfile({ profileKey, ...profile, diocese, state: stateToSave, website: honeypot.current?.value || '' });
+    // Closed (Skip, ×, Esc) while saving: the answer no longer changes anything on screen.
+    if (closedRef.current) return;
     if (result.ok) { finish(); return; }
     setPhase('saved');
     setProfileError(t(result.status === 429 ? 'conferenceUpdates.errorBusy' : 'conferenceUpdates.errorProfile'));

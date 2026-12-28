@@ -80,37 +80,58 @@ function createNewsletterStore(graph, { siteId, subscribersListId }) {
       const filter = encodeURIComponent(`fields/ProfileKey eq ${literal(hash)}`);
       const page = await graph(`${items}?$expand=fields($select=${select},ProfileKeyExpires)&$filter=${filter}&$top=2`);
       const item = (page?.value || [])[0];
-      return item ? { ...fromItem(item), profileKeyExpires: item.fields?.ProfileKeyExpires || null } : null;
+      if (!item) return null;
+      // etag: the row's version, so the one-time key can be used only once (If-Match on update).
+      return { ...fromItem(item), profileKeyExpires: item.fields?.ProfileKeyExpires || null, etag: item.eTag || item['@odata.etag'] || null };
     },
     async create(record) {
       const item = await graph(items, { method: 'POST', body: { fields: toFields(record) } });
       return { ...record, id: String(item.id) };
     },
-    async update(id, changes) {
-      await graph(`${items}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: toFields(changes) });
+    // With etag, SharePoint refuses (412) if the row changed since it was read: error.conflict.
+    async update(id, changes, etag) {
+      try {
+        await graph(`${items}/${encodeURIComponent(id)}/fields`, {
+          method: 'PATCH', body: toFields(changes), ...(etag ? { headers: { 'If-Match': etag } } : {}),
+        });
+      } catch (error) {
+        if (error.status === 412) error.conflict = true;
+        throw error;
+      }
     },
   };
 }
 
 function createMemoryNewsletterStore(rows = []) {
-  const data = rows.map((r, i) => ({ id: String(i + 1), ...r }));
+  const data = rows.map((r, i) => ({ id: String(i + 1), ...r, version: 1 }));
   let next = data.length + 1;
-  const copy = (r) => (r ? { ...r } : null);
+  const copy = (r) => {
+    if (!r) return null;
+    const { version, ...rest } = r;
+    return { ...rest, etag: `"${r.id},${version}"` };
+  };
   return {
     rows: data,
     async findByEmail(email) { return copy(data.find((r) => r.email === email)); },
     async findByToken(token) { return copy(data.find((r) => r.token === token)); },
     async findByProfileKey(hash) { return copy(data.find((r) => r.profileKey === hash)); },
     async create(record) {
-      const row = { ...record, id: String(next) };
+      const row = { ...record, id: String(next), version: 1 };
       next += 1;
       data.push(row);
       return copy(row);
     },
-    async update(id, changes) {
+    async update(id, changes, etag) {
       const row = data.find((r) => r.id === id);
       if (!row) throw new Error('not found');
+      if (etag && etag !== `"${row.id},${row.version}"`) {
+        const error = new Error('Precondition failed');
+        error.status = 412;
+        error.conflict = true;
+        throw error;
+      }
       Object.assign(row, changes);
+      row.version += 1;
     },
   };
 }

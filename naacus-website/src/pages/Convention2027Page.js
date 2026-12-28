@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
@@ -504,6 +504,12 @@ function Convention2027Page() {
     trackPageViewEvent('Convention2027Page');
   }, [trackPageViewEvent]);
 
+  // Once registration opens, the registration answer points to the Register button instead of Get updates.
+  const faqAnswer = useCallback(
+    (key) => t(`convention2027Page.faq.${key}.${key === 'registration' && registrationUrl ? 'aOpen' : 'a'}`),
+    [t, registrationUrl]
+  );
+
   // schema.org Event structured data for search engines.
   useEffect(() => {
     const script = document.createElement('script');
@@ -515,14 +521,14 @@ function Convention2027Page() {
       mainEntity: FAQ_KEYS.map((key) => ({
         '@type': 'Question',
         name: t(`convention2027Page.faq.${key}.q`),
-        acceptedAnswer: { '@type': 'Answer', text: t(`convention2027Page.faq.${key}.a`) },
+        acceptedAnswer: { '@type': 'Answer', text: faqAnswer(key) },
       })),
     };
     script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description }), faqLd]);
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();
-  }, [description, t]);
+  }, [description, t, faqAnswer]);
 
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { url: PAGE_URL, description }))}`,
@@ -988,7 +994,7 @@ function Convention2027Page() {
         </section>
       )}
 
-      <ConferenceMap id="map" />
+      <ConferenceMap id="map" stickyOffset={JUMP_BAR} />
 
       <section id="travel" className={mergeClasses(styles.travel, styles.anchor)} aria-labelledby="convention-travel-title">
         <div className={styles.travelStack}>
@@ -1047,7 +1053,7 @@ function Convention2027Page() {
                   <span className={styles.sign} data-sign aria-hidden="true">+</span>
                 </summary>
                 <p className={styles.answer}>
-                  {t(`convention2027Page.faq.${key}.a`)}
+                  {faqAnswer(key)}
                   {key === 'organizer' && <>{' '}<a href="mailto:info@naacus.org">info@naacus.org</a> · <Link to="/contact">{t('convention2027Page.faq.contactPage')}</Link></>}
                 </p>
               </details>

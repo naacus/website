@@ -320,3 +320,24 @@ test('returning to conference news records the new source, but never offers the 
   assert.equal(row.channel, 'Facebook');
   assert.equal(row.profileKey, undefined);
 });
+
+test('details step: two requests with the same key at once save only one', async () => {
+  const { deps, store } = setup();
+  const { body } = await conf(deps, { email: 'b@x.org', language: 'en' });
+  const results = await Promise.all([
+    nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'First' } }),
+    nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'Second' } }),
+  ]);
+  results.forEach((r) => assert.equal(r.status, 200));
+  assert.equal(store.rows[0].firstName, 'First');
+  assert.equal(store.rows[0].profileKey, '');
+});
+
+test('details step: missing columns save nothing quietly; an outage is reported for a retry', async () => {
+  const { deps, store } = setup();
+  const { body } = await conf(deps, { email: 'c@x.org', language: 'en' });
+  store.findByProfileKey = async () => { throw Object.assign(new Error("Field 'ProfileKey' is not recognized"), { status: 400 }); };
+  assert.deepEqual(await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'A' } }), { status: 200, body: { status: 'saved' } });
+  store.findByProfileKey = async () => { throw Object.assign(new Error('Service unavailable'), { status: 503 }); };
+  await assert.rejects(nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'A' } }), /Service unavailable/);
+});

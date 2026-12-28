@@ -3,7 +3,8 @@
  *
  * The first campaign landing of the visit wins (a later page without campaign labels doesn't erase
  * it), and is sent with the sign-up so the committee can see which channel brought each subscriber.
- * Kept in this tab's session storage only: nothing stays in the browser after the visit. Only campaign
+ * Kept in memory, and in this tab's session storage only after the visitor accepts cookies: nothing
+ * stays in the browser after the visit. Only campaign
  * labels are kept: the five utm_ values, a channel name, and whether a Google Ads click id was
  * present. The click id itself is never stored or sent by us (gtag reads it from the address).
  */
@@ -25,7 +26,9 @@ export function channelFor({ utm = {}, adClick = false, referrer = '' }) {
   const source = (utm.source || '').toLowerCase();
   const medium = (utm.medium || '').toLowerCase();
   if (adClick || (source === 'google' && /cpc|ppc|paid|ads?/.test(medium))) return 'Google Ads';
-  const social = SOCIAL.find(([re]) => re.test(source) || re.test(referrer));
+  // Campaign labels win: a parish or email link opened inside Facebook stays Parish or Email.
+  const labelled = Boolean(source || medium);
+  const social = SOCIAL.find(([re]) => re.test(source) || (!labelled && re.test(referrer)));
   if (social) return social[1];
   if (/e-?mail|newsletter/.test(medium) || /newsletter|e-?mail/.test(source)) return 'Email';
   if (/parish|church|bulletin|flyer|print|qr/.test(`${source} ${medium}`)) return 'Parish';
@@ -35,7 +38,16 @@ export function channelFor({ utm = {}, adClick = false, referrer = '' }) {
   return 'Direct';
 }
 
+// Session storage, or null when the browser blocks it (reading window.sessionStorage can throw).
+const sessionStore = () => {
+  try { return window.sessionStorage; } catch { return null; }
+};
+const consented = () => {
+  try { return window.localStorage.getItem('cookieConsent') === 'accepted'; } catch { return false; }
+};
+
 function read(storage, now) {
+  if (!storage) return null;
   try {
     const saved = JSON.parse(storage.getItem(KEY) || 'null');
     return saved && now - saved.at < DAYS * 86400000 ? saved : null;
@@ -48,21 +60,21 @@ function read(storage, now) {
  * Called once when the app loads: notes this visit's campaign labels, if it has any and none
  * are kept already. Works without storage (private browsing) for the current page.
  */
-export function captureAttribution({ search = window.location.search, referrer = document.referrer, storage = window.sessionStorage, now = Date.now() } = {}) {
+export function captureAttribution({ search = window.location.search, referrer = document.referrer, storage = sessionStore(), now = Date.now(), persist = consented() } = {}) {
   const params = new URLSearchParams(search);
   const utm = {};
   UTM.forEach((k) => { const v = clean(params.get(`utm_${k}`)); if (v) utm[k] = v; });
   const adClick = ['gclid', 'gbraid', 'wbraid'].some((k) => params.has(k));
   let ref = '';
   try { ref = referrer && new URL(referrer).hostname.toLowerCase(); } catch { ref = ''; }
-  if (ref && ref.endsWith('naacus.org')) ref = '';
+  if (ref === 'naacus.org' || ref.endsWith('.naacus.org')) ref = '';
   const campaign = Object.keys(utm).length > 0 || adClick;
   const current = { at: now, utm, adClick, channel: channelFor({ utm, adClick, referrer: ref }) };
   let kept = null;
   try { kept = read(storage, now); } catch { kept = null; }
   // A campaign landing replaces a plain visit, never the other way round.
   const keep = kept && (!campaign || Object.keys(kept.utm || {}).length || kept.adClick) ? kept : current;
-  if (keep === current) {
+  if (keep === current && storage && persist) {
     try { storage.setItem(KEY, JSON.stringify(current)); } catch { /* storage blocked */ }
   }
   window.naacusAttribution = keep;
@@ -70,7 +82,7 @@ export function captureAttribution({ search = window.location.search, referrer =
 }
 
 /** What is sent with a sign-up, in the server's field names. */
-export function attributionForSignup({ storage = window.sessionStorage, now = Date.now() } = {}) {
+export function attributionForSignup({ storage = sessionStore(), now = Date.now() } = {}) {
   let a = typeof window !== 'undefined' ? window.naacusAttribution : null;
   if (!a) {
     try { a = read(storage, now); } catch { a = null; }

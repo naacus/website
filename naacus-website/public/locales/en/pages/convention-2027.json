@@ -228,7 +228,8 @@
       },
       "registration": {
         "q": "When does registration open, and how much does it cost?",
-        "a": "Registration opens soon. Prices are announced the day it opens. Select Get updates and we’ll email you that day."
+        "a": "Registration opens soon. Prices are announced the day it opens. Select Get updates and we’ll email you that day.",
+        "aOpen": "Registration is open. Select Register now on this page; prices are shown on the registration form."
       },
       "who": {
         "q": "Who can attend?",

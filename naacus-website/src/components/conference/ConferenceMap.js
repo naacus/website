@@ -29,7 +29,8 @@ const CATEGORY_META = {
 };
 
 // One height for the panel and the map on desktop, so both fit on screen under the sticky header.
-const DESK_HEIGHT = 'clamp(360px, calc(100vh - var(--header-height) - 48px), 820px)';
+// --map-offset: anything else pinned under the header (the page's "On this page" bar).
+const DESK_HEIGHT = 'clamp(360px, calc(100vh - var(--header-height) - var(--map-offset, 0px) - 48px), 820px)';
 
 const lwrap = {
   maxWidth: '1264px',
@@ -195,14 +196,14 @@ const useStyles = makeStyles({
   // Phones: the map first, then the list.
   mapBox: {
     position: 'sticky',
-    top: 'calc(var(--header-height) + 16px)',
+    top: 'calc(var(--header-height) + var(--map-offset, 0px) + 16px)',
     height: DESK_HEIGHT,
     ...shorthands.borderRadius('24px'),
     overflow: 'hidden',
     backgroundColor: '#eef1e6',
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
     // Phones: the map sits first and stays at the top of the screen while the list scrolls under it.
-    '@media (max-width: 960px)': { order: -1, top: 'var(--header-height)', height: '42vh', minHeight: '260px', zIndex: 2, boxShadow: '0 6px 16px rgba(4,26,71,0.12)' },
+    '@media (max-width: 960px)': { order: -1, top: 'calc(var(--header-height) + var(--map-offset, 0px))', height: '42vh', minHeight: '260px', zIndex: 2, boxShadow: '0 6px 16px rgba(4,26,71,0.12)' },
   },
   mapCanvas: { position: 'absolute', inset: 0, zIndex: 0 },
   mapOverlay: { position: 'absolute', inset: '0', display: 'grid', placeItems: 'center', backgroundColor: '#f5f6f8', zIndex: 500 },
@@ -271,7 +272,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
  * The conference map section of the 2027 page: places with directions beside an OpenStreetMap map.
  * Leaflet loads only once the section comes near the screen.
  */
-function ConferenceMap({ id = 'map' }) {
+function ConferenceMap({ id = 'map', stickyOffset = '0px' }) {
   const styles = useStyles();
   const { t, i18n } = useTranslation();
   const { trackCTA } = useAnalytics();
@@ -552,7 +553,8 @@ function ConferenceMap({ id = 'map' }) {
     event.preventDefault();
     const query = searchQuery.trim();
     const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query ? `${query} near ${venueAddressLine()}` : venueAddressLine())}`;
-    trackCTA('map_search', 'convention_map', query || 'venue');
+    // Never the typed text (it can be an address): only whether something was typed.
+    trackCTA('map_search', 'convention_map', query ? 'search' : 'venue');
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -723,7 +725,7 @@ function ConferenceMap({ id = 'map' }) {
           </div>
         </div>
 
-        <div className={styles.mapBox}>
+        <div className={styles.mapBox} style={{ '--map-offset': stickyOffset }}>
           <div ref={mapRef} className={styles.mapCanvas} role="region" aria-label={t('events.mapHub.map.ariaLabel', { defaultValue: 'Conference locations map' })} />
           {(loadingLocations || (mapState === 'loading' && !mapError && !dataError)) && (
             <div className={styles.mapOverlay}>

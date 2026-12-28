@@ -10,7 +10,36 @@ const memoryStorage = () => {
 };
 
 describe('conference_updates_signup', () => {
-  beforeEach(() => { jest.clearAllMocks(); window.localStorage.clear(); resetSignupCount(); });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    window.localStorage.clear();
+    window.localStorage.setItem('cookieConsent', 'accepted');
+    window.naacusAnalytics = { id: 'G-TEST', live: true, debug: false };
+    window.gtag = jest.fn();
+    resetSignupCount();
+  });
+  afterAll(() => { delete window.naacusAnalytics; delete window.gtag; });
+
+  test('debug sessions can repeat it and never use up the real conversion', () => {
+    window.naacusAnalytics.debug = true;
+    expect(trackSignup('hero', 'en')).toBe(true);
+    expect(trackSignup('hero', 'fr')).toBe(true);
+    expect(window.localStorage.getItem('naacus27-updates-signup')).toBeNull();
+  });
+
+  test('after Reject, nothing is kept in the browser', () => {
+    window.localStorage.setItem('cookieConsent', 'rejected');
+    expect(trackSignup('hero', 'en')).toBe(true);
+    expect(window.localStorage.getItem('naacus27-updates-signup')).toBeNull();
+    expect(trackSignup('final', 'en')).toBe(false); // still once per page
+  });
+
+  test('with analytics off, nothing is sent or used up', () => {
+    delete window.naacusAnalytics;
+    expect(trackSignup('hero', 'en')).toBe(false);
+    expect(sendToGoogleAnalytics).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem('naacus27-updates-signup')).toBeNull();
+  });
 
   test('is sent once per browser, with no personal data', () => {
     expect(trackSignup('hero', 'en')).toBe(true);
@@ -27,7 +56,7 @@ describe('attribution', () => {
 
   test('keeps the campaign labels and only notes that an ad click id was there', () => {
     const storage = memoryStorage();
-    captureAttribution({ search: '?utm_source=google&utm_medium=cpc&utm_campaign=naacus-2027&gclid=SECRET123', referrer: '', storage, now: 1 });
+    captureAttribution({ search: '?utm_source=google&utm_medium=cpc&utm_campaign=naacus-2027&gclid=SECRET123', referrer: '', storage, now: 1, persist: true });
     const sent = attributionForSignup({ storage, now: 2 });
     expect(sent).toEqual(expect.objectContaining({ utmSource: 'google', utmMedium: 'cpc', utmCampaign: 'naacus-2027', channel: 'Google Ads', adClick: true }));
     expect(JSON.stringify(sent)).not.toContain('SECRET123');
@@ -36,13 +65,28 @@ describe('attribution', () => {
 
   test('a later plain visit does not erase the campaign landing', () => {
     const storage = memoryStorage();
-    captureAttribution({ search: '?utm_source=facebook&utm_medium=social', referrer: '', storage, now: 1 });
+    captureAttribution({ search: '?utm_source=facebook&utm_medium=social', referrer: '', storage, now: 1, persist: true });
     delete window.naacusAttribution;
-    const kept = captureAttribution({ search: '', referrer: 'https://www.google.com/', storage, now: 2 });
+    const kept = captureAttribution({ search: '', referrer: 'https://www.google.com/', storage, now: 2, persist: true });
     expect(kept.channel).toBe('Facebook');
   });
 
+  test('without consent the labels stay in memory only', () => {
+    const storage = memoryStorage();
+    captureAttribution({ search: '?utm_source=whatsapp', referrer: '', storage, now: 1, persist: false });
+    expect(storage.data).toEqual({});
+    expect(attributionForSignup({ storage, now: 2 }).channel).toBe('WhatsApp');
+  });
+
+  test('a look-alike host is not treated as naacus.org', () => {
+    const storage = memoryStorage();
+    expect(captureAttribution({ search: '', referrer: 'https://evilnaacus.org/x', storage, now: 1 }).channel).toBe('Referral');
+    delete window.naacusAttribution;
+    expect(captureAttribution({ search: '', referrer: 'https://www.naacus.org/', storage: memoryStorage(), now: 1 }).channel).toBe('Direct');
+  });
+
   test.each([
+    [{ utm: { source: 'st-cyprian', medium: 'bulletin' }, referrer: 'm.facebook.com' }, 'Parish'],
     [{ adClick: true }, 'Google Ads'],
     [{ utm: { source: 'whatsapp' } }, 'WhatsApp'],
     [{ utm: { source: 'st-cyprian', medium: 'bulletin' } }, 'Parish'],

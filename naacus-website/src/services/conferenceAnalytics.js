@@ -20,14 +20,26 @@ export const trackFormStart = (placement) => sendToGoogleAnalytics('conference_f
 
 export const trackFormError = (placement, reason) => sendToGoogleAnalytics('conference_form_error', { placement, reason });
 
-/** Returns true when the conversion was sent (first confirmed sign-up in this browser). */
+const stored = (fn) => { try { return fn(window.localStorage); } catch { return null; } };
+
+/**
+ * Returns true when the conversion was sent (first confirmed sign-up in this browser).
+ * - Debug sessions and test hosts (internal traffic) may send it every time, and never use up the
+ *   browser's real conversion.
+ * - With analytics off, nothing is sent and nothing is used up.
+ * - The "already counted" marker is kept in the browser only after Accept; otherwise for this
+ *   page only.
+ */
 export function trackSignup(placement, language) {
-  if (countedThisPage) return false;
-  let before = false;
-  try { before = window.localStorage.getItem(SIGNED_UP) === '1'; } catch { before = false; }
+  const ga = typeof window !== 'undefined' ? window.naacusAnalytics : null;
+  if (!ga || typeof window.gtag !== 'function') return false;
+  if (ga.debug || !ga.live) {
+    sendToGoogleAnalytics('conference_updates_signup', { placement, language });
+    return true;
+  }
+  if (countedThisPage || stored((s) => s.getItem(SIGNED_UP)) === '1') return false;
   countedThisPage = true;
-  if (before) return false;
-  try { window.localStorage.setItem(SIGNED_UP, '1'); } catch { /* counted for this page only */ }
+  if (stored((s) => s.getItem('cookieConsent')) === 'accepted') stored((s) => s.setItem(SIGNED_UP, '1'));
   sendToGoogleAnalytics('conference_updates_signup', { placement, language });
   return true;
 }

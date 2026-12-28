@@ -89,6 +89,16 @@ test.each([
   expect(trackFormError).toHaveBeenCalledWith('hero', reason);
 });
 
+test('a bot filling the hidden field sees success but no conversion is counted', async () => {
+  subscribe.mockResolvedValue({ ok: true, status: 200, data: { status: 'subscribed', profileKey: 'k'.repeat(32) } });
+  const { container } = renderForm();
+  // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
+  fireEvent.change(container.querySelector('input[name="website"]'), { target: { value: 'spam' } });
+  signUp();
+  expect((await screen.findAllByText(en.conferenceUpdates.doneTitle)).length).toBeGreaterThan(0);
+  expect(trackSignup).not.toHaveBeenCalled();
+});
+
 describe('Help us plan', () => {
   const openDialog = async () => {
     subscribe.mockResolvedValue({ ok: true, status: 200, data: { status: 'subscribed', profileKey: 'k'.repeat(32) } });
@@ -117,6 +127,17 @@ describe('Help us plan', () => {
     fireEvent.change(diocese(), { target: { value: 'Archdiocese of Washington' } });
     const box = screen.getByRole('combobox', { name: en.conferenceUpdates.whichState });
     expect([...box.options].map((o) => o.value).filter(Boolean)).toEqual(['DC', 'MD']);
+  });
+
+  test('a state chosen for an earlier diocese is not sent with a new one', async () => {
+    await openDialog();
+    fireEvent.change(diocese(), { target: { value: 'Archdiocese of Washington' } });
+    fireEvent.change(screen.getByRole('combobox', { name: en.conferenceUpdates.whichState }), { target: { value: 'DC' } });
+    fireEvent.change(diocese(), { target: { value: 'Ukrainian Catholic Archeparchy of Philadelphia' } });
+    fireEvent.change(diocese(), { target: { value: 'Archdiocese of Philadelphia' } });
+    fireEvent.click(screen.getByRole('button', { name: en.conferenceUpdates.save }));
+    await waitFor(() => expect(saveProfile).toHaveBeenCalled());
+    expect(saveProfile.mock.calls[0][0].state).toBe('PA');
   });
 
   test('an eparchy or a typed-in name asks for any state', async () => {

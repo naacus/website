@@ -22,6 +22,9 @@ const SIGNUP_FREQUENCIES = FREQUENCIES.filter((f) => f !== 'None');
 const newToken = () => crypto.randomBytes(24).toString('base64url');
 const hashKey = (key) => crypto.createHash('sha256').update(key).digest('base64url');
 const PROFILE_KEY_MINUTES = 60;
+// SharePoint's answer when a filter names a column the list doesn't have yet.
+const isMissingColumn = (error) => error?.status === 400
+  && /ProfileKey|not recognized|does not exist|cannot be found/i.test(`${error.message || ''} ${error.detail || ''}`);
 const PROFILE_KEY_RE = /^[A-Za-z0-9_-]{32}$/;
 
 // Campaign source sent with a conference sign-up: short plain values only, no personal data.
@@ -201,12 +204,20 @@ async function saveProfile({ body, store, now, log = () => {} }) {
   try {
     sub = await store.findByProfileKey(hashKey(key));
   } catch (error) {
-    log(`newsletter: details step unavailable: ${error.message}`);
+    // Before the list has the new columns, the step quietly saves nothing; any other failure
+    // (an outage, throttling) is reported so the visitor can try again.
+    if (!isMissingColumn(error)) throw error;
+    log(`newsletter: details step skipped, list columns missing: ${error.message}`);
     return SAVED;
   }
   if (!sub || !sub.profileKeyExpires || new Date(sub.profileKeyExpires).getTime() < now()) return SAVED;
-  // One use: the key is cleared with the save.
-  await store.update(sub.id, { ...changes, profileKey: '', profileKeyExpires: null });
+  // One use: the key is cleared with the save, and only if the row is unchanged since it was read,
+  // so two requests with the same key can't both save.
+  try {
+    await store.update(sub.id, { ...changes, profileKey: '', profileKeyExpires: null }, sub.etag);
+  } catch (error) {
+    if (!error.conflict) throw error;
+  }
   return SAVED;
 }
 
