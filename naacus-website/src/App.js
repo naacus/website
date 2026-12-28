@@ -124,7 +124,7 @@ function AppContent() {
   }, []);
 
   // The check-in desk is an app for volunteers (installable): its own bar, no site header or footer.
-  const isApp = location.pathname.replace(/\/+$/, '') === '/2027/checkin';
+  const isApp = location.pathname.replace(/\/+$/, '').toLowerCase() === '/2027/checkin';
 
   return (
     <div className="App">
