@@ -20,6 +20,8 @@ const MEMBER_COLUMNS = {
   groupName: 'GroupName',
   groupMemberCount: 'GroupMemberCount',
   parishName: 'ParishName',
+  parishCity: 'ParishCity',
+  parishState: 'ParishState',
   diocese: 'Diocese',
   community: 'Community',
   countryOfOrigin: 'CountryOfOrigin',
@@ -40,6 +42,10 @@ const MEMBER_COLUMNS = {
   stripeSessionId: 'StripeSessionId',
   duesToken: 'DuesToken',
   duesTokenExpires: 'DuesTokenExpires',
+  reminderToken: 'ReminderToken',
+  reminderTokenExpires: 'ReminderTokenExpires',
+  duesLinkSentAt: 'DuesLinkSentAt',
+  duesLinkPending: 'DuesLinkPending',
   testMode: 'TestMode',
 };
 
@@ -52,6 +58,8 @@ const PAYMENT_COLUMNS = {
   paidAt: 'PaidAt',
   stripeSessionId: 'StripeSessionId',
   stripePaymentIntentId: 'StripePaymentIntentId',
+  memberUpdatedAt: 'MemberUpdatedAt',
+  emailClaimedAt: 'EmailClaimedAt',
   emailSentAt: 'EmailSentAt',
   testMode: 'TestMode',
 };
@@ -88,19 +96,28 @@ const VOLUNTEER_COLUMNS = {
 const FEE_COLUMNS = { type: 'Title', registrationFee: 'RegistrationFee', annualDues: 'AnnualDues', status: 'Status' };
 const SETTING_COLUMNS = { name: 'Title', value: 'Value' };
 
+// Date-only columns. Written at noon UTC, so a SharePoint site on any U.S. time zone stores the
+// same calendar day; read back as YYYY-MM-DD (SharePoint returns an instant on that day).
+const DATE_KEYS = new Set(['dateOfBirth', 'duesPaidThrough', 'periodFrom', 'periodThrough']);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const writeDay = (value) => (typeof value === 'string' && DAY_RE.test(value) ? `${value}T12:00:00Z` : value);
+const readDay = (value) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null);
+
 const toFields = (map, record) => {
   const fields = {};
   Object.entries(map).forEach(([key, column]) => {
-    if (record[key] !== undefined) fields[column] = record[key];
+    if (record[key] !== undefined) fields[column] = DATE_KEYS.has(key) ? writeDay(record[key]) : record[key];
   });
   return fields;
 };
 
 const fromItem = (map, item) => {
-  const record = { id: String(item.id) };
+  // etag: the row's version, for "update only if nobody changed it since" (If-Match).
+  const record = { id: String(item.id), etag: item.eTag || item['@odata.etag'] || null };
   Object.entries(map).forEach(([key, column]) => {
     const value = item.fields?.[column];
-    record[key] = value === undefined ? null : value;
+    if (value === undefined || value === null) record[key] = null;
+    else record[key] = DATE_KEYS.has(key) ? readDay(value) : value;
   });
   return record;
 };
@@ -132,8 +149,23 @@ function graphList(graph, siteId, listId, map) {
       const item = await graph(items, { method: 'POST', body: { fields: toFields(map, record) } });
       return { ...record, id: String(item.id) };
     },
-    async update(id, changes) {
-      await graph(`${items}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: toFields(map, changes) });
+    // With etag, SharePoint refuses (412) if the row changed since it was read: error.conflict.
+    async update(id, changes, etag) {
+      try {
+        await graph(`${items}/${encodeURIComponent(id)}/fields`, {
+          method: 'PATCH', body: toFields(map, changes), ...(etag ? { headers: { 'If-Match': etag } } : {}),
+        });
+      } catch (error) {
+        if (error.status === 412) error.conflict = true;
+        throw error;
+      }
+    },
+    async remove(id) {
+      try {
+        await graph(`${items}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch (error) {
+        if (error.status !== 404) throw error; // already gone is fine
+      }
     },
   };
 }
@@ -149,14 +181,17 @@ function createMembershipStore(graph, cfg) {
     listSettings: () => (cfg.settingsListId ? settings.query('') : Promise.resolve([])),
     findMember: (number) => members.findOne('Title', number),
     findMembersByEmail: (email) => members.query(`fields/Email eq ${literal(email)}`, 20),
-    findMemberByToken: (token) => members.findOne('DuesToken', token),
+    // A member can hold two links at once: one they asked for, one from a reminder.
+    findMemberByToken: async (token) => (await members.findOne('DuesToken', token)) || members.findOne('ReminderToken', token),
     // Status is indexed; the committee's lists stay small, so dates are compared here.
     listMembersByStatus: (statuses) => members.query(statuses.map((s) => `fields/Status eq ${literal(s)}`).join(' or ')),
     createMember: (record) => members.create(record),
-    updateMember: (id, changes) => members.update(id, changes),
+    updateMember: (id, changes, etag) => members.update(id, changes, etag),
     findPayment: (sessionId) => payments.findOne('StripeSessionId', sessionId),
+    findPayments: (sessionId) => payments.query(`fields/StripeSessionId eq ${literal(sessionId)}`, 10),
+    deletePayment: (id) => payments.remove(id),
     createPayment: (record) => payments.create(record),
-    updatePayment: (id, changes) => payments.update(id, changes),
+    updatePayment: (id, changes, etag) => payments.update(id, changes, etag),
     createVolunteer: (record) => volunteers.create(record),
     listAcceptedVolunteers: () => volunteers.query(`fields/Status eq 'Accepted'`),
     updateVolunteer: (id, changes) => volunteers.update(id, changes),
@@ -168,33 +203,44 @@ function createMemoryMembershipStore({ fees = [], settings = [], members = [], p
   const tables = { fees, settings, members, payments, volunteers };
   Object.values(tables).forEach((rows) => rows.forEach((r, i) => { if (!r.id) r.id = String(i + 1); }));
   let next = 1000;
-  const copy = (r) => (r ? { ...r } : null);
+  // Each row has a version, as SharePoint's eTag: an update given an older one is refused.
+  const versions = new Map();
+  const version = (table, id) => versions.get(`${table}/${id}`) || 1;
+  const copy = (table) => (r) => (r ? { ...r, etag: `"${version(table, r.id)}"` } : null);
   const add = (table, record) => {
     next += 1;
     const row = { ...record, id: String(next) };
+    delete row.etag;
     tables[table].push(row);
-    return copy(row);
+    return copy(table)(row);
   };
-  const patch = (table, id, changes) => {
+  const patch = (table, id, changes, etag) => {
     const row = tables[table].find((r) => r.id === id);
     if (!row) throw new Error('not found');
-    Object.assign(row, changes);
+    if (etag && etag !== `"${version(table, id)}"`) throw Object.assign(new Error('changed since read'), { status: 412, conflict: true });
+    const { etag: ignored, ...fields } = changes;
+    Object.assign(row, fields);
+    versions.set(`${table}/${id}`, version(table, id) + 1);
   };
+  const M = copy('members');
+  const P = copy('payments');
   return {
     tables,
-    async listFees() { return fees.map(copy); },
-    async listSettings() { return settings.map(copy); },
-    async findMember(number) { return copy(members.find((r) => r.number === number)); },
-    async findMembersByEmail(email) { return members.filter((r) => r.email === email).map(copy); },
-    async findMemberByToken(token) { return copy(members.find((r) => r.duesToken === token)); },
-    async listMembersByStatus(statuses) { return members.filter((r) => statuses.includes(r.status)).map(copy); },
+    async listFees() { return fees.map(copy('fees')); },
+    async listSettings() { return settings.map(copy('settings')); },
+    async findMember(number) { return M(members.find((r) => r.number === number)); },
+    async findMembersByEmail(email) { return members.filter((r) => r.email === email).map(M); },
+    async findMemberByToken(token) { return M(members.find((r) => r.duesToken === token || r.reminderToken === token)); },
+    async listMembersByStatus(statuses) { return members.filter((r) => statuses.includes(r.status)).map(M); },
     async createMember(record) { return add('members', record); },
-    async updateMember(id, changes) { patch('members', id, changes); },
-    async findPayment(sessionId) { return copy(payments.find((r) => r.stripeSessionId === sessionId)); },
+    async updateMember(id, changes, etag) { patch('members', id, changes, etag); },
+    async findPayment(sessionId) { return P(payments.find((r) => r.stripeSessionId === sessionId)); },
+    async findPayments(sessionId) { return payments.filter((r) => r.stripeSessionId === sessionId).map(P); },
+    async deletePayment(id) { const i = tables.payments.findIndex((r) => r.id === id); if (i >= 0) tables.payments.splice(i, 1); },
     async createPayment(record) { return add('payments', record); },
-    async updatePayment(id, changes) { patch('payments', id, changes); },
+    async updatePayment(id, changes, etag) { patch('payments', id, changes, etag); },
     async createVolunteer(record) { return add('volunteers', record); },
-    async listAcceptedVolunteers() { return volunteers.filter((r) => r.status === 'Accepted').map(copy); },
+    async listAcceptedVolunteers() { return volunteers.filter((r) => r.status === 'Accepted').map(copy('volunteers')); },
     async updateVolunteer(id, changes) { patch('volunteers', id, changes); },
   };
 }

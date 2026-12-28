@@ -49,6 +49,25 @@
           history.replaceState(null, '', location.pathname);
         } catch (e) { /* URLSearchParams or history missing: very old browser */ }
       })();
+      // Membership: the welcome page's ?member=&session= and the dues page's ?link= open a member's
+      // details. Same treatment: kept in this tab, removed from the address (?lang= stays).
+      (function () {
+        try {
+          var path = location.pathname.replace(/\/$/, '');
+          var p = new URLSearchParams(location.search);
+          var name, value;
+          if (path === '/membership/welcome' && p.get('member') && p.get('session')) {
+            name = 'naacusMemberLookup'; value = { member: p.get('member'), session: p.get('session') };
+          } else if (path === '/dues-registration' && p.get('link')) {
+            name = 'naacusDuesLink'; value = { link: p.get('link') };
+          } else return;
+          window[name] = value;
+          var lang = p.get('lang');
+          // Each history entry keeps its own details (tab storage not needed): a reload or Back
+          // shows the membership that entry was opened with, even after another link in this tab.
+          history.replaceState({ naacusLookup: name, naacusData: value }, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
+        } catch (e) { /* very old browser */ }
+      })();
       gtag('js', new Date());
       gtag('config', 'G-0PWQTGEVJ6');
     </script>

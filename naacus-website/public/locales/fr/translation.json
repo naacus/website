@@ -1753,7 +1753,8 @@
         "missing": "Veuillez remplir tous les champs marqués d’un *.",
         "type": "Ce type d’adhésion n’est plus proposé. Veuillez en choisir un autre.",
         "busy": "Trop d’essais en peu de temps. Veuillez patienter quelques minutes, puis réessayer.",
-        "unavailable": "Notre système est momentanément injoignable. Veuillez réessayer dans quelques minutes, ou écrire à info@naacus.org."
+        "unavailable": "Notre système est momentanément injoignable. Veuillez réessayer dans quelques minutes, ou écrire à info@naacus.org.",
+        "groupSize": "Le nombre de membres ne correspond pas à ce type : choisissez « Groupe · 2 à 100 » ou « Groupe · plus de 100 »."
       },
       "testNotice": {
         "title": "Test uniquement",
@@ -1793,7 +1794,9 @@
       "pay": "Payer {{amount}} en toute sécurité",
       "expiredTitle": "Ce lien a expiré",
       "expiredText": "Les liens de paiement de la cotisation sont valables pour une durée limitée. Demandez-en un nouveau : cela prend une minute.",
-      "newLink": "Obtenir un nouveau lien"
+      "newLink": "Obtenir un nouveau lien",
+      "alreadyPaid": "La cotisation de cette année est déjà payée. Votre reçu vous a été envoyé par e-mail.",
+      "noEmail": "Pas de message après quelques minutes ? Vérifiez vos courriers indésirables, ou écrivez à info@naacus.org avec votre nom : nous vous aiderons à payer."
     }
   },
   "volunteer": {

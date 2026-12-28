@@ -30,11 +30,13 @@ function fakeStripe() {
     checkout: {
       sessions: {
         async create(params) {
-          const s = { id: `cs_test_${String(sessions.length + 1).padStart(12, '0')}`, url: `https://checkout.stripe.com/c/${sessions.length + 1}`, ...params };
+          const s = { id: `cs_test_${String(sessions.length + 1).padStart(12, '0')}`, url: `https://checkout.stripe.com/c/${sessions.length + 1}`, status: 'open', ...params };
           sessions.push(s);
           return s;
         },
         async retrieve(id) { return sessions.find((s) => s.id === id); },
+        async expire(id) { const s = sessions.find((x) => x.id === id); s.status = 'expired'; return s; },
+        async list({ status } = {}) { return { data: sessions.filter((s) => !status || s.status === status) }; },
       },
     },
   };
@@ -150,13 +152,31 @@ test('join saves the application as Awaiting payment and opens Checkout with ser
   assert.match(s.success_url, /\/membership\/welcome\?member=NAACUS-M-/);
 });
 
-test('join refuses a type the committee has not published, and a retry reuses the unpaid row', async () => {
+test('join refuses a type the committee has not published; each application is its own row', async () => {
   const { store, deps } = setup();
   assert.equal((await m.join({ ...deps, body: { ...APPLICANT, membershipType: 'group_large', organization: 'X', groupMemberCount: 150 } })).body.code, 'type_unavailable');
   await m.join({ ...deps, body: APPLICANT });
-  await m.join({ ...deps, body: { ...APPLICANT, phone: '215 555 0199' } });
-  assert.equal(store.tables.members.length, 1);
-  assert.equal(store.tables.members[0].phone, '215 555 0199');
+  await m.join({ ...deps, body: { ...APPLICANT, firstName: 'Ada', phone: '215 555 0199' } });
+  assert.equal(store.tables.members.length, 2);
+  assert.deepEqual(store.tables.members.map((r) => r.firstName), ['Joseph', 'Ada']);
+  assert.notEqual(store.tables.members[0].number, store.tables.members[1].number);
+});
+
+test('join: the group size must fit the type, and the parish location is kept', async () => {
+  const { store, deps } = setup();
+  const group = { ...APPLICANT, membershipType: 'group_small', organization: 'St. Martin choir' };
+  const tooBig = await m.join({ ...deps, body: { ...group, groupMemberCount: 150 } });
+  assert.equal(tooBig.status, 400);
+  assert.equal(tooBig.body.code, 'group_size');
+  assert.equal((await m.join({ ...deps, body: { ...group, groupMemberCount: 1 } })).body.code, 'group_size');
+  // "2e2" is 200, not 2: anything but a plain whole number is no count at all.
+  for (const bad of ['2e2', '40.5', '12abc', '-5']) {
+    assert.equal(cleanMembership({ ...group, groupMemberCount: bad }).record.groupMemberCount, null, bad);
+  }
+  assert.equal(cleanMembership({ ...group, groupMemberCount: ' 40 ' }).record.groupMemberCount, 40);
+  const ok = await m.join({ ...deps, body: { ...group, groupMemberCount: 40, parishName: 'St. Cyprian', parishCity: 'Philadelphia', parishState: 'PA' } });
+  assert.equal(ok.status, 201);
+  assert.deepEqual([store.tables.members[0].parishCity, store.tables.members[0].parishState], ['Philadelphia', 'PA']);
 });
 
 test('the hidden bot field looks like success and saves nothing', async () => {
@@ -266,6 +286,144 @@ test('dues page and payment: one more year, then Active; expired links are refus
   assert.equal((await m.getDues({ ...deps, token: 'x'.repeat(32), now: new Date('2030-01-01') })).body.code, 'link_expired');
 });
 
+test('dues: a late payment for a period already covered leaves the next renewal\'s link working', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  await m.payDues({ ...deps, body: { link } });
+  const first = paidSession(stripe.sessions[0]);
+  await m.markMembershipPaid({ ...deps, session: first });
+  // A new link for the next year, then the same period's payment arrives again (another session).
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email }, now: new Date(NOW.getTime() + 3600e3) });
+  const next = store.tables.members[0].duesToken;
+  assert.ok(next);
+  await m.markMembershipPaid({ ...deps, session: { ...first, id: 'cs_test_late', payment_intent: 'pi_2' } });
+  assert.equal(store.tables.members[0].duesToken, next);
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+});
+
+test('dues: a saved session Stripe no longer knows (test keys before live) is treated as none', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE, stripeSessionId: 'cs_test_from_before' }] });
+  stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('No such checkout.session'), { code: 'resource_missing' }); };
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  assert.equal((await m.payDues({ ...deps, body: { link } })).status, 201);
+  // Any other error still stops: it may be open or paid.
+  store.tables.members[0].stripeSessionId = 'cs_test_unknown';
+  stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('timeout'), { code: 'api_connection_error' }); };
+  assert.equal((await m.payDues({ ...deps, body: { link } })).status, 503);
+});
+
+test('dues: a session that can\'t be saved is closed, never left payable', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const create = stripe.checkout.sessions.create;
+  // Another request takes over the reservation while Stripe is answering.
+  stripe.checkout.sessions.create = async (params, opts) => {
+    store.tables.members[0].stripeSessionId = 'pending:2026-12-27T17:00:00.000Z|other';
+    return create(params, opts);
+  };
+  const pay = await m.payDues({ ...deps, body: { link } });
+  assert.equal(pay.status, 503);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, 'pending:2026-12-27T17:00:00.000Z|other');
+});
+
+test('dues link: two requests at once send the same working link', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const stale = await store.findMember(ACTIVE.number);
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const saved = store.tables.members[0].duesToken;
+  // The second request read the row before the first saved its link.
+  store.findMembersByEmail = async () => [stale];
+  store.tables.members[0].duesLinkSentAt = null;
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(store.tables.members[0].duesToken, saved);
+  assert.equal(new URL(sent.at(-1).data.url).searchParams.get('link'), saved);
+});
+
+test('tasks: a dues link paid for during the run gets no new link; a stopped email is resent whole', async () => {
+  const two = [{ ...ACTIVE, duesLinkPending: true }, { ...ACTIVE, number: 'NAACUS-M-GHJKLM', duesLinkPending: false }];
+  const { store, sent, deps } = setup({ members: two });
+  await m.runTasks({ ...deps });
+  const resent = sent.filter((x) => x.kind === 'duesLink');
+  assert.equal(resent.length, 1);
+  assert.equal(resent[0].data.links.length, 2);
+  assert.ok(store.tables.members.every((r) => !r.duesLinkPending));
+  // Paid meanwhile: the note is cleared before the resend pass reads it again.
+  store.tables.members[0].duesLinkPending = true;
+  const list = store.listMembersByStatus.bind(store);
+  store.listMembersByStatus = async (s) => { const rows = await list(s); store.tables.members[0].duesLinkPending = false; return rows; };
+  sent.length = 0;
+  await m.runTasks({ ...deps });
+  assert.equal(sent.filter((x) => x.kind === 'duesLink').length, 0);
+});
+
+test('dues: a page Stripe made but whose answer was lost is closed before another opens', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const create = stripe.checkout.sessions.create;
+  const list = stripe.checkout.sessions.list;
+  // Stripe makes the page, the answer times out, and Stripe can't be asked right then either.
+  stripe.checkout.sessions.create = async (params, opts) => { await create(params, opts); throw new Error('timeout'); };
+  stripe.checkout.sessions.list = async () => { throw new Error('timeout'); };
+  assert.equal((await m.payDues({ ...deps, body: { link } })).status, 503);
+  assert.match(store.tables.members[0].stripeSessionId, /^pending:/);
+  assert.equal(stripe.sessions[0].status, 'open');
+  // Within two minutes: wait. After: the lost page is closed, then one new page opens.
+  stripe.checkout.sessions.create = create;
+  stripe.checkout.sessions.list = list;
+  assert.equal((await m.payDues({ ...deps, body: { link }, now: new Date(NOW.getTime() + 60e3) })).status, 503);
+  const pay = await m.payDues({ ...deps, body: { link }, now: new Date(NOW.getTime() + 3 * 60e3) });
+  assert.equal(pay.status, 201);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.deepEqual(stripe.sessions.filter((s) => s.status === 'open').map((s) => s.url), [pay.body.checkoutUrl]);
+});
+
+test('dues: a paid session not yet applied blocks a second charge, even after the period moved', async () => {
+  const lapsed = { ...ACTIVE, status: 'Lapsed', duesPaidThrough: '2026-06-01' };
+  const { stripe, sent, deps } = setup({ members: [lapsed] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  await m.payDues({ ...deps, body: { link } });
+  // Paid at Stripe; the webhook hasn't come; the next day the period has moved on.
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  const nextDay = new Date(NOW.getTime() + 13 * 3600e3); // the next morning, link still live
+  const again = await m.payDues({ ...deps, body: { link }, now: nextDay });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_paid');
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('tasks: a resend leaves out cancelled memberships and stops if the member paid meanwhile', async () => {
+  const rows = [{ ...ACTIVE, duesLinkPending: true }, { ...ACTIVE, number: 'NAACUS-M-CNCLDX', status: 'Cancelled', duesPaidThrough: '2027-01-10' }];
+  const { store, sent, deps } = setup({ members: rows });
+  await m.runTasks({ ...deps });
+  const mail = sent.filter((x) => x.kind === 'duesLink');
+  assert.equal(mail.length, 1);
+  assert.deepEqual(mail[0].data.links.map((l) => l.number), [ACTIVE.number]);
+  // Paid between the read and the link: no email.
+  store.tables.members[0].duesLinkPending = true;
+  const find = store.findMember.bind(store);
+  store.findMember = async (n) => { const r = await find(n); return r && { ...r, duesPaidThrough: '2028-01-10' }; };
+  const upd = store.updateMember.bind(store);
+  let first = true;
+  store.updateMember = async (id, ch, etag) => { if (first && ch.duesToken) { first = false; throw Object.assign(new Error('412'), { conflict: true }); } return upd(id, ch, etag); };
+  sent.length = 0;
+  await m.runTasks({ ...deps });
+  assert.equal(sent.filter((x) => x.kind === 'duesLink').length, 0);
+});
+
+test('dues link: a link already promised for longer keeps its later deadline', async () => {
+  const later = new Date(NOW.getTime() + 30 * 3600e3).toISOString();
+  const { store, deps } = setup({ members: [{ ...ACTIVE, duesToken: 'a'.repeat(32), duesTokenExpires: later }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(store.tables.members[0].duesToken, 'a'.repeat(32));
+  assert.equal(store.tables.members[0].duesTokenExpires, later);
+});
+
 // ---- volunteers ----
 
 const VOLUNTEER = {
@@ -303,14 +461,39 @@ test('tasks: reminder once, Dues due then Lapsed, volunteer welcome once', async
   const volunteers = [{ reference: 'NAACUS-V-AAAAAA', status: 'Accepted', firstName: 'Grace', email: 'g@example.com', language: 'en' }, { reference: 'NAACUS-V-BBBBBB', status: 'New', email: 'n@example.com' }];
   const { store, sent, deps } = setup({ members, volunteers });
   const first = await m.runTasks(deps);
-  assert.deepEqual(first.body, { reminders: 1, statusChanges: 2, welcomes: 1, errors: 0 });
+  assert.deepEqual(first.body, { reminders: 1, statusChanges: 2, linksResent: 0, welcomes: 1, errors: 0 });
   assert.equal(store.tables.members[0].status, 'Dues due');
   assert.equal(store.tables.members[1].status, 'Lapsed');
   assert.equal(store.tables.members[0].remindersSent, '2027-01-20:before');
   assert.ok(store.tables.volunteers[0].welcomeSentOn);
   assert.deepEqual(sent.map((s) => s.kind), ['reminder', 'volunteerWelcome']);
   const again = await m.runTasks(deps);
-  assert.deepEqual(again.body, { reminders: 0, statusChanges: 0, welcomes: 0, errors: 0 });
+  assert.deepEqual(again.body, { reminders: 0, statusChanges: 0, linksResent: 0, welcomes: 0, errors: 0 });
+});
+
+test('tasks: the status is saved even when the reminder email fails, and the reminder is tried again', async () => {
+  const { store, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }] });
+  const failing = await m.runTasks({ ...deps, send: async () => { throw new Error('mail down'); } });
+  assert.equal(failing.body.errors, 1);
+  assert.equal(store.tables.members[0].status, 'Dues due');
+  assert.ok(!store.tables.members[0].remindersSent);
+  const retry = await m.runTasks(deps);
+  assert.equal(retry.body.reminders, 1);
+});
+
+test('tasks: both reminders share one link that stays valid, and a requested link does not cancel it', async () => {
+  const { sent, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }] });
+  await m.runTasks(deps);
+  const firstLink = new URL(sent[0].data.url).searchParams.get('link');
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const asked = new URL(sent[1].data.url).searchParams.get('link');
+  assert.notEqual(asked, firstLink);
+  assert.equal((await m.getDues({ ...deps, token: firstLink })).status, 200);
+  assert.equal((await m.getDues({ ...deps, token: asked })).status, 200);
+  await m.runTasks({ ...deps, now: new Date('2027-01-20T15:00:00Z') });
+  const dayLink = new URL(sent[2].data.url).searchParams.get('link');
+  assert.equal(dayLink, firstLink);
+  assert.equal((await m.getDues({ ...deps, token: firstLink, now: new Date('2027-02-10T15:00:00Z') })).status, 200);
 });
 
 test('tasks key: compared exactly', () => {
@@ -354,4 +537,331 @@ test('lists: every column the server writes exists, and the setup script can cre
   assert.deepEqual(env, ['SHAREPOINT_MEMBERSHIP_SETTINGS_LIST_ID', 'SHAREPOINT_MEMBERSHIP_FEES_LIST_ID', 'SHAREPOINT_MEMBERS_LIST_ID', 'SHAREPOINT_MEMBERSHIP_PAYMENTS_LIST_ID', 'SHAREPOINT_VOLUNTEER_APPLICATIONS_LIST_ID']);
   const cfg = loadConfig(Object.fromEntries(env.map((e) => [e, e.toLowerCase()])));
   assert.deepEqual(Object.values(cfg.membership).slice(1, 6), env.map((e) => e.toLowerCase()));
+});
+
+// ---- review fixes: payments that are safe to retry ----
+
+test('payment: a failed member update or email is finished by the next try, never skipped', async () => {
+  const { store, stripe, sent, deps } = setup();
+  await m.join({ ...deps, body: APPLICANT });
+  const session = paidSession(stripe.sessions[0]);
+  const realUpdate = store.updateMember;
+  store.updateMember = async () => { throw new Error('SharePoint busy'); };
+  await assert.rejects(m.markMembershipPaid({ ...deps, session }));
+  store.updateMember = realUpdate;
+  assert.equal(store.tables.payments.length, 1);
+  assert.equal(store.tables.members[0].status, 'Awaiting payment');
+  await assert.rejects(m.markMembershipPaid({ ...deps, session, send: async () => { throw new Error('mail down'); } }));
+  assert.equal(store.tables.members[0].status, 'Active');
+  assert.ok(!store.tables.payments[0].emailSentAt);
+  await m.markMembershipPaid({ ...deps, session });
+  assert.deepEqual(sent.map((s) => s.kind), ['welcome']);
+  assert.ok(store.tables.payments[0].emailSentAt);
+});
+
+test('payment: a copy of the payment row made by another server is removed', async () => {
+  const { store, stripe, deps } = setup();
+  await m.join({ ...deps, body: APPLICANT });
+  const session = paidSession(stripe.sessions[0]);
+  const realCreate = store.createPayment;
+  store.createPayment = async (record) => { await realCreate(record); return realCreate(record); };
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.payments.length, 1);
+});
+
+test('payment: a late payment for an earlier period never shortens the paid-through date', async () => {
+  const { store, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2029-01-10' }] });
+  const session = { id: 'cs_test_latelatelate1', payment_status: 'paid', status: 'complete', amount_total: 1000, metadata: { kind: 'membership', memberNumber: ACTIVE.number, purpose: 'dues', paymentKind: 'Annual dues', periodThrough: '2028-01-10' } };
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.members[0].duesPaidThrough, '2029-01-10');
+});
+
+test('welcome page: the lookup records the payment but leaves the email to the webhook', async () => {
+  const { store, stripe, sent, deps } = setup();
+  const { body } = await m.join({ ...deps, body: APPLICANT });
+  Object.assign(stripe.sessions[0], paidSession(stripe.sessions[0]));
+  const res = await m.getMemberStatus({ ...deps, number: body.number, sessionId: stripe.sessions[0].id });
+  assert.equal(res.body.paid, true);
+  assert.equal(sent.length, 0);
+  await m.markMembershipPaid({ ...deps, session: stripe.sessions[0] });
+  assert.deepEqual(sent.map((s) => s.kind), ['welcome']);
+  assert.equal(store.tables.payments.length, 1);
+});
+
+// ---- review fixes: dues ----
+
+test('dues page: an open payment page is reused, a paid one is recorded instead of charging twice', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const first = await m.payDues({ ...deps, body: { link } });
+  const second = await m.payDues({ ...deps, body: { link } });
+  assert.equal(second.body.checkoutUrl, first.body.checkoutUrl);
+  assert.equal(stripe.sessions.length, 1);
+  Object.assign(stripe.sessions[0], { payment_status: 'paid', status: 'complete', amount_total: 1000 });
+  const third = await m.payDues({ ...deps, body: { link } });
+  assert.equal(third.status, 409);
+  assert.equal(third.body.code, 'already_paid');
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('dues page: after a renewal is paid, the next year can be paid too', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: new URL(sent[0].data.url).searchParams.get('link') } });
+  await m.markMembershipPaid({ ...deps, session: { ...stripe.sessions[0], payment_status: 'paid', status: 'complete', amount_total: 1000 } });
+  Object.assign(stripe.sessions[0], { payment_status: 'paid', status: 'complete' });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const next = await m.payDues({ ...deps, body: { link: new URL(sent[sent.length - 1].data.url).searchParams.get('link') } });
+  assert.equal(next.status, 201);
+  assert.equal(stripe.sessions[1].metadata.periodThrough, '2029-01-10');
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+});
+
+test('dues: members of a type set to Draft can still renew', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  store.tables.fees[0].status = 'Draft';
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 1);
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  assert.equal((await m.getDues({ ...deps, token: link })).body.cents, 1000);
+  assert.equal((await m.getFees(deps)).body.types.some((t) => t.key === 'individual'), false);
+});
+
+test('dues link: one email for every membership on the address, and none again within 10 minutes', async () => {
+  const members = [0, 1, 2, 3].map((i) => ({ ...ACTIVE, id: String(i + 1), number: `NAACUS-M-ABCDE${'FGHJ'[i]}` }));
+  const { sent, deps } = setup({ members });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].data.links.length, 4);
+  const html = build('duesLink', sent[0].data, { siteUrl: 'https://www.naacus.org', testMode: false }).html;
+  assert.match(html, /NAACUS-M-ABCDEJ/);
+  const again = await m.sendDuesLink({ ...deps, now: new Date(NOW.getTime() + 5 * 60 * 1000), body: { email: ACTIVE.email } });
+  assert.equal(again.status, 202);
+  assert.equal(sent.length, 1);
+  await m.sendDuesLink({ ...deps, now: new Date(NOW.getTime() + 11 * 60 * 1000), body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 2);
+});
+
+test('dues link: a failed email is sent again by the hourly task, with the same link', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-06-10' }] });
+  const failed = await m.sendDuesLink({ ...deps, send: async () => { throw new Error('mail down'); }, body: { email: ACTIVE.email } });
+  assert.equal(failed.status, 202);
+  assert.equal(store.tables.members[0].duesLinkPending, true);
+  const token = store.tables.members[0].duesToken;
+  const report = await m.runTasks(deps);
+  assert.equal(report.body.linksResent, 1);
+  assert.equal(new URL(sent[0].data.url).searchParams.get('link'), token);
+  assert.equal(store.tables.members[0].duesLinkPending, false);
+});
+
+// ---- review fixes: dates ----
+
+test('dates: written to SharePoint at noon UTC, read back as the calendar day; emails accept either', async () => {
+  const { createMembershipStore } = require('../src/members/store');
+  const calls = [];
+  const graph = async (path, opts = {}) => {
+    calls.push({ path, opts });
+    if (opts.method === 'POST') return { id: 7 };
+    return { value: [{ id: 7, fields: { Title: ACTIVE.number, DuesPaidThrough: '2027-01-10T05:00:00Z', DateOfBirth: '1980-03-02T12:00:00Z' } }] };
+  };
+  const s = createMembershipStore(graph, { siteId: 'site', membersListId: 'members' });
+  await s.createMember({ number: ACTIVE.number, duesPaidThrough: '2027-01-10', dateOfBirth: '1980-03-02' });
+  assert.equal(calls[0].opts.body.fields.DuesPaidThrough, '2027-01-10T12:00:00Z');
+  assert.equal(calls[0].opts.body.fields.DateOfBirth, '1980-03-02T12:00:00Z');
+  const row = await s.findMember(ACTIVE.number);
+  assert.equal(row.duesPaidThrough, '2027-01-10');
+  assert.equal(row.dateOfBirth, '1980-03-02');
+  const reminder = build('reminder', { member: { ...ACTIVE, language: 'en', duesPaidThrough: '2027-01-10T05:00:00Z' }, when: 'before', cents: 1000, url: 'https://x' }, { siteUrl: '', testMode: false });
+  assert.match(reminder.subject, /January 10, 2027/);
+});
+
+// ---- safe across servers and retries (review of #152) ----
+
+const linkOf = (mail) => new URL(mail.data.url).searchParams.get('link');
+async function paidDuesSession(deps, sent) {
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: linkOf(sent[sent.length - 1]) } });
+  const s = deps.stripe.sessions[deps.stripe.sessions.length - 1];
+  return { ...s, payment_status: 'paid', status: 'complete', amount_total: 1000 };
+}
+
+test('payment: a member row changed meanwhile is read again, and the later date wins', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const session = await paidDuesSession(deps, sent);
+  const update = store.updateMember.bind(store);
+  let first = true;
+  store.updateMember = async (id, changes, etag) => {
+    if (first && etag) {
+      // Another payment lands between this one's read and its write.
+      first = false;
+      await update(id, { duesPaidThrough: '2030-01-10' });
+    }
+    return update(id, changes, etag);
+  };
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.members[0].duesPaidThrough, '2030-01-10');
+});
+
+test('payment: a receipt another server has claimed is never sent twice', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const session = await paidDuesSession(deps, sent);
+  await m.markMembershipPaid({ ...deps, session, sendEmail: false });
+  const before = sent.length;
+  // Another server claimed it a minute ago and is sending: this try is told to retry.
+  store.tables.payments[0].emailClaimedAt = new Date(NOW.getTime() - 60000).toISOString();
+  await assert.rejects(m.markMembershipPaid({ ...deps, session }), (e) => e.retry === true);
+  // Claimed long ago and never confirmed: taken as sent, not sent again.
+  store.tables.payments[0].emailClaimedAt = new Date(NOW.getTime() - 3600000).toISOString();
+  const r = await m.markMembershipPaid({ ...deps, session });
+  assert.equal(r.handled, true);
+  assert.equal(sent.length, before);
+});
+
+test('payment: of two claims at once, only the one on the unchanged row wins', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const session = await paidDuesSession(deps, sent);
+  await m.markMembershipPaid({ ...deps, session, sendEmail: false });
+  const update = store.updatePayment.bind(store);
+  store.updatePayment = async (id, changes, etag) => {
+    // Another server's claim lands between this one's read and its write.
+    if (changes.emailClaimedAt && etag) await update(id, { emailClaimedAt: NOW.toISOString() });
+    return update(id, changes, etag);
+  };
+  const before = sent.length;
+  await assert.rejects(m.markMembershipPaid({ ...deps, session }), (e) => e.retry === true);
+  assert.equal(sent.length, before);
+});
+
+test('payment: a failed receipt releases its claim, so the retry sends it', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const session = await paidDuesSession(deps, sent);
+  await assert.rejects(m.markMembershipPaid({ ...deps, send: async () => { throw new Error('mail down'); }, session }));
+  assert.equal(store.tables.payments[0].emailClaimedAt, null);
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(sent[sent.length - 1].kind, 'renewed');
+});
+
+test('payment: copies of the row are cleaned up on every try, keeping their marks; a failed delete retries', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const session = await paidDuesSession(deps, sent);
+  await store.createPayment({ number: ACTIVE.number, stripeSessionId: session.id, memberUpdatedAt: '2026-12-27T17:00:00Z' });
+  await store.createPayment({ number: ACTIVE.number, stripeSessionId: session.id });
+  const remove = store.deletePayment.bind(store);
+  store.deletePayment = async () => { throw new Error('SharePoint busy'); };
+  await assert.rejects(m.markMembershipPaid({ ...deps, session }));
+  store.deletePayment = remove;
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.payments.length, 1);
+  assert.equal(store.tables.payments[0].memberUpdatedAt, '2026-12-27T17:00:00Z');
+});
+
+test('payment clears a pending dues-link email, so no new link follows', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE, duesLinkPending: true }] });
+  const session = await paidDuesSession(deps, sent);
+  store.tables.members[0].duesLinkPending = true;
+  await m.markMembershipPaid({ ...deps, session });
+  assert.equal(store.tables.members[0].duesLinkPending, false);
+  const report = await m.runTasks(deps);
+  assert.equal(report.body.linksResent, 0);
+});
+
+test('welcome page: Stripe unreachable, or the member not updated yet, means "ask again"', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const session = await paidDuesSession(deps, sent);
+  Object.assign(stripe.sessions[0], { payment_status: 'paid', status: 'complete', amount_total: 1000 });
+  const retrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async () => { throw new Error('timeout'); };
+  const down = await m.getMemberStatus({ ...deps, number: ACTIVE.number, sessionId: session.id });
+  assert.equal(down.status, 503);
+  assert.equal(down.body.retry, true);
+  stripe.checkout.sessions.retrieve = retrieve;
+  const update = store.updateMember.bind(store);
+  store.updateMember = async () => { throw new Error('SharePoint busy'); };
+  const busy = await m.getMemberStatus({ ...deps, number: ACTIVE.number, sessionId: session.id });
+  assert.equal(busy.status, 503);
+  store.updateMember = update;
+  const ok = await m.getMemberStatus({ ...deps, number: ACTIVE.number, sessionId: session.id });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.paid, true);
+});
+
+test('dues: the earlier payment page unreadable means "try again", never a second page', async () => {
+  const { stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: linkOf(sent[0]) } });
+  stripe.checkout.sessions.retrieve = async () => { throw new Error('timeout'); };
+  const again = await m.payDues({ ...deps, body: { link: linkOf(sent[0]) } });
+  assert.equal(again.status, 503);
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('dues: two requests at once open one payment page, with an idempotency key', async () => {
+  const { stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const keys = [];
+  const create = stripe.checkout.sessions.create;
+  stripe.checkout.sessions.create = async (params, opts) => { keys.push(opts?.idempotencyKey); await new Promise((r) => setTimeout(r, 10)); return create(params); };
+  const [a, b] = await Promise.all([
+    m.payDues({ ...deps, body: { link: linkOf(sent[0]) } }),
+    m.payDues({ ...deps, body: { link: linkOf(sent[0]) } }),
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [201, 503]);
+  assert.equal(stripe.sessions.length, 1);
+  assert.match(keys[0], /^dues-NAACUS-M-ABCDEF-[0-9a-f]{16}$/);
+});
+
+test('dues: a payment recorded from the dues page keeps test mode', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, testMode: true, body: { link: linkOf(sent[0]) } });
+  Object.assign(stripe.sessions[0], { payment_status: 'paid', status: 'complete', amount_total: 1000 });
+  await m.sendDuesLink({ ...deps, now: new Date(NOW.getTime() + 11 * 60000), body: { email: ACTIVE.email } });
+  const r = await m.payDues({ ...deps, testMode: true, body: { link: linkOf(sent[sent.length - 1]) } });
+  assert.equal(r.status, 409);
+  assert.equal(store.tables.payments[0].testMode, true);
+});
+
+test('dues link: asking again keeps the link and gives it 24 hours from the new email', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const later = new Date(NOW.getTime() + 22 * 3600 * 1000);
+  await m.sendDuesLink({ ...deps, now: later, body: { email: ACTIVE.email } });
+  assert.equal(linkOf(sent[1]), linkOf(sent[0]));
+  assert.equal(store.tables.members[0].duesTokenExpires, new Date(later.getTime() + 24 * 3600 * 1000).toISOString());
+});
+
+test('dues link: one paid membership on a shared address doesn\'t hold back the other\'s new link', async () => {
+  const other = { ...ACTIVE, number: 'NAACUS-M-SECOND' };
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }, other] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  // The first membership pays: its link is cancelled.
+  Object.assign(store.tables.members[0], { duesToken: null, duesTokenExpires: null });
+  await m.sendDuesLink({ ...deps, now: new Date(NOW.getTime() + 60000), body: { email: ACTIVE.email } });
+  assert.equal(sent.length, 2);
+});
+
+test('dues link: a failed email is noted before sending and resent as one email for the address', async () => {
+  const other = { ...ACTIVE, number: 'NAACUS-M-SECOND' };
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }, other] });
+  await m.sendDuesLink({ ...deps, send: async () => { throw new Error('mail down'); }, body: { email: ACTIVE.email } });
+  assert.deepEqual(store.tables.members.map((r) => r.duesLinkPending), [true, true]);
+  assert.ok(store.tables.members.every((r) => !r.duesLinkSentAt));
+  const report = await m.runTasks(deps);
+  assert.equal(report.body.linksResent, 1);
+  const mails = sent.filter((s) => s.kind === 'duesLink');
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].data.links.length, 2);
+  assert.deepEqual(store.tables.members.map((r) => r.duesLinkPending), [false, false]);
+});
+
+test('dues: cancelling at Stripe comes back to the same pay page', async () => {
+  const { stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: linkOf(sent[0]) } });
+  const back = new URL(stripe.sessions[0].cancel_url);
+  assert.equal(back.pathname, '/dues-registration');
+  assert.equal(back.searchParams.get('cancelled'), '1');
+  assert.equal(back.searchParams.get('link'), linkOf(sent[0]));
 });

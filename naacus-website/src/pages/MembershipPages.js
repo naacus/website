@@ -5,7 +5,7 @@ import { makeStyles, shorthands } from '@fluentui/react-components';
 import { Button, Eyebrow, Field } from '../components/ui';
 import useNoIndex from '../components/registration/useNoIndex';
 import {
-  fetchDues, fetchMemberStatus, formatDay, formatMoney, payDues, requestDuesLink,
+  fetchDues, fetchMemberStatus, formatDay, formatMoney, pageLookup, payDues, requestDuesLink,
 } from '../services/membershipApi';
 
 /**
@@ -105,8 +105,7 @@ export function MembershipWelcomePage() {
   const styles = useStyles();
   const [params] = useSearchParams();
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
-  const number = params.get('member') || '';
-  const session = params.get('session') || '';
+  const { member: number, session } = pageLookup('naacusMemberLookup', params, ['member', 'session']);
   const [state, setState] = useState({ phase: 'checking' });
   useNoIndex();
 
@@ -127,7 +126,10 @@ export function MembershipWelcomePage() {
         if (tries >= POLL_TRIES) { setState({ phase: 'slow', data }); return; }
         timer = setTimeout(check, POLL_MS);
       } catch (error) {
-        if (live) setState({ phase: error.status === 404 ? 'notFound' : 'error' });
+        if (!live) return;
+        // "Ask again" (Stripe slow to answer, or the payment still being recorded): keep checking.
+        if (error.status === 503 && tries < POLL_TRIES) { timer = setTimeout(check, POLL_MS); return; }
+        setState({ phase: error.status === 404 ? 'notFound' : 'error' });
       }
     };
     check();
@@ -185,7 +187,7 @@ export function MembershipWelcomePage() {
 export function DuesPage() {
   const [params] = useSearchParams();
   useLinkLanguage(params);
-  const link = params.get('link');
+  const { link } = pageLookup('naacusDuesLink', params, ['link']);
   return link ? <PayDues link={link} /> : <AskForLink cancelled={params.has('cancelled')} />;
 }
 
@@ -227,7 +229,11 @@ function AskForLink({ cancelled }) {
           </div>
           {error && <p className={styles.alert} role="alert">{error}</p>}
           {phase === 'sent' ? (
-            <div className={styles.banner} role="status"><Tick /><span>{t('membership.dues.sent')}</span></div>
+            <>
+              <div className={styles.banner} role="status"><Tick /><span>{t('membership.dues.sent')}</span></div>
+              {/* Members from before the online list, or with another address on file, are helped by email. */}
+              <p className={styles.fine}>{t('membership.dues.noEmail')}</p>
+            </>
           ) : (
             <div className={styles.actions}>
               <Button variant="primary" type="submit" disabled={phase === 'sending'}>{t('membership.dues.send')}</Button>
@@ -250,6 +256,13 @@ function PayDues({ link }) {
   const [paying, setPaying] = useState(false);
   useNoIndex();
 
+  // Back from Stripe, the browser may show this page from its cache: let the button work again.
+  useEffect(() => {
+    const onShow = (event) => { if (event.persisted) setPaying(false); };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   useEffect(() => {
     let live = true;
     fetchDues(link)
@@ -265,7 +278,8 @@ function PayDues({ link }) {
       window.location.assign(checkoutUrl);
     } catch (error) {
       setPaying(false);
-      setState((s) => ({ ...s, payError: error.status === 404 ? t('membership.dues.expiredText') : t('membership.join.errors.unavailable') }));
+      const message = error.code === 'already_paid' ? 'membership.dues.alreadyPaid' : error.status === 404 ? 'membership.dues.expiredText' : 'membership.join.errors.unavailable';
+      setState((s) => ({ ...s, payError: t(message) }));
     }
   };
 

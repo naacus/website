@@ -35,4 +35,10 @@ jobs:
             -H "x-tasks-key: $TASKS_KEY" -H 'Content-Type: application/json' -d '{}' \
             https://www.naacus.org/api/membership/tasks)
           echo "HTTP $status: $(cat result.json)" >> "$GITHUB_STEP_SUMMARY"
-          [ "$status" = "200" ]
+          [ "$status" = "200" ] || exit 1
+          # A run with failed emails or SharePoint updates turns the job red, so someone looks.
+          errors=$(jq -r '.errors // 1' result.json)
+          if [ "$errors" != "0" ]; then
+            echo "$errors task(s) failed: see the Azure Functions log." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

@@ -120,7 +120,11 @@ const TEXT = {
 };
 
 const langOf = (code) => (code === 'fr' ? 'fr' : 'en');
-const longDate = (day, lang) => (day ? new Date(`${day}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' }) : '');
+// Takes YYYY-MM-DD, or an instant SharePoint returns for that day (its date part is used).
+const longDate = (day, lang) => {
+  const d = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}/.test(day) ? day.slice(0, 10) : null;
+  return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' }) : '';
+};
 const money = (cents, lang) => new Intl.NumberFormat(lang === 'fr' ? 'fr-CA' : 'en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 
 const para = (html, style = '') => `<p style="margin:0 0 16px;${style}">${html}</p>`;
@@ -171,7 +175,12 @@ function build(kind, data, { siteUrl, testMode }) {
   }
   if (kind === 'duesLink') {
     const m = data.member;
-    const body = para(escapeHtml(t.hello(m.firstName))) + para(escapeHtml(t.link.intro)) + button(data.url, t.link.button)
+    // One email for every membership on this address: a button per member number when there are several.
+    const links = data.links?.length ? data.links : [{ number: m.number, url: data.url }];
+    const buttons = links.length === 1
+      ? button(links[0].url, t.link.button)
+      : links.map((l) => button(l.url, `${t.link.button} · ${l.number}${l.groupName ? ` · ${l.groupName}` : ''}`)).join('');
+    const body = para(escapeHtml(t.hello(m.firstName))) + para(escapeHtml(t.link.intro)) + buttons
       + para(escapeHtml(t.link.ignore), 'color:#5b6078;font-size:15px') + end;
     return { to: m.email, subject: subjectPrefix + t.link.subject, html: brandedEmail({ lang, title: t.link.title, body, recipient: m.email }) };
   }
