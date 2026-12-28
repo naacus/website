@@ -384,7 +384,7 @@ test('dues: a page Stripe made but whose answer was lost is closed before anothe
 
 test('dues: a paid session not yet applied blocks a second charge, even after the period moved', async () => {
   const lapsed = { ...ACTIVE, status: 'Lapsed', duesPaidThrough: '2026-06-01' };
-  const { store, stripe, sent, deps } = setup({ members: [lapsed] });
+  const { stripe, sent, deps } = setup({ members: [lapsed] });
   await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
   const link = new URL(sent[0].data.url).searchParams.get('link');
   await m.payDues({ ...deps, body: { link } });
