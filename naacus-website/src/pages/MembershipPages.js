@@ -274,15 +274,21 @@ function PayDues({ link }) {
   const pay = async () => {
     setPaying(true);
     try {
-      const { checkoutUrl } = await payDues(link, state.data.cents);
+      const { checkoutUrl } = await payDues(link, state.data);
       window.location.assign(checkoutUrl);
     } catch (error) {
-      setPaying(false);
-      if (error.code === 'price_changed' && Number.isInteger(error.cents)) {
-        // The new amount replaces the old on the page and button: paying again confirms it.
-        setState((s) => ({ ...s, data: { ...s.data, cents: error.cents }, payError: t('membership.dues.priceChanged') }));
+      if (error.code === 'price_changed') {
+        // The whole quote is read again (amount, dates): paying again confirms the new one.
+        try {
+          const data = await fetchDues(link);
+          setState({ phase: 'ready', data, payError: t('membership.dues.priceChanged') });
+        } catch (reload) {
+          setState(reload.status === 404 ? { phase: 'expired' } : (s) => ({ ...s, payError: t('membership.join.errors.unavailable') }));
+        }
+        setPaying(false);
         return;
       }
+      setPaying(false);
       const message = error.code === 'already_paid' ? 'membership.dues.alreadyPaid' : error.status === 404 ? 'membership.dues.expiredText' : 'membership.join.errors.unavailable';
       setState((s) => ({ ...s, payError: t(message) }));
     }

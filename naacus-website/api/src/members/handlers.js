@@ -372,19 +372,25 @@ async function issueDuesLink(store, member, now, extra = {}, stillWanted = () =>
   });
 }
 
-/** One email with a link for each membership on the address (one button per member number). */
-async function emailDuesLinks({ config, store, send, members, now, extra = () => ({}), lang, stillWanted }) {
+/**
+ * One email with a link for each membership on the address (one button per member number).
+ * lang: the language asked for on the page; without one (hourly resend), the language of the
+ * first membership that gets a link.
+ */
+async function emailDuesLinks({ config, store, send, members, now, extra = () => ({}), lang: asked = null, stillWanted }) {
   const links = [];
   for (const found of members) {
     // The email still to send is noted with the link, so the hourly task resends it if this stops.
     // eslint-disable-next-line no-await-in-loop
     const token = await issueDuesLink(store, found, now, { duesLinkPending: true, ...extra(found) }, stillWanted && ((row) => stillWanted(found, row)));
     if (!token) continue;
-    links.push({ id: found.id, number: found.number, groupName: found.groupName || '', url: duesUrl(config.siteUrl, token, lang) });
+    links.push({ id: found.id, number: found.number, groupName: found.groupName || '', token });
   }
   if (!links.length) return 0;
   // Greets the member of the first link in the email (a membership left out isn't named).
   const greeted = members.find((m) => m.id === links[0].id) || members[0];
+  const lang = asked || (greeted.language === 'fr' ? 'fr' : 'en');
+  links.forEach((l) => { l.url = duesUrl(config.siteUrl, l.token, lang); delete l.token; });
   await send('duesLink', { member: { ...greeted, language: lang }, url: links[0].url, links });
   // Sent: clear the note and start the 10-minute pause.
   await Promise.all(links.map((l) => store.updateMember(l.id, { duesLinkPending: false, duesLinkSentAt: now.toISOString() })));
@@ -484,9 +490,11 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   if (!member) return LINK_GONE;
   const plan = await renewalFor(store, member, now);
   if (!plan) return LINK_GONE;
-  // Charged only at the amount the member was shown: dues changed since the page loaded send the
-  // new amount back, to be confirmed before any page is opened or reused.
-  if (body?.cents !== plan.cents) return { status: 409, body: { code: 'price_changed', cents: plan.cents } };
+  // Charged only for the quote the member was shown (amount and renewal date): a change since the
+  // page loaded sends it back, to be confirmed before any page is opened or reused.
+  if (body?.cents !== plan.cents || body?.through !== plan.periodThrough) {
+    return { status: 409, body: { code: 'price_changed', cents: plan.cents, newThrough: plan.periodThrough } };
+  }
   const lang = member.language === 'fr' ? 'fr' : 'en';
   // One payable page at a time: an open one for the same period is reused; a paid one is recorded.
   const reserved = /^pending:([^|]+)\|/.exec(member.stripeSessionId || '');
@@ -671,7 +679,7 @@ async function runTasks({ config, store, send, now = new Date(), log = () => {} 
       if (!group.length) continue;
       // eslint-disable-next-line no-await-in-loop
       const sentLinks = await emailDuesLinks({
-        config, store, send, members: group, now, lang: group[0].language === 'fr' ? 'fr' : 'en',
+        config, store, send, members: group, now, // in the language of the first membership that gets a link
         // A payment saved meanwhile (paid-through moved, or status no longer renewable) stops it.
         stillWanted: (read, row) => dateOnly(row.duesPaidThrough) === dateOnly(read.duesPaidThrough) && RENEWABLE.includes(row.status),
       });

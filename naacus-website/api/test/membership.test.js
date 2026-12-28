@@ -10,7 +10,7 @@ const m = {
   async payDues(args) {
     if (!args.body?.link || 'cents' in args.body) return handlers.payDues(args);
     const shown = await handlers.getDues({ ...args, token: args.body.link });
-    return handlers.payDues({ ...args, body: { ...args.body, cents: shown.body?.cents } });
+    return handlers.payDues({ ...args, body: { ...args.body, cents: shown.body?.cents, through: shown.body?.newThrough } });
   },
 };
 const dues = require('../src/members/dues');
@@ -465,8 +465,8 @@ test('dues: an open page at an old amount is closed when the committee changed t
 
 test('tasks: a resend greets the member of the first link it carries', async () => {
   const rows = [
-    { ...ACTIVE, firstName: 'Joseph', duesLinkPending: true },
-    { ...ACTIVE, number: 'NAACUS-M-GHJKLM', firstName: 'Ada', duesLinkPending: true },
+    { ...ACTIVE, firstName: 'Joseph', language: 'en', duesLinkPending: true },
+    { ...ACTIVE, number: 'NAACUS-M-GHJKLM', firstName: 'Ada', language: 'fr', duesLinkPending: true },
   ];
   const { store, sent, deps } = setup({ members: rows });
   // Joseph paid between the read and his link.
@@ -480,6 +480,9 @@ test('tasks: a resend greets the member of the first link it carries', async () 
   assert.equal(mail.length, 1);
   assert.deepEqual(mail[0].data.links.map((l) => l.number), ['NAACUS-M-GHJKLM']);
   assert.equal(mail[0].data.member.firstName, 'Ada');
+  // In Ada's language, not that of the membership left out.
+  assert.equal(mail[0].data.member.language, 'fr');
+  assert.match(mail[0].data.links[0].url, /&lang=fr$/);
 });
 
 // ---- volunteers ----
@@ -928,14 +931,16 @@ test('dues: a page showing an old amount gets the new one back and opens nothing
   const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
   await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
   const link = new URL(sent[0].data.url).searchParams.get('link');
-  const shown = (await m.getDues({ ...deps, token: link })).body.cents;
+  const shown = (await m.getDues({ ...deps, token: link })).body;
   store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
-  const stale = await handlers.payDues({ ...deps, body: { link, cents: shown } });
+  const stale = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
   assert.equal(stale.status, 409);
-  assert.deepEqual(stale.body, { code: 'price_changed', cents: 1500 });
+  assert.deepEqual(stale.body, { code: 'price_changed', cents: 1500, newThrough: shown.newThrough });
   assert.equal((await handlers.payDues({ ...deps, body: { link } })).body.code, 'price_changed');
+  // The right amount with an old renewal date is refused too.
+  assert.equal((await handlers.payDues({ ...deps, body: { link, cents: 1500, through: '2020-12-31' } })).body.code, 'price_changed');
   assert.equal(stripe.sessions.length, 0);
-  const confirmed = await handlers.payDues({ ...deps, body: { link, cents: 1500 } });
+  const confirmed = await handlers.payDues({ ...deps, body: { link, cents: 1500, through: shown.newThrough } });
   assert.equal(confirmed.status, 201);
   assert.equal(stripe.sessions.length, 1);
 });
@@ -943,7 +948,7 @@ test('dues: a page showing an old amount gets the new one back and opens nothing
 test('payments: the SharePoint store marks only unique-column refusals as duplicates', async () => {
   const reply = (status, body) => ({ ok: status < 300, status, headers: { get: () => null }, json: async () => body });
   const answers = [];
-  const fetchImpl = async (url) => (String(url).includes('login.microsoftonline.com')
+  const fetchImpl = async (url) => (new URL(url).hostname === 'login.microsoftonline.com'
     ? reply(200, { access_token: 't', expires_in: 3600 })
     : answers.shift());
   const graph = createGraphClient({ tenantId: 'x', clientId: 'y', clientSecret: 'z' }, fetchImpl, { wait: async () => {} });
