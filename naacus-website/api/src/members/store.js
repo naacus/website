@@ -145,6 +145,15 @@ function graphList(graph, siteId, listId, map) {
     async findOne(column, value) {
       return (await query(`fields/${column} eq ${literal(value)}`, 5))[0] || null;
     },
+    // One row by its SharePoint id; null when it no longer exists.
+    async get(id) {
+      try {
+        return fromItem(map, await graph(`${items}/${encodeURIComponent(id)}?$expand=fields($select=${select})`));
+      } catch (error) {
+        if (error.status === 404) return null;
+        throw error;
+      }
+    },
     async create(record) {
       try {
         const item = await graph(items, { method: 'POST', body: { fields: toFields(map, record) } });
@@ -186,6 +195,8 @@ function createMembershipStore(graph, cfg) {
     listFees: () => fees.query(''),
     listSettings: () => (cfg.settingsListId ? settings.query('') : Promise.resolve([])),
     findMember: (number) => members.findOne('Title', number),
+    // The same row read again by id (never another member with the same number).
+    getMember: (id) => members.get(id),
     findMembersByEmail: (email) => members.query(`fields/Email eq ${literal(email)}`, 20),
     // A member can hold two links at once: one they asked for, one from a reminder.
     findMemberByToken: async (token) => (await members.findOne('DuesToken', token)) || members.findOne('ReminderToken', token),
@@ -235,6 +246,7 @@ function createMemoryMembershipStore({ fees = [], settings = [], members = [], p
     async listFees() { return fees.map(copy('fees')); },
     async listSettings() { return settings.map(copy('settings')); },
     async findMember(number) { return M(members.find((r) => r.number === number)); },
+    async getMember(id) { return M(members.find((r) => r.id === id)); },
     async findMembersByEmail(email) { return members.filter((r) => r.email === email).map(M); },
     async findMemberByToken(token) { return M(members.find((r) => r.duesToken === token || r.reminderToken === token)); },
     async listMembersByStatus(statuses) { return members.filter((r) => statuses.includes(r.status)).map(M); },

@@ -1320,3 +1320,41 @@ test('dues: a new page opened by another request while the old one closes answer
   const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
   assert.equal(again.body.code, 'unavailable');
 });
+
+test('dues: another member with the same number keeps their open page when this link goes', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  // A second row with the same number (a data-entry duplicate) has its own open page, listed first.
+  const other = await stripe.checkout.sessions.create({ mode: 'payment', client_reference_id: ACTIVE.number, metadata: { purpose: 'dues' }, line_items: [] });
+  store.tables.members.unshift({ ...store.tables.members[0], id: 'dup', email: 'other@example.com', duesToken: null, reminderToken: null, stripeSessionId: other.id });
+  const retrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async (id) => {
+    const found = await retrieve(id);
+    store.tables.members.find((r) => r.id !== 'dup').status = 'Cancelled';
+    return found;
+  };
+  const page = await m.getDues({ ...deps, token: link });
+  assert.deepEqual([page.status, page.body.code], [404, 'link_expired']);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions.find((x) => x.id === other.id).status, 'open');
+});
+
+test('dues: a link used up while Stripe makes the page closes that page and releases the reservation', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  const create = stripe.checkout.sessions.create;
+  stripe.checkout.sessions.create = async (...args) => {
+    const made = await create(...args);
+    store.tables.members[0].status = 'Cancelled'; // cancelled meanwhile
+    return made;
+  };
+  const res = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.deepEqual([res.status, res.body.code], [404, 'link_expired']);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, null);
+});

@@ -430,13 +430,18 @@ async function sendDuesLink({ config, store, send, body, now = new Date(), log =
   return answer;
 }
 
+/** Whether this member row still honours the link: renewable, and the link theirs and not expired. */
+function linkValidFor(member, token, now) {
+  if (!member || !RENEWABLE.includes(member.status)) return false;
+  const asked = member.duesToken === token && isLive(member.duesTokenExpires, now);
+  const reminded = member.reminderToken === token && isLive(member.reminderTokenExpires, now);
+  return asked || reminded;
+}
+
 async function memberFromLink(store, token, now) {
   if (!TOKEN_RE.test(token || '')) return null;
   const member = await store.findMemberByToken(token);
-  if (!member || !RENEWABLE.includes(member.status)) return null;
-  const asked = member.duesToken === token && isLive(member.duesTokenExpires, now);
-  const reminded = member.reminderToken === token && isLive(member.reminderTokenExpires, now);
-  return asked || reminded ? member : null;
+  return linkValidFor(member, token, now) ? member : null;
 }
 
 async function renewalFor(store, member, now) {
@@ -533,7 +538,7 @@ async function settleWithoutPlan({ stripe, store, member, now, testMode, log = (
     if (minutesSince(reserved[1], now) < RESERVE_MINUTES) return UNAVAILABLE;
     try {
       await closeAttempt(stripe, member, id);
-      const fresh = await store.findMember(member.number);
+      const fresh = await store.getMember(member.id);
       if (fresh?.stripeSessionId === id) await store.updateMember(fresh.id, { stripeSessionId: null }, fresh.etag);
     } catch (error) {
       log(`dues: earlier attempt for ${member.number} not closed: ${error.message}`);
@@ -572,11 +577,11 @@ async function settleWithoutPlan({ stripe, store, member, now, testMode, log = (
 
 /**
  * The link went (used up or membership ended) while Stripe answered: the member row is read again
- * by its number, and its current page or reservation is settled or closed, as well as the page the
+ * by its id, and its current page or reservation is settled or closed, as well as the page the
  * request started from, so nothing stays payable. Returns a reply.
  */
 async function settleGone({ stripe, store, member, now, testMode, log }) {
-  const current = await store.findMember(member.number);
+  const current = await store.getMember(member.id);
   if (current && current.stripeSessionId && current.stripeSessionId !== member.stripeSessionId) {
     const reply = await settleWithoutPlan({ stripe, store, member: current, now, testMode, log });
     if (reply) return reply;
@@ -750,7 +755,7 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       await closeAttempt(stripe, member, attempt);
       // Put back only while this attempt still holds the row: a page saved since by another
       // request is kept.
-      const fresh = await store.findMember(member.number);
+      const fresh = await store.getMember(member.id);
       if (fresh?.stripeSessionId === attempt) {
         await store.updateMember(fresh.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null }, fresh.etag);
       }
@@ -762,8 +767,16 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   // Saved only while this request still holds the reservation. If it can't be saved, the page is
   // closed: its address was never given to anyone, so no second payable page is left open.
   try {
-    const fresh = await store.findMember(member.number);
+    const fresh = await store.getMember(member.id);
     if (fresh?.stripeSessionId !== attempt) throw Object.assign(new Error('reservation taken over'), { conflict: true });
+    // The link used up or the membership ended while Stripe made the page: it is closed and the
+    // reservation released, never handed out.
+    if (!linkValidFor(fresh, body.link, now)) {
+      await stripe.checkout.sessions.expire(session.id);
+      await store.updateMember(fresh.id, { stripeSessionId: null }, fresh.etag).catch(() => {});
+      log(`dues: link for ${member.number} gone while opening the page; closed`);
+      return LINK_GONE;
+    }
     // The dues may have changed while Stripe made the page: a page at an old quote is never handed out.
     const latest = await renewalFor(store, fresh, now);
     if (!latest || latest.cents !== plan.cents || latest.periodThrough !== plan.periodThrough) {
