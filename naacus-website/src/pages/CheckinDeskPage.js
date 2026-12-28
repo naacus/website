@@ -310,6 +310,9 @@ export default function CheckinDeskPage() {
 
   // Home and the arrivals list each start with an empty search (links and Back alike).
   useEffect(() => { setQuery(''); setKept(new Set()); }, [listView]);
+  // Home, the list and each registration only differ by their query, which the site's own
+  // scroll reset ignores: each screen opens at the top.
+  useEffect(() => { window.scrollTo(0, 0); }, [listView, number]);
 
   const found = useCallback((scanned) => { setScanning(false); setCamera(null); navigate(`${CHECKIN_PATH}?r=${scanned}`); }, [navigate]);
   const failed = useCallback((kind) => { setScanning(false); setCamera(kind); }, []);
