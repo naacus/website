@@ -380,3 +380,25 @@ test('activity: "only me" is chosen before the limit, and a cut list says so', a
   assert.deepEqual(mine.body.activity.map((a) => a.id), ['mine']);
   assert.equal(mine.body.truncated, false);
 });
+
+test('activity: a slow log write doesn\'t hold up the save', async () => {
+  const logged = [];
+  const store = { appendCheckinLog: () => new Promise((resolve) => { setTimeout(resolve, 200); }) };
+  const started = Date.now();
+  await desk.record(store, { action: 'checkedIn', person: 'P', orderNumber: 'N' }, (m) => logged.push(m), 20);
+  assert.ok(Date.now() - started < 150);
+  assert.match(logged[0], /check-in log slow/);
+});
+
+test('activity: lines saved before a failure are logged; the failed one is not', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const first = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  const real = store.setItemPickedUp.bind(store);
+  let calls = 0;
+  store.setItemPickedUp = async (...args) => { calls += 1; if (calls === 2) throw Object.assign(new Error('Graph PATCH failed: 503'), { status: 503 }); return real(...args); };
+  await assert.rejects(desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { itemsGiven: true } }));
+  const activity = (await desk.listActivity({ store, principal: volunteer })).body.activity;
+  assert.equal(activity.length, 1);
+  assert.equal(activity[0].action, 'itemHandedOut');
+});

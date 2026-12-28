@@ -478,7 +478,15 @@ export default function CheckinDeskPage() {
     if (access.state !== 'ready' || !activityView) return undefined;
     let live = true;
     setActivity(null);
-    const read = () => fetchActivity(activityWho === 'mine').then((a) => { if (live) setActivity(a); }).catch(() => { if (live) setActivity((a) => a || { error: true }); });
+    // Each read has a number: an answer for an earlier read never replaces a newer one.
+    let seq = 0;
+    let shown = 0;
+    const read = () => {
+      const mine = ++seq;
+      fetchActivity(activityWho === 'mine').then((a) => {
+        if (live && mine > shown) { shown = mine; setActivity(a); }
+      }).catch(() => { if (live && mine > shown) setActivity((a) => a || { error: true }); });
+    };
     read();
     const timer = window.setInterval(() => { if (navigator.onLine !== false) read(); }, REFRESH_MS);
     return () => { live = false; window.clearInterval(timer); };
@@ -648,7 +656,10 @@ export default function CheckinDeskPage() {
   );
 
   let body;
-  if (access.state === 'loading' || (access.state === 'ready' && people === null && !loadError)) {
+  // Activity has its own loading and error states: it doesn't wait for the attendee list.
+  if (access.state === 'ready' && activityView) {
+    body = activityScreen();
+  } else if (access.state === 'loading' || (access.state === 'ready' && people === null && !loadError)) {
     body = message(k('loading'));
   } else if (access.state === 'signin') {
     body = message(k('signInTitle'), k('signInText'), <Button href={loginUrl(here)}>{k('signIn')}</Button>);
@@ -662,8 +673,6 @@ export default function CheckinDeskPage() {
     body = arrivals();
   } else if (itemsView) {
     body = allItems();
-  } else if (activityView) {
-    body = activityScreen();
   } else {
     body = home();
   }
@@ -1150,7 +1159,8 @@ export default function CheckinDeskPage() {
           <p className={styles.banner} style={{ margin: '0 auto', fontWeight: 600 }}>{`✓ ${k('backOnline')}`}</p>
         </div>
       )}
-      {access.state === 'ready' && people !== null && !loadError && navBar}
+      {/* Always there once signed in: its links don't depend on the attendee list. */}
+      {access.state === 'ready' && navBar}
       {body}
       {scanning && <CheckinScanner onFound={found} onFail={failed} onClose={closeScan} onSearch={searchInstead} />}
     </>

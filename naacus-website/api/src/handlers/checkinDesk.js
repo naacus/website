@@ -74,13 +74,18 @@ const SUMMARY = {
  * One row in the Check-in log (who, what, when), after the change is saved. Never stops the save:
  * a log that can't be written leaves the check-in or hand-out as it is.
  */
-async function record(store, entry, log = () => {}) {
+const LOG_WAIT_MS = 3000;
+async function record(store, entry, log = () => {}, waitMs = LOG_WAIT_MS) {
   if (!store.appendCheckinLog) return;
-  try {
-    await store.appendCheckinLog({ ...entry, summary: SUMMARY[entry.action](entry) });
-  } catch (error) {
-    log(`check-in log not written (${entry.action} ${entry.orderNumber}): ${error.message}`);
+  let timer;
+  // The save is answered within waitMs even if SharePoint is slow: the write goes on meanwhile.
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), waitMs); });
+  const write = store.appendCheckinLog({ ...entry, summary: SUMMARY[entry.action](entry) })
+    .catch((error) => log(`check-in log not written (${entry.action} ${entry.orderNumber}): ${error.message}`));
+  if (await Promise.race([write.then(() => 'done'), late]) === 'late') {
+    log(`check-in log slow (${entry.action} ${entry.orderNumber}): answered before it finished`);
   }
+  clearTimeout(timer);
 }
 
 const firstPerson = (people) => people.reduce((a, p) => (!a || Number(p.position) < Number(a.position) ? p : a), null);
@@ -193,10 +198,22 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
     // Every line follows, even when the flag already says so (some lines handed out, flag still
     // off): an app version from before item-by-item hand-out.
     const lines = (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven);
-    linesChanged = lines.length;
-    for (const line of lines) {
-      // eslint-disable-next-line no-await-in-loop
-      await store.setItemPickedUp(line.id, body.itemsGiven, principal.email);
+    try {
+      for (const line of lines) {
+        // eslint-disable-next-line no-await-in-loop
+        await store.setItemPickedUp(line.id, body.itemsGiven, principal.email);
+        linesChanged += 1;
+      }
+    } catch (error) {
+      // The lines saved before the failure keep their trace; the ones that failed get none.
+      for (const line of lines.slice(0, linesChanged)) {
+        // eslint-disable-next-line no-await-in-loop
+        await record(store, {
+          at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '',
+          item: `${line.quantity} × ${line.label}`, action: body.itemsGiven ? 'itemHandedOut' : 'itemUndone',
+        }, log);
+      }
+      throw error;
     }
   }
   if (Object.keys(patch).length) await store.updateCheckin(id, patch);
@@ -263,5 +280,6 @@ async function listActivity({ store, principal, mine = false, now = Date.now() }
 const clearVolunteerCache = (store) => volunteerCache.delete(store);
 
 module.exports = {
+  record,
   principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, updateItemLine, listActivity, clearVolunteerCache, VOLUNTEER_SETTING,
 };
