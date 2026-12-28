@@ -491,10 +491,10 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   const plan = await renewalFor(store, member, now);
   if (!plan) return LINK_GONE;
   // Charged only for the quote the member was shown (amount and renewal date): a change since the
-  // page loaded sends it back, to be confirmed before any page is opened or reused.
-  if (body?.cents !== plan.cents || body?.through !== plan.periodThrough) {
-    return { status: 409, body: { code: 'price_changed', cents: plan.cents, newThrough: plan.periodThrough } };
-  }
+  // page loaded sends it back, to be confirmed before any page is opened or reused. A payment
+  // already made is recorded first, whatever the quote.
+  const quoteChanged = body?.cents !== plan.cents || body?.through !== plan.periodThrough;
+  const priceChanged = { status: 409, body: { code: 'price_changed', cents: plan.cents, newThrough: plan.periodThrough } };
   const lang = member.language === 'fr' ? 'fr' : 'en';
   // One payable page at a time: an open one for the same period is reused; a paid one is recorded.
   const reserved = /^pending:([^|]+)\|/.exec(member.stripeSessionId || '');
@@ -531,6 +531,7 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
       return { status: 409, body: { code: 'already_paid' } };
     }
+    if (quoteChanged) return priceChanged;
     // Reused only at today's amount: dues the committee changed since close the old page (below).
     const previousCents = previous?.amount_total ?? (previous?.line_items || []).reduce((n, l) => n + (l.price_data?.unit_amount || 0) * (l.quantity || 1), 0);
     if (previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough
@@ -546,6 +547,7 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       }
     }
   }
+  if (quoteChanged) return priceChanged;
   // Reserve the attempt on the member row: of two requests at once, only one write succeeds.
   const attempt = `pending:${now.toISOString()}|${crypto.randomBytes(8).toString('hex')}`;
   try {

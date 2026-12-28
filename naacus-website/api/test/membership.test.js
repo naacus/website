@@ -968,3 +968,18 @@ test('payments: the SharePoint store marks only unique-column refusals as duplic
   assert.equal(server.duplicate, undefined);
   assert.equal(await attempt(201, { id: '7' }), null);
 });
+
+test('dues: a payment made at the old amount is recorded, not refused as a changed quote', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  // Paid at Stripe, the webhook not in yet; the committee then changes the dues.
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_paid');
+  assert.equal(stripe.sessions.length, 1);
+});
