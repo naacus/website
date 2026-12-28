@@ -10,6 +10,7 @@
  *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site>
  *   node scripts/provision-sharepoint.js --site … --newsletter   (the 3 newsletter lists instead)
  *   node scripts/provision-sharepoint.js --site … --membership   (the 5 membership and volunteer lists)
+ *   node scripts/provision-sharepoint.js --site … --website      (Speakers, Questions and answers, ShowRegisterButton)
  *
  * It signs in as the website's app registration, from three environment variables that the
  * admin sets in their own terminal (never in a file, never in chat):
@@ -26,7 +27,10 @@ const { LISTS, graphColumn } = require('../src/store/schema');
 const { NEWSLETTER_LISTS } = require('../src/newsletter/schema');
 const { MEMBERSHIP_LISTS } = require('../src/members/schema');
 
-const REGISTRATION_LISTS = LISTS;
+const WEBSITE_KEYS = ['speakers', 'faq'];
+const REGISTRATION_LISTS = LISTS.filter((list) => !WEBSITE_KEYS.includes(list.key));
+// The conference page's content, plus Registration settings for its ShowRegisterButton row.
+const WEBSITE_LISTS = LISTS.filter((list) => list.key === 'settings' || WEBSITE_KEYS.includes(list.key));
 const envName = (key) => `SHAREPOINT_${key.replace(/([A-Z])/g, '_$1').toUpperCase()}_LIST_ID`;
 
 function parseSite(siteUrl) {
@@ -163,6 +167,7 @@ async function main() {
   let lists = REGISTRATION_LISTS;
   if (args.includes('--newsletter')) lists = NEWSLETTER_LISTS;
   if (args.includes('--membership')) lists = MEMBERSHIP_LISTS;
+  if (args.includes('--website')) lists = WEBSITE_LISTS;
   if (!siteUrl) {
     console.error('Usage: node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> [--dry-run]');
     process.exit(2);
@@ -196,4 +201,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { provision, parseSite, envName };
+module.exports = { provision, parseSite, envName, WEBSITE_LISTS };

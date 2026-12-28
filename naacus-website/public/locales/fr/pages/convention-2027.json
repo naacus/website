@@ -162,19 +162,7 @@
     "speakers": {
       "eyebrow": "Intervenants et célébrants",
       "title": "Ceux qui nous guideront",
-      "lede": "Le discours d’ouverture et les messes d’ouverture et de clôture du Congrès national NAACUS 2027.",
-      "keynote": {
-        "role": "Conférencier principal",
-        "title": "Curé d’Our Lady of Perpetual Help, archidiocèse de Washington, et consultant pour les catholiques africains aux États-Unis."
-      },
-      "openingMass": {
-        "role": "Messe d’ouverture",
-        "title": "Évêque de Saint Thomas (îles Vierges américaines) et évêque référent pour les catholiques africains aux États-Unis."
-      },
-      "closingMass": {
-        "role": "Messe de clôture",
-        "title": "Évêque auxiliaire de Philadelphie, archidiocèse de Philadelphie."
-      }
+      "lede": "Le discours d’ouverture et les messes d’ouverture et de clôture du Congrès national NAACUS 2027."
     },
     "stay": {
       "eyebrow": "Hébergement",
@@ -220,41 +208,7 @@
     },
     "faq": {
       "eyebrow": "Questions",
-      "title": "Questions fréquentes",
-      "contactPage": "page de contact",
-      "when": {
-        "q": "Quand et où a lieu la conférence ?",
-        "a": "Du jeudi 29 juillet au dimanche 1er août 2027, à Neumann University, 1 Neumann Drive, Aston (Pennsylvanie) 19014, dans la région de Philadelphie."
-      },
-      "registration": {
-        "q": "Quand les inscriptions ouvrent-elles, et combien cela coûte-t-il ?",
-        "a": "Les inscriptions ouvrent bientôt. Les tarifs seront annoncés le jour de l’ouverture. Choisissez « Recevoir les nouvelles » et nous vous écrirons ce jour-là.",
-        "aOpen": "Les inscriptions sont ouvertes. Choisissez « S’inscrire » sur cette page ; les tarifs figurent sur le formulaire d’inscription."
-      },
-      "who": {
-        "q": "Qui peut participer ?",
-        "a": "Tout le monde : adultes, jeunes adultes, jeunes (13–17 ans) avec un parent ou un accompagnateur, enfants (5–12 ans) avec un parent ou un tuteur, prêtres, religieux et séminaristes."
-      },
-      "family": {
-        "q": "Puis-je inscrire toute ma famille en une fois ?",
-        "a": "Oui. Une seule inscription pour toute la famille, payée en toute sécurité par carte, avec la confirmation par e-mail tout de suite."
-      },
-      "stay": {
-        "q": "Où loger ?",
-        "a": "À la résidence de Neumann University, au Hampton Inn & Suites Chadds Ford ou au Best Western Plus Concordville Hotel. Les trois figurent sur le plan de la conférence ; les tarifs des chambres seront communiqués à l’ouverture des inscriptions."
-      },
-      "travel": {
-        "q": "Comment venir ?",
-        "a": "L’aéroport le plus proche est l’aéroport international de Philadelphie (PHL). Les informations sur le stationnement à Neumann University seront communiquées avant la conférence."
-      },
-      "updates": {
-        "q": "Que vais-je recevoir si je m’inscris aux nouvelles ?",
-        "a": "Uniquement les nouvelles de la conférence : le jour de l’ouverture des inscriptions, le programme et les informations de voyage, jusqu’en août 2027. Chaque e-mail contient un lien de désabonnement."
-      },
-      "organizer": {
-        "q": "Qui organise la conférence ?",
-        "a": "La NAACUS, l’Association nationale des catholiques africains aux États-Unis. Questions :"
-      }
+      "title": "Questions fréquentes"
     }
   },
   "registration2027": {

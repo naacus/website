@@ -62,7 +62,7 @@ One page that becomes the convention's home through the event. All facts come fr
 | **Schedule** | Two parts today (Jul 27–29 ACCCRUS Clergy & Religious Gathering; Jul 29–Aug 1 National Convention). Later expands to a day-by-day programme with tabs per day. | Day-by-day: `showConvention2027Programme` |
 | Theme & purpose | Convention theme, scripture, why attend | *Owner input*: theme |
 | Speakers & celebrants | Cards with photo, name, role | `showConvention2027Speakers` |
-| **Registration** | Ticket types, prices, deadlines, Register button (external or Stripe) | `registrationUrl` set + `showConvention2027Registration` |
+| **Registration** | Ticket types, prices, deadlines, Register button (external or Stripe) | `registrationUrl` set + `ShowRegisterButton` = Yes in SharePoint |
 | Venue & hotel | Venue name, address, map (reuse `ConventionMapPage` pattern), hotel block, booking link, cut-off date | `showConvention2027Venue` |
 | Travel | Airport (BWI), transport, parking | With venue |
 | Sponsors & exhibitors | Logo wall + "Become a sponsor" (PDF / email) | `showConvention2027Sponsors` |

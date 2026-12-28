@@ -428,6 +428,18 @@ function createSharePointStore(graph, lists) {
       return items[0] ? fromFields(items[0].fields, ORDER_COLUMNS) : null;
     },
 
+    /**
+     * The conference page's two content lists, found by name (no app setting needed). A list that
+     * doesn't exist yet reads as null (not empty), so the website keeps the content it has.
+     */
+    async readWebsiteLists() {
+      const page = await graph(`${site}/lists?$select=id,displayName&$top=200`);
+      const idOf = (name) => (page.value || []).find((l) => l.displayName === name)?.id;
+      const read = async (name) => (idOf(name) ? rowsOf(idOf(name)) : null);
+      const [speakers, faq] = await Promise.all([read('Speakers'), read('Questions and answers')]);
+      return { speakers, faq };
+    },
+
     async readEventLists() {
       const [settings, ticketPrices, sessions, items] = await Promise.all([
         rowsOf(lists.settingsListId), rowsOf(lists.ticketPricesListId), rowsOf(lists.sessionsListId), rowsOf(lists.itemsListId),

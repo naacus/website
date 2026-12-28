@@ -9,6 +9,11 @@ on:
     branches:
       - develop
   workflow_dispatch:
+  # Every night: rebuild so the conference page takes the committee's speakers and questions
+  # from SharePoint (naacus-website/scripts/fetch-website-content.js). 08:00 UTC is 3 a.m. in
+  # Philadelphia in winter, 4 a.m. in summer. Runs on develop, the default branch.
+  schedule:
+    - cron: '0 8 * * *'
 
 permissions:
   contents: read
@@ -24,7 +29,7 @@ env:
 
 jobs:
   quality_gate_job:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'pull_request' && github.event.action != 'closed')
     runs-on: ubuntu-latest
     name: Quality Gate Job
     defaults:
@@ -232,7 +237,7 @@ jobs:
           retention-days: 1
 
   build_and_deploy_job:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/develop'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     needs: quality_gate_job

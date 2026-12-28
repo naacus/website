@@ -7,13 +7,13 @@ const {
   ORDER_COLUMNS, ATTENDEE_COLUMNS, ORDER_ACCOUNTING_COLUMNS, ATTENDEE_ACCOUNTING_COLUMNS, ITEM_ACCOUNTING_COLUMNS, ITEM_ORDER_COLUMNS,
 } = require('../src/store/sharepoint');
 const { TYPE_IDS } = require('../src/catalog');
-const { provision, parseSite, envName } = require('../scripts/provision-sharepoint');
+const { provision, parseSite, envName, WEBSITE_LISTS } = require('../scripts/provision-sharepoint');
 
 const columnNames = (key) => new Set(['Title', ...listByKey(key).columns.map((c) => c.name)]);
 
-test('there are 9 lists with unique names and columns', () => {
-  assert.equal(LISTS.length, 9);
-  assert.equal(new Set(LISTS.map((l) => l.displayName)).size, 9);
+test('there are 11 lists with unique names and columns', () => {
+  assert.equal(LISTS.length, 11);
+  assert.equal(new Set(LISTS.map((l) => l.displayName)).size, 11);
   for (const list of LISTS) {
     const names = list.columns.map((c) => c.name);
     assert.equal(new Set(names).size, names.length, `${list.displayName} has a duplicate column`);
@@ -86,7 +86,7 @@ test('setup creates all lists with starting rows, then changes nothing on a seco
   const first = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
   assert.equal(first.created.length, 9);
   assert.equal(fake.lists.find((l) => l.displayName === 'Ticket prices').items.length, 7);
-  assert.equal(fake.lists.find((l) => l.displayName === 'Registration settings').items.length, 8);
+  assert.equal(fake.lists.find((l) => l.displayName === 'Registration settings').items.length, 9);
   assert.equal(first.env.SHAREPOINT_SITE_ID, 'SITE');
   assert.equal(Object.keys(first.env).length, 10);
 
@@ -121,4 +121,23 @@ test('a dry run sends nothing', async () => {
   const lines = [];
   await provision(null, 'https://naacus.sharepoint.com/sites/NAACUS2027', { dryRun: true, log: (l) => lines.push(l) });
   assert.ok(lines.some((l) => l.startsWith('Session choices')));
+});
+
+test('--website adds the two content lists and only the missing ShowRegisterButton row', async () => {
+  const settings = listByKey('settings').seed.filter((r) => r.Title !== 'ShowRegisterButton').map((r) => ({ ...r, Value: 'kept' }));
+  const fake = fakeGraph([{ displayName: 'Registration settings', columns: [{ name: 'Value' }, { name: 'Notes' }], items: settings.map((r) => ({ ...r })) }]);
+  const report = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {}, lists: WEBSITE_LISTS });
+  assert.deepEqual(report.created.sort(), ['Questions and answers', 'Speakers']);
+  const rows = fake.lists.find((l) => l.displayName === 'Registration settings').items;
+  assert.equal(rows.length, settings.length + 1);
+  assert.equal(rows.find((r) => r.Title === 'ShowRegisterButton').Value, 'No');
+  assert.ok(rows.filter((r) => r.Title !== 'ShowRegisterButton').every((r) => r.Value === 'kept'));
+  assert.equal(fake.lists.find((l) => l.displayName === 'Speakers').items.length, 3);
+  assert.equal(fake.lists.find((l) => l.displayName === 'Questions and answers').items.length, 8);
+  assert.ok(report.warnings.some((w) => w.includes('Speakers › Photo')));
+});
+
+test('starting content has both languages on every row', () => {
+  for (const row of listByKey('speakers').seed) ['Title', 'RoleEn', 'RoleFr', 'TitleEn', 'TitleFr'].forEach((k) => assert.ok(row[k], `speaker ${row.Title} lacks ${k}`));
+  for (const row of listByKey('faq').seed) ['Title', 'QuestionFr', 'AnswerEn', 'AnswerFr'].forEach((k) => assert.ok(row[k], `question ${row.Title} lacks ${k}`));
 });

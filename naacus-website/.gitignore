@@ -27,3 +27,7 @@ __pycache__/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Written by scripts/fetch-website-content.js at build time
+public/data/website-content.json
+public/images/speakers/sp-*.webp

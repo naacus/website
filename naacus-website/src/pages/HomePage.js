@@ -7,7 +7,6 @@ import {
   convention2027,
   buildConventionIcs,
   CONVENTION_UPDATES_PATH,
-  getOpenRegistrationUrl,
   registrationLinkProps,
   getDaysUntilConvention,
 } from '../data/convention2027';
@@ -19,6 +18,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
 import { useCountUp } from '../utils/motion';
 import TypedLine from '../components/conference/TypedLine';
+import useRegistrationUrl from '../hooks/useRegistrationUrl';
 
 const wrap = {
   maxWidth: '1264px',
@@ -627,7 +627,7 @@ function HomePage() {
   const end = toLocalDate(convention2027.endDate);
   const daysLeft = Math.max(0, getDaysUntilConvention());
   const daysShown = useCountUp(daysLeft);
-  const registrationUrl = getOpenRegistrationUrl();
+  const registrationUrl = useRegistrationUrl();
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { description: t('conference2027.lead') }))}`,
     [t]

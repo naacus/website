@@ -73,6 +73,8 @@ function parseSettings(rows) {
     capacity: posInt(value('TotalCapacity')),
     dayPassDays: list(value('DayPassDays')).filter((d) => DATE_RE.test(d)).sort(),
     termsVersion: value('TermsVersion') || '2027-1',
+    // The website's Register button: on only when the committee types Yes.
+    showRegisterButton: /^(yes|oui|true|on|1)$/i.test(value('ShowRegisterButton')),
   };
 }
 
