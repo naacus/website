@@ -285,6 +285,8 @@ export default function CheckinDeskPage() {
   // switch that just went, moves to the "Show" button that replaces them.
   const showButton = useRef(null);
   const focusShow = useRef(false);
+  // Each registration opens folded: a "Show" from the last one doesn't carry over.
+  useEffect(() => { setShowPeople(false); focusShow.current = false; }, [number]);
   const [camera, setCamera] = useState(null);
   const scanRef = useRef(null);
   const [installPrompt, setInstallPrompt] = useState(null);
