@@ -47,6 +47,19 @@ async function inLanguage(store, language, choices, items, now) {
   };
 }
 
+/** When Stripe took the payment (its charge), or null when that can't be read. */
+async function chargeTime(stripe, session) {
+  const id = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+  if (!id || !stripe?.paymentIntents) return null;
+  try {
+    const intent = await stripe.paymentIntents.retrieve(id, { expand: ['latest_charge'] });
+    const created = intent?.latest_charge?.created;
+    return created ? new Date(created * 1000) : null;
+  } catch {
+    return null;
+  }
+}
+
 // paidAt: when Stripe took the payment (the webhook event's time), so a late pickup after midnight
 // still counts in the right month; now when not known.
 async function markPaidFromSession({ config, store, sendConfirmation, session, now = new Date(), paidAt = null, log = () => {} }) {
@@ -97,8 +110,10 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
       const named = await inLanguage(store, current.language, choices, items, now);
       await sendConfirmation(claim.order, attendees, { siteUrl: config.siteUrl, ...named });
     } catch (error) {
-      // Give the claim back so the next attempt (Stripe's retry) sends it.
+      // Give the claim back so the next attempt (Stripe's retry) sends it. The payment itself is
+      // done, so its accounting is written now all the same.
       await store.changeOrder(number, () => ({ confirmationSentAt: null })).catch(() => {});
+      await recordAccounting(store, number, log);
       throw error;
     }
     await store.changeOrder(number, () => ({ confirmationSentAt: new Date().toISOString() }));
@@ -109,4 +124,4 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
   return { handled: true, number };
 }
 
-module.exports = { markPaidFromSession, inLanguage, claimState, claimValue };
+module.exports = { markPaidFromSession, chargeTime, inLanguage, claimState, claimValue };

@@ -8,8 +8,9 @@
 
 const crypto = require('crypto');
 
-// The name each product was last given, by id: a rename (and a rename back) is sent again.
-const known = new Map();
+// Products are shared by every server instance and can be renamed or archived in Stripe at any
+// time, so each order reads them again (no local memory of names), and never waits long for them.
+const PRODUCT_DEADLINE_MS = 2500;
 const safe = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // Sizes such as "S/M" and "S-M" read the same once made safe: a short hash of the exact text keeps
 // every option its own product.
@@ -28,9 +29,8 @@ function itemProduct({ item, option, language, name }) {
 const missing = (error) => error && (error.statusCode === 404 || error.code === 'resource_missing');
 const taken = (error) => error && (error.code === 'resource_already_exists' || /already exists/i.test(error.message || ''));
 
-/** The product's id, made or renamed if needed; null when Stripe can't be used for it. */
-async function ensureProduct(stripe, product, log = () => {}) {
-  if (known.get(product.id) === product.name) return product.id;
+/** The product's id, made, renamed or made active again if needed; null when Stripe can't be used for it. */
+async function syncProduct(stripe, product, log) {
   if (!stripe.products) return null;
   const read = async () => {
     try {
@@ -53,11 +53,30 @@ async function ensureProduct(stripe, product, log = () => {}) {
       }
     }
     if (found && (found.name !== product.name || found.active === false)) await stripe.products.update(product.id, { name: product.name, active: true });
-    known.set(product.id, product.name);
     return product.id;
   } catch (error) {
     log(`stripe product ${product.id} not used: ${error.message}`);
     return null;
+  }
+}
+
+/**
+ * The product's id, or null when Stripe can't be used for it or takes longer than the deadline
+ * (retries included): the line then goes by name, so a slow Products endpoint never holds up
+ * Checkout.
+ */
+async function ensureProduct(stripe, product, log = () => {}, deadlineMs = PRODUCT_DEADLINE_MS) {
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      log(`stripe product ${product.id} not used: no answer within ${deadlineMs} ms`);
+      resolve(null);
+    }, deadlineMs);
+  });
+  try {
+    return await Promise.race([syncProduct(stripe, product, log), late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -70,6 +89,4 @@ async function checkoutLine(stripe, { product, quantity, currency, unitAmount },
   };
 }
 
-const clearProductCache = () => known.clear();
-
-module.exports = { ticketProduct, itemProduct, ensureProduct, checkoutLine, clearProductCache };
+module.exports = { ticketProduct, itemProduct, ensureProduct, checkoutLine, PRODUCT_DEADLINE_MS };

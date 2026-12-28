@@ -110,6 +110,30 @@ test('each ticket and item size is a Stripe product, in the payer\'s language; a
   assert.equal(stripe.calls.products.filter(([, id]) => id === productIdM).length, 1);
 });
 
+test('a product renamed or archived in Stripe by someone else is put right on the next order', async () => {
+  const { ensureProduct } = require('../src/stripeProducts');
+  const stripe = makeStripe();
+  const product = { id: 'naacus27_item_8', name: 'Tote bag', metadata: {} };
+  await ensureProduct(stripe, product);
+  // Another server, or someone in the Stripe dashboard, renames and archives it.
+  await stripe.products.update('naacus27_item_8', { name: 'Canvas', active: false });
+  assert.equal(await ensureProduct(stripe, product), 'naacus27_item_8');
+  const now = await stripe.products.retrieve('naacus27_item_8');
+  assert.equal(now.name, 'Tote bag');
+  assert.equal(now.active, true);
+});
+
+test('a slow Products answer never holds up Checkout: the line goes by name after the deadline', async () => {
+  const { ensureProduct } = require('../src/stripeProducts');
+  const stripe = makeStripe();
+  stripe.products.retrieve = () => new Promise(() => {}); // never answers
+  const logged = [];
+  const started = Date.now();
+  assert.equal(await ensureProduct(stripe, { id: 'naacus27_item_8', name: 'Tote bag', metadata: {} }, (m) => logged.push(m), 30), null);
+  assert.ok(Date.now() - started < 1000);
+  assert.match(logged[0], /no answer within 30 ms/);
+});
+
 test('a renamed item renames its Stripe product', async () => {
   const stripe = makeStripe();
   await createOrder({ config: makeConfig(), stripe, store: makeStore({ items: ITEMS }), body: validOrder({ items: [{ id: 8, quantity: 1 }] }), now: day('2027-02-10') });
@@ -146,8 +170,7 @@ test('sizes that read the same once simplified ("S/M", "S-M") stay separate prod
 });
 
 test('a product made by another order at the same moment is used, not skipped', async () => {
-  const { ensureProduct, clearProductCache } = require('../src/stripeProducts');
-  clearProductCache();
+  const { ensureProduct } = require('../src/stripeProducts');
   const stripe = makeStripe();
   const create = stripe.products.create;
   stripe.products.create = async (params) => {
@@ -158,8 +181,7 @@ test('a product made by another order at the same moment is used, not skipped', 
 });
 
 test('renaming an item and renaming it back renames the product both times', async () => {
-  const { ensureProduct, clearProductCache } = require('../src/stripeProducts');
-  clearProductCache();
+  const { ensureProduct } = require('../src/stripeProducts');
   const stripe = makeStripe();
   for (const name of ['Tote bag', 'Canvas tote bag', 'Tote bag']) {
     // eslint-disable-next-line no-await-in-loop
@@ -217,4 +239,128 @@ test('the backfill includes refunded orders', async () => {
   const { store, number } = await paidOrder();
   await store.changeOrder(number, () => ({ status: 'refunded', refundedCents: 100 }));
   assert.equal((await backfill(store, { log: () => {} })).total, 1);
+});
+
+// ---- Review follow-ups: payment time, failed emails, the backfill, SharePoint writes ----
+
+test('a failed confirmation email still leaves the paid order\'s accounting written', async () => {
+  const store = makeStore({ items: ITEMS });
+  const config = makeConfig();
+  const stripe = makeStripe();
+  const { body: created } = await createOrder({ config, stripe, store, body: validOrder(), now: day('2027-02-10') });
+  const order = await store.getOrder(created.number);
+  const session = { id: created.session, payment_status: 'paid', status: 'complete', amount_total: order.totalCents, payment_intent: 'pi_1', metadata: { registrationNumber: created.number } };
+  const failing = async () => { throw new Error('mail down'); };
+  await assert.rejects(markPaidFromSession({ config, store, sendConfirmation: failing, session, now: day('2027-02-10') }), /mail down/);
+  const after = await store.getOrder(created.number);
+  assert.equal(after.status, 'paid');
+  assert.equal(after.confirmationSentAt, null); // Stripe's retry still sends the email
+  assert.equal(after.accounting.amountPaid, order.totalCents / 100);
+});
+
+test('the confirmation page, finding the payment first, saves the charge time (its month)', async () => {
+  const { getOrderStatus } = require('../src/handlers/orderStatus');
+  const store = makeStore({ items: ITEMS });
+  const config = makeConfig();
+  const charged = Math.floor(new Date('2027-04-01T03:30:00Z').getTime() / 1000); // 11:30 pm March 31, Philadelphia
+  const stripe = makeStripe({ intents: { pi_7: { id: 'pi_7', latest_charge: { id: 'ch_7', created: charged } } } });
+  const { body: created } = await createOrder({ config, stripe, store, body: validOrder(), now: day('2027-03-31') });
+  stripe.checkout.sessions.retrieve = async (id) => ({ id, payment_status: 'paid', status: 'complete', amount_total: 1000, payment_intent: 'pi_7', metadata: { registrationNumber: created.number } });
+  await getOrderStatus({ config, stripe, store, sendConfirmation: makeMailer(), number: created.number, sessionId: created.session, now: new Date('2027-04-01T04:10:00Z') });
+  const order = await store.getOrder(created.number);
+  assert.equal(order.paidAt, new Date(charged * 1000).toISOString());
+  assert.equal(order.accounting.paidMonth, '2027-03');
+});
+
+async function staleOrder(intents) {
+  const { sweepStaleOrders } = require('../src/sweep');
+  const store = makeStore({ items: ITEMS });
+  const config = makeConfig();
+  const stripe = makeStripe({ intents });
+  const { body: created } = await createOrder({ config, stripe, store, body: validOrder(), now: day('2027-03-31') });
+  // Made an hour before the sweep looks, and paid, but its webhook never came.
+  await store.changeOrder(created.number, () => ({ createdAt: '2027-04-01T02:00:00.000Z' }));
+  stripe.checkout.sessions.retrieve = async (id) => ({ id, payment_status: 'paid', status: 'complete', amount_total: 1000, payment_intent: 'pi_8', metadata: { registrationNumber: created.number } });
+  const now = new Date('2027-04-01T05:00:00Z');
+  await sweepStaleOrders({ config, stripe, store, sendConfirmation: makeMailer(), now, force: true });
+  return { order: await store.getOrder(created.number), now };
+}
+
+test('the sweep confirms a payment found after midnight with the charge time, in its own month', async () => {
+  const charged = Math.floor(new Date('2027-04-01T03:45:00Z').getTime() / 1000); // 11:45 pm March 31, Philadelphia
+  const { order } = await staleOrder({ pi_8: { id: 'pi_8', latest_charge: { id: 'ch_8', created: charged } } });
+  assert.equal(order.status, 'paid');
+  assert.equal(order.paidAt, new Date(charged * 1000).toISOString());
+  assert.equal(order.accounting.paidMonth, '2027-03');
+});
+
+test('the sweep still confirms the order, at its own time, when the payment can\'t be read', async () => {
+  const intents = new Proxy({}, { get() { throw new Error('restricted key'); } });
+  const { order, now } = await staleOrder(intents);
+  assert.equal(order.status, 'paid');
+  assert.equal(order.paidAt, now.toISOString());
+  assert.equal(order.accounting.paidMonth, '2027-04');
+});
+
+test('the backfill recovers what was paid, and when, on an old order refunded before its payment was saved', async () => {
+  const { backfill } = require('../scripts/backfill-accounting');
+  const store = makeStore({ items: ITEMS });
+  const config = makeConfig();
+  const charged = Math.floor(new Date('2027-02-11T15:00:00Z').getTime() / 1000);
+  const stripe = makeStripe({ intents: { pi_old: { id: 'pi_old', amount_received: 5000, latest_charge: { id: 'ch_old', amount: 5000, created: charged } } } });
+  const { body: created } = await createOrder({ config, stripe, store, body: validOrder(), now: day('2027-02-10') });
+  // As the old handler left it: refunded, with no amount paid or payment time.
+  await store.changeOrder(created.number, () => ({ status: 'refunded', refundedCents: 5000, stripePaymentIntentId: 'pi_old', amountPaidCents: null, paidAt: null }));
+  const result = await backfill(store, { stripe, log: () => {} });
+  assert.deepEqual(result, { done: 1, failed: 0, total: 1 });
+  const order = await store.getOrder(created.number);
+  assert.equal(order.amountPaidCents, 5000);
+  assert.equal(order.paidAt, new Date(charged * 1000).toISOString());
+  assert.deepEqual([order.accounting.amountPaid, order.accounting.refunded, order.accounting.paidMonth], [50, 50, '2027-02']);
+  // Without a Stripe key it says what is missing and still writes the rest.
+  const logged = [];
+  await store.changeOrder(created.number, () => ({ amountPaidCents: null, paidAt: null }));
+  await backfill(store, { log: (m) => logged.push(m) });
+  assert.ok(logged.some((m) => /STRIPE_SECRET_KEY/.test(m)));
+});
+
+test('SharePoint: accounting goes on each attendee by position and each item line, then on the order row', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const calls = [];
+  const graph = async (path, options = {}) => {
+    calls.push([options.method || 'GET', decodeURIComponent(path), options.body]);
+    if (path.includes('/lists/o/items?')) return { value: [{ id: '50', fields: { Title: 'NAACUS27-7KQ2MD', Status: 'paid' } }] };
+    if (path.includes('/lists/a/items?')) return { value: [{ id: '61', fields: { OrderNumber: 'NAACUS27-7KQ2MD', Position: 2 } }, { id: '60', fields: { OrderNumber: 'NAACUS27-7KQ2MD', Position: 1 } }] };
+    return {};
+  };
+  const store = createSharePointStore(graph, { siteId: 's', ordersListId: 'o', attendeesListId: 'a', itemOrdersListId: 'i' });
+  await store.setAccounting('NAACUS27-7KQ2MD', {
+    order: { ticketsTotal: 300, itemsTotal: 32, discountTotal: 0, amountPaid: 332, refunded: 0, paidMonth: '2027-02' },
+    attendees: [{ position: 1, ticketPrice: 200, pricePeriod: 'Early-bird' }, { position: 2, ticketPrice: 100, pricePeriod: 'Early-bird' }],
+    items: [{ id: '90', itemName: 'Tote bag', lineTotal: 12 }, { id: '91', itemName: 'Conference T-shirt · M', lineTotal: 20 }],
+  });
+  const patches = calls.filter(([m]) => m === 'PATCH');
+  assert.deepEqual(patches.map(([, p, body]) => [p, body]), [
+    ['/sites/s/lists/a/items/61/fields', { TicketPrice: 100, PricePeriod: 'Early-bird' }],
+    ['/sites/s/lists/a/items/60/fields', { TicketPrice: 200, PricePeriod: 'Early-bird' }],
+    ['/sites/s/lists/i/items/90/fields', { ItemName: 'Tote bag', LineTotal: 12 }],
+    ['/sites/s/lists/i/items/91/fields', { ItemName: 'Conference T-shirt · M', LineTotal: 20 }],
+    ['/sites/s/lists/o/items/50/fields', { TicketsTotal: 300, ItemsTotal: 32, DiscountTotal: 0, AmountPaid: 332, Refunded: 0, PaidMonth: '2027-02' }],
+  ]);
+  // The order row is written last, once every line has its figures.
+  assert.equal(patches.at(-1)[1], '/sites/s/lists/o/items/50/fields');
+});
+
+test('SharePoint: the backfill lists paid and refunded orders only, by number', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  let asked = '';
+  const graph = async (path) => {
+    asked = decodeURIComponent(path);
+    return { value: [{ id: '1', fields: { Title: 'NAACUS27-AAAAAA' } }, { id: '2', fields: { Title: 'NAACUS27-BBBBBB' } }] };
+  };
+  const numbers = await createSharePointStore(graph, { siteId: 's', ordersListId: 'o' }).listAccountingOrderNumbers();
+  assert.deepEqual(numbers, ['NAACUS27-AAAAAA', 'NAACUS27-BBBBBB']);
+  assert.match(asked, /^\/sites\/s\/lists\/o\/items\?/);
+  assert.match(asked, /\$filter=fields\/Status eq 'paid' or fields\/Status eq 'refunded'/);
+  assert.match(asked, /fields\(\$select=Title\)/);
 });

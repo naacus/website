@@ -5,24 +5,11 @@
 // the order and catalog requests run this check, at most once every few minutes.
 
 const { releaseOrder } = require('./handlers/createOrder');
-const { markPaidFromSession } = require('./handlers/payment');
+const { markPaidFromSession, chargeTime } = require('./handlers/payment');
 
 const STALE_MINUTES = 45; // Checkout sessions expire after 35 minutes.
 const EVERY_MS = 5 * 60 * 1000;
 const lastRun = new WeakMap();
-
-/** When Stripe took the payment (its charge), or null when that can't be read. */
-async function chargeTime(stripe, session) {
-  const id = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
-  if (!id) return null;
-  try {
-    const intent = await stripe.paymentIntents.retrieve(id, { expand: ['latest_charge'] });
-    const created = intent?.latest_charge?.created;
-    return created ? new Date(created * 1000) : null;
-  } catch {
-    return null;
-  }
-}
 
 async function sweepStaleOrders({ config, stripe, store, sendConfirmation, now = new Date(), log = () => {}, force = false }) {
   if (!store?.findStalePending) return 0;

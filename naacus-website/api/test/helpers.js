@@ -4,7 +4,6 @@ const Stripe = require('stripe');
 const { loadConfig } = require('../src/config');
 const { createMemoryStore } = require('../src/store/memory');
 const { clearEventDataCache } = require('../src/eventData');
-const { clearProductCache } = require('../src/stripeProducts');
 const { LIST_SETTINGS } = require('../src/config');
 
 const realStripe = new Stripe('sk_test_dummy');
@@ -68,7 +67,6 @@ function eventLists({ settings = {}, prices = PRICE_TABLE, dayPrices = {}, sessi
 
 function makeStore(options) {
   clearEventDataCache();
-  clearProductCache();
   return createMemoryStore(eventLists(options));
 }
 
