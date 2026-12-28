@@ -5,7 +5,7 @@
 // the order and catalog requests run this check, at most once every few minutes.
 
 const { releaseOrder } = require('./handlers/createOrder');
-const { markPaidFromSession } = require('./handlers/payment');
+const { markPaidFromSession, chargeTime } = require('./handlers/payment');
 
 const STALE_MINUTES = 45; // Checkout sessions expire after 35 minutes.
 const EVERY_MS = 5 * 60 * 1000;
@@ -31,7 +31,7 @@ async function sweepStaleOrders({ config, stripe, store, sendConfirmation, now =
       const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
       if (session.status === 'complete') {
         // eslint-disable-next-line no-await-in-loop
-        await markPaidFromSession({ config, store, sendConfirmation, session, now, log });
+        await markPaidFromSession({ config, store, sendConfirmation, session, now, paidAt: await chargeTime(stripe, session), log });
       } else {
         // eslint-disable-next-line no-await-in-loop
         if (session.status === 'open') await stripe.checkout.sessions.expire(order.stripeSessionId);

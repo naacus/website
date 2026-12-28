@@ -1,7 +1,7 @@
 'use strict';
 
 const { isRegistrationNumber } = require('../registrationNumber');
-const { markPaidFromSession, inLanguage } = require('./payment');
+const { markPaidFromSession, chargeTime, inLanguage } = require('./payment');
 const { checkinUrl } = require('../checkin');
 
 const SESSION_RE = /^cs_[A-Za-z0-9_]{10,200}$/;
@@ -20,7 +20,9 @@ async function getOrderStatus({ config, stripe, store, sendConfirmation, number,
   if (order.status === 'pending') {
     try {
       const session = await stripe.checkout.sessions.retrieve(sessionId);
-      const result = await markPaidFromSession({ config, store, sendConfirmation, session, now, log });
+      // The charge's own time, so a payment made just before midnight at month end counts in its month.
+      const paidAt = session.payment_status === 'paid' ? await chargeTime(stripe, session) : null;
+      const result = await markPaidFromSession({ config, store, sendConfirmation, session, now, paidAt, log });
       if (result.handled) order = await store.getOrder(number);
     } catch (error) {
       log(`status check for ${number} failed: ${error.message}`);

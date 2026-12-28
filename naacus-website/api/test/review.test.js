@@ -30,7 +30,7 @@ test('a day pass costs the day price for each day chosen', async () => {
   assert.equal(result.status, 201);
   const lines = stripe.calls.sessions[0].params.line_items;
   assert.equal(lines[0].price_data.unit_amount, 14000);
-  assert.equal(lines[0].price_data.product_data.name, 'NAACUS 2027 · Adult · day pass · 2 days');
+  assert.equal(stripe.nameOf(lines[0]), 'NAACUS 2027 · Adult · day pass · 2 days');
   assert.equal((await store.getOrder(result.body.number)).totalCents, 2 * 14000 + 6000 + 4000);
 });
 

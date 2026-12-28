@@ -6,6 +6,7 @@
 
 const { loadEventData } = require('../eventData');
 const { itemsToHandOut } = require('../checkin');
+const { recordAccounting } = require('../accounting');
 
 // The email claim: while the email is being sent, ConfirmationSentAt holds the claim time moved
 // back 100 years (a date before 2000). Once sent it holds the real time. A claim older than ten
@@ -46,7 +47,25 @@ async function inLanguage(store, language, choices, items, now) {
   };
 }
 
-async function markPaidFromSession({ config, store, sendConfirmation, session, now = new Date(), log = () => {} }) {
+const CHARGE_TIME_TIMEOUT_MS = 3000;
+
+/** When Stripe took the payment (its charge), or null when that can't be read in time. */
+async function chargeTime(stripe, session) {
+  const id = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+  if (!id || !stripe?.paymentIntents) return null;
+  try {
+    // Quick or not at all: the caller then uses its own time, and the payment is never held up.
+    const intent = await stripe.paymentIntents.retrieve(id, { expand: ['latest_charge'] }, { timeout: CHARGE_TIME_TIMEOUT_MS, maxNetworkRetries: 0 });
+    const created = intent?.latest_charge?.created;
+    return created ? new Date(created * 1000) : null;
+  } catch {
+    return null;
+  }
+}
+
+// paidAt: when Stripe took the payment (the webhook event's time), so a late pickup after midnight
+// still counts in the right month; now when not known.
+async function markPaidFromSession({ config, store, sendConfirmation, session, now = new Date(), paidAt = null, log = () => {} }) {
   const number = session.metadata?.registrationNumber || session.client_reference_id;
   if (!number) return { handled: false, reason: 'no registration number' };
   const order = await store.getOrder(number);
@@ -63,7 +82,7 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
   // Paid only if still unpaid when written: a refund that lands first is final.
   const { order: current } = await store.changeOrder(number, (o) => (o.status === 'paid' || o.status === 'refunded' ? null : {
     status: 'paid',
-    paidAt: now.toISOString(),
+    paidAt: (paidAt || now).toISOString(),
     amountPaidCents: session.amount_total || 0,
     stripeSessionId: session.id,
     stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id,
@@ -94,13 +113,18 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
       const named = await inLanguage(store, current.language, choices, items, now);
       await sendConfirmation(claim.order, attendees, { siteUrl: config.siteUrl, ...named });
     } catch (error) {
-      // Give the claim back so the next attempt (Stripe's retry) sends it.
+      // Give the claim back so the next attempt (Stripe's retry) sends it. The payment itself is
+      // done, so its accounting is written now all the same.
       await store.changeOrder(number, () => ({ confirmationSentAt: null })).catch(() => {});
+      await recordAccounting(store, number, log);
       throw error;
     }
     await store.changeOrder(number, () => ({ confirmationSentAt: new Date().toISOString() }));
   }
+  // For the committee's accounts, after the email so it never delays it; never blocks the payment.
+  // A step that fails is written again by the next event for the order or by the backfill script.
+  await recordAccounting(store, number, log);
   return { handled: true, number };
 }
 
-module.exports = { markPaidFromSession, inLanguage, claimState, claimValue };
+module.exports = { markPaidFromSession, chargeTime, inLanguage, claimState, claimValue };
