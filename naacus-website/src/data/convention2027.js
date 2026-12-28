@@ -56,7 +56,7 @@ export const convention2027 = {
   // -160.webp beside it in public/images/speakers; without one the card shows its icon.
   speakers: [
     { key: 'keynote', name: 'Fr. Cornelius Ejiogu, S.S.J.', photo: '/images/speakers/fr-cornelius-ejiogu' },
-    { key: 'openingMass', name: 'Bishop Jerome Feudjio' },
+    { key: 'openingMass', name: 'Bishop Jerome Feudjio', photo: '/images/speakers/bishop-jerome-feudjio' },
     { key: 'closingMass', name: 'Bishop Efren V. Esmilla', photo: '/images/speakers/bishop-efren-esmilla' },
   ],
   sponsors: [],
