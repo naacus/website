@@ -759,7 +759,34 @@
     "showLabel": "Show",
     "installButton": "Install the check-in app",
     "installIos": "To install it: tap Share, then Add to Home Screen.",
-    "installOther": "To install it: open the browser menu, then Install app or Add to Home screen."
+    "installOther": "To install it: open the browser menu, then Install app or Add to Home screen.",
+    "itemsProgress": "Items · {{given}} of {{count}} handed out",
+    "handedOutAt": "Handed out {{time}}",
+    "stillOwed": "Still owed",
+    "lineSwitchLabel": "{{item}} handed out",
+    "outOfSize": "Out of a size? Leave it off: it stays owed and comes up first the next time this code is scanned.",
+    "everyoneOwed": "Everyone checked in · items still owed: {{count}}",
+    "everyoneArrived": "All checked in · last {{time}}",
+    "showPeople": "Show",
+    "stillOwedTitle": "Still owed",
+    "noneOwed": "Everything has been handed out.",
+    "noItems": "No items were bought with registrations.",
+    "allItems": "All items",
+    "itemsLead": "Bought with registrations · updated {{time}}",
+    "itemsTabs": {
+      "owed": "Still owed",
+      "all": "Everything"
+    },
+    "itemCols": {
+      "item": "Item",
+      "size": "Size",
+      "bought": "Bought",
+      "given": "Handed out",
+      "owed": "Still owed",
+      "total": "Total"
+    },
+    "whoOwed": "Still owed: {{item}} ({{count}})",
+    "linesGiven": "{{given}} of {{count}} handed out"
   },
   "events": {
     "lastName": "Last Name",

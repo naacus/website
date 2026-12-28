@@ -143,6 +143,14 @@ function createSharePointStore(graph, lists) {
   const checkinSelect = Object.values(CHECKIN_COLUMNS).join(',');
   const choiceSelect = Object.values(CHOICE_COLUMNS).join(',');
   const itemOrderSelect = Object.values(ITEM_ORDER_COLUMNS).join(',');
+  // One item line. changedAt: when SharePoint last saved the row (the hand-out time once PickedUp).
+  const itemOrderRow = (item) => {
+    const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
+    return {
+      ...row, id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
+      pickedUp: Boolean(row.pickedUp), changedAt: item.lastModifiedDateTime || null,
+    };
+  };
 
   // Document libraries by path (/sites/NAACUS2027/SiteAssets): photo columns keep their files
   // in Site Assets, a library Graph lists only when asked for system lists.
@@ -300,7 +308,21 @@ function createSharePointStore(graph, lists) {
     },
     async listPaidItemOrders() {
       const items = await findItems(itemOrdersPath, "fields/Status eq 'paid'", itemOrderSelect);
-      return items.map((item) => fromFields(item.fields, ITEM_ORDER_COLUMNS));
+      return items.map(itemOrderRow);
+    },
+    /** One item line by its row id (null if there is none). */
+    async getItemOrder(id) {
+      try {
+        return itemOrderRow(await graph(`${itemOrdersPath}/${encodeURIComponent(id)}?$expand=fields($select=${itemOrderSelect})`));
+      } catch (error) {
+        if (error.status === 404) return null;
+        throw error;
+      }
+    },
+    /** Ticks or clears PickedUp on one item line; returns the saved line. */
+    async setItemPickedUp(id, pickedUp) {
+      await graph(`${itemOrdersPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: { PickedUp: pickedUp } });
+      return this.getItemOrder(id);
     },
     async readSettings() { return rowsOf(lists.settingsListId); },
 
@@ -362,10 +384,7 @@ function createSharePointStore(graph, lists) {
 
     async getItemOrders(number) {
       const items = await findItems(itemOrdersPath, `fields/OrderNumber eq ${literal(number)}`, itemOrderSelect);
-      return items.map((item) => {
-        const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
-        return { ...row, itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents) };
-      });
+      return items.map(itemOrderRow);
     },
 
     async setSessionChoiceStatus(number, from, to) { await setStatus(choicesPath, number, from, to); },

@@ -1,5 +1,5 @@
 import {
-  groupByRegistration, matches, conferenceTime, loginUrl, numberFromScan, applyCheckinAppTags,
+  groupByRegistration, matches, conferenceTime, loginUrl, numberFromScan, applyCheckinAppTags, itemsSummary, conferenceMoment,
 } from './checkin2027';
 
 test('groups people by registration, in position order', () => {
@@ -48,4 +48,30 @@ test('the app tags replace the website ones while the page is open, then come ba
   expect(document.head.querySelector('link[rel="manifest"]').getAttribute('href')).toBe('/manifest.json');
   expect(document.head.querySelector('meta[name="theme-color"]').getAttribute('content')).toBe('#000000');
   expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]')).toBeNull();
+});
+
+test('items summary: one row per item and size, most still owed first, with who is owed', () => {
+  const holder = (orderNumber, fullName, itemLines) => ({ orderNumber, fullName, itemLines });
+  const rows = itemsSummary([
+    holder('NAACUS27-AAAA', 'Joseph Okafor', [
+      { itemId: 1, label: 'Conference T-shirt · M', option: 'M', quantity: 2, pickedUp: true },
+      { itemId: 1, label: 'Conference T-shirt · XL', option: 'XL', quantity: 1, pickedUp: false },
+      { itemId: 2, label: 'Tote bag', option: '', quantity: 1, pickedUp: true },
+    ]),
+    holder('NAACUS27-BBBB', 'Marie Kabongo', [{ itemId: 1, label: 'Conference T-shirt · XL', option: 'XL', quantity: 2, pickedUp: false }]),
+    { orderNumber: 'NAACUS27-BBBB', fullName: 'Patrick Kabongo' },
+  ]);
+  expect(rows.map((r) => [r.name, r.option, r.bought, r.given, r.owed])).toEqual([
+    ['Conference T-shirt', 'XL', 3, 0, 3],
+    ['Conference T-shirt', 'M', 2, 2, 0],
+    ['Tote bag', '', 1, 1, 0],
+  ]);
+  expect(rows[0].owedBy).toEqual([{ number: 'NAACUS27-AAAA', name: 'Joseph Okafor', quantity: 1 }, { number: 'NAACUS27-BBBB', name: 'Marie Kabongo', quantity: 2 }]);
+});
+
+test('a time from another day carries its weekday', () => {
+  const now = new Date('2027-07-30T14:00:00Z');
+  expect(conferenceMoment('2027-07-30T13:05:00Z', 'en', now)).toBe('9:05 AM');
+  expect(conferenceMoment('2027-07-29T14:05:00Z', 'en', now)).toBe('Thu 10:05 AM');
+  expect(conferenceMoment('2027-07-29T14:05:00Z', 'fr', now)).toBe('jeu. 10:05');
 });

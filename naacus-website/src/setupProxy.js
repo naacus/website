@@ -126,6 +126,15 @@ store.createOrder({ number: 'NAACUS27-7KQ2MD', status: 'paid', ticketCount: 4 },
   person(4, 'Ruth', 'Okafor', 'child', { dietaryNote: 'Allergy to peanuts' }),
 ]);
 store.setItemsToHandOut('NAACUS27-7KQ2MD', '2 × Conference T-shirt · M, 1 × Conference T-shirt · XL, 1 × Tote bag');
+// Their item lines (handed out one by one at the desk).
+const line = (orderNumber, itemId, label, option, quantity) => ({ orderNumber, itemId, label, option, quantity, unitPriceCents: 2000, status: 'paid' });
+store.createItemOrders([
+  line('NAACUS27-7KQ2MD', 1, 'Conference T-shirt · M', 'M', 2),
+  line('NAACUS27-7KQ2MD', 1, 'Conference T-shirt · XL', 'XL', 1),
+  line('NAACUS27-7KQ2MD', 2, 'Tote bag', '', 1),
+  line('NAACUS27-H3RW8P', 1, 'Conference T-shirt · L', 'L', 2),
+]);
+store.setItemsToHandOut('NAACUS27-H3RW8P', '2 × Conference T-shirt · L');
 store.createOrder({ number: 'NAACUS27-H3RW8P', status: 'paid', ticketCount: 2 }, [
   person(1, 'Marie', 'Kabongo', 'adult', { parish: 'Notre-Dame', dietary: 'halal', pass: 'day', days: '2027-07-30,2027-07-31' }),
   person(2, 'Patrick', 'Kabongo', 'senior', { parish: 'Notre-Dame', badgeName: 'Pat', accessibility: 'Wheelchair access' }),
@@ -210,6 +219,7 @@ module.exports = function setupRegistrationMock(app) {
   app.get('/api/checkin/me', async (req, res) => send(res, await checkinDesk.whoAmI({ store, principal: mockPrincipal() })));
   app.get('/api/checkin/attendees', async (req, res) => send(res, await checkinDesk.listAttendees({ store, principal: mockPrincipal(), number: req.query.number || '' })));
   app.post('/api/checkin/attendees/:id', async (req, res) => send(res, await checkinDesk.updateAttendee({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
+  app.post('/api/checkin/items/:id', async (req, res) => send(res, await checkinDesk.updateItemLine({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
 
   app.get('/api/registration/items/:id/photo', async (req, res) => {
     const result = await getItemPhoto({ store, id: req.params.id, size: req.query.size, log });

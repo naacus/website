@@ -644,6 +644,33 @@
     "showLabel": "Afficher",
     "installButton": "Installer l’application d’accueil",
     "installIos": "Pour l’installer : touchez Partager, puis Sur l’écran d’accueil.",
-    "installOther": "Pour l’installer : ouvrez le menu du navigateur, puis Installer l’application ou Ajouter à l’écran d’accueil."
+    "installOther": "Pour l’installer : ouvrez le menu du navigateur, puis Installer l’application ou Ajouter à l’écran d’accueil.",
+    "itemsProgress": "Articles · {{given}} sur {{count}} remis",
+    "handedOutAt": "Remis : {{time}}",
+    "stillOwed": "Reste à remettre",
+    "lineSwitchLabel": "{{item}} remis",
+    "outOfSize": "Taille épuisée ? Laissez-le désactivé : il reste à remettre et s’affichera en premier au prochain scan de ce code.",
+    "everyoneOwed": "Tout le monde est arrivé · articles à remettre : {{count}}",
+    "everyoneArrived": "Tous arrivés · dernier : {{time}}",
+    "showPeople": "Afficher",
+    "stillOwedTitle": "Reste à remettre",
+    "noneOwed": "Tout a été remis.",
+    "noItems": "Aucun article acheté avec les inscriptions.",
+    "allItems": "Tous les articles",
+    "itemsLead": "Achetés avec les inscriptions · mis à jour à {{time}}",
+    "itemsTabs": {
+      "owed": "Reste à remettre",
+      "all": "Tout"
+    },
+    "itemCols": {
+      "item": "Article",
+      "size": "Taille",
+      "bought": "Achetés",
+      "given": "Remis",
+      "owed": "À remettre",
+      "total": "Total"
+    },
+    "whoOwed": "À remettre : {{item}} ({{count}})",
+    "linesGiven": "{{given}} sur {{count}} remis"
   }
 }
