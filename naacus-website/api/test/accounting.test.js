@@ -364,3 +364,27 @@ test('SharePoint: the backfill lists paid and refunded orders only, by number', 
   assert.match(asked, /\$filter=fields\/Status eq 'paid' or fields\/Status eq 'refunded'/);
   assert.match(asked, /fields\(\$select=Title\)/);
 });
+
+test('a product request that missed its deadline changes nothing in Stripe when its answer finally comes', async () => {
+  const { ensureProduct } = require('../src/stripeProducts');
+  const stripe = makeStripe();
+  await ensureProduct(stripe, { id: 'naacus27_item_8', name: 'Tote bag', metadata: {} });
+  let answer;
+  const retrieve = stripe.products.retrieve;
+  stripe.products.retrieve = (id) => new Promise((resolve) => { answer = () => resolve(retrieve(id)); });
+  // An old request, with the old name, misses its deadline...
+  assert.equal(await ensureProduct(stripe, { id: 'naacus27_item_8', name: 'Old name', metadata: {} }, () => {}, 20), null);
+  answer();
+  await new Promise((r) => setTimeout(r, 20));
+  // ...and when Stripe finally answers it, the product keeps its name.
+  assert.equal((await retrieve('naacus27_item_8')).name, 'Tote bag');
+  assert.equal(stripe.calls.products.filter(([op]) => op === 'update').length, 0);
+});
+
+test('the charge-time lookup asks Stripe once, quickly, with no retries', async () => {
+  const { chargeTime } = require('../src/handlers/payment');
+  let options;
+  const stripe = { paymentIntents: { retrieve: async (id, params, opts) => { options = opts; return { latest_charge: { created: 1 } }; } } };
+  await chargeTime(stripe, { payment_intent: 'pi_1' });
+  assert.deepEqual(options, { timeout: 3000, maxNetworkRetries: 0 });
+});

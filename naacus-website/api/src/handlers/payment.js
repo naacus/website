@@ -47,12 +47,15 @@ async function inLanguage(store, language, choices, items, now) {
   };
 }
 
-/** When Stripe took the payment (its charge), or null when that can't be read. */
+const CHARGE_TIME_TIMEOUT_MS = 3000;
+
+/** When Stripe took the payment (its charge), or null when that can't be read in time. */
 async function chargeTime(stripe, session) {
   const id = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
   if (!id || !stripe?.paymentIntents) return null;
   try {
-    const intent = await stripe.paymentIntents.retrieve(id, { expand: ['latest_charge'] });
+    // Quick or not at all: the caller then uses its own time, and the payment is never held up.
+    const intent = await stripe.paymentIntents.retrieve(id, { expand: ['latest_charge'] }, { timeout: CHARGE_TIME_TIMEOUT_MS, maxNetworkRetries: 0 });
     const created = intent?.latest_charge?.created;
     return created ? new Date(created * 1000) : null;
   } catch {

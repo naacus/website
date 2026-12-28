@@ -30,8 +30,11 @@ const missing = (error) => error && (error.statusCode === 404 || error.code === 
 const taken = (error) => error && (error.code === 'resource_already_exists' || /already exists/i.test(error.message || ''));
 
 /** The product's id, made, renamed or made active again if needed; null when Stripe can't be used for it. */
-async function syncProduct(stripe, product, log) {
+async function syncProduct(stripe, product, log, late) {
   if (!stripe.products) return null;
+  // Past the deadline the order has gone on by name: change nothing in Stripe any more, so an
+  // old request can never overwrite a newer name.
+  const stillOn = () => { if (late.expired) throw new Error('deadline passed'); };
   const read = async () => {
     try {
       return await stripe.products.retrieve(product.id);
@@ -44,6 +47,7 @@ async function syncProduct(stripe, product, log) {
     let found = await read();
     if (!found) {
       try {
+        stillOn();
         await stripe.products.create(product);
       } catch (error) {
         // Another order made it at the same moment: use that one.
@@ -52,7 +56,10 @@ async function syncProduct(stripe, product, log) {
         if (!found) throw error;
       }
     }
-    if (found && (found.name !== product.name || found.active === false)) await stripe.products.update(product.id, { name: product.name, active: true });
+    if (found && (found.name !== product.name || found.active === false)) {
+      stillOn();
+      await stripe.products.update(product.id, { name: product.name, active: true });
+    }
     return product.id;
   } catch (error) {
     log(`stripe product ${product.id} not used: ${error.message}`);
@@ -67,14 +74,16 @@ async function syncProduct(stripe, product, log) {
  */
 async function ensureProduct(stripe, product, log = () => {}, deadlineMs = PRODUCT_DEADLINE_MS) {
   let timer;
+  const state = { expired: false };
   const late = new Promise((resolve) => {
     timer = setTimeout(() => {
+      state.expired = true;
       log(`stripe product ${product.id} not used: no answer within ${deadlineMs} ms`);
       resolve(null);
     }, deadlineMs);
   });
   try {
-    return await Promise.race([syncProduct(stripe, product, log), late]);
+    return await Promise.race([syncProduct(stripe, product, log, state), late]);
   } finally {
     clearTimeout(timer);
   }
