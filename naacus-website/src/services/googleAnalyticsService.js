@@ -47,7 +47,9 @@ export const sendToGoogleAnalytics = (eventName, eventData = {}) => {
     return;
   }
   try {
-    window.gtag('event', eventName, eventData);
+    // The address without private values (newsletter token, search text), set in public/index.html.
+    const clean = window.naacusAnalytics.cleanLocation;
+    window.gtag('event', eventName, typeof clean === 'function' ? { ...eventData, page_location: clean() } : eventData);
   } catch (error) {
     console.error('Error sending to Google Analytics:', error);
   }

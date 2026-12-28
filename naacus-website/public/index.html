@@ -87,7 +87,7 @@
         gtag('consent', 'default', { analytics_storage: storage, ad_storage: storage, ad_user_data: storage, ad_personalization: 'denied' });
         // Keeps a Google Ads click attributed across pages without cookies, before consent.
         gtag('set', 'url_passthrough', true);
-        window.naacusAnalytics = { id: id, debug: debug, live: live };
+        window.naacusAnalytics = { id: id, debug: debug, live: live, cleanLocation: function () { return cleanLocation(); } };
         var tag = document.createElement('script');
         tag.async = true;
         tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
