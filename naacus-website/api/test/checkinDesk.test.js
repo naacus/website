@@ -487,8 +487,10 @@ test('activity: a switch saved during a read is topped up at the next read', asy
   let release = () => {};
   let hold = false;
   store.listCheckinLog = async (since) => {
+    // What the log held when the read started: a row written during a slow read isn't in it.
+    const snapshot = log.filter((r) => r.at >= since).sort((a, b) => b.at.localeCompare(a.at));
     if (hold) await new Promise((resolve) => { release = resolve; });
-    return log.filter((r) => r.at >= since).sort((a, b) => b.at.localeCompare(a.at));
+    return snapshot;
   };
   store.appendCheckinLog = async (entry) => { log.push({ id: String(log.length + 1), at: entry.at, by: entry.by, action: entry.action, orderNumber: entry.orderNumber, person: entry.person, item: '' }); };
   await desk.listActivity({ store, principal: volunteer, now: t0 + 1000 });
@@ -497,7 +499,7 @@ test('activity: a switch saved during a read is topped up at the next read', asy
   await new Promise((r) => setImmediate(r));
   await desk.record(store, { action: 'checkedIn', at: new Date(t0 + 20500).toISOString(), by: 'helper@naacus.org', orderNumber: 'N', person: 'Q' });
   release();
-  await slow;
+  assert.equal((await slow).body.activity.length, 1);
   hold = false;
   const next = await desk.listActivity({ store, principal: volunteer, now: t0 + 21000 });
   assert.equal(next.body.activity.length, 2);
