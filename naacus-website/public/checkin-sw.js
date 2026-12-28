@@ -6,12 +6,14 @@
 const SHELL = 'naacus-checkin-shell-v1';
 const ASSETS = 'naacus-checkin-assets-v1';
 const MAX_ASSETS = 80;
+// The app's own page (scripts/checkin-page.js): it carries the check-in app's install details.
+const PAGE = '/checkin.html';
 
 // The page, the scripts and styles it loads, and both languages' text are saved at install, so the installed app starts
 // offline even if it is never opened online after an update.
 async function precache() {
-  const page = await fetch(new Request('/index.html', { cache: 'reload' }));
-  if (!page.ok) throw new Error(`index.html: ${page.status}`);
+  const page = await fetch(new Request(PAGE, { cache: 'reload' }));
+  if (!page.ok) throw new Error(`${PAGE}: ${page.status}`);
   const html = await page.clone().text();
   const assets = await caches.open(ASSETS);
   // The scripts and styles this page needs: any failure stops the install, and the version
@@ -25,7 +27,7 @@ async function precache() {
     '/locales/en/translation.json', '/locales/fr/translation.json',
   ].map((path) => assets.add(new Request(path, { cache: 'reload' })).catch(() => {})));
   // Only now the page that needs them.
-  await (await caches.open(SHELL)).put('/index.html', page);
+  await (await caches.open(SHELL)).put(PAGE, page);
 }
 
 self.addEventListener('install', (event) => {
@@ -53,9 +55,9 @@ self.addEventListener('fetch', (event) => {
   // The page itself: network first (new releases show at once), the saved copy when offline.
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then((res) => {
-      if (res.ok) caches.open(SHELL).then((c) => c.put('/index.html', res.clone()));
+      if (res.ok) caches.open(SHELL).then((c) => c.put(PAGE, res.clone()));
       return res;
-    }).catch(() => caches.match('/index.html')));
+    }).catch(() => caches.match(PAGE)));
     return;
   }
 

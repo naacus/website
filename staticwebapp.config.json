@@ -30,6 +30,20 @@
       }
     },
     {
+      "route": "/2027/checkin",
+      "rewrite": "/checkin.html"
+    },
+    {
+      "route": "/2027/checkin/*",
+      "rewrite": "/checkin.html"
+    },
+    {
+      "route": "/checkin.html",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
       "route": "/checkin-sw.js",
       "headers": {
         "Cache-Control": "no-cache",
