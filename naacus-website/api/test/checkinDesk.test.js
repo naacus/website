@@ -257,3 +257,11 @@ test('items: the hand-out time is the PickedUpAt time, not a later edit of the r
   assert.ok(rows.length);
   assert.equal(after.pickedUpAt, given.body.line.pickedUpAt);
 });
+
+test('item lines: SharePoint rows keep their hand-out state and time', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const item = (id, fields) => ({ id, lastModifiedDateTime: '2027-07-29T14:00:00Z', fields: { Title: 'T-shirt', OrderNumber: 'NAACUS27-7KQ2MD', ItemId: 1, Quantity: 1, UnitPriceCents: 2000, Status: 'paid', ...fields } });
+  const graph = async () => ({ value: [item(1, { PickedUp: true, PickedUpAt: '2027-07-29T13:55:00Z' }), item(2, { PickedUp: false })] });
+  const rows = await createSharePointStore(graph, { siteId: 's', itemOrdersListId: 'i' }).getItemOrders('NAACUS27-7KQ2MD');
+  assert.deepEqual(rows.map((r) => [r.id, r.pickedUp, r.pickedUpAt]), [['1', true, '2027-07-29T13:55:00Z'], ['2', false, null]]);
+});
