@@ -1,12 +1,27 @@
 /* Check-in app (www.naacus.org/2027/checkin): keeps the app's screens on the phone so it opens
    at once on weak Wi-Fi. Check-in data is never cached: /api and /.auth always go to the network,
    and the page shows "Offline" when they can't be reached. Registered with scope /2027/checkin. */
-const SHELL = 'naacus-checkin-shell-v2';
-const ASSETS = 'naacus-checkin-assets-v2';
+// Keep these names: a new name drops the saved copies, and the app couldn't start offline until
+// the next online visit. Icons and other assets refresh in the background on every visit anyway.
+const SHELL = 'naacus-checkin-shell-v1';
+const ASSETS = 'naacus-checkin-assets-v1';
 const MAX_ASSETS = 80;
 
+// The page and the scripts and styles it loads are saved at install, so the installed app starts
+// offline even if it is never opened online after an update.
+async function precache() {
+  const page = await fetch(new Request('/index.html', { cache: 'reload' }));
+  if (!page.ok) throw new Error(`index.html: ${page.status}`);
+  const html = await page.clone().text();
+  await (await caches.open(SHELL)).put('/index.html', page);
+  const built = [...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]);
+  const assets = await caches.open(ASSETS);
+  await Promise.all([...new Set([...built, '/checkin-manifest.json', '/icons/checkin-bar-96.png', '/icons/checkin-192.png'])]
+    .map((path) => assets.add(new Request(path, { cache: 'reload' })).catch(() => {})));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.add(new Request('/index.html', { cache: 'reload' }))).then(() => self.skipWaiting()));
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
