@@ -92,8 +92,34 @@
         tag.async = true;
         tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
         document.head.appendChild(tag);
+        // Private values in the address never reach Analytics: a newsletter link's token, search
+        // text, a registration number. Campaign labels and ad click ids stay. Page changes inside the
+        // site go through history, so the cleaned address is set again on every change.
+        var PRIVATE = ['token', 'search', 'q', 'r', 'email', 'session_id'];
+        var cleanLocation = function () {
+          try {
+            var u = new URL(location.href);
+            PRIVATE.forEach(function (k) { u.searchParams.delete(k); });
+            return u.toString();
+          } catch (e) { return location.origin + location.pathname; }
+        };
+        var current = cleanLocation();
+        var follow = function () {
+          var next = cleanLocation();
+          if (next === current) return;
+          gtag('set', { page_referrer: current, page_location: next });
+          current = next;
+        };
+        ['pushState', 'replaceState'].forEach(function (name) {
+          var original = history[name];
+          history[name] = function () { var result = original.apply(this, arguments); follow(); return result; };
+        });
+        window.addEventListener('popstate', follow);
+        gtag('set', { page_location: current });
         gtag('js', new Date());
-        gtag('config', id, debug || !live ? { debug_mode: true, traffic_type: 'internal' } : {});
+        var config = { page_location: current };
+        if (debug || !live) { config.debug_mode = true; config.traffic_type = 'internal'; }
+        gtag('config', id, config);
       })();
     </script>
   </head>

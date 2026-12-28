@@ -84,3 +84,10 @@ ever sent.
   `UtmCampaign`, `UtmContent`, `UtmTerm` and `AdClick` per sign-up, plus the optional
   `State`, `Diocese` and `Parish`. A list view grouped by `Channel` (or `Diocese`) gives the
   committee its own numbers without GA.
+
+## Private values in page addresses
+
+`public/index.html` removes `token`, `search`, `q`, `r`, `email` and `session_id` from the page
+address sent to GA4 (first page and every page change inside the site), so newsletter manage
+links, search text and registration numbers never reach Analytics. Campaign labels (`utm_…`) and
+ad click ids are kept.
