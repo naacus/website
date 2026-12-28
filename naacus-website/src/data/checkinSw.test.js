@@ -14,7 +14,7 @@ function load(network) {
   };
   const res = (body) => ({ ok: true, body, clone() { return res(body); } });
   const self = { location: { origin: 'https://www.naacus.org' }, addEventListener: (type, fn) => { handlers[type] = fn; } };
-  const fetch = async (req) => { if (!network.up) throw new Error('offline'); return res(network.files[new URL(req.url).pathname]); };
+  const fetch = async (req, init = {}) => { network.calls.push(init.cache); if (!network.up) throw new Error('offline'); return res(network.files[new URL(req.url).pathname]); };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../public/checkin-sw.js'), 'utf8'), {
     self, fetch, URL, Request: class {}, Response: { error: () => ({ ok: false }) }, caches: { open: async () => cache, keys: async () => [] },
   });
@@ -25,15 +25,16 @@ function load(network) {
 }
 
 test('labels come from the network first, so a new release never shows last release\'s text', async () => {
-  const network = { up: true, files: { '/locales/en/translation.json': 'v1' } };
+  const network = { up: true, files: { '/locales/en/translation.json': 'v1' }, calls: [] };
   const sw = load(network);
   expect((await sw.get('/locales/en/translation.json')).body).toBe('v1');
+  expect(network.calls).toEqual(['no-cache']);
   network.files['/locales/en/translation.json'] = 'v2';
   expect((await sw.get('/locales/en/translation.json')).body).toBe('v2');
 });
 
 test('offline, the labels saved last time are used', async () => {
-  const network = { up: true, files: { '/locales/fr/translation.json': 'fr' } };
+  const network = { up: true, files: { '/locales/fr/translation.json': 'fr' }, calls: [] };
   const sw = load(network);
   await sw.get('/locales/fr/translation.json');
   await new Promise((r) => { setTimeout(r, 0); });
