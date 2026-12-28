@@ -299,6 +299,12 @@ const useStyles = makeStyles({
     ':hover': { borderColor: 'var(--blue-700)' },
     ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
+  // Speaker cards: a round photo, or the icon in a circle of the same size, so the cards line up.
+  speakerPhoto: {
+    width: '72px', height: '72px', ...shorthands.borderRadius('50%'), objectFit: 'cover', display: 'block',
+    backgroundColor: 'var(--surface-mist)', ...shorthands.border('3px', 'solid', '#ffffff'), boxShadow: '0 0 0 1px var(--line-warm)',
+  },
+  speakerIcon: { width: '72px', height: '72px', ...shorthands.borderRadius('50%') },
   icon: {
     width: '48px',
     height: '48px',
@@ -541,7 +547,21 @@ function Convention2027Page() {
             <ul className={styles.cardGrid}>
               {SPEAKERS.map((person) => (
                 <li key={person.key} className={styles.card}>
-                  <CardIcon name={person.key === 'keynote' ? 'keynote' : 'mass'} className={styles.icon} />
+                  {person.photo ? (
+                    <img
+                      className={styles.speakerPhoto}
+                      src={`${person.photo}.webp`}
+                      srcSet={`${person.photo}-160.webp 160w, ${person.photo}.webp 320w`}
+                      sizes="72px"
+                      width="72"
+                      height="72"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <CardIcon name={person.key === 'keynote' ? 'keynote' : 'mass'} className={mergeClasses(styles.icon, styles.speakerIcon)} />
+                  )}
                   <span className={styles.cardRole}>{t(`convention2027Page.speakers.${person.key}.role`)}</span>
                   <h3 className={styles.cardName}>{person.name}</h3>
                   <p className={styles.cardText}>{t(`convention2027Page.speakers.${person.key}.title`)}</p>
