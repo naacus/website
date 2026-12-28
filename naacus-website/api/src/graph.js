@@ -73,7 +73,9 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
       const code = data?.error?.code || res.status;
       // Graph's explanation (an unknown column, a duplicate value), on one line and bounded, goes in
       // the message too: the logs show error.message, and it tells such failures apart.
-      const detail = String(data?.error?.message || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      // Email addresses (an invalid recipient) are hidden: logs never show who was written to.
+      const detail = String(data?.error?.message || '').replace(/\s+/g, ' ').trim()
+        .replace(/[^\s@'"<>(),;:]+@[^\s@'"<>(),;:]+/g, '(email hidden)').slice(0, 300);
       const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}${detail ? ` (${detail})` : ''}`);
       error.status = res.status;
       error.code = data?.error?.code || '';
