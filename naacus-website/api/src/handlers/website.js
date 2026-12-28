@@ -6,9 +6,9 @@
 //   GET /api/website/speakers/{id}/photo  a speaker's photo, read by the build
 // Only Published rows with both languages filled in are given out.
 
-const { registrationWindow } = require('../catalog');
 const { missingSettings } = require('../config');
 const { loadEventData, parsePhoto } = require('../eventData');
+const { canTakeOrders } = require('./catalog');
 
 const CACHE_MS = 60 * 1000;
 const IMAGE = /^image\/(jpeg|png|gif|webp)$/;
@@ -70,9 +70,9 @@ async function getWebsiteStatus({ config, store, now = new Date(), log = () => {
   if (!store || missingSettings(config).length) return off;
   try {
     const event = await loadEventData(store, { now: now.getTime() });
-    // The same date rules as the registration form, so the button never leads to a closed form.
-    const open = registrationWindow(event, now).state === 'open';
-    return { status: 200, body: { registerButton: event.showRegisterButton && open } };
+    // The registration form's own check (dates, prices for this period, places left).
+    const open = event.showRegisterButton && await canTakeOrders(event, store, now);
+    return { status: 200, body: { registerButton: open } };
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);
     return off;

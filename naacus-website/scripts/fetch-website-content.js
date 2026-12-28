@@ -88,11 +88,13 @@ async function copyLivePhoto(photo) {
 }
 
 /**
- * Each speaker's photo: from SharePoint when the row has one; otherwise the photo the site
- * already has for the same name; otherwise none (the card shows its icon).
+ * Each speaker's photo: from SharePoint when the row has one; if that fails, the photo the live
+ * site shows for the same speaker (copied from it); otherwise the committed photo for the same
+ * name; otherwise none (the card shows its icon).
  */
-async function resolvePhotos(speakers, current, { fromLive }) {
+async function resolvePhotos(speakers, current, { fromLive, live }) {
   const known = new Map(current.speakers.map((s) => [s.name, s.photo]));
+  const liveSpeakers = async () => ((await live()).speakers || []);
   const out = [];
   for (const s of speakers) {
     let photo = null;
@@ -102,6 +104,16 @@ async function resolvePhotos(speakers, current, { fromLive }) {
       else if (localPhotoExists(s.photo)) photo = s.photo;
     } catch (error) {
       console.warn(`  photo for ${s.name}: ${error.message}`);
+    }
+    if (!photo && !fromLive) {
+      // A fresh build has only the committed photos: a speaker the committee added keeps the
+      // photo the live site already shows for them.
+      const shown = (await liveSpeakers()).find((l) => String(l.id) === String(s.id) || l.name === s.name); // eslint-disable-line no-await-in-loop
+      try {
+        if (shown && /^\/images\/speakers\/sp-\d+$/.test(shown.photo || '')) photo = await copyLivePhoto(shown.photo); // eslint-disable-line no-await-in-loop
+      } catch (error) {
+        console.warn(`  live photo for ${s.name}: ${error.message}`);
+      }
     }
     if (!photo && localPhotoExists(known.get(s.name))) photo = known.get(s.name);
     out.push({ ...s, photo: photo || null });
@@ -157,7 +169,7 @@ async function main() {
   if (speakers === null && faq === null && !raw) return keep('neither the API nor the live copy answered');
 
   const next = {
-    speakers: speakers === null ? current.speakers : await resolvePhotos(speakers, current, { fromLive: speakersFromLive }),
+    speakers: speakers === null ? current.speakers : await resolvePhotos(speakers, current, { fromLive: speakersFromLive, live }),
     faq: faq === null ? current.faq : faq,
   };
 

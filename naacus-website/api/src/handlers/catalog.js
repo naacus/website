@@ -72,6 +72,31 @@ async function publicCounts(store, now) {
   return value;
 }
 
+/** The ticket types sold in a price period, with their prices per pass (those with none left out). */
+function ticketTypes(event, window) {
+  const passes = offeredPasses(event);
+  const types = event.types.map((type) => {
+    const prices = {};
+    passes.forEach((pass) => { prices[pass] = priceFor(type, pass, window); });
+    return { id: type.id, adult: type.adult, who: type.who?.en || type.who?.fr ? type.who : null, free: Object.values(prices).every((p) => p === 0), prices };
+  }).filter((type) => Object.values(type.prices).some((amount) => amount !== null));
+  return { passes, types };
+}
+
+/**
+ * Whether the registration form can take an order today: open dates, a paid ticket priced for the
+ * current period, and places left. The Register button uses this, so it never leads to a form
+ * that says "not open" or "sold out".
+ */
+async function canTakeOrders(event, store, now) {
+  const { state, window } = registrationWindow(event, now);
+  if (state !== 'open') return false;
+  if (!ticketTypes(event, window).types.some((type) => !type.free)) return false;
+  if (!event.capacity) return true;
+  const { places } = await publicCounts(store, now);
+  return event.capacity - places > 0;
+}
+
 async function getCatalog({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
   const base = { currency: config.currency, maxTickets: MAX_TICKETS, regions: REGIONS };
   const missing = missingSettings(config);
@@ -91,13 +116,7 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
   const { state, window } = registrationWindow(event, now);
   if (state !== 'open') return { status: 200, body: { ...dated, state: state === 'not_configured' ? 'not_open' : state } };
 
-  const passes = offeredPasses(event);
-  const types = event.types.map((type) => {
-    const prices = {};
-    passes.forEach((pass) => { prices[pass] = priceFor(type, pass, window); });
-    return { id: type.id, adult: type.adult, who: type.who?.en || type.who?.fr ? type.who : null, free: Object.values(prices).every((p) => p === 0), prices };
-  }).filter((type) => Object.values(type.prices).some((amount) => amount !== null));
-
+  const { passes, types } = ticketTypes(event, window);
   if (!types.some((type) => !type.free)) {
     log(`no published ticket prices for the ${window} period`);
     return { status: 200, body: { ...dated, state: 'not_open' } };
@@ -135,4 +154,6 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
   };
 }
 
-module.exports = { getCatalog };
+module.exports = {
+  canTakeOrders, getCatalog,
+};

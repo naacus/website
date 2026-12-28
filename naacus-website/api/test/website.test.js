@@ -2,14 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeConfig, day } = require('./helpers');
+const { makeConfig, day, eventLists } = require('./helpers');
 const { createMemoryStore } = require('../src/store/memory');
 const { clearEventDataCache } = require('../src/eventData');
 const { getWebsiteStatus, getWebsiteContent, getSpeakerPhoto, clearWebsiteCache } = require('../src/handlers/website');
-
-const settings = (extra = {}) => Object.entries({
-  RegistrationOpensOn: '2027-01-15', RegistrationClosesOn: '2027-07-15', ShowRegisterButton: 'Yes', ...extra,
-}).map(([Title, Value], i) => ({ id: String(i + 1), Title, Value }));
 
 const speaker = (id, extra = {}) => ({
   id: String(id), Title: `Speaker ${id}`, RoleEn: 'Keynote speaker', RoleFr: 'Conférencier principal',
@@ -25,9 +21,15 @@ function storeWith(lists, files) {
   return createMemoryStore({ settings: [], ticketPrices: [], sessions: [], items: [], ...lists }, files);
 }
 
-test('the Register button shows only with Yes, between the open and close dates', async () => {
+// Lists the registration form can sell from (ticket prices for every period), plus the switch.
+const sellable = ({ settings: extra = {}, ...options } = {}) => {
+  const lists = eventLists({ settings: { ShowRegisterButton: 'Yes', ...extra }, ...options });
+  return storeWith({ settings: lists.settings, ticketPrices: lists.ticketPrices });
+};
+
+test('the Register button shows only with Yes, when the form can take an order', async () => {
   const config = makeConfig();
-  const on = await getWebsiteStatus({ config, store: storeWith({ settings: settings() }), now: day('2027-03-01') });
+  const on = await getWebsiteStatus({ config, store: sellable(), now: day('2027-03-01') });
   assert.deepEqual(on.body, { registerButton: true });
 
   for (const [extra, when] of [
@@ -40,13 +42,30 @@ test('the Register button shows only with Yes, between the open and close dates'
     [{ RegistrationClosesOn: '2027/07/15' }, '2027-03-01'],
   ]) {
     // eslint-disable-next-line no-await-in-loop
-    const off = await getWebsiteStatus({ config, store: storeWith({ settings: settings(extra) }), now: day(when) });
+    const off = await getWebsiteStatus({ config, store: sellable({ settings: extra }), now: day(when) });
     assert.equal(off.body.registerButton, false, JSON.stringify({ extra, when }));
   }
 });
 
+test('the Register button stays off when no paid ticket is priced for today, or no place is left', async () => {
+  const config = makeConfig();
+  // Only early-bird prices: after the early-bird date the form says "not open", so no button.
+  const lists = eventLists({ settings: { ShowRegisterButton: 'Yes' } });
+  const earlyOnly = lists.ticketPrices.map((row) => ({ ...row, RegularPrice: null, LatePrice: null }));
+  const early = () => storeWith({ settings: lists.settings, ticketPrices: earlyOnly });
+  assert.equal((await getWebsiteStatus({ config, store: early(), now: day('2027-03-01') })).body.registerButton, true);
+  assert.equal((await getWebsiteStatus({ config, store: early(), now: day('2027-05-01') })).body.registerButton, false);
+  // Sold out.
+  const full = sellable({ settings: { TotalCapacity: '1' } });
+  await full.createOrder({ number: 'NAACUS27-FULL01', status: 'paid', total: 18000, ticketCount: 1 }, [{ ticketType: 'adult', position: 1, fullName: 'A' }]);
+  assert.equal((await getWebsiteStatus({ config, store: full, now: day('2027-03-01') })).body.registerButton, false);
+  const room = sellable({ settings: { TotalCapacity: '2' } });
+  await room.createOrder({ number: 'NAACUS27-ROOM01', status: 'paid', total: 18000, ticketCount: 1 }, [{ ticketType: 'adult', position: 1, fullName: 'A' }]);
+  assert.equal((await getWebsiteStatus({ config, store: room, now: day('2027-03-01') })).body.registerButton, true);
+});
+
 test('the Register button stays off when registration is not set up or SharePoint fails', async () => {
-  const missing = await getWebsiteStatus({ config: makeConfig({ STRIPE_SECRET_KEY: '' }), store: storeWith({ settings: settings() }), now: day('2027-03-01') });
+  const missing = await getWebsiteStatus({ config: makeConfig({ STRIPE_SECRET_KEY: '' }), store: sellable(), now: day('2027-03-01') });
   assert.equal(missing.body.registerButton, false);
   clearEventDataCache();
   const broken = { readEventLists: async () => { throw new Error('down'); } };
