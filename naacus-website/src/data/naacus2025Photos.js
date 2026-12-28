@@ -1,14 +1,12 @@
 /**
  * Photos from the NAACUS 2025 National Conference, by Sikapalens LLC (web use licensed to NAACUS).
  * Chosen from the photographer's gallery: no close-ups of children. Alt text is in the locale
- * section photos2025.<key>; the credit is in the site footer (photos2025.footerCredit) and under the 2025 page photos.
+ * section photos2025.<key>.
  *
  * Files: public/images/naacus2025/<key>.webp (1000px wide) and <key>-640.webp.
  * These are the gallery's web previews; ask Sikapalens for full-size files before using any of
  * them full-width (the slideshow needs 1920px).
  */
-export const PHOTO_CREDIT_URL = 'https://www.sikapalens.com';
-
 const photo = (key, height = 750) => ({
   key,
   src: `/images/naacus2025/${key}.webp`,

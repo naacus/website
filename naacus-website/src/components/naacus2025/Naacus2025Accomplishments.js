@@ -19,7 +19,6 @@ const wrap = {
 const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing: '-0.02em' };
 
 const useStyles = makeStyles({
-  credit: { ...shorthands.margin('12px', '0', '0'), fontSize: '13px', color: 'var(--ink-muted)' },
   glance: { paddingTop: '56px' },
   wrap,
   stats: {
@@ -272,7 +271,6 @@ function Naacus2025Accomplishments() {
               {t('naacus2025.revamp.browseGallery')} <span aria-hidden="true">→</span>
             </a>
           </div>
-          <p className={styles.credit}>{t('photos2025.credit')}</p>
         </div>
       </section>
 
