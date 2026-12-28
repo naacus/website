@@ -9,6 +9,7 @@ import {
   Text,
 } from '@fluentui/react-components';
 import { themeTokens } from '../config/theme';
+import { persistAttribution } from '../services/attribution';
 
 const useStyles = makeStyles({
   cookieBanner: {
@@ -90,6 +91,7 @@ function CookieConsent() {
   const handleAccept = () => {
     localStorage.setItem('cookieConsent', 'accepted');
     updateAnalyticsConsent(true);
+    persistAttribution();
     setShowBanner(false);
   };
 

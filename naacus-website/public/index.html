@@ -74,11 +74,12 @@
       (function () {
         var id = 'G-0PWQTGEVJ6';
         var live = location.hostname === 'www.naacus.org' || location.hostname === 'naacus.org';
-        var debug = false;
+        // The address decides first; session storage only keeps the flag for the rest of the visit.
+        var debug = new URLSearchParams(location.search).get('debug_analytics') === '1';
         try {
-          if (new URLSearchParams(location.search).get('debug_analytics') === '1') sessionStorage.setItem('naacusDebugAnalytics', '1');
-          debug = sessionStorage.getItem('naacusDebugAnalytics') === '1';
-        } catch (e) { /* storage blocked */ }
+          if (debug) sessionStorage.setItem('naacusDebugAnalytics', '1');
+          else debug = sessionStorage.getItem('naacusDebugAnalytics') === '1';
+        } catch (e) { /* storage blocked: the flag lasts for this page */ }
         if (!live && !debug) return;
         var granted = false;
         try { granted = localStorage.getItem('cookieConsent') === 'accepted'; } catch (e) { /* storage blocked */ }

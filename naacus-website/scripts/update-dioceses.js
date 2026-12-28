@@ -68,6 +68,8 @@ const strip = (html) => {
     before = text;
     text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<[^<>]*>/g, '\n');
   }
+  // Any stray angle bracket left by broken markup goes too: the result is plain text only.
+  text = text.replace(/[<>]/g, ' ');
   // Decode entities in one pass, so "&amp;quot;" becomes "&quot;" and not a quote.
   text = text.replace(/&(amp|#039|apos|quot|nbsp|lt|gt);/g, (_, name) => ENTITIES[name]);
   return text.split('\n').map((l) => l.trim()).filter(Boolean);

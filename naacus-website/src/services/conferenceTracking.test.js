@@ -1,5 +1,5 @@
 import { resetSignupCount, trackSignup } from './conferenceAnalytics';
-import { attributionForSignup, captureAttribution, channelFor } from './attribution';
+import { attributionForSignup, captureAttribution, channelFor, persistAttribution } from './attribution';
 import { sendToGoogleAnalytics } from './googleAnalyticsService';
 
 jest.mock('./googleAnalyticsService', () => ({ sendToGoogleAnalytics: jest.fn() }));
@@ -76,6 +76,15 @@ describe('attribution', () => {
     captureAttribution({ search: '?utm_source=whatsapp', referrer: '', storage, now: 1, persist: false });
     expect(storage.data).toEqual({});
     expect(attributionForSignup({ storage, now: 2 }).channel).toBe('WhatsApp');
+  });
+
+  test('labels kept in memory before consent are saved once the visitor accepts', () => {
+    const storage = memoryStorage();
+    captureAttribution({ search: '?utm_source=google&utm_medium=cpc', referrer: '', storage, now: 1, persist: false });
+    expect(storage.data).toEqual({});
+    persistAttribution({ storage });
+    delete window.naacusAttribution;
+    expect(attributionForSignup({ storage, now: 2 }).channel).toBe('Google Ads');
   });
 
   test('a look-alike host is not treated as naacus.org', () => {

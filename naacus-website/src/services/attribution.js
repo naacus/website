@@ -81,6 +81,13 @@ export function captureAttribution({ search = window.location.search, referrer =
   return keep;
 }
 
+/** After Accept: keeps this visit's campaign labels (already in memory) for the rest of the visit. */
+export function persistAttribution({ storage = sessionStore() } = {}) {
+  const a = typeof window !== 'undefined' ? window.naacusAttribution : null;
+  if (!a || !storage) return;
+  try { storage.setItem(STORAGE_NAME, JSON.stringify(a)); } catch { /* storage blocked */ }
+}
+
 /** What is sent with a sign-up, in the server's field names. */
 export function attributionForSignup({ storage = sessionStore(), now = Date.now() } = {}) {
   let a = typeof window !== 'undefined' ? window.naacusAttribution : null;
