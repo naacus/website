@@ -53,23 +53,65 @@ async function whoAmI({ store, principal, now }) {
   return { status: 200, body: { email: principal.email, allowed: !no } };
 }
 
+/** One paid item line as the desk shows it: handed out (PickedUp) and when. */
+const itemLine = (row) => ({
+  id: row.id, label: row.label, itemId: row.itemId, option: row.option || '', quantity: row.quantity,
+  pickedUp: Boolean(row.pickedUp), pickedUpAt: row.pickedUp ? row.pickedUpAt || row.changedAt || null : null,
+});
+
+const firstPerson = (people) => people.reduce((a, p) => (!a || Number(p.position) < Number(a.position) ? p : a), null);
+
 /**
- * The items line each registration's first person carries. Payment writes it, but never lets a
- * failure there block the payment, so a missing line is worked out again from the paid item orders.
+ * Each registration's first person carries its items: the one-line summary (payment writes it but
+ * never lets a failure there block the payment, so a missing one is worked out again) and the
+ * paid lines, each handed out on its own (approved mockup "hand out item by item").
  */
 function withItems(people, itemOrders) {
   const byOrder = new Map();
-  itemOrders.forEach((item) => byOrder.set(item.orderNumber, [...(byOrder.get(item.orderNumber) || []), item]));
+  itemOrders.filter((i) => i.status === 'paid')
+    .forEach((item) => byOrder.set(item.orderNumber, [...(byOrder.get(item.orderNumber) || []), item]));
   const first = new Map();
   people.forEach((p) => {
     const holder = first.get(p.orderNumber);
     if (!holder || Number(p.position) < Number(holder.position)) first.set(p.orderNumber, p);
   });
   return people.map((p) => {
-    if (first.get(p.orderNumber) !== p || p.itemsToHandOut) return p;
-    const text = itemsToHandOut(byOrder.get(p.orderNumber) || []);
-    return text ? { ...p, itemsToHandOut: text } : p;
+    const lines = byOrder.get(p.orderNumber) || [];
+    if (first.get(p.orderNumber) !== p || !lines.length) return p;
+    // "Items given" follows the lines as read now, whatever the saved flag says.
+    return {
+      ...p,
+      itemsToHandOut: p.itemsToHandOut || itemsToHandOut(lines),
+      itemsGiven: lines.every((l) => l.pickedUp),
+      itemLines: lines.map(itemLine).sort((a, b) => a.label.localeCompare(b.label)),
+    };
   });
+}
+
+/**
+ * The first person's "Items given" follows the lines: ticked once every line is handed out. Read
+ * again after writing, so two volunteers saving lines at once end on what the lines say.
+ */
+async function syncItemsSummary(store, number, principal, at) {
+  let result = null;
+  for (let pass = 0; pass < 3; pass += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const [people, rows] = await Promise.all([store.listCheckin(number), store.getItemOrders(number)]);
+    const holder = firstPerson(people);
+    const lines = rows.filter((r) => r.status === 'paid');
+    if (!holder || !lines.length) return null;
+    const all = lines.every((r) => r.pickedUp);
+    const patch = {};
+    if (!holder.itemsToHandOut) patch.itemsToHandOut = itemsToHandOut(lines);
+    if (all !== Boolean(holder.itemsGiven)) {
+      Object.assign(patch, all ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email } : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
+    }
+    result = { ...holder, ...patch, itemLines: lines.map(itemLine).sort((a, b) => a.label.localeCompare(b.label)) };
+    if (!Object.keys(patch).length) return result;
+    // eslint-disable-next-line no-await-in-loop
+    await store.updateCheckin(holder.id, patch);
+  }
+  return result;
 }
 
 /**
@@ -122,10 +164,48 @@ async function updateAttendee({ store, principal, id, body, now = Date.now() }) 
       ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email }
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
   }
+  if (wantsItems) {
+    // Every line follows, even when the flag already says so (some lines handed out, flag still
+    // off): an app version from before item-by-item hand-out.
+    const lines = (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven);
+    for (const line of lines) {
+      // eslint-disable-next-line no-await-in-loop
+      await store.setItemPickedUp(line.id, body.itemsGiven);
+    }
+  }
   if (Object.keys(patch).length) await store.updateCheckin(id, patch);
+  if (wantsItems) {
+    // A line saved meanwhile by another volunteer wins: the flag ends on what the lines say.
+    const synced = await syncItemsSummary(store, person.orderNumber, principal, at);
+    if (synced?.id === person.id) return { status: 200, body: { attendee: { ...person, ...patch, ...synced } } };
+  }
   return { status: 200, body: { attendee: { ...person, ...patch } } };
+}
+
+/** POST /api/checkin/items/{id} with { pickedUp: boolean }: one item line handed out, or not. */
+async function updateItemLine({ store, principal, id, body, now = Date.now() }) {
+  const no = await refuse({ store, principal, now });
+  if (no) return no;
+  if (!/^[0-9]{1,12}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
+  if (typeof body?.pickedUp !== 'boolean') return { status: 400, body: { code: 'nothing_to_change' } };
+  const line = await store.getItemOrder(id);
+  const order = line && line.status === 'paid' && await store.getOrder(line.orderNumber);
+  if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
+  // Asking for the state already saved changes nothing: the first hand-out time is kept.
+  const saved = Boolean(line.pickedUp) === body.pickedUp ? line : await store.setItemPickedUp(id, body.pickedUp);
+  // The hand-out is saved: a failure keeping the registration's "items given" in step doesn't undo
+  // it on screen (the next save or list read puts the summary right).
+  let attendee = null;
+  try {
+    attendee = await syncItemsSummary(store, line.orderNumber, principal, new Date(now).toISOString());
+  } catch {
+    attendee = null;
+  }
+  return { status: 200, body: { line: itemLine(saved), attendee } };
 }
 
 const clearVolunteerCache = (store) => volunteerCache.delete(store);
 
-module.exports = { principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, clearVolunteerCache, VOLUNTEER_SETTING };
+module.exports = {
+  principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, updateItemLine, clearVolunteerCache, VOLUNTEER_SETTING,
+};

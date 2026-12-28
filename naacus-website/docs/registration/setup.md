@@ -124,10 +124,13 @@ name). Anyone else who signs in, or scans a code, sees nothing. Changes apply wi
   arrived yet, Arrived, Items not given, and the same switches. It refreshes every 30 seconds.
 - Each switch saves at once and records the time and the volunteer.
 
-**SharePoint.** Everything is stored on the Attendees list, so the list views (Check-in desk,
-Not arrived yet, Arrived, Items not given) keep working as a backup. Columns:
-`ItemsToHandOut` (written by the site when a registration is paid), `CheckedIn`, `CheckedInAt`,
-`CheckedInBy`, `ItemsGiven`, `ItemsGivenAt`, `ItemsGivenBy` (written by the desk).
+**SharePoint.** Arrivals are stored on the Attendees list: `CheckedIn`, `CheckedInAt`,
+`CheckedInBy` (written by the desk) and `ItemsToHandOut` (written by the site when a
+registration is paid). Items are handed out line by line on the **Item orders** list:
+`PickedUp` and `PickedUpAt` on each line. The first person's `ItemsGiven`, `ItemsGivenAt` and
+`ItemsGivenBy` follow the lines (ticked once every line is handed out), so the Attendees views
+(Check-in desk, Not arrived yet, Arrived, Items not given) keep working as a backup; for which
+item and size is still owed, filter Item orders on PickedUp = No.
 `node scripts/provision-sharepoint.js` adds missing columns (it needs `fullcontrol` while it runs).
 
 **Optional app setting** `REGISTRATION_CHECKIN_URL`: another address for the QR code, with

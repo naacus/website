@@ -1,12 +1,35 @@
 /* Check-in app (www.naacus.org/2027/checkin): keeps the app's screens on the phone so it opens
    at once on weak Wi-Fi. Check-in data is never cached: /api and /.auth always go to the network,
    and the page shows "Offline" when they can't be reached. Registered with scope /2027/checkin. */
+// Keep these names: a new name drops the saved copies, and the app couldn't start offline until
+// the next online visit. Icons and other assets refresh in the background on every visit anyway.
 const SHELL = 'naacus-checkin-shell-v1';
 const ASSETS = 'naacus-checkin-assets-v1';
 const MAX_ASSETS = 80;
 
+// The page, the scripts and styles it loads, and both languages' text are saved at install, so the installed app starts
+// offline even if it is never opened online after an update.
+async function precache() {
+  const page = await fetch(new Request('/index.html', { cache: 'reload' }));
+  if (!page.ok) throw new Error(`index.html: ${page.status}`);
+  const html = await page.clone().text();
+  const assets = await caches.open(ASSETS);
+  // The scripts and styles this page needs: any failure stops the install, and the version
+  // already installed keeps working.
+  const built = [...new Set([...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]))];
+  await assets.addAll(built.map((path) => new Request(path, { cache: 'reload' })));
+  // Nice to have offline (each refreshes on the next visit too).
+  await Promise.all([
+    '/checkin-manifest.json', '/icons/checkin-bar-96.png', '/icons/checkin-192.png',
+    // Every label: the page loaded its language before this worker was in control.
+    '/locales/en/translation.json', '/locales/fr/translation.json',
+  ].map((path) => assets.add(new Request(path, { cache: 'reload' })).catch(() => {})));
+  // Only now the page that needs them.
+  await (await caches.open(SHELL)).put('/index.html', page);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.add(new Request('/index.html', { cache: 'reload' }))).then(() => self.skipWaiting()));
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

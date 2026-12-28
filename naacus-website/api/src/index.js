@@ -187,6 +187,10 @@ deskRoute('checkinUpdate', 'checkin/attendees/{id}', ['POST'], async (request, d
   const body = await request.json().catch(() => ({}));
   return checkinDesk.updateAttendee({ ...d, id: request.params.id, body });
 });
+deskRoute('checkinItemLine', 'checkin/items/{id}', ['POST'], async (request, d) => {
+  const body = await request.json().catch(() => ({}));
+  return checkinDesk.updateItemLine({ ...d, id: request.params.id, body });
+});
 
 app.http('registrationStripeWebhook', {
   route: 'registration/stripe-webhook',
