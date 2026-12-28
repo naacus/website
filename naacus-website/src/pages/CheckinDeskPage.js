@@ -407,7 +407,11 @@ export default function CheckinDeskPage() {
       // Merged, not replaced: the answer doesn't carry the item lines.
       const { itemLines, ...fields } = saved;
       local.current.set(person.id, { fields, savedAt: Date.now() });
-      setPeople(replace((p) => ({ ...p, ...fields })));
+      setPeople(replace((p) => {
+        const row = { ...p, ...fields };
+        // The lines shown are the latest: an answer that left earlier can't undo "items given".
+        return Array.isArray(row.itemLines) ? { ...row, itemsGiven: row.itemLines.every((l) => l.pickedUp) } : row;
+      }));
     } catch (error) {
       local.current.delete(person.id);
       const before = Object.fromEntries(Object.keys(patch).map((key) => [key, person[key]]));

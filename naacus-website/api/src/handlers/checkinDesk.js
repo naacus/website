@@ -174,6 +174,11 @@ async function updateAttendee({ store, principal, id, body, now = Date.now() }) 
     }
   }
   if (Object.keys(patch).length) await store.updateCheckin(id, patch);
+  if (wantsItems) {
+    // A line saved meanwhile by another volunteer wins: the flag ends on what the lines say.
+    const synced = await syncItemsSummary(store, person.orderNumber, principal, at);
+    if (synced?.id === person.id) return { status: 200, body: { attendee: { ...person, ...patch, ...synced } } };
+  }
   return { status: 200, body: { attendee: { ...person, ...patch } } };
 }
 

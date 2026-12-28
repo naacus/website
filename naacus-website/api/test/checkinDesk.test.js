@@ -220,3 +220,15 @@ test('items: "items given" as listed follows the lines, even if the saved flag i
   assert.equal(res.body.attendee.itemsGiven, false);
   assert.equal(Boolean((await store.getCheckin(holder.id)).itemsGiven), false);
 });
+
+test('items: the older switch ends with the flag the lines say, and returns it', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: true } });
+  // Turned off from an older app while another volunteer hands the line out again: the line wins.
+  store.setItemPickedUp = async () => {};
+  const res = await desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: false } });
+  assert.equal(res.body.attendee.itemsGiven, true);
+  assert.equal((await store.getCheckin(holder.id)).itemsGiven, true);
+});
