@@ -397,6 +397,33 @@ test('dues: a paid session not yet applied blocks a second charge, even after th
   assert.equal(stripe.sessions.length, 1);
 });
 
+test('tasks: a resend leaves out cancelled memberships and stops if the member paid meanwhile', async () => {
+  const rows = [{ ...ACTIVE, duesLinkPending: true }, { ...ACTIVE, number: 'NAACUS-M-CNCLDX', status: 'Cancelled', duesPaidThrough: '2027-01-10' }];
+  const { store, sent, deps } = setup({ members: rows });
+  await m.runTasks({ ...deps });
+  const mail = sent.filter((x) => x.kind === 'duesLink');
+  assert.equal(mail.length, 1);
+  assert.deepEqual(mail[0].data.links.map((l) => l.number), [ACTIVE.number]);
+  // Paid between the read and the link: no email.
+  store.tables.members[0].duesLinkPending = true;
+  const find = store.findMember.bind(store);
+  store.findMember = async (n) => { const r = await find(n); return r && { ...r, duesPaidThrough: '2028-01-10' }; };
+  const upd = store.updateMember.bind(store);
+  let first = true;
+  store.updateMember = async (id, ch, etag) => { if (first && ch.duesToken) { first = false; throw Object.assign(new Error('412'), { conflict: true }); } return upd(id, ch, etag); };
+  sent.length = 0;
+  await m.runTasks({ ...deps });
+  assert.equal(sent.filter((x) => x.kind === 'duesLink').length, 0);
+});
+
+test('dues link: a link already promised for longer keeps its later deadline', async () => {
+  const later = new Date(NOW.getTime() + 30 * 3600e3).toISOString();
+  const { store, deps } = setup({ members: [{ ...ACTIVE, duesToken: 'a'.repeat(32), duesTokenExpires: later }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(store.tables.members[0].duesToken, 'a'.repeat(32));
+  assert.equal(store.tables.members[0].duesTokenExpires, later);
+});
+
 // ---- volunteers ----
 
 const VOLUNTEER = {

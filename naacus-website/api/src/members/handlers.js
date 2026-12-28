@@ -340,15 +340,20 @@ const duesUrl = (siteUrl, token, lang) => `${siteUrl}/dues-registration?link=${e
  * valid is kept (so an earlier email keeps working) and its deadline moves to 24 hours from now.
  * A link from a reminder stays valid alongside it.
  */
-async function issueDuesLink(store, member, now, extra = {}) {
+async function issueDuesLink(store, member, now, extra = {}, stillWanted = () => true) {
   // Written only over the row as read: a request at the same moment that already saved a link
   // makes this one read again and send that same link, so neither email's link is cancelled.
+  // stillWanted says, after each read, whether the link is still to go (null: not sent).
   let current = member;
   return onConflictRetry(async () => {
-    const token = current.duesToken && isLive(current.duesTokenExpires, now) ? current.duesToken : newToken();
+    if (!stillWanted(current)) return null;
+    const keep = current.duesToken && isLive(current.duesTokenExpires, now);
+    const token = keep ? current.duesToken : newToken();
+    // A deadline already promised for this link is never brought forward.
+    const deadline = Math.max(now.getTime() + LINK_HOURS * 3600 * 1000, keep ? new Date(current.duesTokenExpires).getTime() : 0);
     try {
       await store.updateMember(current.id, {
-        duesToken: token, duesTokenExpires: new Date(now.getTime() + LINK_HOURS * 3600 * 1000).toISOString(), ...extra,
+        duesToken: token, duesTokenExpires: new Date(deadline).toISOString(), ...extra,
       }, current.etag);
     } catch (error) {
       if (error.conflict) current = (await store.findMember(current.number)) || current;
@@ -359,14 +364,16 @@ async function issueDuesLink(store, member, now, extra = {}) {
 }
 
 /** One email with a link for each membership on the address (one button per member number). */
-async function emailDuesLinks({ config, store, send, members, now, extra = () => ({}), lang }) {
+async function emailDuesLinks({ config, store, send, members, now, extra = () => ({}), lang, stillWanted }) {
   const links = [];
   for (const found of members) {
     // The email still to send is noted with the link, so the hourly task resends it if this stops.
     // eslint-disable-next-line no-await-in-loop
-    const token = await issueDuesLink(store, found, now, { duesLinkPending: true, ...extra(found) });
+    const token = await issueDuesLink(store, found, now, { duesLinkPending: true, ...extra(found) }, stillWanted && ((row) => stillWanted(found, row)));
+    if (!token) continue;
     links.push({ id: found.id, number: found.number, groupName: found.groupName || '', url: duesUrl(config.siteUrl, token, lang) });
   }
+  if (!links.length) return 0;
   await send('duesLink', { member: { ...members[0], language: lang }, url: links[0].url, links });
   // Sent: clear the note and start the 10-minute pause.
   await Promise.all(links.map((l) => store.updateMember(l.id, { duesLinkPending: false, duesLinkSentAt: now.toISOString() })));
@@ -542,7 +549,12 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     // two minutes closes the page first.
     try {
       await closeAttempt(stripe, member, attempt);
-      await store.updateMember(member.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null });
+      // Put back only while this attempt still holds the row: a page saved since by another
+      // request is kept.
+      const fresh = await store.findMember(member.number);
+      if (fresh?.stripeSessionId === attempt) {
+        await store.updateMember(fresh.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null }, fresh.etag);
+      }
     } catch (cleanup) {
       log(`dues: attempt for ${member.number} left reserved: ${cleanup.message}`);
     }
@@ -636,12 +648,17 @@ async function runTasks({ config, store, send, now = new Date(), log = () => {} 
       // eslint-disable-next-line no-await-in-loop
       const fresh = await store.findMembersByEmail(address);
       if (!fresh.some((m) => m.duesLinkPending)) continue;
-      const group = fresh.filter((m) => RENEWABLE.includes(statusFor(m, settings, day))
+      // Only memberships whose own status can renew (as for a link asked for on the page).
+      const group = fresh.filter((m) => RENEWABLE.includes(m.status) && RENEWABLE.includes(statusFor(m, settings, day))
         && renewalFees.find((f) => f.label === m.type)?.duesCents);
       if (!group.length) continue;
       // eslint-disable-next-line no-await-in-loop
-      await emailDuesLinks({ config, store, send, members: group, now, lang: group[0].language === 'fr' ? 'fr' : 'en' });
-      report.linksResent += 1;
+      const sentLinks = await emailDuesLinks({
+        config, store, send, members: group, now, lang: group[0].language === 'fr' ? 'fr' : 'en',
+        // A payment saved meanwhile (paid-through moved, or status no longer renewable) stops it.
+        stillWanted: (read, row) => dateOnly(row.duesPaidThrough) === dateOnly(read.duesPaidThrough) && RENEWABLE.includes(row.status),
+      });
+      if (sentLinks) report.linksResent += 1;
     } catch (error) {
       report.errors += 1;
       log(`dues link resend for ${String(address).replace(/^(.).*@/, '$1…@')} failed: ${error.message}`);
