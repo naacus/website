@@ -80,7 +80,7 @@ test('sessions and items: only Published rows with the needed fields, in schedul
   assert.equal(e.items.length, 1);
   assert.equal(e.items[0].priceCents, 2000);
   assert.deepEqual(e.items[0].options, ['S', 'M', 'L']);
-  assert.deepEqual(e.items[0].stockByOption, { S: 5, M: 0 });
+  assert.equal(e.items[0].stockByOption, undefined);
 });
 
 test('session times: the committee may type 12-hour times; unreadable ones are left out', () => {

@@ -96,7 +96,7 @@ function BackToTop() {
   };
 
   return (
-    <div className={`${styles.backToTop} ${isVisible ? styles.visible : ''}`}>
+    <div className={`floating-widget ${styles.backToTop} ${isVisible ? styles.visible : ''}`}>
       <Button
         appearance="subtle"
         icon={<ArrowUp24Regular />}

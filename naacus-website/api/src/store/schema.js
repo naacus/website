@@ -33,6 +33,7 @@ const LISTS = [
       { Title: 'EarlyBirdEndsOn', Notes: 'Last day of early-bird prices (YYYY-MM-DD). Empty = no early-bird period.' },
       { Title: 'RegularPriceEndsOn', Notes: 'Last day of regular prices (YYYY-MM-DD). After it, late prices. Empty = no late period.' },
       { Title: 'RegistrationClosesOn', Notes: 'Last day to register online (YYYY-MM-DD).' },
+      { Title: 'ItemPreorderEndsOn', Notes: 'Last day to pre-order conference items (YYYY-MM-DD). Empty = items sold until registration closes. An item’s own SalesEnd can stop it earlier.' },
       { Title: 'TotalCapacity', Notes: 'Optional. Total people. When reached, “Registration is full”.' },
       { Title: 'DayPassDays', Notes: 'Optional. Days sold as day passes, comma-separated (2027-07-30,2027-07-31). Empty = full conference only.' },
       { Title: 'TermsVersion', Value: '2027-1', Notes: 'Saved with each order when the payer accepts the terms.' },
@@ -92,7 +93,7 @@ const LISTS = [
   {
     key: 'items',
     displayName: 'Conference items',
-    description: 'Items sold with registration and picked up at check-in. Prices in US dollars.',
+    description: 'Items pre-ordered with registration and picked up at check-in. Made in the quantities ordered: no stock or per-order limit. Prices in US dollars.',
     title: 'Item name in English',
     editedBy: 'committee',
     columns: [
@@ -101,10 +102,7 @@ const LISTS = [
       { name: 'DescriptionFr', type: 'note' },
       { name: 'Price', type: 'currency', required: true },
       t('Options', { description: 'Sizes or options, comma-separated (S,M,L,XL). Empty = no options.' }),
-      n('Stock', { description: 'For items without options. Empty = no limit.' }),
-      t('StockByOption', { description: 'For items with options, for example S:60,M:90,L:90' }),
-      n('MaxPerOrder'),
-      { name: 'SalesEnd', type: 'date' },
+      { name: 'SalesEnd', type: 'date', description: 'Optional. Last day to pre-order this item, if earlier than ItemPreorderEndsOn in Registration settings.' },
       n('SortOrder'),
       { name: 'Photo', type: 'image', description: 'Shown on the registration form and attached to the confirmation email. JPG or PNG.' },
       { name: 'Status', type: 'choice', choices: PUBLISH_STATUS, default: 'Draft' },
