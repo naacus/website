@@ -8,13 +8,14 @@ import useNoIndex from '../components/registration/useNoIndex';
 import { formatDayShort } from '../components/registration/RegistrationExtras';
 import CheckinScanner from '../components/checkin/CheckinScanner';
 import {
-  CHECKIN_PATH, REGISTRATION_NUMBER_RE, applyCheckinAppTags, checkAccess, conferenceTime, fetchAttendees, groupByRegistration,
-  loginUrl, logoutUrl, matches, registerCheckinWorker, saveAttendee,
+  CHECKIN_PATH, REGISTRATION_NUMBER_RE, applyCheckinAppTags, checkAccess, conferenceMoment, conferenceTime, fetchAttendees, groupByRegistration,
+  itemsSummary, loginUrl, logoutUrl, matches, registerCheckinWorker, saveAttendee, saveItemLine,
 } from '../data/checkin2027';
 
 // The check-in app for volunteers (approved mockups "Check-in as an app" and "scan, tick, done"):
 // its own bar, no site header or footer, installable. /2027/checkin is the home screen (scan,
-// search, counters); a QR code opens ?r=<number>; ?view=all is the arrivals list.
+// search, counters); a QR code opens ?r=<number>; ?view=all is the arrivals list; ?view=items is
+// what was bought and what is still owed, by item and size (approved mockup "hand out item by item").
 
 const REFRESH_MS = 30000;
 const BACK_ONLINE_MS = 6000;
@@ -22,6 +23,9 @@ const BACK_ONLINE_MS = 6000;
 // The site's ".App h1, .App h2" rule (serif) outranks a plain class: the app's headings are sans.
 const SANS = { fontFamily: 'var(--font-sans)' };
 const useSansHeadings = makeStaticStyles({ '.App .checkin-sans': { fontFamily: 'var(--font-sans)' } });
+
+/** "Conference T-shirt · XL" for one row of the items summary. */
+const itemName = (r) => [r.name, r.option].filter(Boolean).join(' · ');
 
 const useStyles = makeStyles({
   bar: { backgroundColor: 'var(--blue-950)', color: '#ffffff' },
@@ -47,6 +51,57 @@ const useStyles = makeStyles({
   // ---- home ----
   homeSearch: { ...shorthands.margin('0', '0', '16px') },
   homeLinks: { display: 'flex', flexDirection: 'column', alignItems: 'center', ...shorthands.gap('8px') },
+  rowOwed: { backgroundColor: 'var(--sun-50)' },
+  owedText: { color: '#6b5a00', fontWeight: 600 },
+  hint: {
+    ...shorthands.margin('12px', '20px', '16px'), ...shorthands.padding('10px', '14px'), ...shorthands.borderRadius('8px'),
+    backgroundColor: 'var(--surface-paper)', fontSize: '14px', color: 'var(--ink-body)', lineHeight: 1.45,
+  },
+  showPeople: {
+    minHeight: '44px', ...shorthands.border('none'), backgroundColor: 'transparent', color: 'var(--blue-700)', fontWeight: 600, fontSize: '14px',
+    cursor: 'pointer', textDecorationLine: 'underline', flexShrink: 0,
+    ':focus-visible': { outlineStyle: 'solid', outlineWidth: '3px', outlineColor: 'var(--blue-500)', ...shorthands.borderRadius('4px') },
+  },
+  owedCard: { ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('14px'), ...shorthands.overflow('hidden'), ...shorthands.margin('0', '0', '20px') },
+  owedLine: {
+    display: 'flex', justifyContent: 'space-between', ...shorthands.gap('12px'), ...shorthands.padding('10px', '16px'),
+    ...shorthands.borderTop('1px', 'solid', 'var(--line)'), fontSize: '15px', color: 'var(--ink-strong)',
+  },
+  owedNum: { fontWeight: 700, color: 'var(--blue-950)', fontVariantNumeric: 'tabular-nums' },
+  // ---- all items ----
+  wideBlock: { '@media (max-width: 760px)': { display: 'none' } },
+  narrowBlock: { display: 'none', '@media (max-width: 760px)': { display: 'block' } },
+  num: { textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
+  owe: { fontWeight: 700, color: 'var(--blue-950)' },
+  rowOpen: { backgroundColor: 'var(--sun-50)' },
+  totalRow: { fontWeight: 700 },
+  rowButton: {
+    ...shorthands.border('none'), backgroundColor: 'transparent', ...shorthands.padding(0), font: 'inherit', color: 'var(--blue-700)', fontWeight: 600,
+    cursor: 'pointer', minHeight: '44px', textAlign: 'left',
+    ':focus-visible': { outlineStyle: 'solid', outlineWidth: '3px', outlineColor: 'var(--blue-500)', ...shorthands.borderRadius('4px') },
+  },
+  who: {
+    backgroundColor: '#fffdf0', ...shorthands.border('1px', 'solid', '#e8d36a'), ...shorthands.borderRadius('10px'),
+    ...shorthands.padding('12px', '16px'), ...shorthands.margin('12px', '0', '0'),
+  },
+  whoTitle: { fontSize: '15px', fontWeight: 700, color: 'var(--blue-950)', ...shorthands.margin('0', '0', '6px') },
+  whoList: { listStyleType: 'none', ...shorthands.margin(0), ...shorthands.padding(0) },
+  whoLine: {
+    display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 40px', alignItems: 'center', ...shorthands.gap('12px'), minHeight: '44px',
+    ...shorthands.borderTop('1px', 'solid', '#f3eccc'), fontSize: '14px', color: 'var(--ink-muted)',
+  },
+  whoName: { display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: 'var(--blue-700)', fontWeight: 600, overflowWrap: 'anywhere' },
+  itemCard: {
+    display: 'flex', flexDirection: 'column', ...shorthands.gap('6px'), width: '100%', boxSizing: 'border-box', textAlign: 'left',
+    ...shorthands.padding('12px', '16px'), ...shorthands.border('none'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)'),
+    backgroundColor: '#ffffff', font: 'inherit', cursor: 'pointer', minHeight: '64px',
+    ':focus-visible': { outlineStyle: 'solid', outlineWidth: '3px', outlineColor: 'var(--blue-500)', outlineOffset: '-3px' },
+  },
+  itemCardTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', ...shorthands.gap('12px') },
+  itemCardName: { fontSize: '16px', fontWeight: 600, color: 'var(--ink-strong)' },
+  itemCardOwed: { fontSize: '18px', fontWeight: 700, color: 'var(--blue-950)', fontVariantNumeric: 'tabular-nums' },
+  progress: { height: '8px', ...shorthands.borderRadius('4px'), backgroundColor: 'var(--line)', ...shorthands.overflow('hidden') },
+  barFill: { display: 'block', height: '100%', backgroundColor: 'var(--leaf-700)' },
   textLink: {
     color: 'var(--blue-700)', fontWeight: 700, fontSize: '16px', minHeight: '44px', display: 'inline-flex', alignItems: 'center',
     ':focus-visible': { outlineStyle: 'solid', outlineWidth: '3px', outlineColor: 'var(--blue-500)', ...shorthands.borderRadius('4px') },
@@ -149,6 +204,7 @@ const useStyles = makeStyles({
   group: { backgroundColor: 'var(--surface-paper)' },
   groupLink: { color: 'var(--blue-950)', fontWeight: 700, minHeight: '40px', display: 'inline-flex', alignItems: 'center', overflowWrap: 'anywhere' },
   pill: { display: 'inline-block', ...shorthands.padding('2px', '8px'), ...shorthands.borderRadius('6px'), fontSize: '14px', whiteSpace: 'nowrap' },
+  pillLink: { display: 'inline-flex', alignItems: 'center', minHeight: '44px', boxSizing: 'border-box', color: 'var(--blue-700)', textDecorationLine: 'underline' },
   pillOn: { backgroundColor: 'var(--leaf-50)', color: 'var(--leaf-700)', fontWeight: 600 },
   cellFlex: { display: 'flex', alignItems: 'center', ...shorthands.gap('6px') },
   empty: { ...shorthands.padding('24px'), color: 'var(--ink-muted)', textAlign: 'center' },
@@ -205,6 +261,7 @@ export default function CheckinDeskPage() {
   const params = new URLSearchParams(location.search);
   const number = (params.get('r') || '').trim().toUpperCase();
   const listView = !number && params.get('view') === 'all';
+  const itemsView = !number && params.get('view') === 'items';
   const here = `${location.pathname}${location.search}`;
   const lang = i18n.language?.startsWith('fr') ? 'fr' : 'en';
 
@@ -221,6 +278,9 @@ export default function CheckinDeskPage() {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine !== false);
   const [backOnline, setBackOnline] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [itemsTab, setItemsTab] = useState('owed');
+  const [openItem, setOpenItem] = useState(null);
+  const [showPeople, setShowPeople] = useState(false);
   const [camera, setCamera] = useState(null);
   const scanRef = useRef(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -260,10 +320,24 @@ export default function CheckinDeskPage() {
   const loadSeq = useRef(0);
   // Switches changed on this phone: kept over a refresh that started before they were saved.
   const local = useRef(new Map());
-  const withLocal = (rows, startedAt) => rows.map((p) => {
-    const mine = local.current.get(p.id);
-    return mine && (mine.savedAt === null || mine.savedAt > startedAt) ? { ...p, ...mine.fields } : p;
-  });
+  // Item lines changed here, by line id: each line keeps its own state, so two switches saved at
+  // once, or one failing, never undo each other.
+  const localLines = useRef(new Map());
+  const withLocal = useCallback((rows, startedAt) => {
+    const fresh = (mine) => mine && (mine.savedAt === null || mine.savedAt > startedAt);
+    const withLines = (p) => {
+      if (!Array.isArray(p.itemLines)) return p;
+      const itemLines = p.itemLines.map((l) => {
+        const mine = localLines.current.get(l.id);
+        return fresh(mine) ? { ...l, ...mine.fields } : l;
+      });
+      return { ...p, itemLines, itemsGiven: itemLines.every((l) => l.pickedUp) };
+    };
+    return rows.map((p) => {
+      const mine = local.current.get(p.id);
+      return withLines(fresh(mine) ? { ...p, ...mine.fields } : p);
+    });
+  }, []);
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -280,7 +354,7 @@ export default function CheckinDeskPage() {
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setLoadError(true);
     }
-  }, [number]);
+  }, [number, withLocal]);
 
   useEffect(() => {
     if (access.state !== 'ready') return undefined;
@@ -307,10 +381,10 @@ export default function CheckinDeskPage() {
   }, [access.state, load]);
 
   // Home and the arrivals list each start with an empty search (links and Back alike).
-  useEffect(() => { setQuery(''); setKept(new Set()); }, [listView]);
+  useEffect(() => { setQuery(''); setKept(new Set()); }, [listView, itemsView]);
   // Home, the list and each registration only differ by their query, which the site's own
   // scroll reset ignores: each screen opens at the top.
-  useEffect(() => { window.scrollTo(0, 0); }, [listView, number]);
+  useEffect(() => { window.scrollTo(0, 0); }, [listView, itemsView, number]);
 
   const found = useCallback((scanned) => { setScanning(false); setCamera(null); navigate(`${CHECKIN_PATH}?r=${scanned}`); }, [navigate]);
   const failed = useCallback((kind) => { setScanning(false); setCamera(kind); }, []);
@@ -330,15 +404,51 @@ export default function CheckinDeskPage() {
     setPeople(replace((p) => ({ ...p, ...patch })));
     try {
       const saved = await saveAttendee(person.id, patch);
-      local.current.set(person.id, { fields: saved, savedAt: Date.now() });
-      setPeople(replace(() => saved));
+      // Merged, not replaced: the answer doesn't carry the item lines.
+      const { itemLines, ...fields } = saved;
+      local.current.set(person.id, { fields, savedAt: Date.now() });
+      setPeople(replace((p) => {
+        const row = { ...p, ...fields };
+        // The lines shown are the latest: an answer that left earlier can't undo "items given".
+        return Array.isArray(row.itemLines) ? { ...row, itemsGiven: row.itemLines.every((l) => l.pickedUp) } : row;
+      }));
     } catch (error) {
       local.current.delete(person.id);
-      setPeople(replace(() => person));
+      const before = Object.fromEntries(Object.keys(patch).map((key) => [key, person[key]]));
+      setPeople(replace((p) => ({ ...p, ...before })));
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setSaveError(true);
     } finally {
       setBusy((b) => ({ ...b, [person.id]: false }));
+    }
+  };
+
+  // One item line handed out: shown at once and saved; only that line changes with the answer.
+  const updateLine = async (holder, line, pickedUp) => {
+    if (!online) return;
+    const key = `line-${line.id}`;
+    const setLine = (fields) => setPeople((rows) => (rows ? rows.map((p) => {
+      if (p.id !== holder.id || !Array.isArray(p.itemLines)) return p;
+      const itemLines = p.itemLines.map((l) => (l.id === line.id ? { ...l, ...fields } : l));
+      return { ...p, itemLines, itemsGiven: itemLines.every((l) => l.pickedUp) };
+    }) : rows));
+    setBusy((b) => ({ ...b, [key]: true }));
+    setSaveError(false);
+    const optimistic = { pickedUp, pickedUpAt: pickedUp ? new Date().toISOString() : null };
+    localLines.current.set(line.id, { fields: optimistic, savedAt: null });
+    setLine(optimistic);
+    try {
+      const { line: saved } = await saveItemLine(line.id, pickedUp);
+      const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt };
+      localLines.current.set(line.id, { fields, savedAt: Date.now() });
+      setLine(fields);
+    } catch (error) {
+      localLines.current.delete(line.id);
+      setLine({ pickedUp: line.pickedUp, pickedUpAt: line.pickedUpAt });
+      if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
+      else setSaveError(true);
+    } finally {
+      setBusy((b) => ({ ...b, [key]: false }));
     }
   };
 
@@ -354,6 +464,7 @@ export default function CheckinDeskPage() {
   const dietText = (p) => [p.dietary && p.dietary !== 'none' ? t(`registration2027.dietary.${p.dietary}`, { defaultValue: p.dietary }) : '', p.dietaryNote]
     .filter(Boolean).join(' · ');
   const time = (iso) => conferenceTime(iso, lang);
+  const moment = (iso) => conferenceMoment(iso, lang);
   const daysOf = (p) => (Array.isArray(p.days) ? p.days : String(p.days || '').split(/[,;\s]+/)).filter(Boolean);
   const passText = (p) => (p.pass === 'day'
     ? [t('registration2027.tickets.day'), daysOf(p).map((d) => formatDayShort(d, lang)).join(', ')].filter(Boolean).join(' · ')
@@ -423,6 +534,8 @@ export default function CheckinDeskPage() {
     body = registration();
   } else if (listView) {
     body = arrivals();
+  } else if (itemsView) {
+    body = allItems();
   } else {
     body = home();
   }
@@ -476,8 +589,74 @@ export default function CheckinDeskPage() {
     }
     const first = people[0];
     const arrived = people.filter((p) => p.checkedIn).length;
-    const itemsHolder = people.find((p) => p.itemsToHandOut);
-    const allDone = arrived === people.length && (!itemsHolder || itemsHolder.itemsGiven);
+    const itemsHolder = people.find((p) => p.itemLines?.length) || people.find((p) => p.itemsToHandOut);
+    const lines = itemsHolder?.itemLines || [];
+    const given = lines.filter((l) => l.pickedUp).length;
+    const owed = lines.length - given;
+    const everyoneHere = arrived === people.length;
+    // Back another day for what was missing: what's still owed comes first, the people fold away.
+    const itemsFirst = everyoneHere && owed > 0;
+    const allDone = everyoneHere && (!itemsHolder || (lines.length ? owed === 0 : itemsHolder.itemsGiven));
+    const flagOwed = given > 0 || itemsFirst;
+    const lineText = (l) => `${l.quantity} × ${l.label}`;
+    const itemsBlock = itemsHolder && (lines.length ? (
+      <>
+        <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('itemsProgress', { given, count: lines.length })}</h2>
+        {(itemsFirst ? [...lines].sort((a, b) => Number(a.pickedUp) - Number(b.pickedUp)) : lines).map((l) => (
+          <div key={l.id} className={mergeClasses(styles.row, flagOwed && !l.pickedUp && styles.rowOwed)}>
+            <div>
+              <p className={styles.rowName}>{lineText(l)}</p>
+              <p className={mergeClasses(styles.rowSub, flagOwed && !l.pickedUp && styles.owedText)}>
+                {l.pickedUp ? k('handedOutAt', { time: moment(l.pickedUpAt) }) : flagOwed ? k('stillOwed') : k('itemsPaid')}
+              </p>
+            </div>
+            <Switch locked={!online} on={l.pickedUp} busy={busy[`line-${l.id}`]} label={k('lineSwitchLabel', { item: lineText(l) })} onChange={(on) => updateLine(itemsHolder, l, on)} />
+          </div>
+        ))}
+        {given > 0 && owed > 0 && <p className={styles.hint}>{k('outOfSize')}</p>}
+      </>
+    ) : (
+      <>
+        <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('itemsTitle')}</h2>
+        <div className={styles.row}>
+          <div>
+            <p className={styles.rowName}>{itemsHolder.itemsToHandOut}</p>
+            <p className={styles.rowSub}>{itemsHolder.itemsGiven ? k('itemsGivenAt', { time: time(itemsHolder.itemsGivenAt) }) : k('itemsPaid')}</p>
+          </div>
+          <Switch locked={!online} on={Boolean(itemsHolder.itemsGiven)} busy={busy[itemsHolder.id]} label={k('itemsGiven')} onChange={(on) => update(itemsHolder, { itemsGiven: on })} />
+        </div>
+      </>
+    ));
+    const lastIn = people.map((p) => p.checkedInAt).filter(Boolean).sort().pop();
+    const peopleBlock = itemsFirst && !showPeople ? (
+      <>
+        <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('people', { here: arrived, count: people.length })}</h2>
+        <div className={styles.row}>
+          <div>
+            <p className={styles.rowName}>{people.map((p) => p.firstName).join(', ')}</p>
+            <p className={styles.rowSub}>{k('everyoneArrived', { time: moment(lastIn) })}</p>
+          </div>
+          <button type="button" className={styles.showPeople} aria-expanded="false" onClick={() => setShowPeople(true)}>{k('showPeople')}</button>
+        </div>
+      </>
+    ) : (
+      <>
+        <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('people', { here: arrived, count: people.length })}</h2>
+        {people.map((p) => (
+          <div key={p.id} className={styles.row}>
+            <div>
+              <p className={styles.rowName}>{p.fullName}</p>
+              <p className={styles.rowSub}>
+                {p.checkedIn
+                  ? k('checkedInAt', { time: time(p.checkedInAt) })
+                  : [typeName(p), passText(p), p.badgeName && p.badgeName !== p.firstName ? k('badge', { name: p.badgeName }) : '', dietText(p)].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <Switch locked={!online} on={Boolean(p.checkedIn)} busy={busy[p.id]} label={k('switchLabel', { name: p.fullName })} onChange={(on) => update(p, { checkedIn: on })} />
+          </div>
+        ))}
+      </>
+    );
     const notes = people.flatMap((p) => [p.dietaryNote, p.accessibility].filter(Boolean).map((note) => ({ id: `${p.id}-${note}`, text: k('note', { name: p.firstName, note }) })));
     return (
       <div className={mergeClasses(styles.wrap, styles.narrow)}>
@@ -486,34 +665,9 @@ export default function CheckinDeskPage() {
         <div className={styles.card}>
           <div className={styles.regHead}>
             <h1 className={mergeClasses(styles.regNumber, 'checkin-sans')}>{first.orderNumber}</h1>
-            <p className={styles.regSub}>{allDone ? k('allDone') : `${first.fullName} · ${k('paid')}`}</p>
+            <p className={styles.regSub}>{allDone ? k('allDone') : itemsFirst ? k('everyoneOwed', { count: owed }) : `${first.fullName} · ${k('paid')}`}</p>
           </div>
-          <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('people', { here: arrived, count: people.length })}</h2>
-          {people.map((p) => (
-            <div key={p.id} className={styles.row}>
-              <div>
-                <p className={styles.rowName}>{p.fullName}</p>
-                <p className={styles.rowSub}>
-                  {p.checkedIn
-                    ? k('checkedInAt', { time: time(p.checkedInAt) })
-                    : [typeName(p), passText(p), p.badgeName && p.badgeName !== p.firstName ? k('badge', { name: p.badgeName }) : '', dietText(p)].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-              <Switch locked={!online} on={Boolean(p.checkedIn)} busy={busy[p.id]} label={k('switchLabel', { name: p.fullName })} onChange={(on) => update(p, { checkedIn: on })} />
-            </div>
-          ))}
-          {itemsHolder && (
-            <>
-              <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('itemsTitle')}</h2>
-              <div className={styles.row}>
-                <div>
-                  <p className={styles.rowName}>{itemsHolder.itemsToHandOut}</p>
-                  <p className={styles.rowSub}>{itemsHolder.itemsGiven ? k('itemsGivenAt', { time: time(itemsHolder.itemsGivenAt) }) : k('itemsPaid')}</p>
-                </div>
-                <Switch locked={!online} on={Boolean(itemsHolder.itemsGiven)} busy={busy[itemsHolder.id]} label={k('itemsGiven')} onChange={(on) => update(itemsHolder, { itemsGiven: on })} />
-              </div>
-            </>
-          )}
+          {itemsFirst ? <>{itemsBlock}{peopleBlock}</> : <>{peopleBlock}{itemsBlock}</>}
           {notes.map((n) => <p key={n.id} className={styles.note}>{n.text}</p>)}
           <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('searchTitle')}</h2>
           <div className={styles.search}>{searchBox('checkin-search', everyone, true)}</div>
@@ -532,6 +686,8 @@ export default function CheckinDeskPage() {
     const arrived = people.filter((p) => p.checkedIn).length;
     const itemsLeft = people.filter((p) => p.itemsToHandOut && !p.itemsGiven).length;
     const search = searchBox('home-search', people, true, false);
+    const summary = itemsSummary(people);
+    const owedRows = summary.filter((r) => r.owed > 0);
     return (
       <div className={mergeClasses(styles.wrap, styles.narrow)}>
         <h1 className="visually-hidden">{k('title')}</h1>
@@ -542,11 +698,116 @@ export default function CheckinDeskPage() {
           <div className={styles.counter}><span className={styles.counterValue}>{people.length - arrived}</span><span className={styles.counterLabel}>{k('counters.notArrived')}</span></div>
           <div className={styles.counter}><span className={styles.counterValue}>{itemsLeft}</span><span className={styles.counterLabel}>{k('counters.items')}</span></div>
         </div>
+        {summary.length > 0 && (
+          <div className={styles.owedCard}>
+            <h2 className={mergeClasses(styles.section, 'checkin-sans')}>{k('stillOwedTitle')}</h2>
+            {owedRows.length ? owedRows.slice(0, 4).map((r) => (
+              <div key={r.key} className={styles.owedLine}><span>{itemName(r)}</span><span className={styles.owedNum}>{r.owed}</span></div>
+            )) : <div className={styles.owedLine}><span>{k('noneOwed')}</span></div>}
+          </div>
+        )}
         <div className={styles.homeLinks}>
+          {summary.length > 0 && <Link className={styles.textLink} to={`${CHECKIN_PATH}?view=items`}>{k('allItems')}</Link>}
           <Link className={styles.textLink} to={`${CHECKIN_PATH}?view=all`}>{k('allArrivals')}</Link>
           {!installed && installPrompt && <Button variant="secondary" onClick={install}>{k('installButton')}</Button>}
           {!installed && !installPrompt && touch && <p className={styles.install}>{k(ios ? 'installIos' : 'installOther')}</p>}
         </div>
+        {foot}
+      </div>
+    );
+  }
+
+  // All items (approved mockup "items still owed, by size"): a table on the desk computer, cards
+  // on a phone; open a line to see who is still owed it.
+  function allItems() {
+    const rows = itemsSummary(people);
+    const shown = itemsTab === 'owed' ? rows.filter((r) => r.owed > 0) : rows;
+    const sum = (key) => shown.reduce((n, r) => n + r[key], 0);
+    const toggle = (key) => setOpenItem((open) => (open === key ? null : key));
+    const whoFor = (r) => (
+      <div className={styles.who} id={`who-${r.key}`}>
+        <h2 className={mergeClasses(styles.whoTitle, 'checkin-sans')}>{k('whoOwed', { item: itemName(r), count: r.owed })}</h2>
+        <ul className={styles.whoList}>
+          {r.owedBy.map((o) => (
+            <li key={`${o.number}-${o.name}`} className={styles.whoLine}>
+              <Link className={styles.whoName} to={`${CHECKIN_PATH}?r=${o.number}`}>{o.name}</Link>
+              <span>{o.number}</span>
+              <span className={styles.num}>{o.quantity}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+    const open = shown.find((r) => r.key === openItem && r.owed > 0);
+    return (
+      <div className={styles.wrap}>
+        <h1 className={styles.h1}>{k('allItems')}</h1>
+        <p className={styles.updated}>{updatedAt ? k('itemsLead', { time: time(updatedAt) }) : ''}</p>
+        <div className={styles.tabs} role="group" aria-label={k('showLabel')} style={{ marginTop: 16 }}>
+          {['owed', 'all'].map((key) => (
+            <button key={key} type="button" aria-pressed={itemsTab === key} className={mergeClasses(styles.tab, itemsTab === key && styles.tabOn)} onClick={() => { setItemsTab(key); setOpenItem(null); }}>
+              {k(`itemsTabs.${key}`)}
+            </button>
+          ))}
+        </div>
+        {!shown.length ? <p className={styles.empty}>{k(rows.length ? 'noneOwed' : 'noItems')}</p> : (
+          <>
+            <div className={mergeClasses(styles.tableWrap, styles.wideBlock)}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th className={styles.th} scope="col">{k('itemCols.item')}</th>
+                    <th className={styles.th} scope="col">{k('itemCols.size')}</th>
+                    <th className={mergeClasses(styles.th, styles.num)} scope="col">{k('itemCols.bought')}</th>
+                    <th className={mergeClasses(styles.th, styles.num)} scope="col">{k('itemCols.given')}</th>
+                    <th className={mergeClasses(styles.th, styles.num)} scope="col">{k('itemCols.owed')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r.key} className={openItem === r.key ? styles.rowOpen : undefined}>
+                      <td className={styles.td}>
+                        {r.owed > 0
+                          ? <button type="button" className={styles.rowButton} aria-expanded={openItem === r.key} aria-controls={`who-${r.key}`} onClick={() => toggle(r.key)}>{r.name}</button>
+                          : r.name}
+                      </td>
+                      <td className={styles.td}>{r.option}</td>
+                      <td className={mergeClasses(styles.td, styles.num)}>{r.bought}</td>
+                      <td className={mergeClasses(styles.td, styles.num)}>{r.given}</td>
+                      <td className={mergeClasses(styles.td, styles.num, styles.owe)}>{r.owed}</td>
+                    </tr>
+                  ))}
+                  <tr className={styles.totalRow}>
+                    <td className={styles.td}>{k('itemCols.total')}</td>
+                    <td className={styles.td} />
+                    <td className={mergeClasses(styles.td, styles.num)}>{sum('bought')}</td>
+                    <td className={mergeClasses(styles.td, styles.num)}>{sum('given')}</td>
+                    <td className={mergeClasses(styles.td, styles.num, styles.owe)}>{sum('owed')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {open && <div className={styles.wideBlock}>{whoFor(open)}</div>}
+            <div className={mergeClasses(styles.card, styles.narrowBlock)}>
+              {shown.map((r) => (
+                <div key={r.key}>
+                  <button
+                    type="button"
+                    className={mergeClasses(styles.itemCard, openItem === r.key && styles.rowOpen)}
+                    aria-expanded={r.owed > 0 ? openItem === r.key : undefined}
+                    disabled={r.owed === 0}
+                    onClick={() => toggle(r.key)}
+                  >
+                    <span className={styles.itemCardTop}><span className={styles.itemCardName}>{itemName(r)}</span><span className={styles.itemCardOwed}>{r.owed}</span></span>
+                    <span className={styles.progress} aria-hidden="true"><span className={styles.barFill} style={{ width: `${r.bought ? Math.round((100 * r.given) / r.bought) : 0}%` }} /></span>
+                    <span className={styles.rowSub}>{k('linesGiven', { given: r.given, count: r.bought })}</span>
+                  </button>
+                  {openItem === r.key && r.owed > 0 && <div style={{ padding: '0 12px 12px' }}>{whoFor(r)}</div>}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         {foot}
       </div>
     );
@@ -632,7 +893,12 @@ export default function CheckinDeskPage() {
                           </td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{p.itemsToHandOut}</td>
                           <td className={styles.td}>
-                            {p.itemsToHandOut && (
+                            {p.itemLines?.length ? (
+                              // Handed out line by line on the registration screen.
+                              <Link className={mergeClasses(styles.pill, styles.pillLink, p.itemLines.every((l) => l.pickedUp) && styles.pillOn)} to={`${CHECKIN_PATH}?r=${p.orderNumber}`}>
+                                {k('linesGiven', { given: p.itemLines.filter((l) => l.pickedUp).length, count: p.itemLines.length })}
+                              </Link>
+                            ) : p.itemsToHandOut && (
                               <Switch locked={!online} on={Boolean(p.itemsGiven)} busy={busy[p.id]} label={k('itemsGivenFor', { name: p.fullName })} onChange={(on) => update(p, { itemsGiven: on })} />
                             )}
                           </td>

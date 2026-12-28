@@ -40,6 +40,33 @@ export async function saveAttendee(id, patch) {
   return body.attendee;
 }
 
+/** One item line handed out (or not): returns { line, attendee } (the first person, with all lines). */
+export async function saveItemLine(id, pickedUp) {
+  const { status, body } = await call(`/api/checkin/items/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pickedUp }) });
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
+  return body;
+}
+
+/**
+ * Items bought with registrations, one row per item and size: bought, handed out, still owed, and
+ * who is still owed it (approved mockup "items still owed, by size"). Most owed first.
+ */
+export function itemsSummary(people) {
+  const rows = new Map();
+  people.filter((p) => Array.isArray(p.itemLines)).forEach((p) => p.itemLines.forEach((line) => {
+    const key = `${line.itemId}|${line.option || ''}`;
+    const name = line.option && line.label.endsWith(` · ${line.option}`) ? line.label.slice(0, -(line.option.length + 3)) : line.label;
+    const row = rows.get(key) || { key, name, option: line.option || '', bought: 0, given: 0, owedBy: [] };
+    row.bought += line.quantity;
+    if (line.pickedUp) row.given += line.quantity;
+    else row.owedBy.push({ number: p.orderNumber, name: p.fullName, quantity: line.quantity });
+    rows.set(key, row);
+  }));
+  return [...rows.values()]
+    .map((row) => ({ ...row, owed: row.bought - row.given }))
+    .sort((a, b) => b.owed - a.owed || a.name.localeCompare(b.name) || a.option.localeCompare(b.option));
+}
+
 /** People grouped by registration, in the order they registered. */
 export function groupByRegistration(people) {
   const groups = new Map();
@@ -62,6 +89,16 @@ export function matches(person, query) {
 export const conferenceTime = (iso, language) => (iso
   ? new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { hour: language === 'fr' ? '2-digit' : 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date(iso))
   : '');
+
+/** The time, with the weekday when it isn't today (conference time): "Thu 10:05 AM". */
+export function conferenceMoment(iso, language, now = new Date()) {
+  if (!iso) return '';
+  const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(d);
+  const time = conferenceTime(iso, language);
+  if (day(new Date(iso)) === day(now)) return time;
+  const weekday = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date(iso));
+  return `${weekday} ${time}`;
+}
 
 export const REGISTRATION_NUMBER_RE = /^NAACUS27-[A-Z0-9]{4,10}$/;
 
