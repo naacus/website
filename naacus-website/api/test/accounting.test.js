@@ -388,3 +388,23 @@ test('the charge-time lookup asks Stripe once, quickly, with no retries', async 
   await chargeTime(stripe, { payment_intent: 'pi_1' });
   assert.deepEqual(options, { timeout: 3000, maxNetworkRetries: 0 });
 });
+
+test('an update Stripe finishes after the deadline is followed by the newer name', async () => {
+  const { ensureProduct } = require('../src/stripeProducts');
+  const stripe = makeStripe();
+  await ensureProduct(stripe, { id: 'naacus27_item_9', name: 'Cap', metadata: {} });
+  const update = stripe.products.update;
+  let finish;
+  stripe.products.update = (id, params) => new Promise((resolve) => { finish = () => resolve(update(id, params)); });
+  // An old request sends its rename before the deadline, but Stripe finishes it late...
+  const old = ensureProduct(stripe, { id: 'naacus27_item_9', name: 'Old cap', metadata: {} }, () => {}, 20);
+  await new Promise((r) => setTimeout(r, 5));
+  const oldFinish = finish;
+  assert.equal(await old, null);
+  // ...after a newer order has renamed the product.
+  stripe.products.update = update;
+  assert.equal(await ensureProduct(stripe, { id: 'naacus27_item_9', name: 'NAACUS cap', metadata: {} }), 'naacus27_item_9');
+  oldFinish();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal((await stripe.products.retrieve('naacus27_item_9')).name, 'NAACUS cap');
+});

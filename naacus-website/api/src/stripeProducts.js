@@ -29,6 +29,10 @@ function itemProduct({ item, option, language, name }) {
 const missing = (error) => error && (error.statusCode === 404 || error.code === 'resource_missing');
 const taken = (error) => error && (error.code === 'resource_already_exists' || /already exists/i.test(error.message || ''));
 
+// The newest name asked for each product in this process, so an update that Stripe finishes late
+// (after a newer order renamed the product) is followed by the newer name again.
+const newestName = new Map();
+
 /** The product's id, made, renamed or made active again if needed; null when Stripe can't be used for it. */
 async function syncProduct(stripe, product, log, late) {
   if (!stripe.products) return null;
@@ -59,6 +63,9 @@ async function syncProduct(stripe, product, log, late) {
     if (found && (found.name !== product.name || found.active === false)) {
       stillOn();
       await stripe.products.update(product.id, { name: product.name, active: true });
+      // Finished after a newer order asked for another name: put the newer name back.
+      const newest = newestName.get(product.id);
+      if (newest && newest !== product.name) await stripe.products.update(product.id, { name: newest, active: true });
     }
     return product.id;
   } catch (error) {
@@ -73,6 +80,7 @@ async function syncProduct(stripe, product, log, late) {
  * Checkout.
  */
 async function ensureProduct(stripe, product, log = () => {}, deadlineMs = PRODUCT_DEADLINE_MS) {
+  newestName.set(product.id, product.name);
   let timer;
   const state = { expired: false };
   const late = new Promise((resolve) => {
