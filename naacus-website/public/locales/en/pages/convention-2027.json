@@ -118,7 +118,9 @@
         "travel": "Travel",
         "venue": "Venue",
         "speakers": "Speakers",
-        "stay": "Where to stay"
+        "stay": "Where to stay",
+        "why": "Why attend",
+        "faq": "FAQ"
       },
       "mapEyebrow": "Conference map",
       "venue": {
@@ -186,6 +188,73 @@
         "note": "Stay where the conference happens."
       },
       "booking": "Room rates and how to book are shared when registration opens."
+    },
+    "campaign": {
+      "formTitle": "Be the first to know when registration opens",
+      "whyEyebrow": "Why attend",
+      "whyTitle": "Four days to pray, learn and celebrate as one Church",
+      "whyText": "The NAACUS National Conference brings together African Catholic families, clergy, religious and young people from across the United States to worship together, grow in faith and strengthen the bonds between our communities.",
+      "why": {
+        "pray": {
+          "title": "Pray with our bishops",
+          "text": "Opening Mass with Bishop Jerome Feudjio and closing Mass with Bishop Efren V. Esmilla, Auxiliary Bishop of Philadelphia."
+        },
+        "formed": {
+          "title": "Be formed and inspired",
+          "text": "A keynote by Fr. Cornelius Ejiogu, S.S.J., and a programme of formation the committee will publish here."
+        },
+        "family": {
+          "title": "Come as a family",
+          "text": "One registration covers adults, young people, children, priests and religious. Youth and children come with a parent or guardian."
+        },
+        "community": {
+          "title": "Meet the whole community",
+          "text": "African Catholics from across the United States, together for four days in the Philadelphia area."
+        }
+      },
+      "pastTitle": "Our community at past NAACUS gatherings",
+      "midTitle": "Registration opens soon",
+      "midText": "Get one email the day it opens, then the programme and travel news. Nothing else.",
+      "finalTitle": "See you in Philadelphia",
+      "finalText": "July 29 – August 1, 2027 · Neumann University, Aston, PA. Questions?"
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Frequently asked questions",
+      "contactPage": "contact page",
+      "when": {
+        "q": "When and where is the conference?",
+        "a": "Thursday, July 29 to Sunday, August 1, 2027, at Neumann University, 1 Neumann Drive, Aston, Pennsylvania 19014, in the Philadelphia area."
+      },
+      "registration": {
+        "q": "When does registration open, and how much does it cost?",
+        "a": "Registration opens soon. Prices are announced the day it opens. Select Get updates and we’ll email you that day.",
+        "aOpen": "Registration is open. Select Register now on this page; prices are shown on the registration form."
+      },
+      "who": {
+        "q": "Who can attend?",
+        "a": "Everyone: adults, young adults, youth (13–17) with a parent or chaperone, children (5–12) with a parent or guardian, priests, religious and seminarians."
+      },
+      "family": {
+        "q": "Can I register my whole family together?",
+        "a": "Yes. One registration covers the whole family, paid securely by card, with the confirmation by email straight away."
+      },
+      "stay": {
+        "q": "Where can I stay?",
+        "a": "In the Neumann University residence hall, at the Hampton Inn & Suites Chadds Ford, or at the Best Western Plus Concordville Hotel. All three are on the conference map, and room rates are shared when registration opens."
+      },
+      "travel": {
+        "q": "How do I get there?",
+        "a": "Philadelphia International Airport (PHL) is the nearest airport. Parking details at Neumann University will be shared before the conference."
+      },
+      "updates": {
+        "q": "What will I get if I sign up for updates?",
+        "a": "Conference news only: the day registration opens, the programme and travel information, until August 2027. Every email has an unsubscribe link."
+      },
+      "organizer": {
+        "q": "Who organizes the conference?",
+        "a": "NAACUS, the National Association of African Catholics in the United States. Questions:"
+      }
     }
   },
   "registration2027": {
@@ -708,5 +777,39 @@
       "kept": "Every switch turned on or off is kept here, with who did it and when, including changes that were undone.",
       "truncated": "Showing the latest {{count}} changes."
     }
+  },
+  "conferenceUpdates": {
+    "formLabel": "Get NAACUS 2027 updates",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "submit": "Get updates",
+    "saving": "Saving…",
+    "consent": "By selecting Get updates, you agree to receive NAACUS 2027 conference emails. Unsubscribe anytime.",
+    "privacy": "Privacy policy",
+    "errorEmail": "Enter an email address like name@example.com.",
+    "errorBusy": "Too many tries just now. Please wait a few minutes and try again.",
+    "errorNetwork": "You seem to be offline. Check your connection and try again.",
+    "errorServer": "We couldn’t save your email just now. Please try again in a minute.",
+    "errorProfile": "We couldn’t save these details just now. Try again, or skip: you’re already subscribed.",
+    "doneTitle": "You’re on the list",
+    "doneText": "We’ll email {{email}} when registration opens, with the programme and travel news. No email to confirm.",
+    "planTitle": "Help us plan",
+    "optional": "(optional)",
+    "planText": "So we know where people are coming from. Skip it if you like; you’re already subscribed.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "state": "State",
+    "chooseState": "Choose your state",
+    "language": "Preferred language",
+    "parish": "Parish",
+    "save": "Save",
+    "skip": "Skip",
+    "thanksTitle": "Thank you",
+    "thanksText": "You’re subscribed to NAACUS 2027 updates. To change your details or unsubscribe, use the link in any of our emails.",
+    "close": "Close",
+    "diocese": "Diocese",
+    "dioceseHint": "Start typing, e.g. Philadelphia",
+    "dioceseNational": "Across the U.S.",
+    "whichState": "Which state?"
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { updateAnalyticsConsent } from '../services/googleAnalyticsService';
 import {
   makeStyles,
   shorthands,
@@ -8,6 +9,9 @@ import {
   Text,
 } from '@fluentui/react-components';
 import { themeTokens } from '../config/theme';
+import { forgetAttribution, persistAttribution } from '../services/attribution';
+import { forgetSignupMarker, persistSignupMarker } from '../services/conferenceAnalytics';
+import { initializeGoogleAnalytics } from '../services/googleAnalyticsService';
 
 const useStyles = makeStyles({
   cookieBanner: {
@@ -85,15 +89,21 @@ function CookieConsent() {
     }
   }, []);
 
+  // Google Consent Mode: the choice applies at once, without reloading the page.
   const handleAccept = () => {
     localStorage.setItem('cookieConsent', 'accepted');
+    updateAnalyticsConsent(true);
+    initializeGoogleAnalytics();
+    persistAttribution();
+    persistSignupMarker();
     setShowBanner(false);
-    // Re-initialize analytics if needed
-    window.location.reload();
   };
 
   const handleReject = () => {
     localStorage.setItem('cookieConsent', 'rejected');
+    updateAnalyticsConsent(false);
+    forgetAttribution();
+    forgetSignupMarker();
     setShowBanner(false);
   };
 

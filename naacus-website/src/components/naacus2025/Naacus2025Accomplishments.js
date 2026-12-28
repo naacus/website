@@ -5,6 +5,7 @@ import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components
 import { getNaacus2025Events } from '../../data/naacus2025EventsData';
 import { CONVENTION_UPDATES_PATH } from '../../data/convention2027';
 import { Button, CtaBand, PageHero, SectionHeading } from '../ui';
+import { NAACUS_2025_PHOTOS } from '../../data/naacus2025Photos';
 
 const GALLERY_URL = 'https://www.sikapalens.com/kwame-frimpong---family--kids-birthday-graduation';
 
@@ -189,8 +190,8 @@ function Naacus2025Accomplishments() {
         crumbs={[{ label: t('header.nav.events'), to: '/events' }]}
         title={t('naacus2025.subtitle')}
         lede={t('naacus2025.heroLede')}
-        photo="/images/hero/0cddcc4.webp"
-        photoAlt={t('hero.photoAlt')}
+        photo={NAACUS_2025_PHOTOS.leadersGroup.src}
+        photoAlt={t(NAACUS_2025_PHOTOS.leadersGroup.altKey)}
       />
 
       <section className={styles.glance} aria-label={t('naacus2025.revamp.atAGlance')}>
@@ -255,9 +256,17 @@ function Naacus2025Accomplishments() {
             <Button variant="secondary" href={GALLERY_URL} target="_blank" rel="noopener noreferrer">{t('naacus2025.revamp.seeAll')}</Button>
           </div>
           <div className={styles.mosaic}>
-            <img className={mergeClasses(styles.photo, styles.photoBig)} src="/images/hero/0cddcc4.webp" alt={t('hero.photoAlt')} loading="lazy" />
-            <img className={styles.photo} src="/images/hero/921e3ed.webp" alt={t('naacus2025.revamp.photoWomen')} loading="lazy" />
-            <img className={styles.photo} src="/images/hero/2074c6e.webp" alt={t('naacus2025.revamp.photoYouth')} loading="lazy" />
+            {[NAACUS_2025_PHOTOS.gymWide, NAACUS_2025_PHOTOS.geleTable, NAACUS_2025_PHOTOS.danceJoy].map((photo, i) => (
+              <img
+                key={photo.key}
+                className={mergeClasses(styles.photo, i === 0 && styles.photoBig)}
+                src={photo.src}
+                srcSet={photo.srcSet}
+                sizes={i === 0 ? '(max-width: 768px) 100vw, 60vw' : '(max-width: 768px) 50vw, 30vw'}
+                alt={t(photo.altKey)}
+                loading="lazy"
+              />
+            ))}
             <a className={styles.more} href={GALLERY_URL} target="_blank" rel="noopener noreferrer">
               {t('naacus2025.revamp.browseGallery')} <span aria-hidden="true">→</span>
             </a>

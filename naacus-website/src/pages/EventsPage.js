@@ -8,6 +8,7 @@ import { eventsData } from '../data/eventsData';
 import { gatherings } from '../data/gatherings';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const wrap = {
   maxWidth: '1264px',
@@ -232,7 +233,7 @@ export default function EventsPage() {
         </div>
         <div className={styles.featWrap}>
           <article className={styles.feat} aria-labelledby="events-featured">
-            <img className={styles.featImg} src="/images/hero/0cddcc4.webp" alt={t('hero.photoAlt')} />
+            <img className={styles.featImg} src={NAACUS_2025_PHOTOS.assemblyHall.src} srcSet={NAACUS_2025_PHOTOS.assemblyHall.srcSet} sizes="(max-width: 768px) 100vw, 50vw" alt={t(NAACUS_2025_PHOTOS.assemblyHall.altKey)} />
             <div className={styles.featBody}>
               <span className={styles.badge}>
                 {t('events.page.featured')} · {registrationUrl ? t('conference2027.registrationOpen') : t('conference2027.eyebrow')}

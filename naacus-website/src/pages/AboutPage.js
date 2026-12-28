@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Container, CtaBand, PageHero, Section, SectionHeading } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 // Icon tile tints, cycled across "What we do" (blue, sun, leaf).
 const TINTS = [
@@ -193,8 +194,8 @@ export default function AboutPage() {
         crumb={t('header.nav.about')}
         title={t('about.heroTitle')}
         lede={t('about.heroLede')}
-        photo="/images/hero/0cddcc4.webp"
-        photoAlt={t('about.heroPhotoAlt')}
+        photo={NAACUS_2025_PHOTOS.leadersSisters.src}
+        photoAlt={t(NAACUS_2025_PHOTOS.leadersSisters.altKey)}
       />
 
       <Section tone="white" aria-label={t('about.pillarsLabel')}>

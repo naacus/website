@@ -34,6 +34,21 @@ const NEWSLETTER_LISTS = [
       { name: 'ConfirmSentAt', type: 'datetime' },
       { name: 'ConfirmedAt', type: 'datetime' },
       { name: 'UnsubscribedAt', type: 'datetime' },
+      // Conference 2027 sign-ups: the optional "Help us plan" step (never sent to ad platforms).
+      t('LastName'),
+      t('State', { description: 'U.S. state or territory, as chosen on the form.' }),
+      t('Diocese', { description: 'Diocese or eparchy, picked from the USCCB / Wikidata list on the form or typed in.' }),
+      t('Parish'),
+      t('ProfileKey', { indexed: true, description: 'One-time key (hashed) for the optional details step. Never share or change it.' }),
+      { name: 'ProfileKeyExpires', type: 'datetime' },
+      // Where the sign-up came from (campaign links): no personal data.
+      t('UtmSource'),
+      t('UtmMedium'),
+      t('UtmCampaign'),
+      t('UtmContent'),
+      t('UtmTerm'),
+      t('Channel', { description: 'Google Ads, Facebook, Instagram, YouTube, WhatsApp, Email, Parish, Search, Referral or Direct.' }),
+      { name: 'AdClick', type: 'boolean', displayName: 'Came from a Google Ads click' },
     ],
   },
   {

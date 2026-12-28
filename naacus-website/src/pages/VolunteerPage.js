@@ -17,6 +17,7 @@ import PageWrapper from '../components/PageWrapper';
 import { applyToVolunteer } from '../services/membershipApi';
 import { Button as KitButton } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const useStyles = makeStyles({
   wrapper: {
@@ -337,8 +338,8 @@ function VolunteerPage() {
         eyebrow: t('header.nav.volunteer'),
         title: t('volunteer.title'),
         lede: t('volunteer.subtitle'),
-        photo: '/images/hero/2074c6e.webp',
-        photoAlt: t('volunteer.heroPhotoAlt'),
+        photo: NAACUS_2025_PHOTOS.volunteers.src,
+        photoAlt: t(NAACUS_2025_PHOTOS.volunteers.altKey),
       }}
     >
       <div className={styles.container}>

@@ -217,6 +217,9 @@ app.http('registrationStripeWebhook', {
 
 // ---- Newsletter (www.naacus.org/newsletters, /newsletter/confirm, /newsletter/manage) ----
 const signupLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 });
+// The optional details step after a conference sign-up: its own budget, so finishing it doesn't
+// use up sign-ups for people sharing a network (a parish hall, a hotel).
+const profileLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60 * 1000 });
 const linkLimiter = createRateLimiter({ limit: 60, windowMs: 10 * 60 * 1000 });
 const newsletterRoute = (name, route, methods, limiter, run) => app.http(name, {
   route,
@@ -250,6 +253,7 @@ const newsletterRoute = (name, route, methods, limiter, run) => app.http(name, {
   },
 });
 newsletterRoute('newsletterSubscribe', 'newsletter/subscribe', ['POST'], signupLimiter, (r, body, d) => newsletter.subscribe({ ...d, body }));
+newsletterRoute('newsletterProfile', 'newsletter/profile', ['POST'], profileLimiter, (r, body, d) => newsletter.saveProfile({ ...d, body }));
 newsletterRoute('newsletterResend', 'newsletter/resend', ['POST'], signupLimiter, (r, body, d) => newsletter.resend({ ...d, body }));
 newsletterRoute('newsletterConfirm', 'newsletter/confirm', ['POST'], linkLimiter, (r, body, d) => newsletter.confirm({ ...d, body }));
 newsletterRoute('newsletterGetPreferences', 'newsletter/preferences', ['GET'], linkLimiter, (r, body, d) => newsletter.getPreferences({ ...d, token: r.query.get('token') }));

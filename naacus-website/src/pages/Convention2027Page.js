@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import {
   buildConventionIcs,
@@ -14,8 +14,9 @@ import {
 } from '../data/convention2027';
 import { featureFlags } from '../config/featureFlags';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { Button, CtaBand, Eyebrow } from '../components/ui';
-import NewsletterSignup from '../components/newsletter/NewsletterSignup';
+import { Button, Eyebrow } from '../components/ui';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
+import ConferenceUpdatesForm from '../components/conference/ConferenceUpdatesForm';
 import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
 import ConferenceMap from '../components/conference/ConferenceMap';
@@ -26,6 +27,19 @@ const JSON_LD_ID = 'convention-2027-jsonld';
 const DAY_MS = 86400000;
 const REGISTRATION_ID = 'registration';
 const UPDATES_ID = 'updates';
+const FAQ_ID = 'faq';
+const FAQ_KEYS = ['when', 'registration', 'who', 'family', 'stay', 'travel', 'updates', 'organizer'];
+// From the NAACUS 2025 conference (Sikapalens LLC): faith, the whole assembly, service, culture.
+const PAST_PHOTOS = [
+  NAACUS_2025_PHOTOS.leadersSisters,
+  NAACUS_2025_PHOTOS.assemblyHall,
+  NAACUS_2025_PHOTOS.volunteers,
+  NAACUS_2025_PHOTOS.womensDance,
+  NAACUS_2025_PHOTOS.sisterDance,
+];
+const WHY_KEYS = ['pray', 'formed', 'family', 'community'];
+// Height of the sticky "On this page" bar, so a section it jumps to isn't hidden under it.
+const JUMP_BAR = '57px';
 
 const wrap = {
   maxWidth: '1264px',
@@ -38,26 +52,58 @@ const serif = { fontFamily: 'var(--font-serif)', fontWeight: 600, letterSpacing:
 
 const useStyles = makeStyles({
   hero: { backgroundColor: 'var(--blue-950)', color: '#ffffff', position: 'relative', overflow: 'hidden' },
+  // The NAACUS emblem, faint, behind the title (as on the phone flyers).
+  emblem: {
+    position: 'absolute', left: 'max(280px, calc(50% - 360px))', top: '40px', width: '640px', height: '664px',
+    backgroundImage: 'url(/images/naacus-emblem.webp)', backgroundRepeat: 'no-repeat', backgroundSize: 'contain', backgroundPosition: 'center',
+    opacity: 0.09, pointerEvents: 'none',
+    '@media (max-width: 860px)': { left: 'auto', right: '-150px', top: '140px', width: '440px', height: '456px', opacity: 0.1 },
+  },
+  heroForm: { width: '100%', maxWidth: '600px', marginTop: '6px' },
+  calendarLink: {
+    alignSelf: 'flex-start', flexShrink: 0, minHeight: '44px', display: 'inline-flex', alignItems: 'center', color: '#ffffff', fontSize: '16px', fontWeight: 600,
+    textUnderlineOffset: '4px', ':focus-visible': { outline: '3px solid var(--sun-300)', outlineOffset: '2px' },
+  },
+  speakers: {
+    display: 'flex', alignItems: 'center', ...shorthands.gap('16px'), maxWidth: '760px',
+    '@media (max-width: 760px)': { flexDirection: 'column', alignItems: 'flex-start', ...shorthands.gap('12px') },
+  },
+  speakerRow: {
+    listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'),
+    flexGrow: 1, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', ...shorthands.gap('16px'),
+    '@media (max-width: 760px)': { gridTemplateColumns: '1fr', ...shorthands.gap('12px') },
+  },
+  speakerItem: { display: 'flex', alignItems: 'center', ...shorthands.gap('12px'), minWidth: 0 },
+  speakerFace: {
+    flexShrink: 0, width: '44px', height: '44px', ...shorthands.borderRadius('50%'), objectFit: 'cover', boxShadow: '0 0 0 2px rgba(255, 245, 157, 0.8)',
+  },
+  speakerText: { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  speakerRole: { fontSize: '11.5px', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--leaf-400)' },
+  speakerName: { fontSize: '14.5px', fontWeight: 600, lineHeight: 1.3, color: 'rgba(255, 255, 255, 0.92)' },
   // Title, buttons and key facts fit on a laptop screen: the band takes the window height left under the
   // top bar (45px), the header and the facts bar (85px), between 400px and the design's 540px.
   heroInner: {
     ...wrap,
     position: 'relative',
-    minHeight: 'clamp(400px, calc(100vh - var(--header-height) - 45px - 85px), 540px)',
-    paddingTop: '52px',
+    // The whole opening band, facts included, fits the first screen of a desktop or laptop.
+    minHeight: `clamp(380px, calc(100vh - var(--header-height) - 45px - 80px - ${JUMP_BAR}), 600px)`,
+    paddingTop: '36px',
     display: 'flex',
     flexDirection: 'column',
-    '@media (max-height: 760px) and (min-width: 861px)': { paddingTop: '36px' },
+    '@media (max-height: 820px) and (min-width: 861px)': { paddingTop: '16px' },
     '@media (max-width: 860px)': { minHeight: '0', paddingTop: '40px' },
   },
-  heroText: { display: 'flex', flexDirection: 'column', ...shorthands.gap('18px'), maxWidth: '600px', '@media (max-height: 800px) and (min-width: 861px)': { ...shorthands.gap('12px') } },
+  heroText: {
+    display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'), maxWidth: '900px',
+    '@media (max-height: 820px) and (min-width: 861px)': { ...shorthands.gap('10px') },
+  },
   h1: {
     ...serif,
     ...shorthands.margin('0'),
-    fontSize: '58px',
-    lineHeight: 1.02,
+    fontSize: 'clamp(44px, 3.9vw, 56px)',
+    lineHeight: 1.04,
     color: '#ffffff',
-    '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '50px' },
+    '@media (max-height: 820px) and (min-width: 861px)': { fontSize: '46px' },
     '@media (max-width: 860px)': { fontSize: '42px' },
   },
   // The conference theme, under the title: serif italic in sun yellow, with its Scripture verses.
@@ -72,14 +118,14 @@ const useStyles = makeStyles({
     '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '22px' },
     '@media (max-width: 860px)': { fontSize: '21px' },
   },
-  themeVerses: { fontSize: '14px', letterSpacing: '0.02em', color: '#c9d5ee' },
+  themeVerses: { fontSize: '14px', letterSpacing: '0.02em', color: '#c9d5ee', '@media (max-height: 740px) and (min-width: 861px)': { display: 'none' } },
   lede: {
     ...shorthands.margin('0'),
     fontSize: '19px',
     lineHeight: 1.6,
     color: '#e6ecf8',
-    maxWidth: '500px',
-    '@media (max-height: 760px) and (min-width: 861px)': { fontSize: '17px', lineHeight: 1.55 },
+    maxWidth: '660px',
+    '@media (max-height: 820px) and (min-width: 861px)': { fontSize: '17px', lineHeight: 1.5 },
     '@media (max-width: 860px)': { fontSize: '17px' },
   },
   actions: {
@@ -89,51 +135,81 @@ const useStyles = makeStyles({
     marginTop: '6px',
     '@media (max-width: 640px)': { flexDirection: 'column', alignItems: 'stretch' },
   },
+  // On wide screens the slideshow controls sit in the hero's lower right corner, beside the text,
+  // so the facts band stays on the first screen.
   controls: {
     marginTop: 'auto',
-    paddingTop: '20px',
-    paddingBottom: '14px',
+    paddingTop: '10px',
+    paddingBottom: '8px',
+    '@media (min-width: 1200px)': { position: 'absolute', right: '32px', bottom: '10px', marginTop: 0, paddingTop: 0, paddingBottom: 0 },
     '@media (max-width: 860px)': { paddingTop: '28px' },
   },
   factsBar: { position: 'relative', backgroundColor: 'rgba(4,26,71,.9)', borderTop: '1px solid rgba(255,255,255,.2)' },
+  // Four short facts: icon, value, and one muted line. On desktop they start at the left and stop
+  // well before the floating Donate and chat buttons in the lower right corner.
   facts: {
     ...wrap,
     ...shorthands.margin('0', 'auto'),
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-    ...shorthands.gap('32px', '0'),
-    '@media (max-width: 480px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', ...shorthands.gap('20px', '0') },
+    gridTemplateColumns: 'repeat(4, auto)',
+    justifyContent: 'start',
+    ...shorthands.gap('0'),
+    '@media (max-width: 1099px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', ...shorthands.gap('0', '16px') },
   },
-  fact: { ...shorthands.padding('16px', '0') },
-  factLabel: { fontSize: '12px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--leaf-400)', fontWeight: 600 },
+  fact: {
+    display: 'flex', alignItems: 'center', ...shorthands.gap('12px'), minWidth: 0,
+    ...shorthands.padding('14px', '36px', '14px', '0'),
+    '& + &': { ...shorthands.borderLeft('1px', 'solid', 'rgba(255, 255, 255, 0.16)'), paddingLeft: '36px' },
+    '@media (max-width: 1099px)': { ...shorthands.padding('12px', '0'), '& + &': { borderLeftStyle: 'none', paddingLeft: '0' } },
+  },
+  factIcon: {
+    flexShrink: 0, width: '36px', height: '36px', ...shorthands.borderRadius('50%'), display: 'grid', placeItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)', color: 'var(--sun-300)',
+  },
+  factText: { display: 'flex', flexDirection: 'column', minWidth: 0, ...shorthands.margin('0') },
   factValue: {
     ...serif,
-    ...shorthands.margin('4px', '0', '0'),
-    fontSize: '23px',
+    ...shorthands.margin('0'),
+    fontSize: '19px',
     lineHeight: 1.2,
     color: '#ffffff',
-    '@media (max-width: 480px)': { fontSize: '19px' },
+    whiteSpace: 'nowrap',
+    '@media (max-width: 480px)': { fontSize: '17px', whiteSpace: 'normal' },
   },
+  factNote: { fontSize: '13.5px', lineHeight: 1.35, color: 'rgba(255, 255, 255, 0.72)', whiteSpace: 'nowrap', '@media (max-width: 480px)': { whiteSpace: 'normal' } },
   factSun: { color: 'var(--sun-300)' },
   // "On this page" bar under the opening band
-  jumpBar: { backgroundColor: 'var(--surface-paper)', borderBottom: '1px solid var(--line-warm)' },
+  // Stays under the site's sticky menu while scrolling, so every section is one click away.
+  jumpBar: {
+    position: 'sticky', top: 'var(--header-height)', zIndex: 900,
+    backgroundColor: 'rgba(250, 247, 239, 0.97)', backdropFilter: 'saturate(180%) blur(10px)',
+    borderBottom: '1px solid var(--line-warm)',
+  },
   jumpInner: {
     ...wrap,
     display: 'flex',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    ...shorthands.gap('32px', '4px'),
+    ...shorthands.gap('6px'),
     paddingTop: '6px',
     paddingBottom: '6px',
     fontSize: '15px',
     fontWeight: 600,
-    '@media (max-width: 640px)': { ...shorthands.gap('20px', '0') },
+    overflowX: 'auto',
+    whiteSpace: 'nowrap',
+    scrollbarWidth: 'none',
+    '::-webkit-scrollbar': { display: 'none' },
+    '@media (max-width: 640px)': { ...shorthands.gap('2px') },
   },
-  jumpLabel: { fontWeight: 400, color: 'var(--ink-muted)', '@media (max-width: 640px)': { flexBasis: '100%', paddingTop: '8px' } },
+  jumpLabel: { flexShrink: 0, marginRight: '10px', fontWeight: 400, color: 'var(--ink-muted)', '@media (max-width: 640px)': { display: 'none' } },
+  // The section being read: the same yellow pill as the current page in the main menu.
+  jumpActive: { backgroundColor: 'var(--sun-50)', color: 'var(--blue-950)', ':hover': { textDecorationLine: 'none' } },
   jump: {
+    flexShrink: 0,
     display: 'inline-flex',
     alignItems: 'center',
     minHeight: '44px',
+    ...shorthands.padding('0', '12px'),
+    ...shorthands.borderRadius('999px'),
     color: 'var(--blue-700)',
     textDecoration: 'none',
     ':hover': { textDecoration: 'underline', textUnderlineOffset: '4px' },
@@ -296,7 +372,7 @@ const useStyles = makeStyles({
     ...shorthands.gap('10px'),
   },
   travelLink: {
-    ':hover': { borderColor: 'var(--blue-700)' },
+    ':hover': { ...shorthands.borderColor('var(--blue-700)') },
     ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
   // Speaker cards: a round photo, or the icon in a circle of the same size, so the cards line up.
@@ -315,6 +391,55 @@ const useStyles = makeStyles({
     placeItems: 'center',
   },
   travelName: { ...serif, fontSize: '22px', color: 'var(--blue-950)' },
+  // Sections jumped to stop below the menu and the sticky bar.
+  anchor: { scrollMarginTop: `calc(var(--header-height) + ${JUMP_BAR} + 12px)` },
+  why: { ...shorthands.padding('96px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('56px', '0') } },
+  whyGrid: {
+    ...wrap, display: 'grid', gridTemplateColumns: 'minmax(0, 420px) minmax(0, 1fr)', ...shorthands.gap('64px'), alignItems: 'start',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('28px') },
+  },
+  whyCards: {
+    listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'),
+    display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', ...shorthands.gap('20px'),
+    '@media (max-width: 640px)': { gridTemplateColumns: '1fr', ...shorthands.gap('14px') },
+  },
+  diamond: { width: '10px', height: '10px', transform: 'rotate(45deg)', backgroundColor: 'var(--leaf-500)' },
+  past: { ...shorthands.padding('0', '0', '96px'), '@media (max-width: 768px)': { ...shorthands.padding('0', '0', '56px') } },
+  gallery: {
+    listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'),
+    display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr', ...shorthands.gap('14px'),
+    '@media (max-width: 960px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', '& li:first-child': { gridColumn: '1 / -1' } },
+  },
+  photo: {
+    display: 'block', width: '100%', height: '240px', objectFit: 'cover', ...shorthands.borderRadius('18px'),
+    '@media (max-width: 960px)': { height: '160px' },
+  },
+  h3: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(1.6rem, 2.6vw, 2rem)', color: 'var(--blue-950)' },
+  band: { backgroundColor: 'var(--surface-leaf, #f2f6e8)', ...shorthands.padding('56px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('40px', '0') } },
+  bandDark: { backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.padding('72px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('48px', '0') } },
+  bandGrid: {
+    ...wrap, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 620px)', ...shorthands.gap('48px'), alignItems: 'center',
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('20px') },
+  },
+  bandTitle: { ...serif, ...shorthands.margin('0'), fontSize: 'clamp(1.75rem, 3vw, 2.4rem)', lineHeight: 1.1, color: 'var(--blue-950)' },
+  bandTitleDark: { color: '#ffffff' },
+  bandText: { ...shorthands.margin('10px', '0', '0'), fontSize: '18px', lineHeight: 1.6, color: 'var(--ink-body)', '& a': { color: 'var(--blue-700)', fontWeight: 600 } },
+  bandTextDark: { color: 'rgba(255, 255, 255, 0.86)', '& a': { color: 'var(--sun-300)' } },
+  faq: { backgroundColor: 'var(--surface-paper)', ...shorthands.padding('96px', '0'), '@media (max-width: 768px)': { ...shorthands.padding('56px', '0') } },
+  faqGrid: {
+    ...wrap, display: 'grid', gridTemplateColumns: 'minmax(0, 360px) minmax(0, 1fr)', ...shorthands.gap('64px'),
+    '@media (max-width: 960px)': { gridTemplateColumns: '1fr', ...shorthands.gap('20px') },
+  },
+  qa: { borderBottom: '1px solid var(--line-warm)', '&[open] > summary > [data-sign]': { transform: 'rotate(45deg)' } },
+  question: {
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...shorthands.gap('20px'), minHeight: '44px',
+    ...shorthands.padding('18px', '0'), cursor: 'pointer', listStyleType: 'none', fontSize: '19px', fontWeight: 600, color: 'var(--ink-strong)',
+    '::-webkit-details-marker': { display: 'none' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px', ...shorthands.borderRadius('6px') },
+    '@media (max-width: 640px)': { fontSize: '17px' },
+  },
+  sign: { flexShrink: 0, color: 'var(--blue-700)', fontSize: '24px', lineHeight: 1, transitionProperty: 'transform', transitionDuration: '0.15s', '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0s' } },
+  answer: { ...shorthands.margin('0', '0', '20px'), maxWidth: '820px', fontSize: '16.5px', lineHeight: 1.65, color: 'var(--ink-body)', '& a': { color: 'var(--blue-700)', fontWeight: 600 } },
   travelText: { fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-muted)' },
 });
 
@@ -330,14 +455,22 @@ const TRAVEL_ICONS = {
 // Sections of the page, in order, for the "On this page" bar.
 const SHOW_VENUE = Boolean(featureFlags.showConvention2027Venue && convention2027.venue);
 const SPEAKERS = featureFlags.showConvention2027Speakers && Array.isArray(convention2027.speakers) ? convention2027.speakers : [];
+const SHOW_FAQ = Boolean(featureFlags.showConvention2027Faq);
 const STAYS = featureFlags.showConvention2027Stay && Array.isArray(convention2027.accommodation) ? convention2027.accommodation : [];
-const SECTIONS = ['programme', SPEAKERS.length && 'speakers', SHOW_VENUE && 'venue', 'registration', STAYS.length && 'stay', 'map', 'travel'].filter(Boolean);
+const SECTIONS = ['why', 'programme', SPEAKERS.length && 'speakers', SHOW_VENUE && 'venue', 'registration', STAYS.length && 'stay', 'map', 'travel', SHOW_FAQ && 'faq'].filter(Boolean);
+const FACT_ICONS = {
+  when: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  where: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></>,
+  countdown: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
+  registration: <><path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2.5a2 2 0 000 3V16a2 2 0 00-2 2H5a2 2 0 00-2-2v-2.5a2 2 0 000-3z" /><path d="M9.5 8v8" strokeDasharray="1.6 2.2" /></>,
+};
 const CardIcon = ({ name, className }) => (
   <span className={className} aria-hidden="true">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={TRAVEL_ICONS[name]} /></svg>
   </span>
 );
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
+const SPEAKER_ORDER = ['openingMass', 'keynote', 'closingMass'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
 // Scroll to a section and move keyboard focus there, so the next Tab continues inside it.
 // 'instant', not 'auto': index.css sets smooth scrolling on <html>, which 'auto' would follow.
@@ -372,16 +505,31 @@ function Convention2027Page() {
     trackPageViewEvent('Convention2027Page');
   }, [trackPageViewEvent]);
 
+  // Once registration opens, the registration answer points to the Register button instead of Get updates.
+  const faqAnswer = useCallback(
+    (key) => t(`convention2027Page.faq.${key}.${key === 'registration' && registrationUrl ? 'aOpen' : 'a'}`),
+    [t, registrationUrl]
+  );
+
   // schema.org Event structured data for search engines.
   useEffect(() => {
     const script = document.createElement('script');
     script.type = 'application/ld+json';
     script.id = JSON_LD_ID;
-    script.textContent = JSON.stringify(buildConventionJsonLd(convention2027, { url: PAGE_URL, description }));
+    const faqLd = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQ_KEYS.map((key) => ({
+        '@type': 'Question',
+        name: t(`convention2027Page.faq.${key}.q`),
+        acceptedAnswer: { '@type': 'Answer', text: faqAnswer(key) },
+      })),
+    };
+    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description }), ...(SHOW_FAQ ? [faqLd] : [])]);
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();
-  }, [description]);
+  }, [description, t, faqAnswer]);
 
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { url: PAGE_URL, description }))}`,
@@ -395,6 +543,64 @@ function Convention2027Page() {
     return () => window.cancelAnimationFrame(frame);
   }, [hash]);
 
+  // Which section is being read: the last one whose top has passed under the menu and this bar.
+  const jumpRef = useRef(null);
+  const [current, setCurrent] = useState('');
+  // After a click, the chosen section stays highlighted while the page scrolls to it.
+  const heldRef = useRef({ id: '', until: 0 });
+  useEffect(() => {
+    let frame = 0;
+    let settle = 0;
+    const update = () => {
+      frame = 0;
+      const bar = jumpRef.current;
+      if (!bar) return;
+      if (heldRef.current.until > Date.now()) return;
+      const box = bar.getBoundingClientRect();
+      // Nothing is highlighted on the opening screen, before the visitor has scrolled.
+      if (window.scrollY < 40) { setCurrent(''); return; }
+      // A section counts once its top passes a line a third of the way down the visible page.
+      const line = box.bottom + (window.innerHeight - box.bottom) / 3;
+      let found = '';
+      SECTIONS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) found = id;
+      });
+      // At the very bottom of the page, the last section counts even if it is short.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        const last = SECTIONS[SECTIONS.length - 1];
+        if (document.getElementById(last)?.getBoundingClientRect().top < window.innerHeight) found = last;
+      }
+      setCurrent(found);
+    };
+    const onScroll = () => {
+      // Scrolling has stopped for 150 ms: release a held click and read the page again.
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        if (heldRef.current.until) { heldRef.current = { id: '', until: 0 }; update(); }
+      }, 150);
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+    };
+  }, []);
+  // On a phone the bar scrolls sideways: keep the highlighted link in view.
+  useEffect(() => {
+    const bar = jumpRef.current;
+    const link = current && bar?.querySelector(`a[href="#${current}"]`);
+    const inner = link?.parentElement;
+    if (!inner || inner.scrollWidth <= inner.clientWidth) return;
+    const left = link.offsetLeft - (inner.clientWidth - link.offsetWidth) / 2;
+    inner.scrollTo?.({ left, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [current]);
+
   const slideshow = useConferenceSlideshow();
   const track = (action) => trackConventionCTA(action, 'page');
   // In-page jumps: put the section in the address (so it can be shared) and scroll to it.
@@ -402,6 +608,10 @@ function Convention2027Page() {
     if (action) track(action);
     if (isModifiedClick(event)) return;
     event.preventDefault();
+    if (SECTIONS.includes(id)) {
+      heldRef.current = { id, until: Date.now() + 2000 };
+      setCurrent(id);
+    }
     if (hash === `#${id}`) scrollToSection(id);
     else navigate({ hash: id });
   };
@@ -444,11 +654,23 @@ function Convention2027Page() {
       value: registrationUrl ? t('convention2027Page.revamp.open') : t('convention2027Page.revamp.openingSoon'),
     };
 
+  // Icons stand in for the labels on screen (screen readers still hear them); each value has one
+  // short line under it, so it reads on its own.
+  const [whereArea, whereVenue] = t('convention2027Page.revamp.whereShort').split(' · ');
+  const weekday = (date) => date.toLocaleDateString(locale, { weekday: 'long' });
+  const counting = phase === 'upcoming' && days > 0;
   const facts = [
-    { key: 'when', label: t('convention2027Page.factWhen'), value: `${shortDate(start)} – ${shortDate(end)}` },
-    { key: 'where', label: t('convention2027Page.factWhere'), value: t('convention2027Page.revamp.whereShort') },
-    { key: 'countdown', label: t('convention2027Page.revamp.countdown'), value: countdown, sun: true },
-    { key: 'registration', ...registrationFact },
+    { key: 'when', label: t('convention2027Page.factWhen'), value: `${shortDate(start)} – ${shortDate(end)}${locale === 'fr-FR' ? '' : ','} ${end.getFullYear()}`, note: `${weekday(start)} – ${weekday(end)}` },
+    { key: 'where', label: t('convention2027Page.factWhere'), value: whereArea, note: whereVenue },
+    { key: 'countdown', label: t('convention2027Page.revamp.countdown'), value: counting ? String(days) : countdown, note: counting ? t('conference2027.daysToGo', { count: days }) : '', sun: true },
+    registration.earlyBirdEnds
+      ? { key: 'registration', ...registrationFact }
+      : {
+        key: 'registration',
+        label: t('convention2027Page.revamp.registrationLabel'),
+        value: registrationUrl ? t('convention2027Page.revamp.open') : t('convention2027Page.revamp.openingSoon'),
+        note: registrationUrl ? '' : t('convention2027Page.revamp.pricesSoon'),
+      },
   ];
 
   const travel = [
@@ -463,6 +685,7 @@ function Convention2027Page() {
     <>
       <section className={styles.hero} aria-labelledby="convention-2027-page-title">
         <ConferenceSlides show={slideshow} />
+        <div className={styles.emblem} aria-hidden="true" />
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
             <Eyebrow as="span" tone="light">
@@ -477,47 +700,131 @@ function Convention2027Page() {
               </p>
             )}
             <p className={styles.lede}>{t('convention2027Page.revamp.lede')}</p>
-            <div className={styles.actions}>
-              {registrationUrl ? (
+            {registrationUrl ? (
+              <div className={styles.actions}>
                 <Button variant="sun" size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => track('Register')}>
                   {t('conference2027.registerNow')}
                 </Button>
-              ) : (
-                <Button variant="sun" size="lg" href={`#${UPDATES_ID}`} onClick={jumpTo(UPDATES_ID, 'Get updates')}>
-                  {t('convention2027Page.ctaUpdates')}
-                </Button>
-              )}
-              {phase !== 'past' && (
-                <Button variant="outlineLight" size="lg" href={icsHref} download="naacus-conference-2027.ics" onClick={() => track('Add to calendar')}>
-                  {t('convention2027Page.ctaCalendar')}
-                </Button>
-              )}
-            </div>
+                {phase !== 'past' && (
+                  <Button variant="outlineLight" size="lg" href={icsHref} download="naacus-conference-2027.ics" onClick={() => track('Add to calendar')}>
+                    {t('convention2027Page.ctaCalendar')}
+                  </Button>
+                )}
+              </div>
+            ) : phase !== 'past' && (
+              <>
+                <div className={styles.heroForm}>
+                  <ConferenceUpdatesForm placement="hero" tone="dark" heading={t('convention2027Page.campaign.formTitle')} />
+                </div>
+              </>
+            )}
+            {SPEAKERS.length > 0 && (
+              <div className={styles.speakers}>
+                <ul className={styles.speakerRow} aria-label={t('convention2027Page.speakers.eyebrow')}>
+                  {[...SPEAKERS].sort((a, b) => SPEAKER_ORDER.indexOf(a.key) - SPEAKER_ORDER.indexOf(b.key)).map((person) => (
+                    <li key={person.key} className={styles.speakerItem}>
+                      {person.photo && (
+                        <img className={styles.speakerFace} src={`${person.photo}-160.webp`} width="44" height="44" alt="" decoding="async" />
+                      )}
+                      <span className={styles.speakerText}>
+                        <span className={styles.speakerRole}>{t(`convention2027Page.speakers.${person.key}.role`)}</span>
+                        <span className={styles.speakerName}>{person.name}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          <ConferenceSlideControls show={slideshow} className={styles.controls} />
+          <ConferenceSlideControls show={slideshow} className={styles.controls} compact />
         </div>
         <div className={styles.factsBar}>
           <dl className={styles.facts}>
             {facts.map((fact) => (
               <div key={fact.key} className={styles.fact}>
-                <dt className={styles.factLabel}>{fact.label}</dt>
-                <dd className={mergeClasses(styles.factValue, fact.sun && styles.factSun)}>{fact.value}</dd>
+                <span className={styles.factIcon} aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{FACT_ICONS[fact.key]}</svg>
+                </span>
+                <dt className="visually-hidden">{fact.label}</dt>
+                <dd className={styles.factText}>
+                  <span className={mergeClasses(styles.factValue, fact.sun && styles.factSun)}>{fact.value}</span>
+                  {fact.note && <span className={styles.factNote}>{fact.note}</span>}
+                </dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      <nav className={styles.jumpBar} aria-label={t('convention2027Page.revamp.onThisPage')}>
+      <nav ref={jumpRef} className={styles.jumpBar} aria-label={t('convention2027Page.revamp.onThisPage')}>
         <div className={styles.jumpInner}>
           <span className={styles.jumpLabel} aria-hidden="true">{t('convention2027Page.revamp.onThisPage')}</span>
           {SECTIONS.map((id) => (
-            <a key={id} className={styles.jump} href={`#${id}`} onClick={jumpTo(id, `On this page: ${id}`)}>{t(`convention2027Page.revamp.sections.${id}`)}</a>
+            <a
+              key={id}
+              className={mergeClasses(styles.jump, current === id && styles.jumpActive)}
+              aria-current={current === id ? 'location' : undefined}
+              href={`#${id}`}
+              onClick={jumpTo(id, `On this page: ${id}`)}>{t(`convention2027Page.revamp.sections.${id}`)}</a>
           ))}
         </div>
       </nav>
 
-      <section id="programme" className={styles.days} aria-labelledby="convention-schedule-title">
+      <section id="why" className={mergeClasses(styles.why, styles.anchor)} aria-labelledby="convention-why-title">
+        <div className={styles.whyGrid}>
+          <div className={styles.head}>
+            <Eyebrow as="span">{t('convention2027Page.campaign.whyEyebrow')}</Eyebrow>
+            <h2 id="convention-why-title" className={styles.h2}>{t('convention2027Page.campaign.whyTitle')}</h2>
+            <p className={styles.body}>{t('convention2027Page.campaign.whyText')}</p>
+          </div>
+          <ul className={styles.whyCards}>
+            {WHY_KEYS.map((key) => (
+              <li key={key} className={styles.card}>
+                <span className={styles.diamond} aria-hidden="true" />
+                <h3 className={styles.cardName}>{t(`convention2027Page.campaign.why.${key}.title`)}</h3>
+                <p className={styles.cardText}>{t(`convention2027Page.campaign.why.${key}.text`)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className={styles.past} aria-labelledby="convention-past-title">
+        <div className={styles.stack}>
+          <h2 id="convention-past-title" className={styles.h3}>{t('convention2027Page.campaign.pastTitle')}</h2>
+          <ul className={styles.gallery}>
+            {PAST_PHOTOS.map((photo) => (
+              <li key={photo.key}>
+                <img
+                  className={styles.photo}
+                  src={photo.src}
+                  srcSet={photo.srcSet}
+                  sizes="(max-width: 960px) 50vw, 20vw"
+                  alt={t(photo.altKey)}
+                  loading="lazy"
+                  decoding="async"
+                  width={photo.width}
+                  height={photo.height}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {!registrationUrl && phase !== 'past' && (
+        <section className={styles.band} aria-labelledby="convention-mid-title">
+          <div className={styles.bandGrid}>
+            <div>
+              <h2 id="convention-mid-title" className={styles.bandTitle}>{t('convention2027Page.campaign.midTitle')}</h2>
+              <p className={styles.bandText}>{t('convention2027Page.campaign.midText')}</p>
+            </div>
+            <ConferenceUpdatesForm placement="mid" heading={t('convention2027Page.campaign.midTitle')} />
+          </div>
+        </section>
+      )}
+
+      <section id="programme" className={mergeClasses(styles.days, styles.anchor)} aria-labelledby="convention-schedule-title">
         <div className={styles.stack}>
           <div className={styles.head}>
             <Eyebrow as="span">{t('convention2027Page.revamp.programmeEyebrow')}</Eyebrow>
@@ -537,7 +844,7 @@ function Convention2027Page() {
       </section>
 
       {SPEAKERS.length > 0 && (
-        <section id="speakers" className={styles.people} aria-labelledby="convention-speakers-title">
+        <section id="speakers" className={mergeClasses(styles.people, styles.anchor)} aria-labelledby="convention-speakers-title">
           <div className={styles.stack}>
             <div className={styles.head}>
               <Eyebrow as="span">{t('convention2027Page.speakers.eyebrow')}</Eyebrow>
@@ -573,7 +880,7 @@ function Convention2027Page() {
       )}
 
       {SHOW_VENUE && (
-        <section id="venue" className={styles.venue} aria-labelledby="convention-venue-title">
+        <section id="venue" className={mergeClasses(styles.venue, styles.anchor)} aria-labelledby="convention-venue-title">
           <div className={styles.venueGrid}>
             <div className={styles.venueText}>
               <Eyebrow as="span">{t('convention2027Page.revamp.venue.eyebrow')}</Eyebrow>
@@ -606,7 +913,7 @@ function Convention2027Page() {
         </section>
       )}
 
-      <section id={REGISTRATION_ID} className={styles.reg} aria-labelledby="convention-registration-title">
+      <section id={REGISTRATION_ID} className={mergeClasses(styles.reg, styles.anchor)} aria-labelledby="convention-registration-title">
         <div className={styles.regGrid}>
           <div className={styles.regText}>
             <Eyebrow as="span">{t('convention2027Page.revamp.registrationEyebrow')}</Eyebrow>
@@ -620,7 +927,7 @@ function Convention2027Page() {
               </Button>
             ) : (
               <div id={UPDATES_ID} className={styles.updates}>
-                <NewsletterSignup variant="conference" source="conference-page" />
+                <ConferenceUpdatesForm placement="registration" heading={t('convention2027Page.revamp.registrationTitle')} />
               </div>
             )}
           </div>
@@ -649,7 +956,7 @@ function Convention2027Page() {
       </section>
 
       {STAYS.length > 0 && (
-        <section id="stay" className={styles.stay} aria-labelledby="convention-stay-title">
+        <section id="stay" className={mergeClasses(styles.stay, styles.anchor)} aria-labelledby="convention-stay-title">
           <div className={styles.stack}>
             <div className={styles.head}>
               <Eyebrow as="span">{t('convention2027Page.stay.eyebrow')}</Eyebrow>
@@ -685,9 +992,9 @@ function Convention2027Page() {
         </section>
       )}
 
-      <ConferenceMap id="map" />
+      <ConferenceMap id="map" stickyOffset={JUMP_BAR} />
 
-      <section id="travel" className={styles.travel} aria-labelledby="convention-travel-title">
+      <section id="travel" className={mergeClasses(styles.travel, styles.anchor)} aria-labelledby="convention-travel-title">
         <div className={styles.travelStack}>
           <h2 id="convention-travel-title" className={styles.travelTitle}>{t('events.mapHub.revamp.travelTitle')}</h2>
           <ul className={styles.travelGrid}>
@@ -730,14 +1037,53 @@ function Convention2027Page() {
         </div>
       </section>
 
-      <CtaBand
-        title={t('convention2027Page.revamp.ctaTitle')}
-        text={t('convention2027Page.revamp.ctaText')}
-        primary={t('convention2027Page.revamp.ctaPrimary')}
-        primaryHref="/donation"
-        secondary={t('convention2027Page.revamp.ctaSecondary')}
-        secondaryHref="/contact"
-      />
+      {SHOW_FAQ && <section id={FAQ_ID} className={mergeClasses(styles.faq, styles.anchor)} aria-labelledby="convention-faq-title">
+        <div className={styles.faqGrid}>
+          <div className={styles.head}>
+            <Eyebrow as="span">{t('convention2027Page.faq.eyebrow')}</Eyebrow>
+            <h2 id="convention-faq-title" className={styles.h2}>{t('convention2027Page.faq.title')}</h2>
+          </div>
+          <div>
+            {FAQ_KEYS.map((key, index) => (
+              <details key={key} className={styles.qa} open={index === 0}>
+                <summary className={styles.question}>
+                  {t(`convention2027Page.faq.${key}.q`)}
+                  <span className={styles.sign} data-sign aria-hidden="true">+</span>
+                </summary>
+                <p className={styles.answer}>
+                  {faqAnswer(key)}
+                  {key === 'organizer' && <>{' '}<a href="mailto:info@naacus.org">info@naacus.org</a> · <Link to="/contact">{t('convention2027Page.faq.contactPage')}</Link></>}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>}
+
+      <section className={styles.bandDark} aria-labelledby="convention-final-title">
+        <div className={styles.bandGrid}>
+          <div>
+            <h2 id="convention-final-title" className={mergeClasses(styles.bandTitle, styles.bandTitleDark)}>{t('convention2027Page.campaign.finalTitle')}</h2>
+            <p className={mergeClasses(styles.bandText, styles.bandTextDark)}>
+              {t('convention2027Page.campaign.finalText')} <a href="mailto:info@naacus.org">info@naacus.org</a>
+            </p>
+            {phase !== 'past' && (
+              <a className={styles.calendarLink} href={icsHref} download="naacus-conference-2027.ics" onClick={() => track('Add to calendar')}>
+                {t('convention2027Page.ctaCalendar')}
+              </a>
+            )}
+          </div>
+          {registrationUrl ? (
+            <div className={styles.actions}>
+              <Button variant="sun" size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => track('Register')}>
+                {t('conference2027.registerNow')}
+              </Button>
+            </div>
+          ) : phase !== 'past' && (
+            <ConferenceUpdatesForm placement="final" tone="dark" heading={t('convention2027Page.campaign.finalTitle')} />
+          )}
+        </div>
+      </section>
     </>
   );
 }

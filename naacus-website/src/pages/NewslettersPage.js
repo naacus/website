@@ -6,6 +6,7 @@ import { Button, Eyebrow, PageHero, SectionHeading, Weave } from '../components/
 import { getPublishedNewsletters } from '../data/newslettersData';
 import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const wrap = {
   maxWidth: '1264px',
@@ -144,8 +145,8 @@ function NewslettersPage() {
         crumbs={[{ label: t('header.nav.resources'), to: '/resources' }]}
         title={t('newsletters.heroTitle')}
         lede={t('newslettersPage.lede')}
-        photo="/images/hero/0cddcc4.webp"
-        photoAlt={t('hero.photoAlt')}
+        photo={NAACUS_2025_PHOTOS.applause.src}
+        photoAlt={t(NAACUS_2025_PHOTOS.applause.altKey)}
       />
 
       {latest ? (

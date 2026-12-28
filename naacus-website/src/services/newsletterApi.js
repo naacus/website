@@ -31,3 +31,5 @@ export const errorKey = (result) => {
   if (result.status === 429) return 'errorBusy';
   return 'errorServer';
 };
+/** The optional "Help us plan" details after a NAACUS 2027 sign-up (one-time key from subscribe). */
+export const saveProfile = (body) => call('profile', { method: 'POST', body });

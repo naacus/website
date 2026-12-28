@@ -11,7 +11,10 @@ const hasGtag = () => typeof window !== 'undefined' && typeof window?.gtag === '
  * Initialize Google Analytics
  * Call this once on app startup
  */
+let initialized = false;
 export const initializeGoogleAnalytics = () => {
+  // Once per page: at startup when cookies were accepted before, or at the first Accept.
+  if (initialized) return;
   if (!hasGtag()) {
     if (process.env.NODE_ENV === 'development') {
       console.warn('⚠️ Google Analytics not initialized: gtag missing');
@@ -19,6 +22,7 @@ export const initializeGoogleAnalytics = () => {
     return;
   }
 
+  initialized = true;
   // Set default user properties
   setDefaultUserProperties();
 
@@ -28,40 +32,34 @@ export const initializeGoogleAnalytics = () => {
 };
 
 /**
- * Send event to Google Analytics
+ * Send an event to Google Analytics 4.
+ * GA runs only where public/index.html turned it on (the live site, or ?debug_analytics=1), with
+ * Google Consent Mode: before the visitor accepts cookies, gtag sends cookie-free pings and stores
+ * nothing, so events are sent whatever the choice. Never pass personal data (email, names) here.
  * @param {string} eventName - GA4 event name
  * @param {object} eventData - Event parameters
  */
-const hasAnalyticsConsent = () => {
-  try {
-    return window.localStorage.getItem('cookieConsent') === 'accepted';
-  } catch {
-    return false;
-  }
-};
+export const analyticsEnabled = () => typeof window !== 'undefined' && Boolean(window.naacusAnalytics) && hasGtag();
 
 export const sendToGoogleAnalytics = (eventName, eventData = {}) => {
-  // Respect the cookie banner: custom events only after analytics consent.
-  if (!hasAnalyticsConsent()) return;
-  if (!hasGtag()) {
-    if (process.env.NODE_ENV === 'development') {
-      console.warn('⚠️ GA event skipped (gtag not available):', eventName, eventData);
-    }
+  if (!analyticsEnabled()) {
+    if (process.env.NODE_ENV === 'development') console.log('📊 GA event (not sent here):', eventName, eventData);
     return;
   }
-
   try {
-    const payload = {
-      ...(process.env.NODE_ENV === 'development' ? { debug_mode: true } : {}),
-      ...eventData,
-    };
-    window?.gtag?.('event', eventName, payload);
-    if (process.env.NODE_ENV === 'development') {
-      console.log('📊 GA Event sent:', eventName, payload);
-    }
+    // The address without private values (newsletter token, search text), set in public/index.html.
+    const clean = window.naacusAnalytics.cleanLocation;
+    window.gtag('event', eventName, typeof clean === 'function' ? { ...eventData, page_location: clean() } : eventData);
   } catch (error) {
     console.error('Error sending to Google Analytics:', error);
   }
+};
+
+/** Tells gtag the visitor's cookie choice (Consent Mode). Remarketing stays off either way. */
+export const updateAnalyticsConsent = (accepted) => {
+  if (!hasGtag()) return;
+  const storage = accepted ? 'granted' : 'denied';
+  window.gtag('consent', 'update', { analytics_storage: storage, ad_storage: storage, ad_user_data: storage, ad_personalization: 'denied' });
 };
 
 /**
@@ -83,12 +81,10 @@ export const trackCTAInGA = (category, action, label) => {
  * @param {string} pageName - Name of page
  * @param {string} pageTitle - Page title
  */
-export const trackPageViewInGA = (pageName, pageTitle = '') => {
-  sendToGoogleAnalytics('page_view', {
-    page_title: pageTitle || pageName,
-    page_path: window.location.pathname,
-  });
-};
+// GA4 counts page views itself (the first load, and each route change through its enhanced
+// measurement of browser history): sending our own page_view too would count every visit twice.
+// eslint-disable-next-line no-unused-vars
+export const trackPageViewInGA = (pageName, pageTitle = '') => {};
 
 /**
  * Track form event in Google Analytics

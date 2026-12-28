@@ -20,7 +20,7 @@ export const featureFlags = {
   showConvention2027Registration: false,
   showConvention2027Venue: true,
   showConvention2027Sponsors: false,
-  showConvention2027Faq: false,
+  showConvention2027Faq: true,
 };
 
 export default featureFlags;

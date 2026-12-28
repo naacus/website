@@ -205,8 +205,12 @@ function Icon({ name }) {
   );
 }
 
-/** Caption, credit, and previous / pause / next buttons for the current picture. */
-export function ConferenceSlideControls({ show, className }) {
+/**
+ * Caption, credit, and previous / pause / next buttons for the current picture.
+ * compact: buttons only on screen; the caption is still read by screen readers, and the photo
+ * credits are listed at the bottom of the page.
+ */
+export function ConferenceSlideControls({ show, className, compact = false }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const slide = show.slides[show.index];
@@ -224,10 +228,10 @@ export function ConferenceSlideControls({ show, className }) {
           <Icon name="next" />
         </button>
       </span>
-      <span className={styles.caption} aria-live={show.playing ? 'off' : 'polite'}>
+      <span className={compact ? 'visually-hidden' : styles.caption} aria-live={show.playing ? 'off' : 'polite'}>
         {t(`convention2027Page.carousel.slides.${slide.id}.caption`)}
       </span>
-      <SlideCredit credit={slide.credit} />
+      {!compact && <SlideCredit credit={slide.credit} />}
     </div>
   );
 }
