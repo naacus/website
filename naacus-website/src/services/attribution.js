@@ -8,7 +8,7 @@
  * labels are kept: the five utm_ values, a channel name, and whether a Google Ads click id was
  * present. The click id itself is never stored or sent by us (gtag reads it from the address).
  */
-const KEY = 'naacus27-attribution';
+const STORAGE_NAME = 'naacus27-attribution';
 const DAYS = 30;
 const UTM = ['source', 'medium', 'campaign', 'content', 'term'];
 const clean = (value) => String(value || '').replace(/[^\p{L}\p{N} ._+\-/:]/gu, '').trim().slice(0, 100);
@@ -49,7 +49,7 @@ const consented = () => {
 function read(storage, now) {
   if (!storage) return null;
   try {
-    const saved = JSON.parse(storage.getItem(KEY) || 'null');
+    const saved = JSON.parse(storage.getItem(STORAGE_NAME) || 'null');
     return saved && now - saved.at < DAYS * 86400000 ? saved : null;
   } catch {
     return null;
@@ -75,7 +75,7 @@ export function captureAttribution({ search = window.location.search, referrer =
   // A campaign landing replaces a plain visit, never the other way round.
   const keep = kept && (!campaign || Object.keys(kept.utm || {}).length || kept.adClick) ? kept : current;
   if (keep === current && storage && persist) {
-    try { storage.setItem(KEY, JSON.stringify(current)); } catch { /* storage blocked */ }
+    try { storage.setItem(STORAGE_NAME, JSON.stringify(current)); } catch { /* storage blocked */ }
   }
   window.naacusAttribution = keep;
   return keep;

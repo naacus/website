@@ -15,7 +15,10 @@
 | Debug and test analytics | address | `?debug_analytics=1` (marked internal) |
 | Share image for /2027 | `src/App.js` `ROUTE_SHARE_IMAGES` | `/images/share/naacus-2027.jpg` (1200×630) |
 
-## SharePoint columns (once, with the committee's OK)
+## SharePoint columns (added December 28, 2026)
+
+All 13 columns below are in the live list (checked with the website's app account; `ProfileKey`
+is indexed). Keep this section for a new site or list.
 
 The sign-up saves optional details and campaign labels in new columns of the
 "Newsletter subscribers" list:
