@@ -385,11 +385,24 @@ function createSharePointStore(graph, lists) {
         body: { fields: { Title: entry.summary.slice(0, 255), At: entry.at, By: entry.by, Action: entry.action, OrderNumber: entry.orderNumber, Person: entry.person || '', Item: entry.item || '' } },
       });
     },
-    /** Log rows since a moment, newest first; null when the list isn't set up. */
-    async listCheckinLog(since) {
+    /**
+     * Log rows since a moment, newest first; null when the list isn't set up. SharePoint does the
+     * work: newest first (At is indexed), only one volunteer's rows when `by` is given (By is
+     * indexed), and reading stops at `limit` rows instead of paging through the whole log.
+     */
+    async listCheckinLog(since, { by = '', limit = 0 } = {}) {
       if (!logPath) return null;
-      const items = await findItems(logPath, `fields/At ge ${literal(since)}`, 'At,By,Action,OrderNumber,Person,Item');
-      return items.map((item) => ({
+      const filter = `fields/At ge ${literal(since)}${by ? ` and fields/By eq ${literal(by)}` : ''}`;
+      const top = limit ? Math.min(limit, 500) : 200;
+      let next = `${logPath}?$expand=fields($select=At,By,Action,OrderNumber,Person,Item)&$filter=${encodeURIComponent(filter)}&$orderby=${encodeURIComponent('fields/At desc')}&$top=${top}`;
+      const items = [];
+      while (next && (!limit || items.length < limit)) {
+        // eslint-disable-next-line no-await-in-loop
+        const page = await graph(next, { headers: PREFER });
+        items.push(...(page.value || []));
+        next = page['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+      }
+      return (limit ? items.slice(0, limit) : items).map((item) => ({
         id: String(item.id), at: item.fields.At, by: item.fields.By, action: item.fields.Action,
         orderNumber: item.fields.OrderNumber, person: item.fields.Person || '', item: item.fields.Item || '',
       })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
