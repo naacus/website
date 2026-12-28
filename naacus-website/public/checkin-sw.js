@@ -7,7 +7,7 @@ const SHELL = 'naacus-checkin-shell-v1';
 const ASSETS = 'naacus-checkin-assets-v1';
 const MAX_ASSETS = 80;
 
-// The page and the scripts and styles it loads are saved at install, so the installed app starts
+// The page, the scripts and styles it loads, and both languages' text are saved at install, so the installed app starts
 // offline even if it is never opened online after an update.
 async function precache() {
   const page = await fetch(new Request('/index.html', { cache: 'reload' }));
@@ -16,7 +16,11 @@ async function precache() {
   await (await caches.open(SHELL)).put('/index.html', page);
   const built = [...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]);
   const assets = await caches.open(ASSETS);
-  await Promise.all([...new Set([...built, '/checkin-manifest.json', '/icons/checkin-bar-96.png', '/icons/checkin-192.png'])]
+  await Promise.all([...new Set([
+    ...built, '/checkin-manifest.json', '/icons/checkin-bar-96.png', '/icons/checkin-192.png',
+    // Every label: the page loaded its language before this worker was in control.
+    '/locales/en/translation.json', '/locales/fr/translation.json',
+  ])]
     .map((path) => assets.add(new Request(path, { cache: 'reload' })).catch(() => {})));
 }
 
