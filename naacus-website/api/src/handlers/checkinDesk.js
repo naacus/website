@@ -78,28 +78,40 @@ function withItems(people, itemOrders) {
   return people.map((p) => {
     const lines = byOrder.get(p.orderNumber) || [];
     if (first.get(p.orderNumber) !== p || !lines.length) return p;
+    // "Items given" follows the lines as read now, whatever the saved flag says.
     return {
       ...p,
       itemsToHandOut: p.itemsToHandOut || itemsToHandOut(lines),
+      itemsGiven: lines.every((l) => l.pickedUp),
       itemLines: lines.map(itemLine).sort((a, b) => a.label.localeCompare(b.label)),
     };
   });
 }
 
-/** The first person's "Items given" follows the lines: ticked once every line is handed out. */
+/**
+ * The first person's "Items given" follows the lines: ticked once every line is handed out. Read
+ * again after writing, so two volunteers saving lines at once end on what the lines say.
+ */
 async function syncItemsSummary(store, number, principal, at) {
-  const [people, rows] = await Promise.all([store.listCheckin(number), store.getItemOrders(number)]);
-  const holder = firstPerson(people);
-  const lines = rows.filter((r) => r.status === 'paid');
-  if (!holder || !lines.length) return null;
-  const all = lines.every((r) => r.pickedUp);
-  const patch = {};
-  if (!holder.itemsToHandOut) patch.itemsToHandOut = itemsToHandOut(lines);
-  if (all !== Boolean(holder.itemsGiven)) {
-    Object.assign(patch, all ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email } : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
+  let result = null;
+  for (let pass = 0; pass < 3; pass += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const [people, rows] = await Promise.all([store.listCheckin(number), store.getItemOrders(number)]);
+    const holder = firstPerson(people);
+    const lines = rows.filter((r) => r.status === 'paid');
+    if (!holder || !lines.length) return null;
+    const all = lines.every((r) => r.pickedUp);
+    const patch = {};
+    if (!holder.itemsToHandOut) patch.itemsToHandOut = itemsToHandOut(lines);
+    if (all !== Boolean(holder.itemsGiven)) {
+      Object.assign(patch, all ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email } : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
+    }
+    result = { ...holder, ...patch, itemLines: lines.map(itemLine).sort((a, b) => a.label.localeCompare(b.label)) };
+    if (!Object.keys(patch).length) return result;
+    // eslint-disable-next-line no-await-in-loop
+    await store.updateCheckin(holder.id, patch);
   }
-  if (Object.keys(patch).length) await store.updateCheckin(holder.id, patch);
-  return { ...holder, ...patch, itemLines: lines.map(itemLine).sort((a, b) => a.label.localeCompare(b.label)) };
+  return result;
 }
 
 /**
@@ -151,7 +163,10 @@ async function updateAttendee({ store, principal, id, body, now = Date.now() }) 
     Object.assign(patch, body.itemsGiven
       ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email }
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
-    // All the lines follow (an app version from before item-by-item hand-out).
+  }
+  if (wantsItems) {
+    // Every line follows, even when the flag already says so (some lines handed out, flag still
+    // off): an app version from before item-by-item hand-out.
     const lines = (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven);
     for (const line of lines) {
       // eslint-disable-next-line no-await-in-loop

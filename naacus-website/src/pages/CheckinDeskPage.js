@@ -77,7 +77,7 @@ const useStyles = makeStyles({
   totalRow: { fontWeight: 700 },
   rowButton: {
     ...shorthands.border('none'), backgroundColor: 'transparent', ...shorthands.padding(0), font: 'inherit', color: 'var(--blue-700)', fontWeight: 600,
-    cursor: 'pointer', minHeight: '40px', textAlign: 'left',
+    cursor: 'pointer', minHeight: '44px', textAlign: 'left',
     ':focus-visible': { outlineStyle: 'solid', outlineWidth: '3px', outlineColor: 'var(--blue-500)', ...shorthands.borderRadius('4px') },
   },
   who: {
@@ -320,10 +320,24 @@ export default function CheckinDeskPage() {
   const loadSeq = useRef(0);
   // Switches changed on this phone: kept over a refresh that started before they were saved.
   const local = useRef(new Map());
-  const withLocal = (rows, startedAt) => rows.map((p) => {
-    const mine = local.current.get(p.id);
-    return mine && (mine.savedAt === null || mine.savedAt > startedAt) ? { ...p, ...mine.fields } : p;
-  });
+  // Item lines changed here, by line id: each line keeps its own state, so two switches saved at
+  // once, or one failing, never undo each other.
+  const localLines = useRef(new Map());
+  const withLocal = useCallback((rows, startedAt) => {
+    const fresh = (mine) => mine && (mine.savedAt === null || mine.savedAt > startedAt);
+    const withLines = (p) => {
+      if (!Array.isArray(p.itemLines)) return p;
+      const itemLines = p.itemLines.map((l) => {
+        const mine = localLines.current.get(l.id);
+        return fresh(mine) ? { ...l, ...mine.fields } : l;
+      });
+      return { ...p, itemLines, itemsGiven: itemLines.every((l) => l.pickedUp) };
+    };
+    return rows.map((p) => {
+      const mine = local.current.get(p.id);
+      return withLines(fresh(mine) ? { ...p, ...mine.fields } : p);
+    });
+  }, []);
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -340,7 +354,7 @@ export default function CheckinDeskPage() {
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setLoadError(true);
     }
-  }, [number]);
+  }, [number, withLocal]);
 
   useEffect(() => {
     if (access.state !== 'ready') return undefined;
@@ -390,11 +404,14 @@ export default function CheckinDeskPage() {
     setPeople(replace((p) => ({ ...p, ...patch })));
     try {
       const saved = await saveAttendee(person.id, patch);
-      local.current.set(person.id, { fields: saved, savedAt: Date.now() });
-      setPeople(replace(() => saved));
+      // Merged, not replaced: the answer doesn't carry the item lines.
+      const { itemLines, ...fields } = saved;
+      local.current.set(person.id, { fields, savedAt: Date.now() });
+      setPeople(replace((p) => ({ ...p, ...fields })));
     } catch (error) {
       local.current.delete(person.id);
-      setPeople(replace(() => person));
+      const before = Object.fromEntries(Object.keys(patch).map((key) => [key, person[key]]));
+      setPeople(replace((p) => ({ ...p, ...before })));
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setSaveError(true);
     } finally {
@@ -402,25 +419,28 @@ export default function CheckinDeskPage() {
     }
   };
 
-  // One item line handed out: shown at once, saved, then the first person comes back with all lines.
+  // One item line handed out: shown at once and saved; only that line changes with the answer.
   const updateLine = async (holder, line, pickedUp) => {
     if (!online) return;
     const key = `line-${line.id}`;
-    const withLine = (lines) => lines.map((l) => (l.id === line.id ? { ...l, pickedUp, pickedUpAt: pickedUp ? new Date().toISOString() : null } : l));
-    const replace = (row) => (rows) => (rows ? rows.map((p) => (p.id === holder.id ? row(p) : p)) : rows);
+    const setLine = (fields) => setPeople((rows) => (rows ? rows.map((p) => {
+      if (p.id !== holder.id || !Array.isArray(p.itemLines)) return p;
+      const itemLines = p.itemLines.map((l) => (l.id === line.id ? { ...l, ...fields } : l));
+      return { ...p, itemLines, itemsGiven: itemLines.every((l) => l.pickedUp) };
+    }) : rows));
     setBusy((b) => ({ ...b, [key]: true }));
     setSaveError(false);
-    const optimistic = { itemLines: withLine(holder.itemLines) };
-    local.current.set(holder.id, { fields: optimistic, savedAt: null });
-    setPeople(replace((p) => ({ ...p, ...optimistic })));
+    const optimistic = { pickedUp, pickedUpAt: pickedUp ? new Date().toISOString() : null };
+    localLines.current.set(line.id, { fields: optimistic, savedAt: null });
+    setLine(optimistic);
     try {
-      const { attendee } = await saveItemLine(line.id, pickedUp);
-      const fields = { itemLines: attendee.itemLines, itemsGiven: attendee.itemsGiven, itemsGivenAt: attendee.itemsGivenAt };
-      local.current.set(holder.id, { fields, savedAt: Date.now() });
-      setPeople(replace((p) => ({ ...p, ...fields })));
+      const { line: saved } = await saveItemLine(line.id, pickedUp);
+      const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt };
+      localLines.current.set(line.id, { fields, savedAt: Date.now() });
+      setLine(fields);
     } catch (error) {
-      local.current.delete(holder.id);
-      setPeople(replace(() => holder));
+      localLines.current.delete(line.id);
+      setLine({ pickedUp: line.pickedUp, pickedUpAt: line.pickedUpAt });
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setSaveError(true);
     } finally {

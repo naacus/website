@@ -196,3 +196,27 @@ test('items: the older "all items given" switch hands out every line', async () 
   const after = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
   assert.ok(after.itemLines.every((l) => l.pickedUp));
 });
+
+test('items: the older switch turned off takes back every line, even with the flag still off', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: true } });
+  await desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: false } });
+  const after = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  assert.ok(after.itemLines.every((l) => !l.pickedUp));
+});
+
+test('items: "items given" as listed follows the lines, even if the saved flag is behind', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  // The flag says given (another volunteer's save landed last) but the line is owed.
+  await store.updateCheckin(holder.id, { itemsGiven: true });
+  const listed = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  assert.equal(listed.itemsGiven, false);
+  // The next line save puts the saved flag right too.
+  const res = await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: false } });
+  assert.equal(res.body.attendee.itemsGiven, false);
+  assert.equal(Boolean((await store.getCheckin(holder.id)).itemsGiven), false);
+});
