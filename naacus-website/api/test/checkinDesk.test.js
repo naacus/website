@@ -232,3 +232,28 @@ test('items: the older switch ends with the flag the lines say, and returns it',
   assert.equal(res.body.attendee.itemsGiven, true);
   assert.equal((await store.getCheckin(holder.id)).itemsGiven, true);
 });
+
+test('items: a saved hand-out is reported saved even if keeping "items given" in step fails', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  store.updateCheckin = async () => { throw Object.assign(new Error('Graph PATCH failed: 503'), { status: 503 }); };
+  const res = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.line.pickedUp, true);
+  assert.equal(res.body.attendee, null);
+});
+
+test('items: the hand-out time is the PickedUpAt time, not a later edit of the row', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  const given = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  // Someone corrects the label in SharePoint later.
+  const rows = await store.getItemOrders(number);
+  const getItemOrders = store.getItemOrders.bind(store);
+  store.getItemOrders = async (n) => (await getItemOrders(n)).map((r) => ({ ...r, changedAt: '2027-08-15T12:00:00.000Z' }));
+  const [after] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  assert.ok(rows.length);
+  assert.equal(after.pickedUpAt, given.body.line.pickedUpAt);
+});

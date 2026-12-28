@@ -56,7 +56,7 @@ async function whoAmI({ store, principal, now }) {
 /** One paid item line as the desk shows it: handed out (PickedUp) and when. */
 const itemLine = (row) => ({
   id: row.id, label: row.label, itemId: row.itemId, option: row.option || '', quantity: row.quantity,
-  pickedUp: Boolean(row.pickedUp), pickedUpAt: row.pickedUp ? row.changedAt || null : null,
+  pickedUp: Boolean(row.pickedUp), pickedUpAt: row.pickedUp ? row.pickedUpAt || row.changedAt || null : null,
 });
 
 const firstPerson = (people) => people.reduce((a, p) => (!a || Number(p.position) < Number(a.position) ? p : a), null);
@@ -193,7 +193,14 @@ async function updateItemLine({ store, principal, id, body, now = Date.now() }) 
   if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
   // Asking for the state already saved changes nothing: the first hand-out time is kept.
   const saved = Boolean(line.pickedUp) === body.pickedUp ? line : await store.setItemPickedUp(id, body.pickedUp);
-  const attendee = await syncItemsSummary(store, line.orderNumber, principal, new Date(now).toISOString());
+  // The hand-out is saved: a failure keeping the registration's "items given" in step doesn't undo
+  // it on screen (the next save or list read puts the summary right).
+  let attendee = null;
+  try {
+    attendee = await syncItemsSummary(store, line.orderNumber, principal, new Date(now).toISOString());
+  } catch {
+    attendee = null;
+  }
   return { status: 200, body: { line: itemLine(saved), attendee } };
 }
 

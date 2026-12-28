@@ -94,7 +94,8 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     async setItemPickedUp(id, pickedUp) {
       const row = itemOrders.find((r) => r.id === String(id));
       if (!row) throw Object.assign(new Error('not found'), { status: 404 });
-      Object.assign(row, { pickedUp, changedAt: new Date().toISOString() });
+      const at = new Date().toISOString();
+      Object.assign(row, { pickedUp, pickedUpAt: pickedUp ? at : null, changedAt: at });
       return { ...row };
     },
     async getSessionChoices(number) { return copy(choices.filter((r) => r.orderNumber === number)); },

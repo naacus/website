@@ -281,6 +281,10 @@ export default function CheckinDeskPage() {
   const [itemsTab, setItemsTab] = useState('owed');
   const [openItem, setOpenItem] = useState(null);
   const [showPeople, setShowPeople] = useState(false);
+  // Checking in the last person can fold the people away (items still owed): the focus, on the
+  // switch that just went, moves to the "Show" button that replaces them.
+  const showButton = useRef(null);
+  const focusShow = useRef(false);
   const [camera, setCamera] = useState(null);
   const scanRef = useRef(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -385,6 +389,11 @@ export default function CheckinDeskPage() {
   // Home, the list and each registration only differ by their query, which the site's own
   // scroll reset ignores: each screen opens at the top.
   useEffect(() => { window.scrollTo(0, 0); }, [listView, itemsView, number]);
+  useEffect(() => {
+    if (!focusShow.current) return;
+    focusShow.current = false;
+    if (showButton.current) showButton.current.focus();
+  }, [people]);
 
   const found = useCallback((scanned) => { setScanning(false); setCamera(null); navigate(`${CHECKIN_PATH}?r=${scanned}`); }, [navigate]);
   const failed = useCallback((kind) => { setScanning(false); setCamera(kind); }, []);
@@ -400,6 +409,7 @@ export default function CheckinDeskPage() {
     setBusy((b) => ({ ...b, [person.id]: true }));
     setSaveError(false);
     setKept((ids) => new Set(ids).add(person.id));
+    if (patch.checkedIn === true) focusShow.current = true;
     local.current.set(person.id, { fields: patch, savedAt: null });
     setPeople(replace((p) => ({ ...p, ...patch })));
     try {
@@ -636,7 +646,7 @@ export default function CheckinDeskPage() {
             <p className={styles.rowName}>{people.map((p) => p.firstName).join(', ')}</p>
             <p className={styles.rowSub}>{k('everyoneArrived', { time: moment(lastIn) })}</p>
           </div>
-          <button type="button" className={styles.showPeople} aria-expanded="false" onClick={() => setShowPeople(true)}>{k('showPeople')}</button>
+          <button ref={showButton} type="button" className={styles.showPeople} aria-expanded="false" onClick={() => setShowPeople(true)}>{k('showPeople')}</button>
         </div>
       </>
     ) : (
