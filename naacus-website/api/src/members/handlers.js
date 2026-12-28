@@ -448,15 +448,30 @@ async function renewalFor(store, member, now) {
 /** GET /api/membership/dues?link=…: what the renewal page shows. */
 async function getDues({ stripe, store, token, now = new Date(), testMode = false, log = () => {} }) {
   if (!store) return { status: 503, body: { code: 'unavailable' } };
-  const member = await memberFromLink(store, token, now);
+  let member = await memberFromLink(store, token, now);
   if (!member) return LINK_GONE;
-  const plan = await renewalFor(store, member, now);
-  // No dues any more: an earlier page is settled here too, as the Pay button that would do it is gone.
-  if (!plan) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
+  let plan = await renewalFor(store, member, now);
   // An earlier page at another amount or for another period is closed before the new quote is
-  // shown, so it can't be paid from an old tab; one already paid is recorded instead.
-  const stale = await settleOtherQuote({ stripe, store, member, plan, now, testMode, log });
-  if (stale) return stale;
+  // shown, so it can't be paid from an old tab; one already paid is recorded instead. The member
+  // and the dues are read again afterwards (they may have changed while Stripe answered), and the
+  // check runs again on what is shown.
+  for (let round = 0; ; round += 1) {
+    // No dues any more: an earlier page is settled here too, as the Pay button that would do it is gone.
+    // eslint-disable-next-line no-await-in-loop
+    if (!plan) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
+    // eslint-disable-next-line no-await-in-loop
+    const stale = await settleOtherQuote({ stripe, store, member, plan, now, testMode, log });
+    if (stale) return stale;
+    // eslint-disable-next-line no-await-in-loop
+    const fresh = (await store.findMember(member.number)) || member;
+    // eslint-disable-next-line no-await-in-loop
+    const next = await renewalFor(store, fresh, now);
+    const same = next && next.cents === plan.cents && next.periodThrough === plan.periodThrough && fresh.stripeSessionId === member.stripeSessionId;
+    member = fresh;
+    plan = next;
+    if (same) break;
+    if (round >= 2) return UNAVAILABLE;
+  }
   return {
     status: 200,
     body: {
@@ -636,8 +651,11 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     const reusable = previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough
       && previousCents === plan.cents && previous.url;
     if (reusable && !quoteChanged) {
-      // The dues may have changed while Stripe answered: read them again before handing it out.
-      const now2 = await renewalFor(store, member, now);
+      // The member and the dues may have changed while Stripe answered (a payment recorded, a new
+      // price): read both again before handing the page out.
+      const fresh = await store.findMember(member.number);
+      if (fresh && fresh.stripeSessionId !== member.stripeSessionId) return UNAVAILABLE; // another request moved on
+      const now2 = fresh && RENEWABLE.includes(fresh.status) ? await renewalFor(store, fresh, now) : null;
       if (now2 && now2.cents === plan.cents && now2.periodThrough === plan.periodThrough) {
         return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
       }

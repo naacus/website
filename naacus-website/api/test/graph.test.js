@@ -31,3 +31,19 @@ test('graph: an email address in the Graph explanation is hidden from the messag
     return true;
   });
 });
+
+test('graph: addresses with an apostrophe are hidden too', async () => {
+  for (const address of ["o'brien@example.org", "'@example.org"]) {
+    const fetchImpl = async (url) => {
+      if (new URL(url).hostname === 'login.microsoftonline.com') return { ok: true, status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) };
+      return { ok: false, status: 400, headers: { get: () => null }, json: async () => ({ error: { code: 'ErrorInvalidRecipients', message: `Recipient '${address}' is not valid.` } }) };
+    };
+    const graph = createGraphClient({ tenantId: 'x', clientId: 'y', clientSecret: 'z' }, fetchImpl, { wait: async () => {} });
+    // eslint-disable-next-line no-await-in-loop
+    await assert.rejects(graph('/users/u/sendMail', { method: 'POST', body: {} }), (error) => {
+      assert.doesNotMatch(error.message, /brien|example\.org/, address);
+      assert.doesNotMatch(error.detail, /example\.org/, address);
+      return true;
+    });
+  }
+});

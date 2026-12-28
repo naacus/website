@@ -75,7 +75,9 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
       // the message too: the logs show error.message, and it tells such failures apart.
       // Email addresses (an invalid recipient) are hidden: logs never show who was written to.
       const detail = String(data?.error?.message || '').replace(/\s+/g, ' ').trim()
-        .replace(/[^\s@'"<>(),;:]+@[^\s@'"<>(),;:]+/g, '(email hidden)').slice(0, 300);
+        // The part before @ may hold apostrophes (o'brien@…, accepted by the forms).
+        // A quote before the address (Graph writes 'name@…') stays, so the message still reads.
+        .replace(/[^\s@"<>(),;:]+@[^\s@'"<>(),;:]+/g, (m) => (m.startsWith("'") ? "'(email hidden)" : '(email hidden)')).slice(0, 300);
       const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}${detail ? ` (${detail})` : ''}`);
       error.status = res.status;
       error.code = data?.error?.code || '';
