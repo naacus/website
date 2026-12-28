@@ -47,6 +47,8 @@ const settings = {
   TotalCapacity: STATE === 'sold_out' ? '1' : '',
   DayPassDays: '2027-07-29,2027-07-30,2027-07-31,2027-08-01',
   TermsVersion: '2027-1',
+  // Pre-order date for the items: REGISTRATION_MOCK_PREORDER=2026-12-01 shows them closed, '' removes the date.
+  ItemPreorderEndsOn: process.env.REGISTRATION_MOCK_PREORDER ?? '2027-06-30',
 };
 
 // Sample prices in dollars, as the committee would type them in SharePoint.
@@ -89,10 +91,10 @@ const PHOTOS = Object.fromEntries(['tshirt', 'tote', 'rosary'].map((name) => [
   photoPath(name), fs.readFileSync(path.join(__dirname, '..', 'api', 'test', 'fixtures', 'items', `${name}.jpg`)),
 ]));
 const ITEMS = [
-  { id: 41, Title: 'Conference T-shirt', TitleFr: 'T-shirt de la conférence', DescriptionEn: 'Cotton, unisex fit, with the NAACUS 2027 design.', DescriptionFr: 'Coton, coupe unisexe, avec le motif NAACUS 2027.', Price: 20, Options: 'S,M,L,XL,2XL,3XL', StockByOption: 'S:40,M:60,L:4,XL:50,2XL:20,3XL:0', MaxPerOrder: 6, SortOrder: 1, Status: 'Published', Photo: photoColumn('tshirt') },
-  { id: 42, Title: 'Tote bag', TitleFr: 'Sac en toile', DescriptionEn: 'Canvas bag with the conference logo.', DescriptionFr: 'Sac en toile avec le logo de la conférence.', Price: 12, Stock: 200, MaxPerOrder: 5, SortOrder: 2, Status: 'Published', Photo: photoColumn('tote') },
-  { id: 43, Title: 'Rosary with conference medal', TitleFr: 'Chapelet avec médaille de la conférence', DescriptionEn: 'Blessed at the opening Mass.', DescriptionFr: 'Béni à la messe d’ouverture.', Price: 15, Stock: 150, MaxPerOrder: 5, SortOrder: 3, Status: 'Published', Photo: photoColumn('rosary') },
-  { id: 44, Title: 'Commemorative program book', TitleFr: 'Livret-programme souvenir', DescriptionEn: 'Schedule, speakers and photos of the 2027 conference.', DescriptionFr: 'Programme, intervenants et photos de la conférence 2027.', Price: 10, Stock: 0, MaxPerOrder: 5, SortOrder: 4, Status: 'Published' },
+  { id: 41, Title: 'Conference T-shirt', TitleFr: 'T-shirt de la conférence', DescriptionEn: 'Cotton, unisex fit, with the NAACUS 2027 design.', DescriptionFr: 'Coton, coupe unisexe, avec le motif NAACUS 2027.', Price: 20, Options: 'S,M,L,XL,2XL,3XL', SortOrder: 1, Status: 'Published', Photo: photoColumn('tshirt') },
+  { id: 42, Title: 'Tote bag', TitleFr: 'Sac en toile', DescriptionEn: 'Canvas bag with the conference logo.', DescriptionFr: 'Sac en toile avec le logo de la conférence.', Price: 12, SortOrder: 2, Status: 'Published', Photo: photoColumn('tote') },
+  { id: 43, Title: 'Rosary with conference medal', TitleFr: 'Chapelet avec médaille de la conférence', DescriptionEn: 'Blessed at the opening Mass.', DescriptionFr: 'Béni à la messe d’ouverture.', Price: 15, SortOrder: 3, Status: 'Published', Photo: photoColumn('rosary') },
+  { id: 44, Title: 'Commemorative program book', TitleFr: 'Livret-programme souvenir', DescriptionEn: 'Schedule, speakers and photos of the 2027 conference.', DescriptionFr: 'Programme, intervenants et photos de la conférence 2027.', Price: 10, SortOrder: 4, Status: 'Published' },
 ];
 
 clearEventDataCache();

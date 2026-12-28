@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { makeStyles, shorthands } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, Eyebrow } from '../components/ui';
 import NewsletterSignup from '../components/newsletter/NewsletterSignup';
 import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import {
   fetchCatalog, submitOrder, cancelOrder, rememberCheckout, openCheckout, forgetCheckout, handOverLookup, reconcileDraft, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
   validateStep, stepOfField, toPayload, fieldId, ticketCount, sessionProgress, slotId, CONFIRMATION_PATH,
+  canAddItem, itemQuantity, setItemLine,
 } from '../data/registration2027';
 import {
   RegistrationHero, StepBar, OrderSummary, ErrorSummary, WithEmail, STEP_KEYS,
@@ -36,6 +37,8 @@ const useStyles = makeStyles({
       ...shorthands.gap('0'),
     },
   },
+  // Room under the form for the order bar pinned to the bottom of phones on the review step.
+  mainPinned: { '@media (max-width: 960px)': { paddingBottom: '120px' } },
   side: {
     position: 'sticky',
     top: 'calc(var(--header-height, 84px) + 24px)',
@@ -291,6 +294,59 @@ export default function Registration2027Page() {
     lines, itemLines, total, count, itemCount,
   } = useMemo(() => orderLines(catalog, draft), [catalog, draft]);
 
+  // ---- conference items: one set of actions for the item cards and "Your order" ----
+  // A removed line can be put back ("Undo") until something else changes; the line just
+  // added is highlighted, and marked "Added", for 2 seconds.
+  const [undoLine, setUndoLine] = useState(null);
+  const [lastAdded, setLastAdded] = useState(null);
+  useEffect(() => {
+    if (!lastAdded) return undefined;
+    const timer = setTimeout(() => setLastAdded(null), 2000);
+    return () => clearTimeout(timer);
+  }, [lastAdded]);
+  const lineName = useCallback((id, option) => {
+    const item = catalog?.items?.find((it) => it.id === id);
+    const name = item ? (item.title[language] || item.title.en) : '';
+    return option ? `${name}, ${option}` : name;
+  }, [catalog, language]);
+  const announceItem = useCallback((id, option, quantity, nextItems) => {
+    const next = orderLines(catalog, { ...draft, items: nextItems });
+    setAnnouncement(t('registration2027.items.announce', { item: lineName(id, option), count: quantity, total: formatMoney(next.total, catalog.currency, language) }));
+  }, [catalog, draft, language, lineName, t]);
+  const cart = useMemo(() => ({
+    undoLine,
+    lastAdded: lastAdded && lastAdded.key,
+    canAdd: (id, option) => canAddItem(catalog, draft, id, option),
+    setQuantity: (id, option, quantity) => {
+      const before = itemQuantity(draft, id, option);
+      const nextItems = setItemLine(draft.items, id, option, quantity);
+      setUndoLine(null);
+      update({ items: nextItems });
+      if (quantity > before) setLastAdded({ key: `${id}|${option || ''}`, at: Date.now() });
+      announceItem(id, option, quantity, nextItems);
+    },
+    removeLine: (id, option) => {
+      const lines = draft.items || [];
+      const index = lines.findIndex((l) => l.id === id && (l.option || '') === (option || ''));
+      if (index === -1) return;
+      const line = lines[index];
+      const nextItems = lines.filter((_, i) => i !== index);
+      update({ items: nextItems });
+      setUndoLine({ line, index, label: `${line.quantity} × ${lineName(id, option)}` });
+      announceItem(id, option, 0, nextItems);
+    },
+    undo: () => {
+      if (!undoLine) return;
+      const lines = [...(draft.items || [])];
+      lines.splice(Math.min(undoLine.index, lines.length), 0, undoLine.line);
+      setUndoLine(null);
+      update({ items: lines });
+      announceItem(undoLine.line.id, undoLine.line.option, undoLine.line.quantity, lines);
+    },
+  }), [undoLine, lastAdded, catalog, draft, update, announceItem, lineName]);
+  // Any other change ends the chance to undo a removed line.
+  const updateForm = useCallback((patch) => { setUndoLine(null); update(patch); }, [update]);
+
   const labelFor = useCallback((field) => {
     const r = (key, values) => t(`registration2027.${key}`, values);
     const [head, a, b] = field.split('.');
@@ -489,8 +545,31 @@ export default function Registration2027Page() {
   const passLabel = t(`registration2027.tickets.${draft.pass}`);
   const earlyBirdText = catalog.earlyBirdEndsOn ? t('registration2027.tickets.earlyBird', { date: formatDate(catalog.earlyBirdEndsOn, language) }) : '';
   const sessionLines = step === 3 && (catalog.sessions || []).some((s) => s.signUp) ? sessionSummaryLines(t, catalog, draft) : [];
-  const summaryProps = { lines, itemLines, sessionLines, total, count, itemCount, currency: catalog.currency, language, passLabel, earlyBirdText };
-  const stepProps = { catalog, draft, update, errors, headingRef };
+  const seeItems = () => {
+    const section = document.getElementById(fieldId('items'));
+    if (!section) return;
+    section.scrollIntoView({ block: 'start' });
+    document.getElementById('reg-items-title')?.setAttribute('tabindex', '-1');
+    document.getElementById('reg-items-title')?.focus();
+  };
+  const summaryProps = {
+    lines,
+    itemLines,
+    sessionLines,
+    total,
+    count,
+    itemCount,
+    currency: catalog.currency,
+    language,
+    passLabel,
+    earlyBirdText,
+    cart,
+    step,
+    offersItems: (catalog.items || []).length > 0,
+    onChangeTickets: () => goTo(1),
+    onSeeItems: step === 5 ? seeItems : null,
+  };
+  const stepProps = { catalog, draft, update: updateForm, errors, headingRef };
   const note = {
     1: `${t('registration2027.summary.tickets', { count })} · ${formatMoney(total, catalog.currency, language)}`,
     2: t('registration2027.attendees.keepNote'),
@@ -515,7 +594,7 @@ export default function Registration2027Page() {
     <>
       {hero}
       <p className="visually-hidden" aria-live="polite">{announcement}</p>
-      <div className={styles.main}>
+      <div className={mergeClasses(styles.main, step === 5 && styles.mainPinned)}>
         <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); if (step === 5) onPay(); else onContinue(); }}>
           {catalog.testMode && (
             <div className={styles.banner} role="note">
@@ -524,7 +603,7 @@ export default function Registration2027Page() {
             </div>
           )}
           <StepBar step={step} />
-          <OrderSummary placement="bar" {...summaryProps} />
+          <OrderSummary placement="bar" pinned={step === 5} {...summaryProps} />
           {staleRemoved && (
             <div className={styles.banner} role="status">
               <p className={styles.bannerTitle}>{t('registration2027.review.staleTitle')}</p>
@@ -542,7 +621,7 @@ export default function Registration2027Page() {
           {step === 2 && <AttendeesStep {...stepProps} openIndex={openIndex} setOpenIndex={setOpenIndex} />}
           {step === 3 && <SessionsStep {...stepProps} openIndex={openIndex} setOpenIndex={setOpenIndex} focusDay={focusDay} />}
           {step === 4 && <ContactStep {...stepProps} />}
-          {step === 5 && <ReviewStep {...stepProps} goTo={goTo} />}
+          {step === 5 && <ReviewStep {...stepProps} goTo={goTo} cart={cart} />}
           <div className={styles.actions}>
             <p className={styles.actionsNote}>{note}</p>
             <div className={styles.buttons}>

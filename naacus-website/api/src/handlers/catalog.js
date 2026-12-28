@@ -4,9 +4,7 @@ const { MAX_TICKETS, registrationWindow, offeredPasses, priceFor, todayInPhilade
 const { REGIONS } = require('../regions');
 const { missingSettings, isTestMode } = require('../config');
 const { loadEventData } = require('../eventData');
-const { itemLeft, sessionLeft } = require('../extras');
-
-const FEW = 10;
+const { sessionLeft } = require('../extras');
 
 /** Public view of the schedule: places left (as in the approved design), never the capacity itself. */
 function publicSessions(event, sessionsTaken) {
@@ -31,31 +29,29 @@ function publicSessions(event, sessionsTaken) {
   });
 }
 
-/** Public view of the items: stock shown only when few are left. */
-function publicItems(event, itemsTaken, now) {
+/** Public view of the items: pre-orders, so no stock and no per-order limit. */
+function publicItems(event, now) {
   // Same rule as the order check (extras.js): sales stop after SalesEnd, Philadelphia time.
   const today = todayInPhiladelphia(now);
   return event.items.filter((item) => !item.salesEnd || today <= item.salesEnd).map((item) => {
-    const view = (option) => {
-      const left = itemLeft(item, option, itemsTaken);
-      return { soldOut: left === 0, left: left !== null && left > 0 && left <= FEW ? left : null };
-    };
-    const options = item.options.map((value) => ({ value, ...view(value) }));
-    const whole = item.options.length ? { soldOut: options.every((o) => o.soldOut), left: null } : view('');
     return {
       id: item.id,
       title: item.title,
       description: item.description,
       priceCents: item.priceCents,
-      maxPerOrder: item.maxPerOrder,
       photo: item.photo ? {
         small: `/api/registration/items/${item.id}/photo?size=small&v=${item.photo.version}`,
         large: `/api/registration/items/${item.id}/photo?size=large&v=${item.photo.version}`,
       } : null,
-      options,
-      ...whole,
+      options: item.options.map((value) => ({ value })),
     };
   });
+}
+
+function preorderDates(event, now) {
+  const end = event.itemPreorderEndsOn;
+  if (!end) return { itemsPreorderEndsOn: null, itemsClosedOn: null };
+  return todayInPhiladelphia(now) <= end ? { itemsPreorderEndsOn: end, itemsClosedOn: null } : { itemsPreorderEndsOn: null, itemsClosedOn: end };
 }
 
 /**
@@ -70,8 +66,8 @@ const countsCache = new WeakMap();
 async function publicCounts(store, now) {
   const hit = countsCache.get(store);
   if (hit && now.getTime() - hit.at < COUNTS_MS) return hit.value;
-  const [places, sessionsTaken, itemsTaken] = await Promise.all([store.countTakenPlaces(), store.countSessionsTaken(), store.countItemsTaken()]);
-  const value = { places, sessionsTaken, itemsTaken };
+  const [places, sessionsTaken] = await Promise.all([store.countTakenPlaces(), store.countSessionsTaken()]);
+  const value = { places, sessionsTaken };
   countsCache.set(store, { at: now.getTime(), value });
   return value;
 }
@@ -111,7 +107,7 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
     await require('../sweep').sweepStaleOrders({ config, stripe, store, sendConfirmation, now, log })
       .catch((error) => log(`stale-order sweep failed: ${error.message}`));
   }
-  const { places, sessionsTaken, itemsTaken } = await publicCounts(store, now);
+  const { places, sessionsTaken } = await publicCounts(store, now);
   let placesLeft = null;
   if (event.capacity) {
     placesLeft = Math.max(0, event.capacity - places);
@@ -132,7 +128,9 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
       // Shown as "few places left" under 10% of capacity; the exact number stays private.
       fewPlacesLeft: placesLeft !== null && placesLeft < event.capacity * 0.1,
       sessions: publicSessions(event, sessionsTaken),
-      items: publicItems(event, itemsTaken, now),
+      items: publicItems(event, now),
+      // The common pre-order date: shown while it is ahead, and as "closed on" once it has passed.
+      ...preorderDates(event, now),
     },
   };
 }

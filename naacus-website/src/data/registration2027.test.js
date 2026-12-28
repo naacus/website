@@ -1,4 +1,6 @@
-import { emptyDraft, orderLines, reconcileDraft, validateStep } from './registration2027';
+import {
+  canAddItem, daysUntil, emptyDraft, itemQuantity, MAX_ITEM_QUANTITY, orderLines, reconcileDraft, setItemLine, validateStep,
+} from './registration2027';
 
 const catalog = {
   passes: ['full', 'day'],
@@ -8,7 +10,8 @@ const catalog = {
     { id: 'youth', prices: { full: 9000, day: null } },
   ],
   items: [
-    { id: 1, priceCents: 2000, options: [{ value: 'M', soldOut: false }, { value: '3XL', soldOut: true }], soldOut: false },
+    // The committee no longer offers 3XL; item 9 was withdrawn.
+    { id: 1, priceCents: 2000, options: [{ value: 'M' }, { value: 'L' }] },
   ],
   sessions: [],
 };
@@ -41,4 +44,25 @@ test('a saved draft loses choices that are no longer offered', () => {
   expect(next.attendees.map((a) => a.type)).toEqual(['adult']);
   expect(next.items).toEqual([{ id: 1, option: 'M', quantity: 1 }]);
   expect(reconcileDraft(next, catalog).removed).toBe(false);
+});
+
+test('pre-ordered items: no stock or per-order limit, lines keep their order, removing at 0', () => {
+  const shop = { items: [{ id: 1, priceCents: 2000, options: [{ value: 'M' }, { value: 'L' }] }, { id: 2, priceCents: 1200, options: [] }] };
+  let items = setItemLine([], 1, 'M', 2);
+  items = setItemLine(items, 2, '', 1);
+  items = setItemLine(items, 1, 'M', 3);
+  expect(items).toEqual([{ id: 1, option: 'M', quantity: 3 }, { id: 2, option: '', quantity: 1 }]);
+  expect(setItemLine(items, 1, 'M', 0)).toEqual([{ id: 2, option: '', quantity: 1 }]);
+  const big = { items: [{ id: 1, option: 'M', quantity: 40 }] };
+  expect(canAddItem(shop, big, 1, 'L')).toBe(true);
+  expect(canAddItem(shop, big, 1, 'XL')).toBe(false);
+  expect(canAddItem(shop, { items: [{ id: 1, option: 'M', quantity: MAX_ITEM_QUANTITY }] }, 1, 'L')).toBe(false);
+  expect(itemQuantity(big, 1, 'M')).toBe(40);
+});
+
+test('days until a date, counted in Philadelphia', () => {
+  // 11 pm in Philadelphia on June 25 (already June 26 in UTC).
+  const now = new Date('2027-06-26T03:00:00Z');
+  expect(daysUntil('2027-06-30', now)).toBe(5);
+  expect(daysUntil('2027-06-25', now)).toBe(0);
 });

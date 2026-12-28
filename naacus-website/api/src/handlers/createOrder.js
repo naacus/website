@@ -5,7 +5,7 @@ const { communityText } = require('../communities');
 const { missingSettings } = require('../config');
 const { loadEventData } = require('../eventData');
 const { validateOrder } = require('../validation');
-const { validateExtras, optionKey } = require('../extras');
+const { validateExtras } = require('../extras');
 const { newRegistrationNumber } = require('../registrationNumber');
 
 const TYPE_NAMES = {
@@ -62,8 +62,8 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
     if (taken + order.ticketCount > event.capacity) return { status: 409, body: { code: 'sold_out' } };
   }
 
-  const [sessionsTaken, itemsTaken] = await Promise.all([store.countSessionsTaken(), store.countItemsTaken()]);
-  const extras = validateExtras(body, order, event, { sessionsTaken, itemsTaken, now });
+  const sessionsTaken = await store.countSessionsTaken();
+  const extras = validateExtras(body, order, event, { sessionsTaken, now });
   if (extras.errors.length) return { status: 400, body: { code: 'invalid', errors: extras.errors } };
 
   let discounts;
@@ -245,20 +245,11 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
 /** After this order's rows are written: a conflict answer if it pushed any limit over, else null. */
 async function overbooked(store, event, order, extras, body) {
   if (event.capacity && await store.countTakenPlaces() > event.capacity) return { status: 409, body: { code: 'sold_out' } };
-  const [sessionsTaken, itemsTaken] = await Promise.all([store.countSessionsTaken(), store.countItemsTaken()]);
+  const sessionsTaken = await store.countSessionsTaken();
   const errors = [];
   new Set(extras.choices.filter((c) => c.status === 'held').map((c) => c.session)).forEach((session) => {
     if (session.capacity && (sessionsTaken[session.id] || 0) > session.capacity) {
       errors.push({ field: `sessions.${session.id}`, code: 'session_full' });
-    }
-  });
-  const rawItems = Array.isArray(body?.items) ? body.items : [];
-  extras.items.forEach(({ item, option }) => {
-    const stock = item.options.length ? item.stockByOption[option] : item.stock;
-    if (stock === undefined || stock === null) return;
-    if ((itemsTaken[optionKey(item.id, option)] || 0) > stock) {
-      const index = rawItems.findIndex((raw) => raw?.id === item.id && (raw.option || '') === option);
-      errors.push({ field: `items.${Math.max(0, index)}`, code: 'sold_out' });
     }
   });
   return errors.length ? { status: 400, body: { code: 'invalid', errors } } : null;

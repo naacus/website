@@ -370,3 +370,10 @@ select:focus-visible {
 .App .kit-label.kit-serif {
   font-family: var(--font-serif);
 }
+
+/* A bar pinned to the bottom of phones (the order bar on the registration review step):
+   the floating buttons (back to top, donate, chat) step aside, so they never cover the
+   form's own buttons during checkout. */
+@media (max-width: 960px) {
+  html.has-pinned-bar .floating-widget { display: none; }
+}

@@ -61,6 +61,7 @@ function parseSettings(rows) {
     earlyBirdEndsOn: date(value('EarlyBirdEndsOn')),
     regularEndsOn: date(value('RegularPriceEndsOn')),
     closesOn: date(value('RegistrationClosesOn')),
+    itemPreorderEndsOn: date(value('ItemPreorderEndsOn')),
     capacity: posInt(value('TotalCapacity')),
     dayPassDays: list(value('DayPassDays')).filter((d) => DATE_RE.test(d)).sort(),
     termsVersion: value('TermsVersion') || '2027-1',
@@ -110,20 +111,6 @@ function parseSessions(rows) {
     .sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start) || a.title.en.localeCompare(b.title.en));
 }
 
-function parseStockByOption(value, options) {
-  const out = {};
-  list(value).forEach((pair) => {
-    const [option, count] = pair.split(':').map((v) => v.trim());
-    const n = Number(count);
-    if (options.includes(option) && Number.isInteger(n) && n >= 0) out[option] = n;
-  });
-  return out;
-}
-
-/**
- * The Photo column (a SharePoint image column) holds JSON naming the file in the site's library.
- * Only the path is kept; the version changes with it, so browsers fetch a replaced photo.
- */
 function parsePhoto(value) {
   let photo = value;
   if (typeof photo === 'string') {
@@ -143,9 +130,6 @@ function parseItems(rows) {
       description: { en: str(row.DescriptionEn), fr: str(row.DescriptionFr) || str(row.DescriptionEn) },
       priceCents: cents(row.Price),
       options,
-      stock: options.length ? null : (row.Stock === null || row.Stock === undefined || row.Stock === '' ? null : Math.max(0, Number(row.Stock) || 0)),
-      stockByOption: options.length ? parseStockByOption(row.StockByOption, options) : {},
-      maxPerOrder: posInt(row.MaxPerOrder) || 10,
       salesEnd: row.SalesEnd ? sharePointDay(row.SalesEnd) : null,
       sortOrder: Number(row.SortOrder) || 99,
       photo: parsePhoto(row.Photo),
@@ -154,12 +138,17 @@ function parseItems(rows) {
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
+/** The earlier of two YYYY-MM-DD days, either of which may be missing. */
+const earlier = (a, b) => (a && b ? (a < b ? a : b) : a || b || null);
+
 function parseEventData(raw) {
+  const settings = parseSettings(raw.settings || []);
   return {
-    ...parseSettings(raw.settings || []),
+    ...settings,
     types: parseTicketPrices(raw.ticketPrices || []),
     sessions: parseSessions(raw.sessions || []),
-    items: parseItems(raw.items || []),
+    // Items are pre-orders: each stops at the earlier of its own SalesEnd and the common pre-order date.
+    items: parseItems(raw.items || []).map((item) => ({ ...item, salesEnd: earlier(item.salesEnd, settings.itemPreorderEndsOn) })),
   };
 }
 

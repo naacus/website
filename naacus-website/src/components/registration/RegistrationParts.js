@@ -1,8 +1,9 @@
-import React, { forwardRef, useId, useState } from 'react';
+import React, { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { formatMoney } from '../../data/registration2027';
+import ItemStepper from './ItemStepper';
 
 export const CONTACT_EMAIL = 'info@naacus.org';
 
@@ -147,6 +148,140 @@ const useStyles = makeStyles({
   orderBarTotal: { fontSize: '18px', fontWeight: 700 },
   orderBarToggle: { color: 'var(--sun-300)', fontWeight: 700 },
   orderBarPanel: { ...shorthands.margin('12px', '0', '0') },
+  summaryGroupFirst: { marginTop: '0' },
+  textButton: {
+    alignSelf: 'flex-start',
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: '44px',
+    ...shorthands.padding('0'),
+    ...shorthands.border('0'),
+    backgroundColor: 'transparent',
+    color: 'var(--blue-700)',
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 600,
+    textDecorationLine: 'underline',
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px', ...shorthands.borderRadius('6px') },
+  },
+  noItems: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', fontSize: '15px', color: 'var(--ink-muted)' },
+  itemLine: {
+    display: 'flex',
+    flexDirection: 'column',
+    ...shorthands.gap('4px'),
+    ...shorthands.padding('8px', '10px'),
+    ...shorthands.margin('0', '-10px'),
+    ...shorthands.borderRadius('12px'),
+    transitionProperty: 'background-color',
+    transitionDuration: '600ms',
+    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0ms' },
+  },
+  itemLineFlash: { backgroundColor: 'var(--blue-100)', transitionDuration: '0ms' },
+  lineAmount: { color: 'var(--ink-strong)', whiteSpace: 'nowrap' },
+  lineControls: { display: 'flex', alignItems: 'center', ...shorthands.gap('10px') },
+  removeButton: {
+    marginLeft: 'auto',
+    display: 'inline-flex',
+    alignItems: 'center',
+    ...shorthands.gap('6px'),
+    minHeight: '44px',
+    ...shorthands.padding('0', '10px'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('10px'),
+    backgroundColor: 'transparent',
+    color: 'var(--ink-muted)',
+    fontFamily: 'inherit',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    ':hover': { color: 'var(--error)' },
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
+  },
+  undo: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    ...shorthands.gap('10px'),
+    backgroundColor: 'var(--sun-50)',
+    ...shorthands.border('1px', 'solid', '#e8df8a'),
+    ...shorthands.borderRadius('12px'),
+    ...shorthands.padding('4px', '6px', '4px', '12px'),
+    fontSize: '14px',
+    color: 'var(--ink-body)',
+  },
+  undoButton: {
+    flexShrink: 0,
+    minHeight: '44px',
+    ...shorthands.padding('0', '14px'),
+    ...shorthands.border('0'),
+    backgroundColor: 'transparent',
+    color: 'var(--blue-700)',
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 700,
+    textDecorationLine: 'underline',
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px', ...shorthands.borderRadius('6px') },
+  },
+  pinnedBar: {
+    display: 'none',
+    '@media (max-width: 960px)': {
+      display: 'flex',
+      position: 'fixed',
+      left: '12px',
+      right: '12px',
+      bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+      zIndex: 20,
+      alignItems: 'center',
+      ...shorthands.gap('10px'),
+      backgroundColor: 'var(--blue-950)',
+      color: '#ffffff',
+      ...shorthands.borderRadius('18px'),
+      ...shorthands.padding('10px', '10px', '10px', '18px'),
+      boxShadow: '0 8px 24px rgba(4, 26, 71, 0.25)',
+    },
+  },
+  pinnedText: { display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 },
+  pinnedCounts: { fontSize: '13px', color: 'rgba(255,255,255,0.82)' },
+  pinnedAdded: { display: 'inline-flex', alignItems: 'center', ...shorthands.gap('4px'), fontSize: '13px', fontWeight: 700, color: '#bfe6b5' },
+  pinnedButton: {
+    flexShrink: 0,
+    minHeight: '44px',
+    ...shorthands.padding('0', '16px'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('999px'),
+    backgroundColor: 'var(--sun-300)',
+    color: 'var(--blue-950)',
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 700,
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid #ffffff', outlineOffset: '2px' },
+  },
+  sheet: {
+    position: 'fixed',
+    top: 'auto',
+    bottom: '0',
+    left: '0',
+    right: '0',
+    width: '100%',
+    maxWidth: '100%',
+    maxHeight: '88vh',
+    boxSizing: 'border-box',
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    ...shorthands.border('0'),
+    ...shorthands.borderRadius('24px', '24px', '0', '0'),
+    backgroundColor: '#ffffff',
+    boxShadow: '0 -8px 24px rgba(4, 26, 71, 0.2)',
+    overflowY: 'auto',
+    '::backdrop': { backgroundColor: 'rgba(4, 26, 71, 0.45)' },
+  },
+  sheetInner: { paddingBottom: 'env(safe-area-inset-bottom, 0px)' },
+  grab: { display: 'block', width: '40px', height: '4px', ...shorthands.margin('10px', 'auto', '0'), ...shorthands.borderRadius('2px'), backgroundColor: '#d6d0c3' },
+  sheetTitleRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...shorthands.gap('12px'), ...shorthands.padding('6px', '24px', '0') },
+  sheetTitle: { fontFamily: 'var(--font-serif)', fontSize: '22px', fontWeight: 600, color: 'var(--blue-950)', ...shorthands.margin('0') },
 
   errorBox: {
     ...shorthands.border('1.5px', 'solid', 'var(--error)'),
@@ -216,47 +351,104 @@ export function StepBar({ step }) {
   );
 }
 
-function SummaryContent({ lines, itemLines = [], sessionLines = [], total, currency, language, passLabel, earlyBirdText, styles }) {
+const TRASH = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+  </svg>
+);
+
+function SummaryContent({
+  lines, itemLines = [], sessionLines = [], total, currency, language, passLabel, earlyBirdText, styles, cart, step, offersItems, onChangeTickets, onSeeItems, sheetAction,
+}) {
   const { t } = useTranslation();
   const itemName = (line) => {
     const title = line.item.title[language] || line.item.title.en;
     return line.option ? `${title}, ${line.option}` : title;
   };
+  const money = (cents) => formatMoney(cents, currency, language);
+  const undo = cart?.undoLine;
+  const showItems = itemLines.length > 0 || undo || (step === 5 && offersItems);
   return (
     <>
-      <div className={styles.summaryHead}>
-        <h2 className={styles.summaryTitle}>{t('registration2027.summary.title')}</h2>
-        <p className={styles.summarySub}>NAACUS 2027 · {passLabel}</p>
-      </div>
+      {sheetAction ? (
+        <div className={styles.sheetTitleRow}>
+          <h2 className={styles.sheetTitle}>{t('registration2027.summary.title')}</h2>
+          {sheetAction}
+        </div>
+      ) : (
+        <div className={styles.summaryHead}>
+          <h2 className={styles.summaryTitle}>{t('registration2027.summary.title')}</h2>
+          <p className={styles.summarySub}>NAACUS 2027 · {passLabel}</p>
+        </div>
+      )}
       <div className={styles.summaryBody}>
         {lines.length ? (
-          <ul className={styles.lines}>
-            {lines.map((line) => (
-              <li key={line.type} className={styles.line}>
-                <span>{line.quantity} × {t(`registration2027.types.${line.type}.name`)}</span>
-                <span>{line.amount ? formatMoney(line.amount, currency, language) : t('registration2027.tickets.free')}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            {showItems && <h3 className={mergeClasses(styles.summaryGroup, styles.summaryGroupFirst)}>{t('registration2027.steps.tickets')}</h3>}
+            <ul className={styles.lines}>
+              {lines.map((line) => (
+                <li key={line.type} className={styles.line}>
+                  <span>{line.quantity} × {t(`registration2027.types.${line.type}.name`)}</span>
+                  <span>{line.amount ? money(line.amount) : t('registration2027.tickets.free')}</span>
+                </li>
+              ))}
+            </ul>
+            {onChangeTickets && step > 1 && (
+              <button type="button" className={styles.textButton} onClick={onChangeTickets}>{t('registration2027.summary.changeTickets')}</button>
+            )}
+          </>
         ) : (
           <p className={styles.empty}>{t('registration2027.summary.empty')}</p>
         )}
-        {itemLines.length > 0 && (
+        {showItems && (
           <>
-            <h3 className={styles.summaryGroup}>{t('registration2027.items.title')}</h3>
+            <h3 className={styles.summaryGroup}>{t('registration2027.items.closedTitle')}</h3>
+            {itemLines.length === 0 && !undo && (
+              <div className={styles.noItems}>
+                <span>{t('registration2027.items.none')}</span>
+                {onSeeItems && <button type="button" className={styles.textButton} onClick={onSeeItems}>{t('registration2027.items.seeItems')}</button>}
+              </div>
+            )}
             <ul className={styles.lines}>
-              {itemLines.map((line) => (
-                <li key={`${line.id}-${line.option}`} className={styles.line}>
-                  <span>{line.quantity} × {itemName(line)}</span>
-                  <span>{formatMoney(line.amount, currency, language)}</span>
-                </li>
-              ))}
+              {itemLines.map((line, i) => {
+                const name = itemName(line);
+                const key = `${line.id}|${line.option || ''}`;
+                return (
+                  <React.Fragment key={key}>
+                    {undo && undo.index === i && <UndoLine undo={undo} cart={cart} styles={styles} />}
+                    <li className={mergeClasses(styles.itemLine, cart?.lastAdded === key && styles.itemLineFlash)}>
+                      <span className={styles.line}>
+                        <span>{name}</span>
+                        <strong className={styles.lineAmount}>{money(line.amount)}</strong>
+                      </span>
+                      {cart ? (
+                        <span className={styles.lineControls}>
+                          <ItemStepper
+                            count={line.quantity}
+                            max={cart.canAdd(line.id, line.option || '')}
+                            onChange={(q) => cart.setQuantity(line.id, line.option || '', q)}
+                            fewerLabel={line.option ? t('registration2027.items.fewerSize', { item: line.item.title[language] || line.item.title.en, size: line.option }) : t('registration2027.items.fewer', { item: name })}
+                            moreLabel={line.option ? t('registration2027.items.moreSize', { item: line.item.title[language] || line.item.title.en, size: line.option }) : t('registration2027.items.more', { item: name })}
+                          />
+                          <button type="button" className={styles.removeButton} onClick={() => cart.removeLine(line.id, line.option || '')} aria-label={t('registration2027.items.removeLabel', { item: name })}>
+                            {TRASH}
+                            <span aria-hidden="true">{t('registration2027.items.remove')}</span>
+                          </button>
+                        </span>
+                      ) : (
+                        <span className={styles.lineMuted}>{line.quantity} ×</span>
+                      )}
+                    </li>
+                  </React.Fragment>
+                );
+              })}
+              {undo && undo.index >= itemLines.length && <UndoLine undo={undo} cart={cart} styles={styles} />}
             </ul>
           </>
         )}
         <p className={styles.total}>
           <span>{t('registration2027.summary.total')}</span>
-          <span>{formatMoney(total, currency, language)}</span>
+          <span>{money(total)}</span>
         </p>
         {sessionLines.length > 0 && (
           <>
@@ -280,17 +472,88 @@ function SummaryContent({ lines, itemLines = [], sessionLines = [], total, curre
   );
 }
 
-/** Order summary: a side card on wide screens, a "Show order" bar on phones. */
-export function OrderSummary({ placement, ...props }) {
+function UndoLine({ undo, cart, styles }) {
+  const { t } = useTranslation();
+  return (
+    <li className={styles.undo}>
+      <span>{t('registration2027.items.removed', { line: undo.label })}</span>
+      <button type="button" className={styles.undoButton} onClick={cart.undo}>{t('registration2027.items.undo')}</button>
+    </li>
+  );
+}
+
+/**
+ * Order summary: a side card on wide screens, a bar on phones. On the review step (pinned) the bar
+ * stays at the bottom of the screen and "Show order" opens the order in a sheet over the page.
+ */
+export function OrderSummary({ placement, pinned = false, ...props }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const sheet = useRef(null);
+  const opener = useRef(null);
+  useEffect(() => {
+    if (!pinned) return undefined;
+    document.documentElement.classList.add('has-pinned-bar');
+    return () => document.documentElement.classList.remove('has-pinned-bar');
+  }, [pinned]);
+  useEffect(() => {
+    const dialog = sheet.current;
+    if (!dialog) return;
+    if (open && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
   if (placement === 'side') {
     return (
       <aside className={styles.summary} aria-label={t('registration2027.summary.title')}>
         <SummaryContent {...props} styles={styles} />
       </aside>
+    );
+  }
+  const counts = props.itemCount
+    ? `${t('registration2027.summary.tickets', { count: props.count })}, ${t('registration2027.items.count', { count: props.itemCount })}`
+    : t('registration2027.summary.tickets', { count: props.count });
+  if (pinned) {
+    return (
+      <>
+        <div className={styles.pinnedBar}>
+          <span className={styles.pinnedText}>
+            <span className={styles.orderBarTotal}>{formatMoney(props.total, props.currency, props.language)}</span>
+            <span className={styles.pinnedCounts}>{counts}</span>
+          </span>
+          {props.cart?.lastAdded && (
+            <span className={styles.pinnedAdded}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+              {t('registration2027.items.added')}
+            </span>
+          )}
+          <button type="button" ref={opener} className={styles.pinnedButton} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            {t('registration2027.summary.show')}
+          </button>
+        </div>
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
+        <dialog
+          ref={sheet}
+          className={styles.sheet}
+          aria-label={t('registration2027.summary.title')}
+          onClose={() => { setOpen(false); opener.current?.focus(); }}
+          onClick={(e) => { if (e.target === sheet.current) sheet.current.close(); }}
+        >
+          {open && (
+            <div className={styles.sheetInner}>
+              <span className={styles.grab} aria-hidden="true" />
+              <SummaryContent
+                {...props}
+                styles={styles}
+                sheetAction={<button type="button" className={styles.textButton} onClick={() => sheet.current?.close()}>{t('registration2027.summary.hide')}</button>}
+                onChangeTickets={props.onChangeTickets && (() => { sheet.current?.close(); props.onChangeTickets(); })}
+                onSeeItems={props.onSeeItems && (() => { sheet.current?.close(); props.onSeeItems(); })}
+              />
+            </div>
+          )}
+        </dialog>
+      </>
     );
   }
   return (
@@ -299,7 +562,7 @@ export function OrderSummary({ placement, ...props }) {
         <span>
           <span className={styles.orderBarTotal}>{formatMoney(props.total, props.currency, props.language)}</span>
           {' · '}
-          {t('registration2027.summary.tickets', { count: props.count })}
+          {counts}
         </span>
         <span className={styles.orderBarToggle}>{open ? t('registration2027.summary.hide') : t('registration2027.summary.show')}</span>
       </button>

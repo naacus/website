@@ -254,8 +254,10 @@ test('catalog: the schedule and items, without capacity numbers', async () => {
   assert.equal(body.sessions.find((s) => s.id === 12).left, 50);
   assert.equal(prayer.left, null);
   const shirt = body.items.find((i) => i.id === 21);
-  assert.deepEqual(shirt.options.find((o) => o.value === 'S'), { value: 'S', soldOut: false, left: 1 });
-  assert.equal(body.items.find((i) => i.id === 23).soldOut, true);
+  // Pre-orders: no stock, sold-out mark or per-order limit is shown.
+  assert.deepEqual(shirt.options.find((o) => o.value === 'S'), { value: 'S' });
+  assert.equal(body.items.find((i) => i.id === 23).soldOut, undefined);
+  assert.equal(shirt.maxPerOrder, undefined);
 });
 
 test('create order: session choices and items are saved, priced and held', async () => {
@@ -304,12 +306,10 @@ test('create order: a full session puts people on its waiting list, or refuses w
   assert.equal(await store2.countTakenPlaces(), 0);
 });
 
-test('create order: item options, limits and stock are checked', async () => {
+test('create order: item options and quantities are checked; pre-orders have no stock or per-order limit', async () => {
   const cases = [
     [[{ id: 21, quantity: 1 }], 'option_required'],
-    [[{ id: 21, option: 'S', quantity: 2 }], 'sold_out'],
-    [[{ id: 21, option: 'M', quantity: 3 }, { id: 21, option: 'L', quantity: 2 }], 'too_many'],
-    [[{ id: 23, quantity: 1 }], 'sold_out'],
+    [[{ id: 21, option: 'M', quantity: 60 }, { id: 21, option: 'L', quantity: 40 }], 'too_many'],
     [[{ id: 22, quantity: 0 }], 'invalid'],
     [[{ id: 99, quantity: 1 }], 'not_offered'],
   ];
@@ -319,10 +319,11 @@ test('create order: item options, limits and stock are checked', async () => {
     assert.equal(result.status, 400);
     assert.equal(result.body.errors[0].code, code, JSON.stringify(items));
   }
+  // Past the old stock and per-order numbers: still accepted.
   const store = extrasStore();
   await placeOrder({ store, body: withSessions({}, [{ id: 22, quantity: 2 }]) });
-  const again = await placeOrder({ store, body: withSessions({}, [{ id: 22, quantity: 1 }]) });
-  assert.equal(again.result.body.errors[0].code, 'sold_out');
+  const again = await placeOrder({ store, body: withSessions({}, [{ id: 22, quantity: 12 }, { id: 23, quantity: 1 }, { id: 21, option: 'S', quantity: 5 }]) });
+  assert.equal(again.result.status, 201);
 });
 
 test('payment confirms seats and items; expiry and refunds give them back', async () => {
