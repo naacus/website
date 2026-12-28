@@ -285,6 +285,80 @@ test('dues page and payment: one more year, then Active; expired links are refus
   assert.equal((await m.getDues({ ...deps, token: 'x'.repeat(32), now: new Date('2030-01-01') })).body.code, 'link_expired');
 });
 
+test('dues: a late payment for a period already covered leaves the next renewal\'s link working', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  await m.payDues({ ...deps, body: { link } });
+  const first = paidSession(stripe.sessions[0]);
+  await m.markMembershipPaid({ ...deps, session: first });
+  // A new link for the next year, then the same period's payment arrives again (another session).
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email }, now: new Date(NOW.getTime() + 3600e3) });
+  const next = store.tables.members[0].duesToken;
+  assert.ok(next);
+  await m.markMembershipPaid({ ...deps, session: { ...first, id: 'cs_test_late', payment_intent: 'pi_2' } });
+  assert.equal(store.tables.members[0].duesToken, next);
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+});
+
+test('dues: a saved session Stripe no longer knows (test keys before live) is treated as none', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE, stripeSessionId: 'cs_test_from_before' }] });
+  stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('No such checkout.session'), { code: 'resource_missing' }); };
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  assert.equal((await m.payDues({ ...deps, body: { link } })).status, 201);
+  // Any other error still stops: it may be open or paid.
+  store.tables.members[0].stripeSessionId = 'cs_test_unknown';
+  stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('timeout'), { code: 'api_connection_error' }); };
+  assert.equal((await m.payDues({ ...deps, body: { link } })).status, 503);
+});
+
+test('dues: a session that can\'t be saved is closed, never left payable', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const create = stripe.checkout.sessions.create;
+  // Another request takes over the reservation while Stripe is answering.
+  stripe.checkout.sessions.create = async (params, opts) => {
+    store.tables.members[0].stripeSessionId = 'pending:2026-12-27T17:00:00.000Z|other';
+    return create(params, opts);
+  };
+  const pay = await m.payDues({ ...deps, body: { link } });
+  assert.equal(pay.status, 503);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, 'pending:2026-12-27T17:00:00.000Z|other');
+});
+
+test('dues link: two requests at once send the same working link', async () => {
+  const { store, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  const stale = await store.findMember(ACTIVE.number);
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const saved = store.tables.members[0].duesToken;
+  // The second request read the row before the first saved its link.
+  store.findMembersByEmail = async () => [stale];
+  store.tables.members[0].duesLinkSentAt = null;
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  assert.equal(store.tables.members[0].duesToken, saved);
+  assert.equal(new URL(sent.at(-1).data.url).searchParams.get('link'), saved);
+});
+
+test('tasks: a dues link paid for during the run gets no new link; a stopped email is resent whole', async () => {
+  const two = [{ ...ACTIVE, duesLinkPending: true }, { ...ACTIVE, number: 'NAACUS-M-GHJKLM', duesLinkPending: false }];
+  const { store, sent, deps } = setup({ members: two });
+  await m.runTasks({ ...deps });
+  const resent = sent.filter((x) => x.kind === 'duesLink');
+  assert.equal(resent.length, 1);
+  assert.equal(resent[0].data.links.length, 2);
+  assert.ok(store.tables.members.every((r) => !r.duesLinkPending));
+  // Paid meanwhile: the note is cleared before the resend pass reads it again.
+  store.tables.members[0].duesLinkPending = true;
+  const list = store.listMembersByStatus.bind(store);
+  store.listMembersByStatus = async (s) => { const rows = await list(s); store.tables.members[0].duesLinkPending = false; return rows; };
+  sent.length = 0;
+  await m.runTasks({ ...deps });
+  assert.equal(sent.filter((x) => x.kind === 'duesLink').length, 0);
+});
+
 // ---- volunteers ----
 
 const VOLUNTEER = {

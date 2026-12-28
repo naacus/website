@@ -55,19 +55,17 @@
         try {
           var path = location.pathname.replace(/\/$/, '');
           var p = new URLSearchParams(location.search);
-          var keep = function (name, value) {
-            window[name] = value;
-            try { sessionStorage.setItem(name, JSON.stringify(value)); } catch (e) { /* memory copy */ }
-          };
+          var name, value;
           if (path === '/membership/welcome' && p.get('member') && p.get('session')) {
-            keep('naacusMemberLookup', { member: p.get('member'), session: p.get('session') });
+            name = 'naacusMemberLookup'; value = { member: p.get('member'), session: p.get('session') };
           } else if (path === '/dues-registration' && p.get('link')) {
-            keep('naacusDuesLink', { link: p.get('link') });
+            name = 'naacusDuesLink'; value = { link: p.get('link') };
           } else return;
+          window[name] = value;
           var lang = p.get('lang');
-          // The history entry remembers which details it held: only it (on reload or Back) uses them.
-          var name = path === '/dues-registration' ? 'naacusDuesLink' : 'naacusMemberLookup';
-          history.replaceState({ naacusLookup: name }, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
+          // Each history entry keeps its own details (tab storage not needed): a reload or Back
+          // shows the membership that entry was opened with, even after another link in this tab.
+          history.replaceState({ naacusLookup: name, naacusData: value }, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
         } catch (e) { /* very old browser */ }
       })();
       gtag('js', new Date());

@@ -72,14 +72,8 @@ export function pageLookup(name, params, keys) {
   // Only the history entry whose address was cleaned gets them back (reload, Back): a later visit,
   // such as "Get a new link", starts empty.
   const empty = Object.fromEntries(keys.map((k) => [k, '']));
-  if (typeof window === 'undefined' || window.history?.state?.naacusLookup !== name) return empty;
-  let saved = typeof window !== 'undefined' ? window[name] : null;
-  if (!saved) {
-    try {
-      saved = JSON.parse(window.sessionStorage.getItem(name) || 'null');
-    } catch {
-      saved = null;
-    }
-  }
+  const state = typeof window === 'undefined' ? null : window.history?.state;
+  if (state?.naacusLookup !== name) return empty;
+  const saved = state.naacusData || window[name] || null;
   return Object.fromEntries(keys.map((k) => [k, typeof saved?.[k] === 'string' ? saved[k] : '']));
 }

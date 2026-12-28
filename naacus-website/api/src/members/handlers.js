@@ -230,14 +230,18 @@ async function markMembershipPaid({ store, send, session, now = new Date(), test
       // same moment is read again, so a late payment never shortens a newer paid-through date.
       await onConflictRetry(async () => {
         const fresh = await store.findMember(meta.memberNumber);
-        const through = later(dateOnly(fresh.duesPaidThrough), paidThrough);
-        const changes = {
+        const before = dateOnly(fresh.duesPaidThrough);
+        const through = later(before, paidThrough);
+        // Links and reminders end only when this payment moves the date on: a late or repeated
+        // payment for a period already covered leaves the next renewal's links working.
+        const changes = through === before ? {} : {
           duesPaidThrough: through, remindersSent: '', duesLinkPending: false,
           duesToken: null, duesTokenExpires: null, reminderToken: null, reminderTokenExpires: null,
         };
         if (meta.purpose === 'join' && !fresh.joinedOn) changes.joinedOn = payment.paidAt || now.toISOString();
         changes.status = fresh.status === 'Cancelled' ? 'Cancelled' : statusFor({ duesPaidThrough: through }, settings, today(now));
-        await store.updateMember(fresh.id, changes, fresh.etag);
+        if (changes.status === fresh.status) delete changes.status;
+        if (Object.keys(changes).length) await store.updateMember(fresh.id, changes, fresh.etag);
         Object.assign(member, fresh, changes);
       });
       await store.updatePayment(payment.id, { memberUpdatedAt: new Date().toISOString() });
@@ -337,11 +341,21 @@ const duesUrl = (siteUrl, token, lang) => `${siteUrl}/dues-registration?link=${e
  * A link from a reminder stays valid alongside it.
  */
 async function issueDuesLink(store, member, now, extra = {}) {
-  const token = member.duesToken && isLive(member.duesTokenExpires, now) ? member.duesToken : newToken();
-  await store.updateMember(member.id, {
-    duesToken: token, duesTokenExpires: new Date(now.getTime() + LINK_HOURS * 3600 * 1000).toISOString(), ...extra,
+  // Written only over the row as read: a request at the same moment that already saved a link
+  // makes this one read again and send that same link, so neither email's link is cancelled.
+  let current = member;
+  return onConflictRetry(async () => {
+    const token = current.duesToken && isLive(current.duesTokenExpires, now) ? current.duesToken : newToken();
+    try {
+      await store.updateMember(current.id, {
+        duesToken: token, duesTokenExpires: new Date(now.getTime() + LINK_HOURS * 3600 * 1000).toISOString(), ...extra,
+      }, current.etag);
+    } catch (error) {
+      if (error.conflict) current = (await store.findMember(current.number)) || current;
+      throw error;
+    }
+    return token;
   });
-  return token;
 }
 
 /** One email with a link for each membership on the address (one button per member number). */
@@ -447,9 +461,13 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     try {
       previous = await stripe.checkout.sessions.retrieve(member.stripeSessionId);
     } catch (error) {
-      // Unknown whether it is open or paid: never open a second one blind.
-      log(`dues: earlier session for ${member.number} unreadable: ${error.message}`);
-      return UNAVAILABLE;
+      // A session Stripe doesn't know (made with the test keys before going live) is no session.
+      // Anything else leaves it unknown whether it is open or paid: never open a second one blind.
+      if (error?.code !== 'resource_missing' && error?.raw?.code !== 'resource_missing') {
+        log(`dues: earlier session for ${member.number} unreadable: ${error.message}`);
+        return UNAVAILABLE;
+      }
+      log(`dues: earlier session for ${member.number} unknown to Stripe: treated as none`);
     }
     // Paid for this same period (the webhook not in yet): record it rather than charge again.
     // A paid session for an earlier period is history and doesn't block the next renewal.
@@ -494,7 +512,17 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     await store.updateMember(member.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null }).catch(() => {});
     return { status: 503, body: { code: 'unavailable' } };
   }
-  await store.updateMember(member.id, { stripeSessionId: session.id });
+  // Saved only while this request still holds the reservation. If it can't be saved, the page is
+  // closed: its address was never given to anyone, so no second payable page is left open.
+  try {
+    const fresh = await store.findMember(member.number);
+    if (fresh?.stripeSessionId !== attempt) throw Object.assign(new Error('reservation taken over'), { conflict: true });
+    await store.updateMember(fresh.id, { stripeSessionId: session.id }, fresh.etag);
+  } catch (error) {
+    log(`dues: session for ${member.number} not saved, closed: ${error.message}`);
+    await stripe.checkout.sessions.expire(session.id).catch(() => {});
+    return UNAVAILABLE;
+  }
   return { status: 201, body: { number: member.number, checkoutUrl: session.url } };
 }
 
@@ -529,10 +557,14 @@ async function runTasks({ config, store, send, now = new Date(), log = () => {} 
     try {
       // The status is saved first, so a mail outage never holds up a member's status.
       const status = statusFor(member, settings, day);
+      // Writes go only over the row as read: a renewal or cancellation saved meanwhile wins, and
+      // the next hourly run works from it.
       if (status !== member.status) {
         // eslint-disable-next-line no-await-in-loop
-        await store.updateMember(member.id, { status });
+        await store.updateMember(member.id, { status }, member.etag);
         report.statusChanges += 1;
+        // eslint-disable-next-line no-await-in-loop
+        Object.assign(member, await store.findMember(member.number));
       }
       const due = reminderDue(member, settings, day);
       const fee = renewalFees.find((f) => f.label === member.type);
@@ -542,7 +574,7 @@ async function runTasks({ config, store, send, now = new Date(), log = () => {} 
         const token = keep ? member.reminderToken : newToken();
         const expires = new Date(Math.max(new Date(member.reminderTokenExpires || 0).getTime(), now.getTime() + REMINDER_LINK_DAYS * 86400 * 1000)).toISOString();
         // eslint-disable-next-line no-await-in-loop
-        await store.updateMember(member.id, { reminderToken: token, reminderTokenExpires: expires });
+        await store.updateMember(member.id, { reminderToken: token, reminderTokenExpires: expires }, member.etag);
         // eslint-disable-next-line no-await-in-loop
         await send('reminder', { member, when: due.kind, cents: fee.duesCents, url: duesUrl(config.siteUrl, token, member.language) });
         // eslint-disable-next-line no-await-in-loop
@@ -550,16 +582,27 @@ async function runTasks({ config, store, send, now = new Date(), log = () => {} 
         report.reminders += 1;
       }
     } catch (error) {
-      report.errors += 1;
-      log(`membership task for ${member.number} failed: ${error.message}`);
+      if (error.conflict) {
+        log(`membership task for ${member.number}: changed meanwhile, left for the next run`);
+      } else {
+        report.errors += 1;
+        log(`membership task for ${member.number} failed: ${error.message}`);
+      }
     }
   }
   // Dues-link emails that didn't go out: one email again per address, with every link on it.
   const pendingByEmail = new Map();
-  members.filter((m) => m.duesLinkPending && RENEWABLE.includes(statusFor(m, settings, day)))
-    .forEach((m) => pendingByEmail.set(m.email, [...(pendingByEmail.get(m.email) || []), m]));
-  for (const [address, group] of pendingByEmail) {
+  members.filter((m) => m.duesLinkPending).forEach((m) => pendingByEmail.set(m.email, true));
+  for (const address of pendingByEmail.keys()) {
     try {
+      // Read again: a payment during this run clears the note, and that member gets no new link.
+      // Every renewable membership on the address goes in, so an email stopped halfway is whole.
+      // eslint-disable-next-line no-await-in-loop
+      const fresh = await store.findMembersByEmail(address);
+      if (!fresh.some((m) => m.duesLinkPending)) continue;
+      const group = fresh.filter((m) => RENEWABLE.includes(statusFor(m, settings, day))
+        && renewalFees.find((f) => f.label === m.type)?.duesCents);
+      if (!group.length) continue;
       // eslint-disable-next-line no-await-in-loop
       await emailDuesLinks({ config, store, send, members: group, now, lang: group[0].language === 'fr' ? 'fr' : 'en' });
       report.linksResent += 1;
