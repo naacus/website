@@ -9,6 +9,7 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
   const attendees = new Map();
   const choices = [];
   const itemOrders = [];
+  let itemSeq = 0;
   const copy = (rows) => rows.map((row) => ({ ...row }));
   // The order's status wins (the SharePoint store copies it onto each person as OrderStatus).
   const checkinRow = (p) => ({ ...p, id: `${p.orderNumber}-${p.position}`, orderStatus: orders.get(p.orderNumber)?.status || p.orderStatus || null });
@@ -86,7 +87,17 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       return JSON.parse(JSON.stringify(eventLists));
     },
     async createSessionChoices(rows) { choices.push(...copy(rows)); },
-    async createItemOrders(rows) { itemOrders.push(...copy(rows)); },
+    async createItemOrders(rows) {
+      itemOrders.push(...copy(rows).map((r) => ({ pickedUp: false, ...r, id: String(itemSeq += 1), changedAt: new Date().toISOString() })));
+    },
+    async getItemOrder(id) { const row = itemOrders.find((r) => r.id === String(id)); return row ? { ...row } : null; },
+    async setItemPickedUp(id, pickedUp) {
+      const row = itemOrders.find((r) => r.id === String(id));
+      if (!row) throw Object.assign(new Error('not found'), { status: 404 });
+      const at = new Date().toISOString();
+      Object.assign(row, { pickedUp, pickedUpAt: pickedUp ? at : null, changedAt: at });
+      return { ...row };
+    },
     async getSessionChoices(number) { return copy(choices.filter((r) => r.orderNumber === number)); },
     async getItemOrders(number) { return copy(itemOrders.filter((r) => r.orderNumber === number)); },
     async setSessionChoiceStatus(number, from, to) { setStatus(choices, number, from, to); },

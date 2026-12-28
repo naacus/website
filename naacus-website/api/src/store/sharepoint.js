@@ -142,7 +142,16 @@ function createSharePointStore(graph, lists) {
   const attendeeSelect = Object.values(ATTENDEE_COLUMNS).join(',');
   const checkinSelect = Object.values(CHECKIN_COLUMNS).join(',');
   const choiceSelect = Object.values(CHOICE_COLUMNS).join(',');
-  const itemOrderSelect = Object.values(ITEM_ORDER_COLUMNS).join(',');
+  // One item line. pickedUpAt: the hand-out time (PickedUpAt column); changedAt, when SharePoint last
+  // saved the row, stands in until that column is added (node scripts/provision-sharepoint.js).
+  // Item order reads load every field, so they work with or without the new column.
+  const itemOrderRow = (item) => {
+    const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
+    return {
+      ...row, id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
+      pickedUp: Boolean(row.pickedUp), pickedUpAt: item.fields?.PickedUpAt || null, changedAt: item.lastModifiedDateTime || null,
+    };
+  };
 
   // Document libraries by path (/sites/NAACUS2027/SiteAssets): photo columns keep their files
   // in Site Assets, a library Graph lists only when asked for system lists.
@@ -299,8 +308,29 @@ function createSharePointStore(graph, lists) {
       return new Set(items.map((item) => item.fields.Title));
     },
     async listPaidItemOrders() {
-      const items = await findItems(itemOrdersPath, "fields/Status eq 'paid'", itemOrderSelect);
-      return items.map((item) => fromFields(item.fields, ITEM_ORDER_COLUMNS));
+      const items = await findItems(itemOrdersPath, "fields/Status eq 'paid'");
+      return items.map(itemOrderRow);
+    },
+    /** One item line by its row id (null if there is none). */
+    async getItemOrder(id) {
+      try {
+        return itemOrderRow(await graph(`${itemOrdersPath}/${encodeURIComponent(id)}?$expand=fields`));
+      } catch (error) {
+        if (error.status === 404) return null;
+        throw error;
+      }
+    },
+    /** Ticks or clears PickedUp on one item line; returns the saved line. */
+    async setItemPickedUp(id, pickedUp) {
+      const path = `${itemOrdersPath}/${encodeURIComponent(id)}/fields`;
+      try {
+        await graph(path, { method: 'PATCH', body: { PickedUp: pickedUp, PickedUpAt: pickedUp ? new Date().toISOString() : null } });
+      } catch (error) {
+        // The PickedUpAt column isn't on the list yet: the hand-out itself is still saved.
+        if (error.status !== 400) throw error;
+        await graph(path, { method: 'PATCH', body: { PickedUp: pickedUp } });
+      }
+      return this.getItemOrder(id);
     },
     async readSettings() { return rowsOf(lists.settingsListId); },
 
@@ -361,11 +391,8 @@ function createSharePointStore(graph, lists) {
     },
 
     async getItemOrders(number) {
-      const items = await findItems(itemOrdersPath, `fields/OrderNumber eq ${literal(number)}`, itemOrderSelect);
-      return items.map((item) => {
-        const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
-        return { ...row, itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents) };
-      });
+      const items = await findItems(itemOrdersPath, `fields/OrderNumber eq ${literal(number)}`);
+      return items.map(itemOrderRow);
     },
 
     async setSessionChoiceStatus(number, from, to) { await setStatus(choicesPath, number, from, to); },

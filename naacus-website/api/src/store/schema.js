@@ -198,6 +198,7 @@ const LISTS = [
       n('UnitPriceCents'),
       { name: 'Status', type: 'choice', choices: ['held', 'paid', 'refunded', 'cancelled'], indexed: true },
       { name: 'PickedUp', type: 'boolean' },
+      { name: 'PickedUpAt', type: 'datetime', displayName: 'Picked up at', description: 'Written by the check-in desk.' },
     ],
   },
 ];

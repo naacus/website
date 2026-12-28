@@ -134,3 +134,134 @@ test('a missing items line is worked out from the paid item orders, on the first
   assert.equal(given.body.attendee.itemsGiven, true);
   assert.equal(given.body.attendee.itemsToHandOut, '2 × Tote bag');
 });
+
+// ---- item by item (approved mockup "hand out item by item") ----
+
+function twoItemStore() {
+  return deskStore({ items: [{ id: 8, Title: 'Tote bag', Price: 12 }, { id: 9, Title: 'Cap', Price: 10 }] });
+}
+
+test('items: each paid line comes with the first person, and is handed out on its own', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 2 }, { id: 9, quantity: 1 }] }));
+  const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const holder = people.find((p) => p.itemLines);
+  assert.equal(people.filter((p) => p.itemLines).length, 1);
+  assert.deepEqual(holder.itemLines.map((l) => [l.label, l.quantity, l.pickedUp]), [['Cap', 1, false], ['Tote bag', 2, false]]);
+
+  const [cap, tote] = holder.itemLines;
+  const one = await desk.updateItemLine({ store, principal: volunteer, id: tote.id, body: { pickedUp: true } });
+  assert.equal(one.status, 200);
+  assert.equal(one.body.line.pickedUp, true);
+  assert.ok(one.body.line.pickedUpAt);
+  // One line still owed: the registration isn't "items given" yet.
+  assert.equal(Boolean(one.body.attendee.itemsGiven), false);
+  const two = await desk.updateItemLine({ store, principal: volunteer, id: cap.id, body: { pickedUp: true } });
+  assert.equal(two.body.attendee.itemsGiven, true);
+  assert.equal(two.body.attendee.itemsGivenBy, 'helper@naacus.org');
+  // Undo one: owed again.
+  const undo = await desk.updateItemLine({ store, principal: volunteer, id: cap.id, body: { pickedUp: false } });
+  assert.equal(undo.body.line.pickedUpAt, null);
+  assert.equal(undo.body.attendee.itemsGiven, false);
+});
+
+test('items: handing out a line already handed out keeps its time', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  const first = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  await new Promise((r) => setTimeout(r, 5));
+  const again = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  assert.equal(again.body.line.pickedUpAt, first.body.line.pickedUpAt);
+});
+
+test('items: only listed volunteers, only paid lines of paid registrations, only true or false', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  assert.equal((await desk.updateItemLine({ store, principal: { email: 'x@y.org' }, id: line.id, body: { pickedUp: true } })).status, 403);
+  assert.equal((await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: 'yes' } })).status, 400);
+  assert.equal((await desk.updateItemLine({ store, principal: volunteer, id: 'abc', body: { pickedUp: true } })).status, 400);
+  assert.equal((await desk.updateItemLine({ store, principal: volunteer, id: '99999', body: { pickedUp: true } })).status, 404);
+  const { body: pending } = await createOrder({ config: makeConfig(), stripe: makeStripe(), store, body: validOrder({ items: [{ id: 8, quantity: 1 }] }), now: OPEN_DAY });
+  const unpaid = (await store.getItemOrders(pending.number))[0];
+  assert.equal((await desk.updateItemLine({ store, principal: volunteer, id: unpaid.id, body: { pickedUp: true } })).status, 404);
+});
+
+test('items: the older "all items given" switch hands out every line', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  await desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: true } });
+  const after = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  assert.ok(after.itemLines.every((l) => l.pickedUp));
+});
+
+test('items: the older switch turned off takes back every line, even with the flag still off', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: true } });
+  await desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: false } });
+  const after = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  assert.ok(after.itemLines.every((l) => !l.pickedUp));
+});
+
+test('items: "items given" as listed follows the lines, even if the saved flag is behind', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  // The flag says given (another volunteer's save landed last) but the line is owed.
+  await store.updateCheckin(holder.id, { itemsGiven: true });
+  const listed = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  assert.equal(listed.itemsGiven, false);
+  // The next line save puts the saved flag right too.
+  const res = await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: false } });
+  assert.equal(res.body.attendee.itemsGiven, false);
+  assert.equal(Boolean((await store.getCheckin(holder.id)).itemsGiven), false);
+});
+
+test('items: the older switch ends with the flag the lines say, and returns it', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: true } });
+  // Turned off from an older app while another volunteer hands the line out again: the line wins.
+  store.setItemPickedUp = async () => {};
+  const res = await desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: false } });
+  assert.equal(res.body.attendee.itemsGiven, true);
+  assert.equal((await store.getCheckin(holder.id)).itemsGiven, true);
+});
+
+test('items: a saved hand-out is reported saved even if keeping "items given" in step fails', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  store.updateCheckin = async () => { throw Object.assign(new Error('Graph PATCH failed: 503'), { status: 503 }); };
+  const res = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.line.pickedUp, true);
+  assert.equal(res.body.attendee, null);
+});
+
+test('items: the hand-out time is the PickedUpAt time, not a later edit of the row', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  const given = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  // Someone corrects the label in SharePoint later.
+  const rows = await store.getItemOrders(number);
+  const getItemOrders = store.getItemOrders.bind(store);
+  store.getItemOrders = async (n) => (await getItemOrders(n)).map((r) => ({ ...r, changedAt: '2027-08-15T12:00:00.000Z' }));
+  const [after] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
+  assert.ok(rows.length);
+  assert.equal(after.pickedUpAt, given.body.line.pickedUpAt);
+});
+
+test('item lines: SharePoint rows keep their hand-out state and time', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const item = (id, fields) => ({ id, lastModifiedDateTime: '2027-07-29T14:00:00Z', fields: { Title: 'T-shirt', OrderNumber: 'NAACUS27-7KQ2MD', ItemId: 1, Quantity: 1, UnitPriceCents: 2000, Status: 'paid', ...fields } });
+  const graph = async () => ({ value: [item(1, { PickedUp: true, PickedUpAt: '2027-07-29T13:55:00Z' }), item(2, { PickedUp: false })] });
+  const rows = await createSharePointStore(graph, { siteId: 's', itemOrdersListId: 'i' }).getItemOrders('NAACUS27-7KQ2MD');
+  assert.deepEqual(rows.map((r) => [r.id, r.pickedUp, r.pickedUpAt]), [['1', true, '2027-07-29T13:55:00Z'], ['2', false, null]]);
+});
