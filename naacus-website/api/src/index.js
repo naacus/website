@@ -187,7 +187,7 @@ deskRoute('checkinUpdate', 'checkin/attendees/{id}', ['POST'], async (request, d
   const body = await request.json().catch(() => ({}));
   return checkinDesk.updateAttendee({ ...d, id: request.params.id, body });
 });
-deskRoute('checkinActivity', 'checkin/activity', ['GET'], (request, d) => checkinDesk.listActivity(d));
+deskRoute('checkinActivity', 'checkin/activity', ['GET'], (request, d) => checkinDesk.listActivity({ ...d, mine: request.query.get('mine') === '1' }));
 deskRoute('checkinItemLine', 'checkin/items/{id}', ['POST'], async (request, d) => {
   const body = await request.json().catch(() => ({}));
   return checkinDesk.updateItemLine({ ...d, id: request.params.id, body });

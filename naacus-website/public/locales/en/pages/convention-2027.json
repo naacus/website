@@ -692,7 +692,8 @@
       "itemsUndone": "Items given undone: {{person}}",
       "empty": "Nobody has been checked in and nothing handed out in the last 7 days.",
       "notSetUp": "The activity log isn’t set up yet. Check-ins and hand-outs are still saved, with who did them.",
-      "kept": "Every switch turned on or off is kept here, with who did it and when, including changes that were undone."
+      "kept": "Every switch turned on or off is kept here, with who did it and when, including changes that were undone.",
+      "truncated": "Showing the latest {{count}} changes."
     }
   }
 }

@@ -318,7 +318,7 @@ test('activity: without the Check-in log list, the screen says so and nothing fa
   const store = deskStore();
   store.listCheckinLog = async () => null;
   const res = await desk.listActivity({ store, principal: volunteer });
-  assert.deepEqual(res.body, { available: false, activity: [] });
+  assert.deepEqual(res.body, { available: false, activity: [], truncated: false });
 });
 
 test('who did it on SharePoint: PickedUpBy is written, and left out while the column is missing', async () => {
@@ -353,4 +353,30 @@ test('the Check-in log on SharePoint: one row per change, read back newest first
   const rows = await sp.listCheckinLog('2027-07-22T00:00:00Z');
   assert.deepEqual(rows.map((r) => r.id), ['2', '1']);
   assert.equal(await createSharePointStore(graph, { siteId: 's' }).listCheckinLog('x'), null);
+});
+
+test('activity: the older switch turned off logs the undo even when only lines changed', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const first = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  // One of two lines handed out: the registration's "items given" is still off.
+  await desk.updateItemLine({ store, principal: volunteer, id: first.itemLines[0].id, body: { pickedUp: true } });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { itemsGiven: false } });
+  const actions = (await desk.listActivity({ store, principal: volunteer })).body.activity.map((a) => a.action);
+  assert.deepEqual(actions.slice(0, 2).sort(), ['itemHandedOut', 'itemsUndone']);
+});
+
+test('activity: "only me" is chosen before the limit, and a cut list says so', async () => {
+  const store = deskStore();
+  const rows = [];
+  for (let i = 0; i < 1003; i += 1) rows.push({ id: String(i), at: new Date(Date.UTC(2027, 6, 29, 18, 0, i)).toISOString(), by: 'b@x.org', action: 'checkedIn', orderNumber: 'N', person: 'P' });
+  rows.push({ id: 'mine', at: '2027-07-29T17:00:00.000Z', by: 'helper@naacus.org', action: 'checkedIn', orderNumber: 'N', person: 'Q' });
+  store.listCheckinLog = async () => [...rows].sort((a, b) => b.at.localeCompare(a.at));
+  const now = Date.parse('2027-07-30T00:00:00Z');
+  const all = await desk.listActivity({ store, principal: volunteer, now });
+  assert.equal(all.body.activity.length, 1000);
+  assert.equal(all.body.truncated, true);
+  const mine = await desk.listActivity({ store, principal: volunteer, mine: true, now });
+  assert.deepEqual(mine.body.activity.map((a) => a.id), ['mine']);
+  assert.equal(mine.body.truncated, false);
 });

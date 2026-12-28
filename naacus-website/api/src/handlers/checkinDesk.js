@@ -188,10 +188,12 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
       ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email }
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
   }
+  let linesChanged = 0;
   if (wantsItems) {
     // Every line follows, even when the flag already says so (some lines handed out, flag still
     // off): an app version from before item-by-item hand-out.
     const lines = (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven);
+    linesChanged = lines.length;
     for (const line of lines) {
       // eslint-disable-next-line no-await-in-loop
       await store.setItemPickedUp(line.id, body.itemsGiven, principal.email);
@@ -200,8 +202,9 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
   if (Object.keys(patch).length) await store.updateCheckin(id, patch);
   const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
   if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log);
-  if (patch.itemsGiven !== undefined) {
-    await record(store, { ...entry, action: patch.itemsGiven ? 'itemsGiven' : 'itemsUndone', item: patch.itemsToHandOut || person.itemsToHandOut || '' }, log);
+  // Logged when the flag or any line changed: lines can change with the flag already as asked.
+  if (wantsItems && (patch.itemsGiven !== undefined || linesChanged)) {
+    await record(store, { ...entry, action: body.itemsGiven ? 'itemsGiven' : 'itemsUndone', item: patch.itemsToHandOut || person.itemsToHandOut || '' }, log);
   }
   if (wantsItems) {
     // A line saved meanwhile by another volunteer wins: the flag ends on what the lines say.
@@ -241,17 +244,20 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
 }
 
 /**
- * GET /api/checkin/activity: the last days' log, newest first (Activity screen). available is false
- * while the Check-in log list isn't set up.
+ * GET /api/checkin/activity[?mine=1]: the last days' log, newest first (Activity screen); mine: only
+ * the signed-in volunteer's, chosen before the limit. truncated: more than ACTIVITY_MAX rows, the
+ * newest shown. available is false while the Check-in log list isn't set up.
  */
-async function listActivity({ store, principal, now = Date.now() }) {
+const ACTIVITY_MAX = 1000;
+async function listActivity({ store, principal, mine = false, now = Date.now() }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   const since = new Date(now - ACTIVITY_DAYS * 86400 * 1000).toISOString();
   const rows = store.listCheckinLog ? await store.listCheckinLog(since) : null;
-  if (!rows) return { status: 200, body: { available: false, activity: [] } };
-  const activity = rows.slice(0, 300).map(({ id, at, by, action, orderNumber, person, item }) => ({ id, at, by, action, orderNumber, person, item }));
-  return { status: 200, body: { available: true, activity } };
+  if (!rows) return { status: 200, body: { available: false, activity: [], truncated: false } };
+  const wanted = mine ? rows.filter((r) => String(r.by || '').toLowerCase() === principal.email) : rows;
+  const activity = wanted.slice(0, ACTIVITY_MAX).map(({ id, at, by, action, orderNumber, person, item }) => ({ id, at, by, action, orderNumber, person, item }));
+  return { status: 200, body: { available: true, activity, truncated: wanted.length > ACTIVITY_MAX } };
 }
 
 const clearVolunteerCache = (store) => volunteerCache.delete(store);

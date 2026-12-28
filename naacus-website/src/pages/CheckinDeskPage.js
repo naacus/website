@@ -477,11 +477,12 @@ export default function CheckinDeskPage() {
   useEffect(() => {
     if (access.state !== 'ready' || !activityView) return undefined;
     let live = true;
-    const read = () => fetchActivity().then((a) => { if (live) setActivity(a); }).catch(() => { if (live) setActivity((a) => a || { error: true }); });
+    setActivity(null);
+    const read = () => fetchActivity(activityWho === 'mine').then((a) => { if (live) setActivity(a); }).catch(() => { if (live) setActivity((a) => a || { error: true }); });
     read();
     const timer = window.setInterval(() => { if (navigator.onLine !== false) read(); }, REFRESH_MS);
     return () => { live = false; window.clearInterval(timer); };
-  }, [access.state, activityView]);
+  }, [access.state, activityView, activityWho]);
   useEffect(() => {
     if (!focusShow.current) return;
     focusShow.current = false;
@@ -537,17 +538,17 @@ export default function CheckinDeskPage() {
     }) : rows));
     setBusy((b) => ({ ...b, [key]: true }));
     setSaveError(false);
-    const optimistic = { pickedUp, pickedUpAt: pickedUp ? new Date().toISOString() : null };
+    const optimistic = { pickedUp, pickedUpAt: pickedUp ? new Date().toISOString() : null, pickedUpBy: pickedUp ? access.email || null : null };
     localLines.current.set(line.id, { fields: optimistic, savedAt: null });
     setLine(optimistic);
     try {
       const { line: saved } = await saveItemLine(line.id, pickedUp);
-      const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt };
+      const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt, pickedUpBy: saved.pickedUpBy || null };
       localLines.current.set(line.id, { fields, savedAt: Date.now() });
       setLine(fields);
     } catch (error) {
       localLines.current.delete(line.id);
-      setLine({ pickedUp: line.pickedUp, pickedUpAt: line.pickedUpAt });
+      setLine({ pickedUp: line.pickedUp, pickedUpAt: line.pickedUpAt, pickedUpBy: line.pickedUpBy || null });
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setSaveError(true);
     } finally {
@@ -945,7 +946,8 @@ export default function CheckinDeskPage() {
   // Activity (approved mockup): who did what, newest first, undone changes included.
   function activityScreen() {
     const DOT = { checkedIn: 'var(--leaf-700)', itemsGiven: 'var(--leaf-700)', itemHandedOut: 'var(--blue-700)' };
-    const rows = (activity?.activity || []).filter((a) => activityWho === 'all' || a.by === access.email);
+    // "Only me" is chosen by the server, before its limit.
+    const rows = activity?.activity || [];
     let list;
     if (!activity) list = <p className={styles.empty} role="status">{k('loading')}</p>;
     else if (activity.error) list = <p className={styles.empty} role="alert">{k('error')}</p>;
@@ -977,6 +979,7 @@ export default function CheckinDeskPage() {
           ))}
         </div>
         <div className={styles.card} aria-live="polite">{list}</div>
+        {activity?.truncated && <p className={styles.actNote}>{k('activity.truncated', { count: rows.length })}</p>}
         {activity?.available && <p className={styles.actNote}>{k('activity.kept')}</p>}
         {foot}
       </div>

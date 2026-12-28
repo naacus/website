@@ -692,7 +692,8 @@
       "itemsUndone": "Remise des articles annulée : {{person}}",
       "empty": "Aucune arrivée ni remise ces 7 derniers jours.",
       "notSetUp": "Le journal d’activité n’est pas encore en place. Les arrivées et les remises sont bien enregistrées, avec le nom du bénévole.",
-      "kept": "Chaque interrupteur activé ou désactivé est gardé ici, avec qui l’a fait et quand, y compris les changements annulés."
+      "kept": "Chaque interrupteur activé ou désactivé est gardé ici, avec qui l’a fait et quand, y compris les changements annulés.",
+      "truncated": "Les {{count}} derniers changements sont affichés."
     }
   }
 }
