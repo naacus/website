@@ -230,7 +230,6 @@ export function useErrorText() {
     if (code === 'session_full') return k('session_full');
     if (code === 'same_time') return k('same_time');
     if (field.startsWith('items')) {
-      if (code === 'sold_out') return k('item_sold_out');
       if (code === 'too_many') return k('item_too_many');
       if (code === 'option_required') return k('item_option');
       if (code === 'not_offered') return k('item_not_offered');
@@ -288,7 +287,7 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
   const types = catalog.types.filter((type) => type.free || type.prices[draft.pass] != null);
   // The first three items that can still be bought, named in the note that points to the last step.
   const lang = language.startsWith('fr') ? 'fr' : 'en';
-  const names = (catalog.items || []).filter((item) => !item.soldOut).slice(0, 3).map((item) => item.title?.[lang] || item.title?.en).filter(Boolean);
+  const names = (catalog.items || []).slice(0, 3).map((item) => item.title?.[lang] || item.title?.en).filter(Boolean);
   const itemNames = names.length > 1
     ? `${names.slice(0, -1).join(', ')} ${t('registration2027.tickets.itemsHintAnd')} ${names[names.length - 1]}`
     : names.join('');
@@ -368,7 +367,10 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
       {itemNames.length > 0 && (
         <p className={styles.itemsHint}>
           <span aria-hidden="true">📦</span>
-          <span>{t('registration2027.tickets.itemsHint', { items: itemNames })}</span>
+          <span>
+            {t('registration2027.tickets.itemsHint', { items: itemNames })}
+            {catalog.itemsPreorderEndsOn && ` ${t('registration2027.items.preorderBy', { date: formatDate(catalog.itemsPreorderEndsOn, language) })}`}
+          </span>
         </p>
       )}
     </>
@@ -650,7 +652,7 @@ export function ContactStep({ catalog, draft, update, errors, headingRef }) {
   );
 }
 
-export function ReviewStep({ catalog, draft, update, errors, headingRef, goTo }) {
+export function ReviewStep({ catalog, draft, update, errors, headingRef, goTo, cart }) {
   const { t, i18n } = useTranslation();
   const language = (i18n.language || 'en').startsWith('fr') ? 'fr' : 'en';
   const hasSessions = (catalog.sessions || []).some((s) => s.signUp);
@@ -713,7 +715,7 @@ export function ReviewStep({ catalog, draft, update, errors, headingRef, goTo })
           </p>
         </Section>
       </div>
-      <ItemsSection catalog={catalog} draft={draft} update={update} errors={errors} />
+      <ItemsSection catalog={catalog} draft={draft} errors={errors} cart={cart} />
       <div className={styles.promo}>
         <Field
           label={t('registration2027.review.promo')}

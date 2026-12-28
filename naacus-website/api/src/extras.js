@@ -14,6 +14,7 @@
 const { groupOf, todayInPhiladelphia } = require('./catalog');
 
 const MAX_ITEM_LINES = 20;
+const MAX_ITEM_QUANTITY = 99;
 
 const slotKey = (session) => `${session.day} ${session.start}`;
 const optionKey = (itemId, option) => `${itemId}|${option || ''}`;
@@ -29,13 +30,6 @@ function sessionsOpenTo(event, typeId, days) {
     && (!days || days.includes(s.day)));
 }
 
-/** Units of an item (or one option of it) still for sale; null = no limit. */
-function itemLeft(item, option, itemsTaken) {
-  const stock = item.options.length ? item.stockByOption[option] : item.stock;
-  if (stock === undefined || stock === null) return item.options.length ? 0 : null;
-  return Math.max(0, stock - (itemsTaken[optionKey(item.id, option)] || 0));
-}
-
 /** Seats left in a session; null = no limit. */
 function sessionLeft(session, sessionsTaken) {
   return session.capacity ? Math.max(0, session.capacity - (sessionsTaken[session.id] || 0)) : null;
@@ -45,7 +39,7 @@ function sessionLeft(session, sessionsTaken) {
  * Checks body.attendees[i].sessions and body.items against the lists and today's stock.
  * Returns { errors, choices: [{ position, session, status }], items: [{ item, option, quantity }] }.
  */
-function validateExtras(body, order, event, { sessionsTaken = {}, itemsTaken = {}, now = new Date() } = {}) {
+function validateExtras(body, order, event, { sessionsTaken = {}, now = new Date() } = {}) {
   const errors = [];
   const add = (field, code) => errors.push({ field, code });
   const rawAttendees = Array.isArray(body?.attendees) ? body.attendees : [];
@@ -104,10 +98,10 @@ function validateExtras(body, order, event, { sessionsTaken = {}, itemsTaken = {
         if (!Number.isInteger(quantity) || quantity < 1) { add(field, 'invalid'); return; }
         const key = optionKey(item.id, option);
         wanted[key] = (wanted[key] || 0) + quantity;
+        // Items are pre-orders, made in the quantities ordered: no stock and no per-order limit,
+        // only a guard against a mistyped quantity.
         const perItem = Object.entries(wanted).filter(([k]) => k.startsWith(`${item.id}|`)).reduce((sum, [, n]) => sum + n, 0);
-        if (perItem > item.maxPerOrder) { add(field, 'too_many'); return; }
-        const left = itemLeft(item, option, itemsTaken);
-        if (left !== null && wanted[key] > left) { add(field, 'sold_out'); return; }
+        if (perItem > MAX_ITEM_QUANTITY) { add(field, 'too_many'); return; }
         const line = items.find((l) => l.item.id === item.id && l.option === option);
         if (line) line.quantity += quantity;
         else items.push({ item, option, quantity });
@@ -118,4 +112,4 @@ function validateExtras(body, order, event, { sessionsTaken = {}, itemsTaken = {
   return { errors, choices, items };
 }
 
-module.exports = { validateExtras, sessionsOpenTo, itemLeft, sessionLeft, optionKey, slotKey };
+module.exports = { validateExtras, sessionsOpenTo, sessionLeft, optionKey, slotKey, MAX_ITEM_QUANTITY };

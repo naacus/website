@@ -195,7 +195,7 @@ export function reconcileDraft(draft, catalog) {
   const items = (draft.items || []).filter((line) => {
     const item = catalog?.items?.find((it) => it.id === line.id);
     const option = item?.options?.find((o) => o.value === line.option);
-    const ok = item && !item.soldOut && (item.options.length ? option && !option.soldOut : true);
+    const ok = item && (item.options.length ? Boolean(option) : !line.option);
     if (!ok) removed = true;
     return ok;
   });
@@ -211,6 +211,40 @@ export function itemOrderLines(catalog, draft) {
       return item ? { ...line, item, unit: item.priceCents, amount: item.priceCents * line.quantity } : null;
     })
     .filter(Boolean);
+}
+
+/** Items in the order of one item, all options together. */
+export const itemTotal = (draft, id) => (draft.items || []).filter((l) => l.id === id).reduce((sum, l) => sum + l.quantity, 0);
+
+/** How many of one item and option are in the order. */
+export const itemQuantity = (draft, id, option = '') => (draft.items || [])
+  .filter((l) => l.id === id && (l.option || '') === (option || '')).reduce((sum, l) => sum + l.quantity, 0);
+
+/** Items are pre-orders: no stock and no per-order limit, only the server's guard against a mistyped quantity. */
+export const MAX_ITEM_QUANTITY = 99;
+
+/** Whether one more of this item (and option) may be added. */
+export function canAddItem(catalog, draft, id, option = '') {
+  const item = catalog?.items?.find((it) => it.id === id);
+  if (!item) return false;
+  if (item.options.length && !item.options.some((o) => o.value === option)) return false;
+  return itemTotal(draft, id) < MAX_ITEM_QUANTITY;
+}
+
+/** The order's item lines with one line set to a quantity, keeping the lines' order (0 removes it). */
+export function setItemLine(lines, id, option, quantity) {
+  const key = (l) => l.id === id && (l.option || '') === (option || '');
+  const at = (lines || []).findIndex(key);
+  if (quantity <= 0) return (lines || []).filter((l) => !key(l));
+  const line = { id, option: option || '', quantity };
+  if (at === -1) return [...(lines || []), line];
+  return lines.map((l, i) => (i === at ? line : l));
+}
+
+/** Whole days from today in Philadelphia to a YYYY-MM-DD day (0 = today). */
+export function daysUntil(yyyyMmDd, now = new Date()) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return Math.round((Date.parse(`${yyyyMmDd}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
 }
 
 // ---- sessions ----

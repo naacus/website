@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import {
-  answerOf, chosenSessions, fieldId, formatMoney, sessionProgress, slotsFor,
+  answerOf, chosenSessions, daysUntil, fieldId, formatMoney, itemQuantity, itemTotal, sessionProgress, slotsFor,
 } from '../../data/registration2027';
-import { StepHeading, useErrorText } from './RegistrationSteps';
+import { StepHeading, formatDate, useErrorText } from './RegistrationSteps';
+import ItemStepper from './ItemStepper';
 
 const focusRing = { outline: '3px solid var(--blue-500)', outlineOffset: '2px' };
 
@@ -249,56 +250,27 @@ const useStyles = makeStyles({
   itemName: { fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)', ...shorthands.margin('0') },
   itemPrice: { fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)' },
   itemText: { fontSize: '14px', lineHeight: 1.55, color: 'var(--ink-muted)', ...shorthands.margin('0') },
-  sizes: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('8px'), ...shorthands.border('0'), ...shorthands.padding('0'), ...shorthands.margin('0'), minWidth: 0 },
-  sizeLegend: { fontSize: '14px', fontWeight: 600, color: 'var(--ink-body)', ...shorthands.padding('0'), ...shorthands.margin('0', '0', '6px') },
-  size: {
-    position: 'relative',
-    display: 'inline-flex',
+  sizes: { display: 'flex', flexDirection: 'column', ...shorthands.border('0'), ...shorthands.padding('0'), ...shorthands.margin('4px', '0', '0'), minWidth: 0 },
+  sizeLegend: { fontSize: '14px', fontWeight: 700, color: 'var(--ink-strong)', ...shorthands.padding('0'), ...shorthands.margin('0', '0', '6px') },
+  sizeRow: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
     alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: '48px',
-    minHeight: '44px',
-    ...shorthands.padding('0', '10px'),
-    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
-    ...shorthands.borderRadius('10px'),
-    fontWeight: 700,
-    cursor: 'pointer',
-    ':focus-within': focusRing,
+    ...shorthands.gap('8px'),
+    minHeight: '52px',
+    ...shorthands.padding('0', '4px', '0', '8px'),
+    borderTop: '1px solid var(--line-warm)',
+    ':last-of-type': { borderBottom: '1px solid var(--line-warm)' },
   },
-  sizeOn: { backgroundColor: 'var(--blue-950)', ...shorthands.borderColor('var(--blue-950)'), color: '#ffffff' },
-  sizeOff: { color: 'var(--line-control)', textDecorationLine: 'line-through', cursor: 'default' },
-  sizeInput: { position: 'absolute', opacity: 0, width: '1px', height: '1px' },
-  addButton: {
-    alignSelf: 'flex-start',
-    minHeight: '44px',
-    ...shorthands.padding('0', '18px'),
-    ...shorthands.border('1.5px', 'solid', 'var(--blue-950)'),
-    ...shorthands.borderRadius('999px'),
-    backgroundColor: '#ffffff',
-    color: 'var(--blue-950)',
-    fontWeight: 700,
-    fontSize: '15px',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-    ':disabled': { ...shorthands.borderColor('var(--line)'), color: 'var(--line-control)', cursor: 'default' },
-    ':focus-visible': focusRing,
-  },
-  inOrder: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('4px', '10px'), fontSize: '14px', color: 'var(--ink-body)' },
-  stepper: { display: 'flex', alignItems: 'center', ...shorthands.gap('12px') },
-  stepButton: {
-    width: '44px',
-    height: '44px',
-    ...shorthands.borderRadius('50%'),
-    ...shorthands.border('1.5px', 'solid', 'var(--blue-950)'),
-    backgroundColor: '#ffffff',
-    color: 'var(--blue-700)',
-    fontSize: '20px',
-    lineHeight: 1,
-    cursor: 'pointer',
-    ':disabled': { ...shorthands.borderColor('var(--line)'), color: 'var(--line-control)', cursor: 'default' },
-    ':focus-visible': focusRing,
-  },
-  count: { minWidth: '20px', textAlign: 'center', fontSize: '18px', fontWeight: 700, color: 'var(--ink-strong)' },
+  sizeRowOn: { backgroundColor: 'var(--blue-100)', ...shorthands.borderRadius('10px'), borderTopColor: 'transparent' },
+  sizeName: { fontWeight: 700, color: 'var(--ink-strong)' },
+  itemFoot: { display: 'flex', flexDirection: 'column', ...shorthands.gap('2px'), marginTop: '4px' },
+  footTotal: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('4px', '10px'), fontWeight: 700, fontSize: '15px', color: 'var(--blue-950)' },
+  itemHave: { ...shorthands.borderColor('var(--blue-700)'), boxShadow: '0 0 0 1px var(--blue-700)' },
+  added: { display: 'inline-flex', alignItems: 'center', ...shorthands.gap('4px'), fontSize: '13px', fontWeight: 700, color: 'var(--leaf-700, #2f6b2a)' },
+  noteBlue: { backgroundColor: 'var(--blue-100)', color: 'var(--ink-body)', '& > svg': { color: 'var(--blue-700)' } },
+  noteSun: { backgroundColor: 'var(--sun-50)', ...shorthands.border('1px', 'solid', '#e8df8a'), '& > svg': { color: 'var(--sun-800, #8a5a00)' } },
+  noteGrey: { backgroundColor: 'var(--surface-paper)', ...shorthands.border('1px', 'solid', 'var(--line-warm)'), '& > svg': { color: 'var(--ink-muted)' } },
   stockRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...shorthands.gap('12px'), marginTop: 'auto' },
 });
 
@@ -585,22 +557,35 @@ export function sessionSummaryLines(t, catalog, draft) {
   });
 }
 
-/** Review step: optional conference items, paid with the registration and picked up at check-in. */
-export function ItemsSection({ catalog, draft, update, errors }) {
+/** Review step: optional conference items, pre-ordered with the registration and picked up at check-in. */
+export function ItemsSection({ catalog, draft, errors, cart }) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const errorText = useErrorText();
   const language = (i18n.language || 'en').startsWith('fr') ? 'fr' : 'en';
   const items = catalog.items || [];
-  if (!items.length) return null;
+  const dateText = (day) => formatDate(day, language);
 
-  const lines = draft.items || [];
-  const quantityOf = (id, option = '') => lines.filter((l) => l.id === id && (l.option || '') === option).reduce((s, l) => s + l.quantity, 0);
-  const totalOf = (id) => lines.filter((l) => l.id === id).reduce((s, l) => s + l.quantity, 0);
-  const setQuantity = (id, option, quantity) => {
-    const rest = lines.filter((l) => !(l.id === id && (l.option || '') === (option || '')));
-    update({ items: quantity > 0 ? [...rest, { id, option: option || '', quantity }] : rest });
-  };
+  const end = catalog.itemsPreorderEndsOn;
+  const daysLeft = end ? daysUntil(end) : null;
+  // The date can pass while the form is open: show it closed until the catalog is read again.
+  const closedOn = catalog.itemsClosedOn || (daysLeft !== null && daysLeft < 0 ? end : null);
+  if (!items.length || (daysLeft !== null && daysLeft < 0)) {
+    if (!closedOn) return null;
+    return (
+      <section className={styles.items} aria-labelledby="reg-items-title" id={fieldId('items')} tabIndex={-1}>
+        <div className={styles.itemsHead}>
+          <h3 className={styles.itemsTitle} id="reg-items-title">{t('registration2027.items.closedTitle')}</h3>
+          <span className={styles.optional}>· {t('registration2027.items.closedTag')}</span>
+        </div>
+        <div className={mergeClasses(styles.pickup, styles.noteGrey)}>
+          <CalendarIcon />
+          <span><strong>{t('registration2027.items.closed', { date: dateText(closedOn) })}</strong> {t('registration2027.items.closedText')}</span>
+        </div>
+      </section>
+    );
+  }
+
   const money = (cents) => formatMoney(cents, catalog.currency, language);
   const itemErrors = Object.entries(errors).filter(([field]) => field.startsWith('items'));
 
@@ -611,6 +596,21 @@ export function ItemsSection({ catalog, draft, update, errors }) {
         <span className={styles.optional}>· {t('registration2027.items.optional')}</span>
       </div>
       <p className={styles.itemText}>{t('registration2027.items.lede')}</p>
+      {end && daysLeft !== null && daysLeft <= 7 && (
+        <div className={mergeClasses(styles.pickup, styles.noteSun)}>
+          <CalendarIcon />
+          <span>
+            <strong>{t('registration2027.items.lastDays')}</strong>{' '}
+            {daysLeft <= 0 ? t('registration2027.items.lastDaysToday') : t('registration2027.items.lastDaysText', { date: dateText(end), count: daysLeft })}
+          </span>
+        </div>
+      )}
+      {end && (daysLeft === null || daysLeft > 7) && (
+        <div className={mergeClasses(styles.pickup, styles.noteBlue)}>
+          <CalendarIcon />
+          <span><strong>{t('registration2027.items.preorderBy', { date: dateText(end) })}</strong> {t('registration2027.items.preorderByText')}</span>
+        </div>
+      )}
       <div className={styles.pickup}>
         <span aria-hidden="true">📦</span>
         <span><strong>{t('registration2027.items.pickupTitle')}</strong> {t('registration2027.items.pickupText')}</span>
@@ -620,19 +620,29 @@ export function ItemsSection({ catalog, draft, update, errors }) {
       ))}
       <div className={styles.itemGrid}>
         {items.map((item) => (
-          <ItemCard
-            key={item.id}
-            item={item}
-            language={language}
-            money={money}
-            quantityOf={quantityOf}
-            totalOf={totalOf}
-            setQuantity={setQuantity}
-            styles={styles}
-          />
+          <ItemCard key={item.id} item={item} language={language} money={money} draft={draft} cart={cart} styles={styles} />
         ))}
       </div>
     </section>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </svg>
+  );
+}
+
+function AddedMark({ styles }) {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.added}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+      {t('registration2027.items.added')}
+    </span>
   );
 }
 
@@ -665,28 +675,27 @@ function PhotoDialog({ src, name, price, onClose, styles }) {
   );
 }
 
-function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, styles }) {
+function ItemCard({ item, language, money, draft, cart, styles }) {
   const { t } = useTranslation();
-  const firstOpen = item.options.find((o) => !o.soldOut)?.value || '';
-  const [size, setSize] = useState(firstOpen);
   const name = title(item.title, language);
-  const room = item.maxPerOrder - totalOf(item.id);
-  const chosen = item.options.find((o) => o.value === size);
-  const sizeLeft = chosen?.left;
-  const canAddSize = chosen && !chosen.soldOut && room > 0 && (sizeLeft === null || sizeLeft === undefined || quantityOf(item.id, size) < sizeLeft);
-  const inOrder = item.options.filter((o) => quantityOf(item.id, o.value) > 0);
-  const count = quantityOf(item.id, '');
-  const canAdd = !item.soldOut && room > 0 && (item.left === null || item.left === undefined || count < item.left);
+  const total = itemTotal(draft, item.id);
+  const justAdded = cart.lastAdded && cart.lastAdded.startsWith(`${item.id}|`);
   const [enlarged, setEnlarged] = useState(false);
   const photoButton = useRef(null);
   const full = item.photo ? styles.itemFull : undefined;
+  const inOrder = total > 0 && (
+    <span className={styles.footTotal}>
+      {t('registration2027.items.inOrderTotal', { count: total, total: money(total * item.priceCents) })}
+      {justAdded && <AddedMark styles={styles} />}
+    </span>
+  );
 
   return (
-    <article className={mergeClasses(styles.item, item.photo && styles.itemWithPhoto)} aria-label={name}>
+    <article className={mergeClasses(styles.item, item.photo && styles.itemWithPhoto, total > 0 && styles.itemHave)} aria-label={name}>
       {item.photo && (
         <button type="button" ref={photoButton} className={styles.photoButton} onClick={() => setEnlarged(true)} aria-label={t('registration2027.items.enlargePhoto', { item: name })}>
           <img
-            className={mergeClasses(styles.photo, item.soldOut && styles.photoOff)}
+            className={styles.photo}
             src={item.photo.small}
             srcSet={`${item.photo.small} 480w, ${item.photo.large} 1200w`}
             sizes="(max-width: 600px) 84px, 420px"
@@ -716,60 +725,37 @@ function ItemCard({ item, language, money, quantityOf, totalOf, setQuantity, sty
       {item.options.length ? (
         <>
           <fieldset className={mergeClasses(styles.sizes, full)}>
-            <legend className={styles.sizeLegend}>{t('registration2027.items.size')}</legend>
-            {item.options.map((o) => (
-              <label key={o.value} className={mergeClasses(styles.size, size === o.value && styles.sizeOn, o.soldOut && styles.sizeOff)}>
-                <input
-                  type="radio"
-                  className={styles.sizeInput}
-                  name={`reg-item-${item.id}`}
-                  checked={size === o.value}
-                  disabled={o.soldOut}
-                  onChange={() => setSize(o.value)}
-                  aria-label={o.soldOut ? `${o.value}, ${t('registration2027.items.soldOut')}` : o.value}
-                />
-                {o.value}
-              </label>
-            ))}
+            <legend className={styles.sizeLegend}>{t('registration2027.items.sizes')}</legend>
+            {item.options.map((o) => {
+              const n = itemQuantity(draft, item.id, o.value);
+              return (
+                <div key={o.value} className={mergeClasses(styles.sizeRow, n > 0 && styles.sizeRowOn)}>
+                  <span className={styles.sizeName}>{o.value}</span>
+                  <ItemStepper
+                    count={n}
+                    max={cart.canAdd(item.id, o.value)}
+                    onChange={(q) => cart.setQuantity(item.id, o.value, q)}
+                    fewerLabel={t('registration2027.items.fewerSize', { item: name, size: o.value })}
+                    moreLabel={t('registration2027.items.moreSize', { item: name, size: o.value })}
+                  />
+                </div>
+              );
+            })}
           </fieldset>
-          {chosen?.left ? <p className={mergeClasses(styles.itemText, styles.few, full)}>{t('registration2027.items.onlyLeftIn', { count: chosen.left, size })}</p> : null}
-          {item.soldOut ? (
-            <p className={mergeClasses(styles.itemText, styles.full, full)}>{t('registration2027.items.soldOut')}</p>
-          ) : (
-            <button type="button" className={mergeClasses(styles.addButton, full)} disabled={!canAddSize} onClick={() => setQuantity(item.id, size, quantityOf(item.id, size) + 1)}>
-              {t('registration2027.items.addSize', { size })}
-            </button>
-          )}
-          {inOrder.length > 0 && (
-            <div className={mergeClasses(styles.inOrder, full)} role="status">
-              <span>{t('registration2027.items.inOrder')} {inOrder.map((o) => `${quantityOf(item.id, o.value)} × ${o.value}`).join(', ')}</span>
-              {inOrder.map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  className={styles.linkButton}
-                  onClick={() => setQuantity(item.id, o.value, quantityOf(item.id, o.value) - 1)}
-                  aria-label={t('registration2027.items.removeOneLabel', { item: name, size: o.value })}
-                >
-                  {t('registration2027.items.removeOne', { size: o.value })}
-                </button>
-              ))}
-            </div>
-          )}
+          {inOrder && <div className={mergeClasses(styles.itemFoot, full)}>{inOrder}</div>}
         </>
       ) : (
         <div className={mergeClasses(styles.stockRow, full)}>
-          <span className={mergeClasses(styles.itemText, item.soldOut ? styles.full : item.left ? styles.few : undefined)}>
-            {item.soldOut ? t('registration2027.items.soldOut') : item.left ? t('registration2027.items.onlyLeft', { count: item.left }) : t('registration2027.items.inStock')}
-          </span>
-          <div className={styles.stepper}>
-            <button type="button" className={styles.stepButton} aria-label={t('registration2027.items.fewer', { item: name })} disabled={count === 0} onClick={() => setQuantity(item.id, '', count - 1)}>−</button>
-            <span className={styles.count} aria-live="polite">{count}</span>
-            <button type="button" className={styles.stepButton} aria-label={t('registration2027.items.more', { item: name })} disabled={!canAdd} onClick={() => setQuantity(item.id, '', count + 1)}>+</button>
-          </div>
+          <span>{inOrder}</span>
+          <ItemStepper
+            count={itemQuantity(draft, item.id, '')}
+            max={cart.canAdd(item.id, '')}
+            onChange={(q) => cart.setQuantity(item.id, '', q)}
+            fewerLabel={t('registration2027.items.fewer', { item: name })}
+            moreLabel={t('registration2027.items.more', { item: name })}
+          />
         </div>
       )}
     </article>
   );
 }
-
