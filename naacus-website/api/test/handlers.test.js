@@ -63,7 +63,7 @@ test('create order: prices come from SharePoint, never from the browser', async 
   assert.deepEqual(params.line_items.map((l) => [l.price_data.unit_amount, l.quantity, l.price_data.currency]), [
     [18000, 2, 'usd'], [9000, 1, 'usd'], [5000, 1, 'usd'],
   ]);
-  assert.equal(params.line_items[0].price_data.product_data.name, 'NAACUS 2027 · Adult · full conference');
+  assert.equal(stripe.nameOf(params.line_items[0]), 'NAACUS 2027 · Adult · full conference');
   assert.ok(params.expires_at > OPEN_DAY.getTime() / 1000 + 30 * 60);
   assert.equal(params.client_reference_id, result.body.number);
   assert.match(params.success_url, /\/2027\/register\/confirmation\?order=NAACUS27-[A-Z2-9]{6}&session=\{CHECKOUT_SESSION_ID\}$/);
@@ -271,7 +271,7 @@ test('create order: session choices and items are saved, priced and held', async
   assert.deepEqual(choices.map((c) => [c.position, c.sessionId, c.status]), [[1, 11, 'held'], [1, 14, 'held'], [2, 13, 'held'], [3, 12, 'held']]);
   const items = await store.getItemOrders(result.body.number);
   assert.deepEqual(items.map((i) => [i.label, i.quantity, i.status]), [['T-shirt · M', 2, 'held'], ['Rosary', 1, 'held']]);
-  const names = stripe.calls.sessions[0].params.line_items.map((l) => l.price_data.product_data.name);
+  const names = stripe.calls.sessions[0].params.line_items.map((l) => stripe.nameOf(l));
   assert.ok(names.includes('T-shirt · M'));
 });
 

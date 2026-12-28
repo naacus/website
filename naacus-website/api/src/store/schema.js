@@ -133,6 +133,13 @@ const LISTS = [
       t('PromoCode'), t('StripeSessionId'),
       t('StripePaymentIntentId', { indexed: true }),
       { name: 'ConfirmationSentAt', type: 'datetime' },
+      // Accounting, written by the site once paid (and after a refund). Views: "Money in".
+      { name: 'TicketsTotal', displayName: 'Registration fees', type: 'currency', description: 'Tickets at list price, before any promo code.' },
+      { name: 'ItemsTotal', displayName: 'Items', type: 'currency', description: 'Conference items at list price.' },
+      { name: 'DiscountTotal', displayName: 'Discounts', type: 'currency', description: 'Promo codes: list price minus what Stripe charged.' },
+      { name: 'AmountPaid', displayName: 'Amount paid', type: 'currency' },
+      { name: 'Refunded', type: 'currency' },
+      { name: 'PaidMonth', displayName: 'Month paid', type: 'text', description: 'YYYY-MM, Philadelphia time. Group by it for money in by month.' },
     ],
   },
   {
@@ -162,6 +169,9 @@ const LISTS = [
       { name: 'CheckedInBy', displayName: 'Checked in by', type: 'text' },
       { name: 'ItemsGivenAt', displayName: 'Items given at', type: 'datetime' },
       { name: 'ItemsGivenBy', displayName: 'Items given by', type: 'text' },
+      // Accounting, written by the site once paid. View: "Fees by ticket".
+      { name: 'TicketPrice', displayName: 'Ticket price', type: 'currency', description: 'What this ticket cost, at list price.' },
+      { name: 'PricePeriod', displayName: 'Price period', type: 'choice', choices: ['Early-bird', 'Regular', 'Late'] },
     ],
   },
   {
@@ -198,6 +208,9 @@ const LISTS = [
       { name: 'PickedUp', type: 'boolean' },
       { name: 'PickedUpAt', type: 'datetime', displayName: 'Picked up at', description: 'Written by the check-in desk.' },
       { name: 'PickedUpBy', type: 'text', displayName: 'Picked up by', description: 'The volunteer who handed it out (their sign-in).' },
+      // Accounting, written by the site once paid. View: "Sales by item".
+      { name: 'ItemName', displayName: 'Item', type: 'text' },
+      { name: 'LineTotal', displayName: 'Line total', type: 'currency', description: 'Quantity × unit price.' },
     ],
   },
   {
