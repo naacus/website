@@ -480,7 +480,7 @@ async function getDues({ stripe, store, token, now = new Date(), testMode = fals
     // The link was used up (a payment) or the membership ended while Stripe answered: a page
     // still open for it is settled (a payment recorded) or closed, so nothing stays payable.
     // eslint-disable-next-line no-await-in-loop
-    if (!fresh) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
+    if (!fresh) return settleGone({ stripe, store, member, now, testMode, log });
     member = fresh;
     plan = next;
     if (same) break;
@@ -568,6 +568,20 @@ async function settleWithoutPlan({ stripe, store, member, now, testMode, log = (
     }
   }
   return null;
+}
+
+/**
+ * The link went (used up or membership ended) while Stripe answered: the member row is read again
+ * by its number, and its current page or reservation is settled or closed, as well as the page the
+ * request started from, so nothing stays payable. Returns a reply.
+ */
+async function settleGone({ stripe, store, member, now, testMode, log }) {
+  const current = await store.findMember(member.number);
+  if (current && current.stripeSessionId && current.stripeSessionId !== member.stripeSessionId) {
+    const reply = await settleWithoutPlan({ stripe, store, member: current, now, testMode, log });
+    if (reply) return reply;
+  }
+  return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
 }
 
 const sessionCents = (session) => session?.amount_total
@@ -671,7 +685,7 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       if (fresh && fresh.number === member.number && fresh.stripeSessionId !== member.stripeSessionId) return UNAVAILABLE; // another request moved on
       if (same && !quoteChanged) return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
       // Link used up or membership ended meanwhile: the page is settled or closed, never left open.
-      if (!fresh) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
+      if (!fresh) return settleGone({ stripe, store, member, now, testMode, log });
       let latest = next;
       if (!same) {
         try {
@@ -680,8 +694,12 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
           log(`dues: could not close the earlier session for ${member.number}: ${error.message}`);
           return UNAVAILABLE;
         }
-        // Today's quote, read again: the dues or the link may have changed during that call too.
-        ({ next: latest } = await recheck(store, body.link, member, plan, now));
+        // Today's quote, read again: the dues or the link may have changed during that call too,
+        // and another request may have opened a new page meanwhile.
+        const after = await recheck(store, body.link, member, plan, now);
+        if (!after.fresh) return settleGone({ stripe, store, member, now, testMode, log });
+        if (after.fresh.stripeSessionId !== member.stripeSessionId) return UNAVAILABLE;
+        latest = after.next;
       }
       return latest ? { status: 409, body: { code: 'price_changed', cents: latest.cents, newThrough: latest.periodThrough } } : LINK_GONE;
     }
@@ -696,7 +714,10 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   }
   if (quoteChanged) {
     // Answered with today's quote, read again (a Stripe call above may have taken a while).
-    const { next } = await recheck(store, body.link, member, plan, now);
+    const { fresh, next } = await recheck(store, body.link, member, plan, now);
+    if (!fresh) return settleGone({ stripe, store, member, now, testMode, log });
+    // Another request opened a page meanwhile (perhaps at the older price): try again shortly.
+    if (fresh.stripeSessionId !== member.stripeSessionId) return UNAVAILABLE;
     return next ? { status: 409, body: { code: 'price_changed', cents: next.cents, newThrough: next.periodThrough } } : LINK_GONE;
   }
   // Reserve the attempt on the member row: of two requests at once, only one write succeeds.
