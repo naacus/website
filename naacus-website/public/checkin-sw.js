@@ -61,8 +61,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Scripts, styles, fonts, icons, translations: the saved copy at once, refreshed in the background.
-  if (/^\/(static|locales|icons|fonts)\//.test(url.pathname) || url.pathname === '/checkin-manifest.json') {
+  // Labels: network first, so a new release never shows with last release's text (its new labels
+  // would show as their keys); the saved copy only when offline. 'no-cache' makes the browser ask the
+  // server too: the label files keep one name across releases, so its own cache could be stale.
+  if (url.pathname.startsWith('/locales/')) {
+    event.respondWith(caches.open(ASSETS).then((cache) => fetch(request, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) cache.put(request, res.clone()).then(() => trim(cache));
+      return res;
+    }).catch(() => cache.match(request).then((saved) => saved || Response.error()))));
+    return;
+  }
+
+  // Scripts, styles, fonts, icons: the saved copy at once, refreshed in the background (scripts and
+  // styles have a new name each release, so a saved one is always the right one).
+  if (/^\/(static|icons|fonts)\//.test(url.pathname) || url.pathname === '/checkin-manifest.json') {
     event.respondWith(caches.open(ASSETS).then(async (cache) => {
       const saved = await cache.match(request);
       const fresh = fetch(request).then((res) => {
