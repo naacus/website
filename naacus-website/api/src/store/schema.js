@@ -238,6 +238,8 @@ function graphColumn(col) {
     ...(col.description ? { description: col.description } : {}),
     ...(col.required ? { required: true } : {}),
     ...(col.indexed ? { indexed: true } : {}),
+    // SharePoint refuses a second row with the same value (the column must be indexed).
+    ...(col.unique ? { indexed: true, enforceUniqueValues: true } : {}),
   };
   switch (col.type) {
     case 'text': return { ...base, text: { maxLength: 255 } };

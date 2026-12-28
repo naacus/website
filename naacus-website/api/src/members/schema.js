@@ -104,7 +104,8 @@ const MEMBERSHIP_LISTS = [
       { name: 'PeriodFrom', type: 'date', displayName: 'Dues from' },
       { name: 'PeriodThrough', type: 'date', displayName: 'Dues through' },
       { name: 'PaidAt', type: 'datetime', displayName: 'Paid at' },
-      t('StripeSessionId', { indexed: true }),
+      // Unique: two servers recording the same payment at once can't both add a row.
+      t('StripeSessionId', { indexed: true, unique: true }),
       t('StripePaymentIntentId'),
       { name: 'MemberUpdatedAt', type: 'datetime', description: 'When the member row was updated for this payment.' },
       { name: 'EmailClaimedAt', type: 'datetime', description: 'Set just before the receipt is sent, so two servers never both send it.' },

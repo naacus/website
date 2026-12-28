@@ -146,8 +146,14 @@ function graphList(graph, siteId, listId, map) {
       return (await query(`fields/${column} eq ${literal(value)}`, 5))[0] || null;
     },
     async create(record) {
-      const item = await graph(items, { method: 'POST', body: { fields: toFields(map, record) } });
-      return { ...record, id: String(item.id) };
+      try {
+        const item = await graph(items, { method: 'POST', body: { fields: toFields(map, record) } });
+        return { ...record, id: String(item.id) };
+      } catch (error) {
+        // A unique column already holding this value (SharePoint answers 409, or 400 "duplicate").
+        if (error.status === 409 || (error.status === 400 && /duplicate/i.test(`${error.detail || ''} ${error.message || ''}`))) error.duplicate = true;
+        throw error;
+      }
     },
     // With etag, SharePoint refuses (412) if the row changed since it was read: error.conflict.
     async update(id, changes, etag) {
