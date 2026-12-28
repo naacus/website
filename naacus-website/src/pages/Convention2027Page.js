@@ -538,7 +538,8 @@ function Convention2027Page() {
         acceptedAnswer: { '@type': 'Answer', text: faqAnswer(item) },
       })),
     };
-    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl }), ...(SHOW_FAQ ? [faqLd] : [])]);
+    // SharePoint text goes into this script: < is escaped so no answer can close the script tag.
+    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl }), ...(SHOW_FAQ ? [faqLd] : [])]).replace(/</g, '\\u003c');
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();

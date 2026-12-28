@@ -5,9 +5,9 @@
 // SharePoint lists (Speakers, Questions and answers); the website's own API gives out the
 // Published rows (GET /api/website/content), so this step needs no SharePoint access or secret.
 //
-// When the API can't be reached, the copy the live site was built with last time is used
-// (/data/website-content.json), and failing that, src/data/websiteContent.json as committed.
-// A list that doesn't exist yet (null) keeps what the website shows.
+// For each list the API can't give (API down, or the list missing: null), the copy the live site
+// was built with last time is used (/data/website-content.json, with its photos), and failing
+// that, src/data/websiteContent.json as committed.
 //
 //   node scripts/fetch-website-content.js            from https://www.naacus.org
 //   WEBSITE_CONTENT_SOURCE=http://localhost:3000 node scripts/fetch-website-content.js
@@ -118,29 +118,48 @@ async function main() {
   };
   if (process.env.WEBSITE_CONTENT_OFFLINE === '1') return keep('offline');
 
+  // The live site's last copy: used for a list the API can't give (API down, or the list missing).
+  let liveCopy;
+  const live = async () => {
+    if (liveCopy === undefined) {
+      try {
+        const copy = await get(`${SOURCE}/data/website-content.json`);
+        liveCopy = { speakers: cleanSpeakers(copy && copy.speakers), faq: cleanFaq(copy && copy.faq) };
+      } catch (error) {
+        console.warn(`  The live site's last copy answered ${error.message}.`);
+        liveCopy = { speakers: null, faq: null };
+      }
+    }
+    return liveCopy;
+  };
+
   let raw = null;
-  let fromLive = false;
   try {
     raw = await get(`${SOURCE}/api/website/content`);
     console.log(`Website content: read from ${SOURCE}/api/website/content`);
   } catch (error) {
     console.warn(`Website content: the API answered ${error.message}; trying the live site's last copy.`);
-    try {
-      raw = await get(`${SOURCE}/data/website-content.json`);
-      fromLive = true;
-    } catch (again) {
-      return keep(`the live copy answered ${again.message}`);
-    }
   }
 
-  const speakers = cleanSpeakers(raw && raw.speakers);
-  const faq = cleanFaq(raw && raw.faq);
+  // Each list: from SharePoint; else the live site's last copy; else the committed content.
+  let speakers = cleanSpeakers(raw && raw.speakers);
+  let speakersFromLive = false;
+  if (speakers === null) {
+    speakers = (await live()).speakers;
+    speakersFromLive = speakers !== null;
+    console.log(`  Speakers: ${speakersFromLive ? 'the live site\'s last copy' : 'the committed content'}.`);
+  }
+  let faq = cleanFaq(raw && raw.faq);
+  if (faq === null) {
+    faq = (await live()).faq;
+    console.log(`  Questions: ${faq !== null ? 'the live site\'s last copy' : 'the committed content'}.`);
+  }
+  if (speakers === null && faq === null && !raw) return keep('neither the API nor the live copy answered');
+
   const next = {
-    speakers: speakers === null ? current.speakers : await resolvePhotos(speakers, current, { fromLive }),
+    speakers: speakers === null ? current.speakers : await resolvePhotos(speakers, current, { fromLive: speakersFromLive }),
     faq: faq === null ? current.faq : faq,
   };
-  if (speakers === null) console.log('  Speakers list not found: keeping the current speakers.');
-  if (faq === null) console.log('  Questions and answers list not found: keeping the current questions.');
 
   const json = `${JSON.stringify(next, null, 2)}\n`;
   if (json !== fs.readFileSync(DATA_FILE, 'utf8')) fs.writeFileSync(DATA_FILE, json);

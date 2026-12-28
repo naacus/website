@@ -6,7 +6,7 @@
 //   GET /api/website/speakers/{id}/photo  a speaker's photo, read by the build
 // Only Published rows with both languages filled in are given out.
 
-const { todayInPhiladelphia } = require('../catalog');
+const { registrationWindow } = require('../catalog');
 const { missingSettings } = require('../config');
 const { loadEventData, parsePhoto } = require('../eventData');
 
@@ -70,8 +70,8 @@ async function getWebsiteStatus({ config, store, now = new Date(), log = () => {
   if (!store || missingSettings(config).length) return off;
   try {
     const event = await loadEventData(store, { now: now.getTime() });
-    const today = todayInPhiladelphia(now);
-    const open = Boolean(event.opensOn) && today >= event.opensOn && (!event.closesOn || today <= event.closesOn);
+    // The same date rules as the registration form, so the button never leads to a closed form.
+    const open = registrationWindow(event, now).state === 'open';
     return { status: 200, body: { registerButton: event.showRegisterButton && open } };
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);

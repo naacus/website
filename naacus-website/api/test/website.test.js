@@ -36,6 +36,8 @@ test('the Register button shows only with Yes, between the open and close dates'
     [{}, '2027-01-14'],
     [{}, '2027-07-16'],
     [{ RegistrationOpensOn: '' }, '2027-03-01'],
+    [{ RegistrationClosesOn: '' }, '2027-03-01'],
+    [{ RegistrationClosesOn: '2027/07/15' }, '2027-03-01'],
   ]) {
     // eslint-disable-next-line no-await-in-loop
     const off = await getWebsiteStatus({ config, store: storeWith({ settings: settings(extra) }), now: day(when) });
