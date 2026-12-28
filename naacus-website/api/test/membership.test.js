@@ -4,14 +4,21 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Stripe = require('stripe');
 const handlers = require('../src/members/handlers');
-// The dues page sends the amount it showed; calls that leave it out here pay today's amount.
+// The dues page sends the amount it showed; calls that leave it out here pay today's amount. The
+// amount is read as the page would show it, without the page's own Stripe checks (they may record
+// or close a session), so every call here still exercises the POST handler itself.
+const quoteStore = (store) => new Proxy(store, {
+  get(target, key) {
+    if (key === 'findMemberByToken' || key === 'findMember') return async (arg) => { const found = await target[key](arg); return found && { ...found, stripeSessionId: null }; };
+    const value = target[key];
+    return typeof value === 'function' ? value.bind(target) : value;
+  },
+});
 const m = {
   ...handlers,
   async payDues(args) {
     if (!args.body?.link || 'cents' in args.body) return handlers.payDues(args);
-    const shown = await handlers.getDues({ ...args, token: args.body.link });
-    // The page itself may already answer (a payment made meanwhile is recorded on loading it).
-    if (shown.status !== 200) return shown;
+    const shown = await handlers.getDues({ ...args, store: quoteStore(args.store), token: args.body.link });
     return handlers.payDues({ ...args, body: { ...args.body, cents: shown.body?.cents, through: shown.body?.newThrough } });
   },
 };
@@ -1126,4 +1133,42 @@ test('dues: a price change while Stripe answers is caught before the open page i
   assert.deepEqual(again.body, { code: 'price_changed', cents: 1500, newThrough: shown.newThrough });
   assert.equal(stripe.sessions[0].status, 'expired');
   assert.equal(stripe.sessions.length, 1);
+});
+
+test('dues: a payment recorded while Stripe answers is caught before the open page is handed out again', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  const retrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async (id) => {
+    const found = await retrieve(id);
+    // Another payment (a webhook) moves the member's paid-through date on meanwhile.
+    const row = store.tables.members[0];
+    row.duesPaidThrough = shown.newThrough;
+    return found;
+  };
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.notEqual(again.status, 201);
+  assert.equal(stripe.sessions[0].status, 'expired');
+});
+
+test('dues page: dues changed while Stripe answers are shown, and the old page is closed', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  const retrieve = stripe.checkout.sessions.retrieve;
+  let changed = false;
+  stripe.checkout.sessions.retrieve = async (id) => {
+    const found = await retrieve(id);
+    if (!changed) { changed = true; store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15; }
+    return found;
+  };
+  const page = await m.getDues({ ...deps, token: link });
+  assert.equal(page.status, 200);
+  assert.equal(page.body.cents, 1500);
+  assert.equal(stripe.sessions[0].status, 'expired');
 });
