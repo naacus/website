@@ -226,8 +226,10 @@ export default function CheckinDeskPage() {
   const [camera, setCamera] = useState(null);
   const scanRef = useRef(null);
   const [installPrompt, setInstallPrompt] = useState(null);
-  const installed = typeof window !== 'undefined'
-    && (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true);
+  // The tab that installed the app stays a browser tab: remember the install there too.
+  const [justInstalled, setJustInstalled] = useState(false);
+  const installed = justInstalled || (typeof window !== 'undefined'
+    && (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true));
   const touch = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   const ios = typeof navigator !== 'undefined'
     && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -235,7 +237,7 @@ export default function CheckinDeskPage() {
   // Chrome and Edge offer their own install prompt: shown as a button on the home screen.
   useEffect(() => {
     const offer = (event) => { event.preventDefault(); setInstallPrompt(event); };
-    const done = () => setInstallPrompt(null);
+    const done = () => { setInstallPrompt(null); setJustInstalled(true); };
     window.addEventListener('beforeinstallprompt', offer);
     window.addEventListener('appinstalled', done);
     return () => { window.removeEventListener('beforeinstallprompt', offer); window.removeEventListener('appinstalled', done); };
@@ -305,6 +307,9 @@ export default function CheckinDeskPage() {
     window.addEventListener('online', goOnline);
     return () => { window.removeEventListener('offline', goOffline); window.removeEventListener('online', goOnline); window.clearTimeout(timer); };
   }, [access.state, load]);
+
+  // Home and the arrivals list each start with an empty search (links and Back alike).
+  useEffect(() => { setQuery(''); setKept(new Set()); }, [listView]);
 
   const found = useCallback((scanned) => { setScanning(false); setCamera(null); navigate(`${CHECKIN_PATH}?r=${scanned}`); }, [navigate]);
   const failed = useCallback((kind) => { setScanning(false); setCamera(kind); }, []);
@@ -377,6 +382,7 @@ export default function CheckinDeskPage() {
         {text && <p className={styles.panelText}>{text}</p>}
         {actions && <div className={styles.actions}>{actions}</div>}
       </div>
+      {foot}
     </div>
   );
 
@@ -463,6 +469,7 @@ export default function CheckinDeskPage() {
             <p className={styles.panelText}>{k('notFoundText')}</p>
             {searchBox('checkin-search', everyone, true)}
           </div>
+          {foot}
         </div>
       );
     }
