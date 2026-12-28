@@ -56,8 +56,10 @@ Copy the endpoint's **signing secret** (`whsec_…`) for `STRIPE_WEBHOOK_SECRET`
 ### Keys
 
 Developers → API keys: copy the **secret key** (`sk_test_…`, later `sk_live_…`) for
-`STRIPE_SECRET_KEY`. A restricted key works too, with write access to Checkout Sessions
-and read access to Prices and Promotion Codes.
+`STRIPE_SECRET_KEY`. A restricted key works too, with write access to Checkout Sessions and
+Products, and read access to Prices and Promotion Codes. Products: the site makes one Stripe
+product per ticket and per item size the first time each sells, so Stripe reports sales by
+product; without that access payments still work, with each line named only.
 
 ## 3. SharePoint lists and the Entra app
 

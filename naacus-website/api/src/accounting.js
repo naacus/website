@@ -30,7 +30,8 @@ function accountingFor(order, attendees, itemOrders) {
       ticketsTotal: dollars(ticketsCents),
       itemsTotal: dollars(itemsCents),
       // A promo code lowers what Stripe charges; the difference is shown, so fees and items stay at list price.
-      discountTotal: order.status === 'paid' || order.status === 'refunded' ? dollars(Math.max(0, ticketsCents + itemsCents - paidCents)) : 0,
+      // Only once what was paid is known (a refund can be recorded before the payment).
+      discountTotal: order.paidAt ? dollars(Math.max(0, ticketsCents + itemsCents - paidCents)) : 0,
       amountPaid: dollars(paidCents),
       refunded: dollars(order.refundedCents),
       paidMonth: order.paidAt ? todayInPhiladelphia(new Date(order.paidAt)).slice(0, 7) : '',
@@ -47,14 +48,32 @@ function accountingFor(order, attendees, itemOrders) {
   };
 }
 
-/** Reads the order and writes its accounting columns. Logs and returns false instead of throwing. */
+// What the accounting is computed from: if it changed while a write was under way (a refund
+// recorded meanwhile), the write may hold older figures and is done again.
+const source = (o) => JSON.stringify([o.status, o.amountPaidCents, o.refundedCents, o.paidAt]);
+
+/**
+ * Reads the order and writes its accounting columns. Two calls at once (payment and refund) can
+ * finish in either order, so after writing, each reads the order again and writes again if it
+ * changed: the last to finish always leaves the newest figures. Logs and returns false instead of
+ * throwing.
+ */
 async function recordAccounting(store, number, log = () => {}) {
   try {
-    const order = await store.getOrder(number);
+    let order = await store.getOrder(number);
     if (!order) return false;
-    const [attendees, itemOrders] = await Promise.all([store.getAttendees(number), store.getItemOrders(number)]);
-    await store.setAccounting(number, accountingFor(order, attendees, itemOrders));
-    return true;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const [attendees, itemOrders] = await Promise.all([store.getAttendees(number), store.getItemOrders(number)]);
+      // eslint-disable-next-line no-await-in-loop
+      await store.setAccounting(number, accountingFor(order, attendees, itemOrders));
+      // eslint-disable-next-line no-await-in-loop
+      const after = await store.getOrder(number);
+      if (!after || source(after) === source(order)) return true;
+      order = after;
+    }
+    log(`accounting for ${number} kept changing; the backfill script writes it again`);
+    return false;
   } catch (error) {
     log(`accounting not written for ${number}: ${error.message}`);
     return false;

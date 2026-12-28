@@ -11,6 +11,19 @@ const STALE_MINUTES = 45; // Checkout sessions expire after 35 minutes.
 const EVERY_MS = 5 * 60 * 1000;
 const lastRun = new WeakMap();
 
+/** When Stripe took the payment (its charge), or null when that can't be read. */
+async function chargeTime(stripe, session) {
+  const id = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+  if (!id) return null;
+  try {
+    const intent = await stripe.paymentIntents.retrieve(id, { expand: ['latest_charge'] });
+    const created = intent?.latest_charge?.created;
+    return created ? new Date(created * 1000) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function sweepStaleOrders({ config, stripe, store, sendConfirmation, now = new Date(), log = () => {}, force = false }) {
   if (!store?.findStalePending) return 0;
   const last = lastRun.get(store) || 0;
@@ -31,7 +44,7 @@ async function sweepStaleOrders({ config, stripe, store, sendConfirmation, now =
       const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
       if (session.status === 'complete') {
         // eslint-disable-next-line no-await-in-loop
-        await markPaidFromSession({ config, store, sendConfirmation, session, now, log });
+        await markPaidFromSession({ config, store, sendConfirmation, session, now, paidAt: await chargeTime(stripe, session), log });
       } else {
         // eslint-disable-next-line no-await-in-loop
         if (session.status === 'open') await stripe.checkout.sessions.expire(order.stripeSessionId);

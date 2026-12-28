@@ -77,6 +77,7 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       return checkinRow(person);
     },
     async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },
+    async listAccountingOrderNumbers() { return [...orders.values()].filter((o) => o.status === 'paid' || o.status === 'refunded').map((o) => o.number); },
     async listPaidItemOrders() { return copy(itemOrders.filter((r) => r.status === 'paid')); },
     async readSettings() { return JSON.parse(JSON.stringify(eventLists.settings || [])); },
     async readPhoto(serverRelativeUrl, size) {

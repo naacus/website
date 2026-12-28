@@ -95,8 +95,10 @@ test('each ticket and item size is a Stripe product, in the payer\'s language; a
   const body = validOrder({ items: [{ id: 7, option: 'M', quantity: 2 }, { id: 8, quantity: 1 }] });
   await createOrder({ config: makeConfig(), stripe, store, body, now: day('2027-02-10') });
   const lines = stripe.calls.sessions[0].params.line_items;
+  const productIdM = lines[3].price_data.product;
+  assert.match(productIdM, /^naacus27_item_7_m-[0-9a-f]{6}$/);
   assert.deepEqual(lines.map((l) => l.price_data.product), [
-    'naacus27_ticket_adult_full', 'naacus27_ticket_youth_full', 'naacus27_ticket_child_full', 'naacus27_item_7_m', 'naacus27_item_8',
+    'naacus27_ticket_adult_full', 'naacus27_ticket_youth_full', 'naacus27_ticket_child_full', productIdM, 'naacus27_item_8',
   ]);
   assert.ok(lines.every((l) => Number.isInteger(l.price_data.unit_amount) && !l.price_data.product_data));
   assert.equal(lines[3].price_data.unit_amount, 2000);
@@ -105,7 +107,7 @@ test('each ticket and item size is a Stripe product, in the payer\'s language; a
   await createOrder({ config: makeConfig(), stripe, store, body: french, now: day('2027-02-10') });
   assert.ok(stripe.calls.sessions[1].params.line_items.every((l) => /_fr$/.test(l.price_data.product)));
   // Made once: the second order reuses the English products it shares (none here) and makes the French ones.
-  assert.equal(stripe.calls.products.filter(([, id]) => id === 'naacus27_item_7_m').length, 1);
+  assert.equal(stripe.calls.products.filter(([, id]) => id === productIdM).length, 1);
 });
 
 test('a renamed item renames its Stripe product', async () => {
@@ -133,4 +135,86 @@ test('the backfill writes accounting on every paid order, once more changing not
   const result = await backfill(store, { log: () => {} });
   assert.deepEqual(result, { done: 1, failed: 0, total: 1 });
   assert.deepEqual((await store.getOrder(number)).accounting, before);
+});
+
+test('sizes that read the same once simplified ("S/M", "S-M") stay separate products', () => {
+  const { itemProduct } = require('../src/stripeProducts');
+  const a = itemProduct({ item: { id: 7 }, option: 'S/M', language: 'en', name: 'x' }).id;
+  const b = itemProduct({ item: { id: 7 }, option: 'S-M', language: 'en', name: 'x' }).id;
+  assert.notEqual(a, b);
+  assert.match(a, /^naacus27_item_7_s-m-[0-9a-f]{6}$/);
+});
+
+test('a product made by another order at the same moment is used, not skipped', async () => {
+  const { ensureProduct, clearProductCache } = require('../src/stripeProducts');
+  clearProductCache();
+  const stripe = makeStripe();
+  const create = stripe.products.create;
+  stripe.products.create = async (params) => {
+    await create(params); // the other order wins the race
+    throw Object.assign(new Error('Product already exists.'), { code: 'resource_already_exists' });
+  };
+  assert.equal(await ensureProduct(stripe, { id: 'naacus27_item_9', name: 'Pin', metadata: {} }), 'naacus27_item_9');
+});
+
+test('renaming an item and renaming it back renames the product both times', async () => {
+  const { ensureProduct, clearProductCache } = require('../src/stripeProducts');
+  clearProductCache();
+  const stripe = makeStripe();
+  for (const name of ['Tote bag', 'Canvas tote bag', 'Tote bag']) {
+    // eslint-disable-next-line no-await-in-loop
+    await ensureProduct(stripe, { id: 'naacus27_item_8', name, metadata: {} });
+  }
+  assert.equal((await stripe.products.retrieve('naacus27_item_8')).name, 'Tote bag');
+  assert.equal(stripe.calls.products.filter(([op]) => op === 'update').length, 2);
+});
+
+test('a full refund recorded before the payment keeps what was paid and when, so no discount appears', async () => {
+  const store = makeStore({ items: ITEMS });
+  const config = makeConfig();
+  const stripe = makeStripe({ intents: { pi_9: { id: 'pi_9', metadata: {} } } });
+  const { body: created } = await createOrder({ config, stripe, store, body: validOrder(), now: day('2027-02-10') });
+  stripe.paymentIntents.retrieve = async () => ({ id: 'pi_9', metadata: { registrationNumber: created.number } });
+  const total = (await store.getOrder(created.number)).totalCents;
+  const charge = { payment_intent: 'pi_9', amount: total, amount_refunded: total, refunded: true, created: Math.floor(new Date('2027-02-11T15:00:00Z').getTime() / 1000) };
+  await handleWebhook({ config, stripe, store, sendConfirmation: makeMailer(), ...signedEvent('charge.refunded', charge) });
+  const order = await store.getOrder(created.number);
+  assert.equal(order.status, 'refunded');
+  assert.deepEqual([order.accounting.amountPaid, order.accounting.refunded, order.accounting.discountTotal, order.accounting.paidMonth], [total / 100, total / 100, 0, '2027-02']);
+});
+
+test('the month paid is when Stripe took the payment, not when the site picked it up', async () => {
+  const store = makeStore({ items: ITEMS });
+  const config = makeConfig();
+  const stripe = makeStripe();
+  const { body: created } = await createOrder({ config, stripe, store, body: validOrder(), now: day('2027-03-31') });
+  const session = { id: created.session, payment_status: 'paid', status: 'complete', amount_total: 1000, payment_intent: 'pi_1', metadata: { registrationNumber: created.number } };
+  // Paid at 11 pm on March 31 (Philadelphia); the event is handled after midnight.
+  const event = signedEvent('checkout.session.completed', session);
+  const parsed = JSON.parse(event.rawBody);
+  parsed.created = Math.floor(new Date('2027-04-01T03:00:00Z').getTime() / 1000);
+  const rawBody = JSON.stringify(parsed);
+  const signature = require('stripe').webhooks.generateTestHeaderString({ payload: rawBody, secret: 'whsec_test_secret' });
+  await handleWebhook({ config, stripe, store, sendConfirmation: makeMailer(), rawBody, signature, now: new Date('2027-04-01T09:00:00Z') });
+  assert.equal((await store.getOrder(created.number)).accounting.paidMonth, '2027-03');
+});
+
+test('a refund recorded while the payment\'s accounting was being written ends with the refund shown', async () => {
+  const { store, number } = await paidOrder();
+  const { recordAccounting } = require('../src/accounting');
+  const set = store.setAccounting;
+  let first = true;
+  store.setAccounting = async (n, data) => {
+    if (first) { first = false; await store.changeOrder(n, () => ({ refundedCents: 2500 })); } // refund lands mid-write
+    return set(n, data);
+  };
+  await recordAccounting(store, number);
+  assert.equal((await store.getOrder(number)).accounting.refunded, 25);
+});
+
+test('the backfill includes refunded orders', async () => {
+  const { backfill } = require('../scripts/backfill-accounting');
+  const { store, number } = await paidOrder();
+  await store.changeOrder(number, () => ({ status: 'refunded', refundedCents: 100 }));
+  assert.equal((await backfill(store, { log: () => {} })).total, 1);
 });

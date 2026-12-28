@@ -297,15 +297,13 @@ function createSharePointStore(graph, lists) {
       const found = await findOrderItem(number);
       if (!found) throw new Error('order not found');
       const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,Position');
-      for (const person of people) {
-        const row = attendees.find((a) => a.position === Number(person.fields.Position));
-        // eslint-disable-next-line no-await-in-loop
-        if (row) await graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: toFields(row, ATTENDEE_ACCOUNTING_COLUMNS) });
-      }
-      for (const line of items) {
-        // eslint-disable-next-line no-await-in-loop
-        await graph(`${itemOrdersPath}/${line.id}/fields`, { method: 'PATCH', body: toFields(line, ITEM_ACCOUNTING_COLUMNS) });
-      }
+      await Promise.all([
+        ...people.map((person) => {
+          const row = attendees.find((a) => a.position === Number(person.fields.Position));
+          return row ? graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: toFields(row, ATTENDEE_ACCOUNTING_COLUMNS) }) : null;
+        }),
+        ...items.map((line) => graph(`${itemOrdersPath}/${line.id}/fields`, { method: 'PATCH', body: toFields(line, ITEM_ACCOUNTING_COLUMNS) })),
+      ]);
       await graph(`${ordersPath}/${found.id}/fields`, { method: 'PATCH', body: toFields(order, ORDER_ACCOUNTING_COLUMNS) });
     },
 
@@ -338,6 +336,12 @@ function createSharePointStore(graph, lists) {
       const items = await findItems(ordersPath, "fields/Status eq 'paid'", 'Title');
       return new Set(items.map((item) => item.fields.Title));
     },
+    /** Registration numbers of paid and refunded orders: the ones the accounting views show. */
+    async listAccountingOrderNumbers() {
+      const items = await findItems(ordersPath, "fields/Status eq 'paid' or fields/Status eq 'refunded'", 'Title');
+      return items.map((item) => item.fields.Title);
+    },
+
     async listPaidItemOrders() {
       const items = await findItems(itemOrdersPath, "fields/Status eq 'paid'");
       return items.map(itemOrderRow);

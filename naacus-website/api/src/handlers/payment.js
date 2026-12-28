@@ -47,7 +47,9 @@ async function inLanguage(store, language, choices, items, now) {
   };
 }
 
-async function markPaidFromSession({ config, store, sendConfirmation, session, now = new Date(), log = () => {} }) {
+// paidAt: when Stripe took the payment (the webhook event's time), so a late pickup after midnight
+// still counts in the right month; now when not known.
+async function markPaidFromSession({ config, store, sendConfirmation, session, now = new Date(), paidAt = null, log = () => {} }) {
   const number = session.metadata?.registrationNumber || session.client_reference_id;
   if (!number) return { handled: false, reason: 'no registration number' };
   const order = await store.getOrder(number);
@@ -64,7 +66,7 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
   // Paid only if still unpaid when written: a refund that lands first is final.
   const { order: current } = await store.changeOrder(number, (o) => (o.status === 'paid' || o.status === 'refunded' ? null : {
     status: 'paid',
-    paidAt: now.toISOString(),
+    paidAt: (paidAt || now).toISOString(),
     amountPaidCents: session.amount_total || 0,
     stripeSessionId: session.id,
     stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id,
@@ -82,8 +84,6 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
   } catch (error) {
     log(`items to hand out not written for ${number}: ${error.message}`);
   }
-  // For the committee's accounts; never blocks the payment either.
-  await recordAccounting(store, number, log);
 
   // The webhook and the confirmation page can get here at the same moment, and each event may
   // arrive twice: only the call that claims the order sends the email.
@@ -103,6 +103,9 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
     }
     await store.changeOrder(number, () => ({ confirmationSentAt: new Date().toISOString() }));
   }
+  // For the committee's accounts, after the email so it never delays it; never blocks the payment.
+  // A step that fails is written again by the next event for the order or by the backfill script.
+  await recordAccounting(store, number, log);
   return { handled: true, number };
 }
 

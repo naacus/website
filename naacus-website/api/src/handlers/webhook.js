@@ -48,7 +48,7 @@ async function handleWebhook({
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
-        await markPaidFromSession({ config, store, sendConfirmation, session: object, now, log });
+        await markPaidFromSession({ config, store, sendConfirmation, session: object, now, paidAt: event.created ? new Date(event.created * 1000) : null, log });
         break;
       case 'checkout.session.expired':
         await endUnpaid(store, object, 'expired');
@@ -75,7 +75,14 @@ async function handleWebhook({
           await store.changeOrder(order.number, (o) => {
             const refundedCents = Math.max(Number(o.refundedCents) || 0, Number(object.amount_refunded) || 0);
             const status = object.refunded ? 'refunded' : o.status;
-            return refundedCents === Number(o.refundedCents) && status === o.status ? null : { refundedCents, status };
+            // A refund can land before the payment was recorded: the charge (signed by Stripe) gives
+            // what was paid and when, so the accounts don't show the whole price as a discount.
+            const paid = o.paidAt ? {} : {
+              ...(Number.isInteger(object.amount) ? { amountPaidCents: object.amount } : {}),
+              ...(object.created ? { paidAt: new Date(object.created * 1000).toISOString() } : {}),
+            };
+            if (refundedCents === Number(o.refundedCents) && status === o.status && !Object.keys(paid).length) return null;
+            return { refundedCents, status, ...paid };
           });
           // A full refund gives the seats back; a partial refund changes nothing else.
           if (object.refunded) {

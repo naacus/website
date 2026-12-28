@@ -6,8 +6,14 @@
 // Products are made the first time they are sold. If Stripe can't make one (a restricted key,
 // an outage), the line is sent as before with its name only, so payment never depends on it.
 
+const crypto = require('crypto');
+
+// The name each product was last given, by id: a rename (and a rename back) is sent again.
 const known = new Map();
 const safe = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Sizes such as "S/M" and "S-M" read the same once made safe: a short hash of the exact text keeps
+// every option its own product.
+const optionKey = (option) => `${safe(option) || 'x'}-${crypto.createHash('sha256').update(String(option)).digest('hex').slice(0, 6)}`;
 
 function ticketProduct({ type, pass, days, language, name }) {
   const id = ['naacus27', 'ticket', type, pass, pass === 'day' ? `${days}d` : '', language === 'fr' ? 'fr' : ''].filter(Boolean).map(safe).join('_');
@@ -15,27 +21,39 @@ function ticketProduct({ type, pass, days, language, name }) {
 }
 
 function itemProduct({ item, option, language, name }) {
-  const id = ['naacus27', 'item', item.id, option || '', language === 'fr' ? 'fr' : ''].filter((p) => p !== '').map(safe).join('_');
+  const id = ['naacus27', 'item', safe(item.id), option ? optionKey(option) : '', language === 'fr' ? 'fr' : ''].filter((p) => p !== '').join('_');
   return { id, name, metadata: { event: 'naacus2027', kind: 'item', itemId: String(item.id), ...(option ? { option } : {}), language } };
 }
 
 const missing = (error) => error && (error.statusCode === 404 || error.code === 'resource_missing');
+const taken = (error) => error && (error.code === 'resource_already_exists' || /already exists/i.test(error.message || ''));
 
 /** The product's id, made or renamed if needed; null when Stripe can't be used for it. */
 async function ensureProduct(stripe, product, log = () => {}) {
-  const key = `${product.id}|${product.name}`;
-  if (known.has(key)) return product.id;
+  if (known.get(product.id) === product.name) return product.id;
   if (!stripe.products) return null;
-  try {
-    let found = null;
+  const read = async () => {
     try {
-      found = await stripe.products.retrieve(product.id);
+      return await stripe.products.retrieve(product.id);
     } catch (error) {
-      if (!missing(error)) throw error;
+      if (missing(error)) return null;
+      throw error;
     }
-    if (!found) await stripe.products.create(product);
-    else if (found.name !== product.name || found.active === false) await stripe.products.update(product.id, { name: product.name, active: true });
-    known.set(key, true);
+  };
+  try {
+    let found = await read();
+    if (!found) {
+      try {
+        await stripe.products.create(product);
+      } catch (error) {
+        // Another order made it at the same moment: use that one.
+        if (!taken(error)) throw error;
+        found = await read();
+        if (!found) throw error;
+      }
+    }
+    if (found && (found.name !== product.name || found.active === false)) await stripe.products.update(product.id, { name: product.name, active: true });
+    known.set(product.id, product.name);
     return product.id;
   } catch (error) {
     log(`stripe product ${product.id} not used: ${error.message}`);
