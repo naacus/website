@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeConfig, day, eventLists } = require('./helpers');
+const { makeConfig, day, eventLists, makeStripe } = require('./helpers');
 const { createMemoryStore } = require('../src/store/memory');
 const { clearEventDataCache } = require('../src/eventData');
 const { getWebsiteStatus, getWebsiteContent, getSpeakerPhoto, clearWebsiteCache } = require('../src/handlers/website');
@@ -144,4 +144,16 @@ test('the content lists are found on any page of the site\'s lists', async () =>
   };
   const lists = await createSharePointStore(graph, { siteId: 's' }).readWebsiteLists();
   assert.deepEqual(lists, { speakers: [{ Title: 'A', id: '1' }], faq: [] });
+});
+
+test('the Register button releases an abandoned unpaid order before counting places, as the form does', async () => {
+  const config = makeConfig();
+  const now = day('2027-03-01');
+  const store = sellable({ settings: { TotalCapacity: '1' } });
+  const old = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+  await store.createOrder({ number: 'NAACUS27-LEFT01', status: 'pending', createdAt: old, ticketCount: 1 }, []);
+  assert.equal((await getWebsiteStatus({ config, store, now })).body.registerButton, false);
+  const res = await getWebsiteStatus({ config, store, stripe: makeStripe(), now: new Date(now.getTime() + 20000) });
+  assert.equal((await store.getOrder('NAACUS27-LEFT01')).status, 'cancelled');
+  assert.equal(res.body.registerButton, true);
 });

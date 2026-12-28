@@ -237,7 +237,7 @@ module.exports = function setupRegistrationMock(app) {
     return res.set({ 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600' }).send(result.body);
   });
   app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
-  app.get('/api/website/status', async (req, res) => send(res, await website.getWebsiteStatus({ config, store, log })));
+  app.get('/api/website/status', async (req, res) => send(res, await website.getWebsiteStatus({ config, store, stripe, log })));
   app.get('/api/website/content', async (req, res) => send(res, await website.getWebsiteContent({ store, log })));
 
   app.post('/api/registration/orders', async (req, res) => {

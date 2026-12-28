@@ -105,10 +105,10 @@ async function resolvePhotos(speakers, current, { fromLive, live }) {
     } catch (error) {
       console.warn(`  photo for ${s.name}: ${error.message}`);
     }
-    if (!photo && !fromLive) {
-      // A fresh build has only the committed photos: a speaker the committee added keeps the
-      // photo the live site already shows for them.
-      const shown = (await liveSpeakers()).find((l) => String(l.id) === String(s.id) || l.name === s.name); // eslint-disable-line no-await-in-loop
+    if (!photo && !fromLive && s.photo && s.photo.startsWith('/api/website/speakers/')) {
+      // SharePoint has a photo but it couldn't be read: keep the one the live site shows for the
+      // same speaker (same row and same name). A photo cleared in SharePoint is not brought back.
+      const shown = (await liveSpeakers()).find((l) => String(l.id) === String(s.id) && l.name === s.name); // eslint-disable-line no-await-in-loop
       try {
         if (shown && /^\/images\/speakers\/sp-\d+$/.test(shown.photo || '')) photo = await copyLivePhoto(shown.photo); // eslint-disable-line no-await-in-loop
       } catch (error) {

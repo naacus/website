@@ -88,11 +88,16 @@ function ticketTypes(event, window) {
  * current period, and places left. The Register button uses this, so it never leads to a form
  * that says "not open" or "sold out".
  */
-async function canTakeOrders(event, store, now) {
+async function canTakeOrders(event, store, now, { config, stripe, sendConfirmation, log = () => {} } = {}) {
   const { state, window } = registrationWindow(event, now);
   if (state !== 'open') return false;
   if (!ticketTypes(event, window).types.some((type) => !type.free)) return false;
   if (!event.capacity) return true;
+  // As the form does: abandoned unpaid orders are released (throttled) before places are counted.
+  if (stripe) {
+    await require('../sweep').sweepStaleOrders({ config, stripe, store, sendConfirmation, now, log })
+      .catch((error) => log(`stale-order sweep failed: ${error.message}`));
+  }
   const { places } = await publicCounts(store, now);
   return event.capacity - places > 0;
 }

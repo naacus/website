@@ -65,13 +65,13 @@ async function loadWebsiteContent(store, now) {
 }
 
 /** The Register button shows only when the committee says Yes AND registration can take orders today. */
-async function getWebsiteStatus({ config, store, now = new Date(), log = () => {} }) {
+async function getWebsiteStatus({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
   const off = { status: 200, body: { registerButton: false } };
   if (!store || missingSettings(config).length) return off;
   try {
     const event = await loadEventData(store, { now: now.getTime() });
     // The registration form's own check (dates, prices for this period, places left).
-    const open = event.showRegisterButton && await canTakeOrders(event, store, now);
+    const open = event.showRegisterButton && await canTakeOrders(event, store, now, { config, stripe, sendConfirmation, log });
     return { status: 200, body: { registerButton: open } };
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);
