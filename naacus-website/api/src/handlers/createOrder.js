@@ -7,6 +7,7 @@ const { loadEventData } = require('../eventData');
 const { validateOrder } = require('../validation');
 const { validateExtras } = require('../extras');
 const { newRegistrationNumber } = require('../registrationNumber');
+const { checkoutLine, ticketProduct, itemProduct } = require('../stripeProducts');
 
 const TYPE_NAMES = {
   adult: 'Adult',
@@ -53,7 +54,8 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
   Object.entries(order.tickets).forEach(([typeId, quantity]) => {
     const price = priceFor(event.types.find((t) => t.id === typeId), order.pass, window);
     if (price === null) priceErrors.push({ field: `tickets.${typeId}`, code: 'not_offered' });
-    else lines.push({ type: typeId, quantity, unitAmount: price * dayCount, ...(order.pass === 'day' ? { days: dayCount } : {}) });
+    // period: the price period it was sold in (early, regular, late), for the committee's accounts.
+    else lines.push({ type: typeId, quantity, unitAmount: price * dayCount, period: window, ...(order.pass === 'day' ? { days: dayCount } : {}) });
   });
   if (priceErrors.length) return { status: 400, body: { code: 'invalid', errors: priceErrors } };
 
@@ -184,24 +186,21 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
     : (fr ? 'conférence complète' : 'full conference');
   // Free tickets stay as $0 lines, so an order of free tickets still reaches Checkout (Stripe
   // completes it with payment_status "no_payment_required").
-  const lineItems = [
-    ...lines.map((line) => ({
+  const language = fr ? 'fr' : 'en';
+  const lineItems = await Promise.all([
+    ...lines.map((line) => checkoutLine(stripe, {
+      product: ticketProduct({ type: line.type, pass: order.pass, days: dayCount, language, name: `NAACUS 2027 · ${TYPE_NAMES[line.type]} · ${passName}` }),
       quantity: line.quantity,
-      price_data: {
-        currency: config.currency,
-        unit_amount: line.unitAmount,
-        product_data: { name: `NAACUS 2027 · ${TYPE_NAMES[line.type]} · ${passName}` },
-      },
-    })),
-    ...extras.items.map(({ item, option, quantity }) => ({
+      currency: config.currency,
+      unitAmount: line.unitAmount,
+    }, log)),
+    ...extras.items.map(({ item, option, quantity }) => checkoutLine(stripe, {
+      product: itemProduct({ item, option, language, name: `${fr ? item.title.fr : item.title.en}${option ? ` · ${option}` : ''}` }),
       quantity,
-      price_data: {
-        currency: config.currency,
-        unit_amount: item.priceCents,
-        product_data: { name: `${fr ? item.title.fr : item.title.en}${option ? ` · ${option}` : ''}` },
-      },
-    })),
-  ];
+      currency: config.currency,
+      unitAmount: item.priceCents,
+    }, log)),
+  ]);
 
   let session;
   try {

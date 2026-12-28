@@ -162,6 +162,27 @@ Create new view):
 
 Each view can be exported to Excel from the list toolbar.
 
+### Accounting views
+
+The website writes amounts in dollars on each paid line (columns added by the setup script):
+Orders › Registration fees, Items, Discounts, Amount paid, Refunded, Month paid; Attendees ›
+Ticket price, Price period; Item orders › Item, Line total. For orders paid before these columns
+existed, run once (same settings as the website, nothing secret printed):
+`node scripts/backfill-accounting.js` (add `--dry-run` to only count them).
+
+| List | View | How |
+|---|---|---|
+| Attendees | Fees by ticket | Filter OrderStatus = paid; group by AttendeeType, then Price period; totals: Count of Title, Sum of Ticket price |
+| Item orders | Sales by item | Filter Status = paid; group by Item, then Option; totals: Sum of Quantity, Sum of Line total |
+| Orders | Money in | Filter Status = paid or refunded; group by Month paid; totals: Count of Title, Sum of Registration fees, Items, Discounts, Amount paid, Refunded |
+
+Fees and items are at list price; a promo code shows in Discounts, so Amount paid = fees + items −
+discounts. Stripe refunds a whole payment, not a line, so refunds show per order.
+
+Stripe has the same sales by product: each ticket (type and pass) and each item size is a Stripe
+product, in English and French (ids such as `naacus27_item_7_m` and `naacus27_item_7_m_fr`), made
+the first time it is sold. Prices are still set by the website on each payment.
+
 ## Checklist
 
 - [ ] Site address and committee in Members
@@ -170,3 +191,4 @@ Each view can be exported to Excel from the list toolbar.
 - [ ] App granted fullcontrol on the site → lists created → lowered to write
 - [ ] Exchange Mail.Send scoped to the sender (InScope True for it, False for others)
 - [ ] IDs in the Static Web App settings
+- [ ] Accounting views (Fees by ticket, Sales by item, Money in)

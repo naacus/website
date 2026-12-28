@@ -3,7 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { LISTS, graphColumn, listByKey } = require('../src/store/schema');
-const { ORDER_COLUMNS, ATTENDEE_COLUMNS } = require('../src/store/sharepoint');
+const {
+  ORDER_COLUMNS, ATTENDEE_COLUMNS, ORDER_ACCOUNTING_COLUMNS, ATTENDEE_ACCOUNTING_COLUMNS, ITEM_ACCOUNTING_COLUMNS, ITEM_ORDER_COLUMNS,
+} = require('../src/store/sharepoint');
 const { TYPE_IDS } = require('../src/catalog');
 const { provision, parseSite, envName } = require('../scripts/provision-sharepoint');
 
@@ -25,6 +27,10 @@ test('every column the server writes exists in the lists', () => {
   Object.values(ORDER_COLUMNS).forEach((name) => assert.ok(orders.has(name), `Orders is missing ${name}`));
   const attendees = columnNames('attendees');
   Object.values(ATTENDEE_COLUMNS).forEach((name) => assert.ok(attendees.has(name), `Attendees is missing ${name}`));
+  Object.values(ORDER_ACCOUNTING_COLUMNS).forEach((name) => assert.ok(orders.has(name), `Orders is missing ${name}`));
+  Object.values(ATTENDEE_ACCOUNTING_COLUMNS).forEach((name) => assert.ok(attendees.has(name), `Attendees is missing ${name}`));
+  const itemOrders = columnNames('itemOrders');
+  [...Object.values(ITEM_ORDER_COLUMNS), ...Object.values(ITEM_ACCOUNTING_COLUMNS)].forEach((name) => assert.ok(itemOrders.has(name), `Item orders is missing ${name}`));
 });
 
 test('every ticket type the server sells has a row in Ticket prices', () => {
