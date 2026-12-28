@@ -424,6 +424,53 @@ test('dues link: a link already promised for longer keeps its later deadline', a
   assert.equal(store.tables.members[0].duesTokenExpires, later);
 });
 
+test('payments: the session id column is unique in SharePoint, and a duplicate insert reads the row already there', async () => {
+  const col = membershipListByKey('membershipPayments').columns.find((c) => c.name === 'StripeSessionId');
+  assert.equal(graphColumn(col).enforceUniqueValues, true);
+  assert.equal(graphColumn(col).indexed, true);
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: new URL(sent[0].data.url).searchParams.get('link') } });
+  // Another server adds the row first; SharePoint refuses this one.
+  const create = store.createPayment.bind(store);
+  store.createPayment = async (record) => { await create(record); throw Object.assign(new Error('Graph POST failed: 409'), { status: 409, duplicate: true }); };
+  await m.markMembershipPaid({ ...deps, session: paidSession(stripe.sessions[0]) });
+  assert.equal(store.tables.payments.length, 1);
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+});
+
+test('dues: an open page at an old amount is closed when the committee changed the dues', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const first = await m.payDues({ ...deps, body: { link } });
+  assert.equal((await m.payDues({ ...deps, body: { link } })).body.checkoutUrl, first.body.checkoutUrl);
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const second = await m.payDues({ ...deps, body: { link } });
+  assert.notEqual(second.body.checkoutUrl, first.body.checkoutUrl);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions[1].line_items[0].price_data.unit_amount, 1500);
+});
+
+test('tasks: a resend greets the member of the first link it carries', async () => {
+  const rows = [
+    { ...ACTIVE, firstName: 'Joseph', duesLinkPending: true },
+    { ...ACTIVE, number: 'NAACUS-M-GHJKLM', firstName: 'Ada', duesLinkPending: true },
+  ];
+  const { store, sent, deps } = setup({ members: rows });
+  // Joseph paid between the read and his link.
+  const find = store.findMember.bind(store);
+  store.findMember = async (n) => { const r = await find(n); return r && n === ACTIVE.number ? { ...r, duesPaidThrough: '2028-01-10' } : r; };
+  const upd = store.updateMember.bind(store);
+  let first = true;
+  store.updateMember = async (id, ch, etag) => { if (first && ch.duesToken) { first = false; throw Object.assign(new Error('412'), { conflict: true }); } return upd(id, ch, etag); };
+  await m.runTasks({ ...deps });
+  const mail = sent.filter((x) => x.kind === 'duesLink');
+  assert.equal(mail.length, 1);
+  assert.deepEqual(mail[0].data.links.map((l) => l.number), ['NAACUS-M-GHJKLM']);
+  assert.equal(mail[0].data.member.firstName, 'Ada');
+});
+
 // ---- volunteers ----
 
 const VOLUNTEER = {

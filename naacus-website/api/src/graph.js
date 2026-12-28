@@ -73,6 +73,8 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
       const code = data?.error?.code || res.status;
       const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}`);
       error.status = res.status;
+      error.code = data?.error?.code || '';
+      error.detail = String(data?.error?.message || '').slice(0, 300);
       throw error;
     }
     return data;

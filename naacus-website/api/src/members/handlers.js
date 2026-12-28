@@ -167,6 +167,15 @@ async function onConflictRetry(fn, tries = 5) {
  * any copy move onto it, and the copies go. Runs on every try; a failed delete throws, so Stripe
  * retries the clean-up.
  */
+/** Adds the payment row; another server having just added it (unique session id) is fine. */
+async function createPaymentOnce(store, record) {
+  try {
+    await store.createPayment(record);
+  } catch (error) {
+    if (!error.duplicate) throw error;
+  }
+}
+
 async function onePaymentRow(store, sessionId) {
   const rows = (await store.findPayments(sessionId)).sort((x, y) => Number(x.id) - Number(y.id));
   if (rows.length < 2) return rows[0] || null;
@@ -210,7 +219,7 @@ async function markMembershipPaid({ store, send, session, now = new Date(), test
 
     let payment = await onePaymentRow(store, session.id);
     if (!payment) {
-      await store.createPayment({
+      await createPaymentOnce(store, {
         number: member.number,
         kind: meta.paymentKind || (meta.purpose === 'dues' ? 'Annual dues' : 'Registration'),
         amountPaid: (session.amount_total || 0) / 100,
@@ -374,7 +383,9 @@ async function emailDuesLinks({ config, store, send, members, now, extra = () =>
     links.push({ id: found.id, number: found.number, groupName: found.groupName || '', url: duesUrl(config.siteUrl, token, lang) });
   }
   if (!links.length) return 0;
-  await send('duesLink', { member: { ...members[0], language: lang }, url: links[0].url, links });
+  // Greets the member of the first link in the email (a membership left out isn't named).
+  const greeted = members.find((m) => m.id === links[0].id) || members[0];
+  await send('duesLink', { member: { ...greeted, language: lang }, url: links[0].url, links });
   // Sent: clear the note and start the 10-minute pause.
   await Promise.all(links.map((l) => store.updateMember(l.id, { duesLinkPending: false, duesLinkSentAt: now.toISOString() })));
   return links.length;
@@ -509,7 +520,10 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
       return { status: 409, body: { code: 'already_paid' } };
     }
-    if (previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough && previous.url) {
+    // Reused only at today's amount: dues the committee changed since close the old page (below).
+    const previousCents = previous?.amount_total ?? (previous?.line_items || []).reduce((n, l) => n + (l.price_data?.unit_amount || 0) * (l.quantity || 1), 0);
+    if (previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough
+      && previousCents === plan.cents && previous.url) {
       return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
     }
     if (previous?.status === 'open') {
