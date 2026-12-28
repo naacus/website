@@ -60,18 +60,38 @@ const TERRITORY_WORDS = [
 ];
 
 // The saved page as lines of plain text (only names are read from it; nothing is shown as HTML).
-const ENTITIES = { amp: '&', '#039': "'", apos: "'", quot: '"', nbsp: ' ', lt: '<', gt: '>' };
-const strip = (html) => {
-  let text = String(html);
-  // Drop script and style blocks (any case), then every remaining tag; repeat until nothing changes.
-  for (let before = ''; before !== text;) {
-    before = text;
-    text = text.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<[^<>]*>/g, '\n');
+const ENTITIES = { amp: '&', '#039': "'", apos: "'", quot: '"', nbsp: ' ' };
+// Removes <script> and <style> blocks without regular expressions: find each opening tag (any
+// case) and cut up to the end of its closing tag, or to the end of the page if it never closes.
+const dropBlocks = (html, tag) => {
+  const lower = html.toLowerCase();
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const open = lower.indexOf(`<${tag}`, at);
+    if (open < 0) return out + html.slice(at);
+    out += html.slice(at, open);
+    const close = lower.indexOf(`</${tag}`, open);
+    const end = close < 0 ? -1 : lower.indexOf('>', close);
+    if (end < 0) return out;
+    at = end + 1;
   }
-  // Any stray angle bracket left by broken markup goes too: the result is plain text only.
-  text = text.replace(/[<>]/g, ' ');
-  // Decode entities in one pass, so "&amp;quot;" becomes "&quot;" and not a quote.
-  text = text.replace(/&(amp|#039|apos|quot|nbsp|lt|gt);/g, (_, name) => ENTITIES[name]);
+};
+// Everything between < and > becomes a line break; no angle bracket survives.
+const dropTags = (html) => {
+  let out = '';
+  let inTag = false;
+  for (const ch of html) {
+    if (ch === '<') inTag = true;
+    else if (ch === '>') { if (inTag) out += '\n'; inTag = false; }
+    else if (!inTag) out += ch;
+  }
+  return out;
+};
+const strip = (html) => {
+  const text = dropTags(dropBlocks(dropBlocks(String(html), 'script'), 'style'))
+    // Decode entities in one pass, so "&amp;quot;" becomes "&quot;" and not a quote.
+    .replace(/&(amp|#039|apos|quot|nbsp);/g, (_, name) => ENTITIES[name]);
   return text.split('\n').map((l) => l.trim()).filter(Boolean);
 };
 
