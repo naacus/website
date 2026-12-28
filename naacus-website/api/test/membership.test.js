@@ -3,7 +3,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Stripe = require('stripe');
-const m = require('../src/members/handlers');
+const handlers = require('../src/members/handlers');
+// The dues page sends the amount it showed; calls that leave it out here pay today's amount.
+const m = {
+  ...handlers,
+  async payDues(args) {
+    if (!args.body?.link || 'cents' in args.body) return handlers.payDues(args);
+    const shown = await handlers.getDues({ ...args, token: args.body.link });
+    // The page itself may already answer (a payment made meanwhile is recorded on loading it).
+    if (shown.status !== 200) return shown;
+    return handlers.payDues({ ...args, body: { ...args.body, cents: shown.body?.cents, through: shown.body?.newThrough } });
+  },
+};
 const dues = require('../src/members/dues');
 const { cleanMembership, cleanVolunteer } = require('../src/members/forms');
 const { createMemoryMembershipStore, MEMBER_COLUMNS, PAYMENT_COLUMNS, VOLUNTEER_COLUMNS, FEE_COLUMNS, SETTING_COLUMNS } = require('../src/members/store');
@@ -11,6 +22,8 @@ const { MEMBERSHIP_LISTS, membershipListByKey } = require('../src/members/schema
 const { build, membershipReceipt } = require('../src/members/emails');
 const { handleWebhook } = require('../src/handlers/webhook');
 const { graphColumn } = require('../src/store/schema');
+const { createGraphClient } = require('../src/graph');
+const { createMembershipStore } = require('../src/members/store');
 const { loadConfig } = require('../src/config');
 const { envName } = require('../scripts/provision-sharepoint');
 
@@ -422,6 +435,56 @@ test('dues link: a link already promised for longer keeps its later deadline', a
   await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
   assert.equal(store.tables.members[0].duesToken, 'a'.repeat(32));
   assert.equal(store.tables.members[0].duesTokenExpires, later);
+});
+
+test('payments: the session id column is unique in SharePoint, and a duplicate insert reads the row already there', async () => {
+  const col = membershipListByKey('membershipPayments').columns.find((c) => c.name === 'StripeSessionId');
+  assert.equal(graphColumn(col).enforceUniqueValues, true);
+  assert.equal(graphColumn(col).indexed, true);
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  await m.payDues({ ...deps, body: { link: new URL(sent[0].data.url).searchParams.get('link') } });
+  // Another server adds the row first; SharePoint refuses this one.
+  const create = store.createPayment.bind(store);
+  store.createPayment = async (record) => { await create(record); throw Object.assign(new Error('Graph POST failed: 409'), { status: 409, duplicate: true }); };
+  await m.markMembershipPaid({ ...deps, session: paidSession(stripe.sessions[0]) });
+  assert.equal(store.tables.payments.length, 1);
+  assert.equal(store.tables.members[0].duesPaidThrough, '2028-01-10');
+});
+
+test('dues: an open page at an old amount is closed when the committee changed the dues', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const first = await m.payDues({ ...deps, body: { link } });
+  assert.equal((await m.payDues({ ...deps, body: { link } })).body.checkoutUrl, first.body.checkoutUrl);
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const second = await m.payDues({ ...deps, body: { link } });
+  assert.notEqual(second.body.checkoutUrl, first.body.checkoutUrl);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions[1].line_items[0].price_data.unit_amount, 1500);
+});
+
+test('tasks: a resend greets the member of the first link it carries', async () => {
+  const rows = [
+    { ...ACTIVE, firstName: 'Joseph', language: 'en', duesLinkPending: true },
+    { ...ACTIVE, number: 'NAACUS-M-GHJKLM', firstName: 'Ada', language: 'fr', duesLinkPending: true },
+  ];
+  const { store, sent, deps } = setup({ members: rows });
+  // Joseph paid between the read and his link.
+  const find = store.findMember.bind(store);
+  store.findMember = async (n) => { const r = await find(n); return r && n === ACTIVE.number ? { ...r, duesPaidThrough: '2028-01-10' } : r; };
+  const upd = store.updateMember.bind(store);
+  let first = true;
+  store.updateMember = async (id, ch, etag) => { if (first && ch.duesToken) { first = false; throw Object.assign(new Error('412'), { conflict: true }); } return upd(id, ch, etag); };
+  await m.runTasks({ ...deps });
+  const mail = sent.filter((x) => x.kind === 'duesLink');
+  assert.equal(mail.length, 1);
+  assert.deepEqual(mail[0].data.links.map((l) => l.number), ['NAACUS-M-GHJKLM']);
+  assert.equal(mail[0].data.member.firstName, 'Ada');
+  // In Ada's language, not that of the membership left out.
+  assert.equal(mail[0].data.member.language, 'fr');
+  assert.match(mail[0].data.links[0].url, /&lang=fr$/);
 });
 
 // ---- volunteers ----
@@ -864,4 +927,203 @@ test('dues: cancelling at Stripe comes back to the same pay page', async () => {
   assert.equal(back.pathname, '/dues-registration');
   assert.equal(back.searchParams.get('cancelled'), '1');
   assert.equal(back.searchParams.get('link'), linkOf(sent[0]));
+});
+
+test('dues: a page showing an old amount gets the new one back and opens nothing', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const stale = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(stale.status, 409);
+  assert.deepEqual(stale.body, { code: 'price_changed', cents: 1500, newThrough: shown.newThrough });
+  assert.equal((await handlers.payDues({ ...deps, body: { link } })).body.code, 'price_changed');
+  // The right amount with an old renewal date is refused too.
+  assert.equal((await handlers.payDues({ ...deps, body: { link, cents: 1500, through: '2020-12-31' } })).body.code, 'price_changed');
+  assert.equal(stripe.sessions.length, 0);
+  const confirmed = await handlers.payDues({ ...deps, body: { link, cents: 1500, through: shown.newThrough } });
+  assert.equal(confirmed.status, 201);
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('payments: the SharePoint store marks only unique-column refusals as duplicates', async () => {
+  const reply = (status, body) => ({ ok: status < 300, status, headers: { get: () => null }, json: async () => body });
+  const answers = [];
+  const fetchImpl = async (url) => (new URL(url).hostname === 'login.microsoftonline.com'
+    ? reply(200, { access_token: 't', expires_in: 3600 })
+    : answers.shift());
+  const graph = createGraphClient({ tenantId: 'x', clientId: 'y', clientSecret: 'z' }, fetchImpl, { wait: async () => {} });
+  const store = createMembershipStore(graph, { siteId: 's', paymentsListId: 'p' });
+  const attempt = async (status, body) => {
+    answers.push(reply(status, body));
+    try { await store.createPayment({ stripeSessionId: 'cs_1' }); } catch (error) { return error; }
+    return null;
+  };
+  assert.equal((await attempt(409, { error: { code: 'nameAlreadyExists', message: 'Conflict' } })).duplicate, true);
+  assert.equal((await attempt(400, { error: { code: 'invalidRequest', message: 'The list item could not be added or updated because duplicate values were found in the following field(s) in the list: [StripeSessionId].' } })).duplicate, true);
+  const other400 = await attempt(400, { error: { code: 'invalidRequest', message: 'Field Amount is not recognized' } });
+  assert.equal(other400.status, 400);
+  assert.equal(other400.duplicate, undefined);
+  const server = await attempt(500, { error: { code: 'generalException', message: 'duplicate key in cache' } });
+  assert.equal(server.status, 500);
+  assert.equal(server.duplicate, undefined);
+  assert.equal(await attempt(201, { id: '7' }), null);
+});
+
+test('dues: a payment made at the old amount is recorded, not refused as a changed quote', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  // Paid at Stripe, the webhook not in yet; the committee then changes the dues.
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_paid');
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('dues: a changed price closes the page opened at the old price, even when the request is refused', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(stripe.sessions[0].status, 'open');
+  // The committee raises the dues; the member presses Pay again on the page showing the old amount.
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'price_changed');
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('dues: when the committee clears the dues, a page already open stops being payable', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(stripe.sessions[0].status, 'open');
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+});
+
+test('dues: when the committee clears the dues, a payment already made is still recorded', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_paid');
+});
+
+test('dues cleared: a young reservation answers "try again"; a stale one is closed and released', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const row = store.tables.members[0];
+  row.stripeSessionId = `pending:${NOW.toISOString()}|abcd`;
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 503);
+  // Opened by that attempt before its answer was lost.
+  stripe.sessions.push({ id: 'cs_lost', status: 'open', client_reference_id: ACTIVE.number, metadata: { attempt: 'abcd', purpose: 'dues' } });
+  const later = new Date(NOW.getTime() + 10 * 60 * 1000);
+  const res = await handlers.payDues({ ...deps, now: later, body: { link, cents: 0, through: '' } });
+  assert.equal(res.status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, null);
+});
+
+test('dues cleared: Stripe unreachable or a payment not recorded answers "try again", not "link expired"', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  const realRetrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('timeout'), { code: 'api_connection_error' }); };
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 503);
+  assert.equal(stripe.sessions[0].status, 'open');
+  stripe.checkout.sessions.retrieve = realRetrieve;
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  const realUpdate = store.updateMember.bind(store);
+  store.updateMember = async () => { throw new Error('SharePoint 503'); };
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 503);
+  store.updateMember = realUpdate;
+  const ok = await m.getDues({ ...deps, token: link });
+  assert.equal(ok.status, 409);
+  assert.equal(ok.body.code, 'already_paid');
+});
+
+test('dues: reloading the page after the dues were cleared closes a page still open', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+});
+
+test('dues: a quote changed while Stripe made the page closes that page and says so', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  const realCreate = stripe.checkout.sessions.create;
+  stripe.checkout.sessions.create = async (params) => {
+    store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0; // cleared meanwhile
+    return realCreate(params);
+  };
+  const res = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(res.status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, null);
+});
+
+test('dues: reloading the page after a price change closes the page opened at the old price', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const reloaded = await m.getDues({ ...deps, token: link });
+  assert.equal(reloaded.body.cents, 1500);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  // Same dues: reloading leaves the open page alone.
+  await handlers.payDues({ ...deps, body: { link, cents: 1500, through: reloaded.body.newThrough } });
+  await m.getDues({ ...deps, token: link });
+  assert.equal(stripe.sessions[1].status, 'open');
+});
+
+test('dues: a price change while Stripe answers is caught before the open page is handed out', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  const retrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async (id) => {
+    const found = await retrieve(id);
+    store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15; // changed meanwhile
+    return found;
+  };
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.deepEqual(again.body, { code: 'price_changed', cents: 1500, newThrough: shown.newThrough });
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions.length, 1);
 });

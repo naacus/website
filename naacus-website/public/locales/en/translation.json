@@ -1832,6 +1832,7 @@
       "expiredText": "Links to pay dues work for a limited time. Ask for a new one: it takes a minute.",
       "newLink": "Get a new link",
       "alreadyPaid": "This year’s dues are already paid. Your receipt is on its way by email.",
+      "priceChanged": "The dues amount or renewal date has changed since this page opened. Check the details, then pay again.",
       "noEmail": "No email after a few minutes? Check your spam folder, or write to info@naacus.org with your name and we will help you pay."
     }
   },

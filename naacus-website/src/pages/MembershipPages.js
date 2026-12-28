@@ -267,16 +267,31 @@ function PayDues({ link }) {
     let live = true;
     fetchDues(link)
       .then((data) => { if (live) setState({ phase: 'ready', data }); })
-      .catch((error) => { if (live) setState({ phase: error.status === 404 ? 'expired' : 'error' }); });
+      .catch((error) => {
+        if (!live) return;
+        setState({ phase: error.code === 'already_paid' ? 'paid' : error.status === 404 ? 'expired' : 'error' });
+      });
     return () => { live = false; };
   }, [link]);
 
   const pay = async () => {
     setPaying(true);
     try {
-      const { checkoutUrl } = await payDues(link);
+      const { checkoutUrl } = await payDues(link, state.data);
       window.location.assign(checkoutUrl);
     } catch (error) {
+      if (error.code === 'price_changed') {
+        // The whole quote is read again (amount, dates): paying again confirms the new one.
+        try {
+          const data = await fetchDues(link);
+          setState({ phase: 'ready', data, payError: t('membership.dues.priceChanged') });
+        } catch (reload) {
+          if (reload.code === 'already_paid') setState({ phase: 'paid' });
+          else setState(reload.status === 404 ? { phase: 'expired' } : (s) => ({ ...s, payError: t('membership.join.errors.unavailable') }));
+        }
+        setPaying(false);
+        return;
+      }
       setPaying(false);
       const message = error.code === 'already_paid' ? 'membership.dues.alreadyPaid' : error.status === 404 ? 'membership.dues.expiredText' : 'membership.join.errors.unavailable';
       setState((s) => ({ ...s, payError: t(message) }));
@@ -309,6 +324,12 @@ function PayDues({ link }) {
               {data.testMode && <p className={styles.test} role="note"><b>{t('membership.join.testNotice.title')}</b> {t('membership.join.testNotice.text')}</p>}
             </div>
           </>
+        )}
+        {phase === 'paid' && (
+          <div className={styles.head}>
+            <Title focusKey="paid">{t('membership.dues.renewTitle')}</Title>
+            <p className={styles.lede}>{t('membership.dues.alreadyPaid')}</p>
+          </div>
         )}
         {(phase === 'expired' || phase === 'error') && (
           <div className={styles.head}>

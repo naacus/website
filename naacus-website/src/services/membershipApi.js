@@ -46,7 +46,9 @@ export const joinMembership = (body) => call('membership/join', { method: 'POST'
 export const fetchMemberStatus = (number, session) => call(`membership/members/${encodeURIComponent(number)}?session=${encodeURIComponent(session)}`);
 export const requestDuesLink = (body) => call('membership/dues-link', { method: 'POST', body });
 export const fetchDues = (link) => call(`membership/dues?link=${encodeURIComponent(link)}`);
-export const payDues = (link) => call('membership/dues', { method: 'POST', body: { link } });
+// The quote shown on the page (amount and new paid-through date): the server refuses
+// (price_changed) if either changed since.
+export const payDues = (link, { cents, newThrough }) => call('membership/dues', { method: 'POST', body: { link, cents, through: newThrough } });
 export const applyToVolunteer = (body) => call('volunteer/applications', { method: 'POST', body });
 
 /** Whole dollars when round, cents otherwise: $20, $12.50. */
