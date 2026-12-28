@@ -484,6 +484,9 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   if (!member) return LINK_GONE;
   const plan = await renewalFor(store, member, now);
   if (!plan) return LINK_GONE;
+  // Charged only at the amount the member was shown: dues changed since the page loaded send the
+  // new amount back, to be confirmed before any page is opened or reused.
+  if (body?.cents !== plan.cents) return { status: 409, body: { code: 'price_changed', cents: plan.cents } };
   const lang = member.language === 'fr' ? 'fr' : 'en';
   // One payable page at a time: an open one for the same period is reused; a paid one is recorded.
   const reserved = /^pending:([^|]+)\|/.exec(member.stripeSessionId || '');

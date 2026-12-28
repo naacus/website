@@ -1766,6 +1766,7 @@
       "expiredText": "Les liens de paiement de la cotisation sont valables pour une durée limitée. Demandez-en un nouveau : cela prend une minute.",
       "newLink": "Obtenir un nouveau lien",
       "alreadyPaid": "La cotisation de cette année est déjà payée. Votre reçu vous a été envoyé par e-mail.",
+      "priceChanged": "Le montant de la cotisation a changé depuis l’ouverture de cette page. Vérifiez le nouveau montant, puis payez à nouveau.",
       "noEmail": "Pas de message après quelques minutes ? Vérifiez vos courriers indésirables, ou écrivez à info@naacus.org avec votre nom : nous vous aiderons à payer."
     }
   },

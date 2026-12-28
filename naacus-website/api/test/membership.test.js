@@ -3,7 +3,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Stripe = require('stripe');
-const m = require('../src/members/handlers');
+const handlers = require('../src/members/handlers');
+// The dues page sends the amount it showed; calls that leave it out here pay today's amount.
+const m = {
+  ...handlers,
+  async payDues(args) {
+    if (!args.body?.link || 'cents' in args.body) return handlers.payDues(args);
+    const shown = await handlers.getDues({ ...args, token: args.body.link });
+    return handlers.payDues({ ...args, body: { ...args.body, cents: shown.body?.cents } });
+  },
+};
 const dues = require('../src/members/dues');
 const { cleanMembership, cleanVolunteer } = require('../src/members/forms');
 const { createMemoryMembershipStore, MEMBER_COLUMNS, PAYMENT_COLUMNS, VOLUNTEER_COLUMNS, FEE_COLUMNS, SETTING_COLUMNS } = require('../src/members/store');
@@ -11,6 +20,8 @@ const { MEMBERSHIP_LISTS, membershipListByKey } = require('../src/members/schema
 const { build, membershipReceipt } = require('../src/members/emails');
 const { handleWebhook } = require('../src/handlers/webhook');
 const { graphColumn } = require('../src/store/schema');
+const { createGraphClient } = require('../src/graph');
+const { createMembershipStore } = require('../src/members/store');
 const { loadConfig } = require('../src/config');
 const { envName } = require('../scripts/provision-sharepoint');
 
@@ -911,4 +922,44 @@ test('dues: cancelling at Stripe comes back to the same pay page', async () => {
   assert.equal(back.pathname, '/dues-registration');
   assert.equal(back.searchParams.get('cancelled'), '1');
   assert.equal(back.searchParams.get('link'), linkOf(sent[0]));
+});
+
+test('dues: a page showing an old amount gets the new one back and opens nothing', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body.cents;
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const stale = await handlers.payDues({ ...deps, body: { link, cents: shown } });
+  assert.equal(stale.status, 409);
+  assert.deepEqual(stale.body, { code: 'price_changed', cents: 1500 });
+  assert.equal((await handlers.payDues({ ...deps, body: { link } })).body.code, 'price_changed');
+  assert.equal(stripe.sessions.length, 0);
+  const confirmed = await handlers.payDues({ ...deps, body: { link, cents: 1500 } });
+  assert.equal(confirmed.status, 201);
+  assert.equal(stripe.sessions.length, 1);
+});
+
+test('payments: the SharePoint store marks only unique-column refusals as duplicates', async () => {
+  const reply = (status, body) => ({ ok: status < 300, status, headers: { get: () => null }, json: async () => body });
+  const answers = [];
+  const fetchImpl = async (url) => (String(url).includes('login.microsoftonline.com')
+    ? reply(200, { access_token: 't', expires_in: 3600 })
+    : answers.shift());
+  const graph = createGraphClient({ tenantId: 'x', clientId: 'y', clientSecret: 'z' }, fetchImpl, { wait: async () => {} });
+  const store = createMembershipStore(graph, { siteId: 's', paymentsListId: 'p' });
+  const attempt = async (status, body) => {
+    answers.push(reply(status, body));
+    try { await store.createPayment({ stripeSessionId: 'cs_1' }); } catch (error) { return error; }
+    return null;
+  };
+  assert.equal((await attempt(409, { error: { code: 'nameAlreadyExists', message: 'Conflict' } })).duplicate, true);
+  assert.equal((await attempt(400, { error: { code: 'invalidRequest', message: 'The list item could not be added or updated because duplicate values were found in the following field(s) in the list: [StripeSessionId].' } })).duplicate, true);
+  const other400 = await attempt(400, { error: { code: 'invalidRequest', message: 'Field Amount is not recognized' } });
+  assert.equal(other400.status, 400);
+  assert.equal(other400.duplicate, undefined);
+  const server = await attempt(500, { error: { code: 'generalException', message: 'duplicate key in cache' } });
+  assert.equal(server.status, 500);
+  assert.equal(server.duplicate, undefined);
+  assert.equal(await attempt(201, { id: '7' }), null);
 });
