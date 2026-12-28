@@ -53,11 +53,40 @@ async function whoAmI({ store, principal, now }) {
   return { status: 200, body: { email: principal.email, allowed: !no } };
 }
 
-/** One paid item line as the desk shows it: handed out (PickedUp) and when. */
+/** One paid item line as the desk shows it: handed out (PickedUp), when, and by which volunteer. */
 const itemLine = (row) => ({
   id: row.id, label: row.label, itemId: row.itemId, option: row.option || '', quantity: row.quantity,
   pickedUp: Boolean(row.pickedUp), pickedUpAt: row.pickedUp ? row.pickedUpAt || row.changedAt || null : null,
+  pickedUpBy: row.pickedUp ? row.pickedUpBy || null : null,
 });
+
+const ACTIVITY_DAYS = 7;
+const SUMMARY = {
+  checkedIn: (e) => `${e.person} checked in`,
+  checkInUndone: (e) => `Check-in undone: ${e.person}`,
+  itemHandedOut: (e) => `${e.item} handed out`,
+  itemUndone: (e) => `Hand-out undone: ${e.item}`,
+  itemsGiven: (e) => `Items given: ${e.person}`,
+  itemsUndone: (e) => `Items given undone: ${e.person}`,
+};
+
+/**
+ * One row in the Check-in log (who, what, when), after the change is saved. Never stops the save:
+ * a log that can't be written leaves the check-in or hand-out as it is.
+ */
+const LOG_WAIT_MS = 3000;
+async function record(store, entry, log = () => {}, waitMs = LOG_WAIT_MS) {
+  if (!store.appendCheckinLog) return;
+  let timer;
+  // The save is answered within waitMs even if SharePoint is slow: the write goes on meanwhile.
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), waitMs); });
+  const write = store.appendCheckinLog({ ...entry, summary: SUMMARY[entry.action](entry) })
+    .catch((error) => log(`check-in log not written (${entry.action} ${entry.orderNumber}): ${error.message}`));
+  if (await Promise.race([write.then(() => 'done'), late]) === 'late') {
+    log(`check-in log slow (${entry.action} ${entry.orderNumber}): answered before it finished`);
+  }
+  clearTimeout(timer);
+}
 
 const firstPerson = (people) => people.reduce((a, p) => (!a || Number(p.position) < Number(a.position) ? p : a), null);
 
@@ -132,7 +161,7 @@ async function listAttendees({ store, principal, number = '', now }) {
 }
 
 /** POST /api/checkin/attendees/{id} with { checkedIn?: boolean, itemsGiven?: boolean }. */
-async function updateAttendee({ store, principal, id, body, now = Date.now() }) {
+async function updateAttendee({ store, principal, id, body, now = Date.now(), log }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   if (!/^[A-Za-z0-9-]{1,40}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
@@ -164,16 +193,36 @@ async function updateAttendee({ store, principal, id, body, now = Date.now() }) 
       ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email }
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
   }
+  let linesChanged = 0;
   if (wantsItems) {
     // Every line follows, even when the flag already says so (some lines handed out, flag still
     // off): an app version from before item-by-item hand-out.
     const lines = (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven);
-    for (const line of lines) {
-      // eslint-disable-next-line no-await-in-loop
-      await store.setItemPickedUp(line.id, body.itemsGiven);
+    try {
+      for (const line of lines) {
+        // eslint-disable-next-line no-await-in-loop
+        await store.setItemPickedUp(line.id, body.itemsGiven, principal.email);
+        linesChanged += 1;
+      }
+    } catch (error) {
+      // The lines saved before the failure keep their trace; the ones that failed get none.
+      for (const line of lines.slice(0, linesChanged)) {
+        // eslint-disable-next-line no-await-in-loop
+        await record(store, {
+          at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '',
+          item: `${line.quantity} × ${line.label}`, action: body.itemsGiven ? 'itemHandedOut' : 'itemUndone',
+        }, log);
+      }
+      throw error;
     }
   }
   if (Object.keys(patch).length) await store.updateCheckin(id, patch);
+  const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
+  if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log);
+  // Logged when the flag or any line changed: lines can change with the flag already as asked.
+  if (wantsItems && (patch.itemsGiven !== undefined || linesChanged)) {
+    await record(store, { ...entry, action: body.itemsGiven ? 'itemsGiven' : 'itemsUndone', item: patch.itemsToHandOut || person.itemsToHandOut || '' }, log);
+  }
   if (wantsItems) {
     // A line saved meanwhile by another volunteer wins: the flag ends on what the lines say.
     const synced = await syncItemsSummary(store, person.orderNumber, principal, at);
@@ -183,7 +232,7 @@ async function updateAttendee({ store, principal, id, body, now = Date.now() }) 
 }
 
 /** POST /api/checkin/items/{id} with { pickedUp: boolean }: one item line handed out, or not. */
-async function updateItemLine({ store, principal, id, body, now = Date.now() }) {
+async function updateItemLine({ store, principal, id, body, now = Date.now(), log }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   if (!/^[0-9]{1,12}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
@@ -192,7 +241,14 @@ async function updateItemLine({ store, principal, id, body, now = Date.now() }) 
   const order = line && line.status === 'paid' && await store.getOrder(line.orderNumber);
   if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
   // Asking for the state already saved changes nothing: the first hand-out time is kept.
-  const saved = Boolean(line.pickedUp) === body.pickedUp ? line : await store.setItemPickedUp(id, body.pickedUp);
+  const changed = Boolean(line.pickedUp) !== body.pickedUp;
+  const saved = changed ? await store.setItemPickedUp(id, body.pickedUp, principal.email) : line;
+  if (changed) {
+    await record(store, {
+      at: new Date(now).toISOString(), by: principal.email, orderNumber: line.orderNumber, person: line.payerName || '',
+      item: `${line.quantity} × ${line.label}`, action: body.pickedUp ? 'itemHandedOut' : 'itemUndone',
+    }, log);
+  }
   // The hand-out is saved: a failure keeping the registration's "items given" in step doesn't undo
   // it on screen (the next save or list read puts the summary right).
   let attendee = null;
@@ -204,8 +260,26 @@ async function updateItemLine({ store, principal, id, body, now = Date.now() }) 
   return { status: 200, body: { line: itemLine(saved), attendee } };
 }
 
+/**
+ * GET /api/checkin/activity[?mine=1]: the last days' log, newest first (Activity screen); mine: only
+ * the signed-in volunteer's, chosen before the limit. truncated: more than ACTIVITY_MAX rows, the
+ * newest shown. available is false while the Check-in log list isn't set up.
+ */
+const ACTIVITY_MAX = 1000;
+async function listActivity({ store, principal, mine = false, now = Date.now() }) {
+  const no = await refuse({ store, principal, now });
+  if (no) return no;
+  const since = new Date(now - ACTIVITY_DAYS * 86400 * 1000).toISOString();
+  const rows = store.listCheckinLog ? await store.listCheckinLog(since) : null;
+  if (!rows) return { status: 200, body: { available: false, activity: [], truncated: false } };
+  const wanted = mine ? rows.filter((r) => String(r.by || '').toLowerCase() === principal.email) : rows;
+  const activity = wanted.slice(0, ACTIVITY_MAX).map(({ id, at, by, action, orderNumber, person, item }) => ({ id, at, by, action, orderNumber, person, item }));
+  return { status: 200, body: { available: true, activity, truncated: wanted.length > ACTIVITY_MAX } };
+}
+
 const clearVolunteerCache = (store) => volunteerCache.delete(store);
 
 module.exports = {
-  principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, updateItemLine, clearVolunteerCache, VOLUNTEER_SETTING,
+  record,
+  principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, updateItemLine, listActivity, clearVolunteerCache, VOLUNTEER_SETTING,
 };

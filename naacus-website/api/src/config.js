@@ -23,6 +23,8 @@ function loadConfig(env = process.env) {
     siteId: env.SHAREPOINT_SITE_ID || '',
   };
   Object.entries(LIST_SETTINGS).forEach(([key, name]) => { graph[key] = env[name] || ''; });
+  // Optional: the check-in desk's log of who did what (Activity). Without it the desk still works.
+  graph.checkinLogListId = env.SHAREPOINT_CHECKIN_LOG_LIST_ID || '';
   return {
     enabled: env.REGISTRATION_ENABLED === 'true',
     siteUrl: (env.SITE_URL || 'https://www.naacus.org').replace(/\/$/, ''),

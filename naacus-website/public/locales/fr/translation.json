@@ -740,7 +740,8 @@
       "diet": "Régime ou allergie",
       "checkedIn": "Arrivée",
       "items": "Articles à remettre",
-      "itemsGiven": "Articles remis"
+      "itemsGiven": "Articles remis",
+      "by": "Par"
     },
     "scan": "Scanner un code",
     "scanNext": "Scanner le code suivant",
@@ -786,7 +787,29 @@
       "total": "Total"
     },
     "whoOwed": "À remettre : {{item}} ({{count}})",
-    "linesGiven": "{{given}} sur {{count}} remis"
+    "linesGiven": "{{given}} sur {{count}} remis",
+    "nav": {
+      "label": "Sections de l’accueil",
+      "desk": "Accueil",
+      "arrivals": "Arrivées",
+      "items": "Articles",
+      "activity": "Activité"
+    },
+    "backToArrivals": "Retour aux arrivées",
+    "activity": {
+      "all": "Tout le monde",
+      "mine": "Moi seulement",
+      "checkedIn": "Arrivée : {{person}}",
+      "checkInUndone": "Arrivée annulée : {{person}}",
+      "itemHandedOut": "Remis : {{item}}",
+      "itemUndone": "Remise annulée : {{item}}",
+      "itemsGiven": "Articles remis : {{person}}",
+      "itemsUndone": "Remise des articles annulée : {{person}}",
+      "empty": "Aucune arrivée ni remise ces 7 derniers jours.",
+      "notSetUp": "Le journal d’activité n’est pas encore en place. Les arrivées et les remises sont bien enregistrées, avec le nom du bénévole.",
+      "kept": "Chaque interrupteur activé ou désactivé est gardé ici, avec qui l’a fait et quand, y compris les changements annulés.",
+      "truncated": "Les {{count}} derniers changements sont affichés."
+    }
   },
   "events": {
     "upcomingEvents": "Événements à Venir",

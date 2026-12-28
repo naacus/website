@@ -40,6 +40,13 @@ export async function saveAttendee(id, patch) {
   return body.attendee;
 }
 
+/** The Check-in log, newest first: { available, activity } (available false: the list isn't set up). */
+export async function fetchActivity(mine = false) {
+  const { status, body } = await call(`/api/checkin/activity${mine ? '?mine=1' : ''}`);
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
+  return { available: body.available !== false, activity: body.activity || [], truncated: Boolean(body.truncated) };
+}
+
 /** One item line handed out (or not): returns { line, attendee } (the first person, with all lines). */
 export async function saveItemLine(id, pickedUp) {
   const { status, body } = await call(`/api/checkin/items/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pickedUp }) });

@@ -199,6 +199,22 @@ const LISTS = [
       { name: 'Status', type: 'choice', choices: ['held', 'paid', 'refunded', 'cancelled'], indexed: true },
       { name: 'PickedUp', type: 'boolean' },
       { name: 'PickedUpAt', type: 'datetime', displayName: 'Picked up at', description: 'Written by the check-in desk.' },
+      { name: 'PickedUpBy', type: 'text', displayName: 'Picked up by', description: 'The volunteer who handed it out (their sign-in).' },
+    ],
+  },
+  {
+    key: 'checkinLog',
+    displayName: 'Check-in log',
+    description: 'One row for every switch turned on or off at the check-in desk: who, what and when. Written by naacus.org; never changed afterwards.',
+    title: 'What happened',
+    editedBy: 'site',
+    columns: [
+      { name: 'At', type: 'datetime', indexed: true },
+      t('By', { indexed: true }),
+      { name: 'Action', type: 'choice', choices: ['checkedIn', 'checkInUndone', 'itemHandedOut', 'itemUndone', 'itemsGiven', 'itemsUndone'] },
+      t('OrderNumber', { indexed: true }),
+      t('Person'),
+      t('Item'),
     ],
   },
 ];
