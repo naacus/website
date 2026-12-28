@@ -267,7 +267,10 @@ function PayDues({ link }) {
     let live = true;
     fetchDues(link)
       .then((data) => { if (live) setState({ phase: 'ready', data }); })
-      .catch((error) => { if (live) setState({ phase: error.status === 404 ? 'expired' : 'error' }); });
+      .catch((error) => {
+        if (!live) return;
+        setState({ phase: error.code === 'already_paid' ? 'paid' : error.status === 404 ? 'expired' : 'error' });
+      });
     return () => { live = false; };
   }, [link]);
 
@@ -320,6 +323,12 @@ function PayDues({ link }) {
               {data.testMode && <p className={styles.test} role="note"><b>{t('membership.join.testNotice.title')}</b> {t('membership.join.testNotice.text')}</p>}
             </div>
           </>
+        )}
+        {phase === 'paid' && (
+          <div className={styles.head}>
+            <Title focusKey="paid">{t('membership.dues.renewTitle')}</Title>
+            <p className={styles.lede}>{t('membership.dues.alreadyPaid')}</p>
+          </div>
         )}
         {(phase === 'expired' || phase === 'error') && (
           <div className={styles.head}>

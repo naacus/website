@@ -446,12 +446,13 @@ async function renewalFor(store, member, now) {
 }
 
 /** GET /api/membership/dues?link=…: what the renewal page shows. */
-async function getDues({ store, token, now = new Date(), testMode = false }) {
+async function getDues({ stripe, store, token, now = new Date(), testMode = false, log = () => {} }) {
   if (!store) return { status: 503, body: { code: 'unavailable' } };
   const member = await memberFromLink(store, token, now);
   if (!member) return LINK_GONE;
   const plan = await renewalFor(store, member, now);
-  if (!plan) return LINK_GONE;
+  // No dues any more: an earlier page is settled here too, as the Pay button that would do it is gone.
+  if (!plan) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
   return {
     status: 200,
     body: {
@@ -487,23 +488,51 @@ async function closeAttempt(stripe, member, attempt) {
  * No dues to pay any more (the committee cleared the amount): a payment already made is recorded,
  * and a page still open is closed, so nothing stays payable. Returns a reply, or null.
  */
-async function settleWithoutPlan({ stripe, store, member, now, testMode, log }) {
+const unknownToStripe = (error) => error?.code === 'resource_missing' || error?.raw?.code === 'resource_missing';
+
+async function settleWithoutPlan({ stripe, store, member, now, testMode, log = () => {} }) {
   const id = member.stripeSessionId || '';
   if (!id) return null;
+  if (!stripe) return UNAVAILABLE;
+  const reserved = /^pending:([^|]+)\|/.exec(id);
+  if (reserved) {
+    // Another request may still be opening a page: wait until it has finished or gone stale.
+    if (minutesSince(reserved[1], now) < RESERVE_MINUTES) return UNAVAILABLE;
+    try {
+      await closeAttempt(stripe, member, id);
+      const fresh = await store.findMember(member.number);
+      if (fresh?.stripeSessionId === id) await store.updateMember(fresh.id, { stripeSessionId: null }, fresh.etag);
+    } catch (error) {
+      log(`dues: earlier attempt for ${member.number} not closed: ${error.message}`);
+      return UNAVAILABLE;
+    }
+    return null;
+  }
+  let previous;
   try {
-    const reserved = /^pending:([^|]+)\|/.exec(id);
-    if (reserved) {
-      if (minutesSince(reserved[1], now) >= RESERVE_MINUTES) await closeAttempt(stripe, member, id);
-      return null;
-    }
-    const previous = await stripe.checkout.sessions.retrieve(id);
-    if (settled(previous) && previous.metadata?.purpose === 'dues' && !(await store.findPayment(previous.id))?.memberUpdatedAt) {
-      await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
-      return { status: 409, body: { code: 'already_paid' } };
-    }
-    if (previous?.status === 'open') await stripe.checkout.sessions.expire(previous.id);
+    previous = await stripe.checkout.sessions.retrieve(id);
   } catch (error) {
-    log(`dues: earlier session for ${member.number} not closed: ${error.message}`);
+    // Only a session Stripe doesn't know is no session; otherwise it may still be payable.
+    if (unknownToStripe(error)) return null;
+    log(`dues: earlier session for ${member.number} unreadable: ${error.message}`);
+    return UNAVAILABLE;
+  }
+  if (settled(previous) && previous.metadata?.purpose === 'dues' && !(await store.findPayment(previous.id))?.memberUpdatedAt) {
+    try {
+      await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log });
+    } catch (error) {
+      log(`dues: payment ${previous.id} for ${member.number} not recorded yet: ${error.message}`);
+      return UNAVAILABLE;
+    }
+    return { status: 409, body: { code: 'already_paid' } };
+  }
+  if (previous?.status === 'open') {
+    try {
+      await stripe.checkout.sessions.expire(previous.id);
+    } catch (error) {
+      log(`dues: earlier session for ${member.number} not closed: ${error.message}`);
+      return UNAVAILABLE;
+    }
   }
   return null;
 }
@@ -540,7 +569,7 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     } catch (error) {
       // A session Stripe doesn't know (made with the test keys before going live) is no session.
       // Anything else leaves it unknown whether it is open or paid: never open a second one blind.
-      if (error?.code !== 'resource_missing' && error?.raw?.code !== 'resource_missing') {
+      if (!unknownToStripe(error)) {
         log(`dues: earlier session for ${member.number} unreadable: ${error.message}`);
         return UNAVAILABLE;
       }
@@ -618,6 +647,14 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   try {
     const fresh = await store.findMember(member.number);
     if (fresh?.stripeSessionId !== attempt) throw Object.assign(new Error('reservation taken over'), { conflict: true });
+    // The dues may have changed while Stripe made the page: a page at an old quote is never handed out.
+    const latest = await renewalFor(store, fresh, now);
+    if (!latest || latest.cents !== plan.cents || latest.periodThrough !== plan.periodThrough) {
+      await stripe.checkout.sessions.expire(session.id);
+      await store.updateMember(fresh.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null }, fresh.etag).catch(() => {});
+      log(`dues: quote for ${member.number} changed while opening the page; closed`);
+      return latest ? { status: 409, body: { code: 'price_changed', cents: latest.cents, newThrough: latest.periodThrough } } : LINK_GONE;
+    }
     await store.updateMember(fresh.id, { stripeSessionId: session.id }, fresh.etag);
   } catch (error) {
     log(`dues: session for ${member.number} not saved, closed: ${error.message}`);

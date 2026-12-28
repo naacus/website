@@ -1025,3 +1025,69 @@ test('dues: when the committee clears the dues, a payment already made is still 
   assert.equal(again.status, 409);
   assert.equal(again.body.code, 'already_paid');
 });
+
+test('dues cleared: a young reservation answers "try again"; a stale one is closed and released', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const row = store.tables.members[0];
+  row.stripeSessionId = `pending:${NOW.toISOString()}|abcd`;
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 503);
+  // Opened by that attempt before its answer was lost.
+  stripe.sessions.push({ id: 'cs_lost', status: 'open', client_reference_id: ACTIVE.number, metadata: { attempt: 'abcd', purpose: 'dues' } });
+  const later = new Date(NOW.getTime() + 10 * 60 * 1000);
+  const res = await handlers.payDues({ ...deps, now: later, body: { link, cents: 0, through: '' } });
+  assert.equal(res.status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, null);
+});
+
+test('dues cleared: Stripe unreachable or a payment not recorded answers "try again", not "link expired"', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  const realRetrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('timeout'), { code: 'api_connection_error' }); };
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 503);
+  assert.equal(stripe.sessions[0].status, 'open');
+  stripe.checkout.sessions.retrieve = realRetrieve;
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  const realUpdate = store.updateMember.bind(store);
+  store.updateMember = async () => { throw new Error('SharePoint 503'); };
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 503);
+  store.updateMember = realUpdate;
+  const ok = await m.getDues({ ...deps, token: link });
+  assert.equal(ok.status, 409);
+  assert.equal(ok.body.code, 'already_paid');
+});
+
+test('dues: reloading the page after the dues were cleared closes a page still open', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0;
+  assert.equal((await m.getDues({ ...deps, token: link })).status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+});
+
+test('dues: a quote changed while Stripe made the page closes that page and says so', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  const realCreate = stripe.checkout.sessions.create;
+  stripe.checkout.sessions.create = async (params) => {
+    store.tables.fees.find((f) => f.type === 'Individual').annualDues = 0; // cleared meanwhile
+    return realCreate(params);
+  };
+  const res = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(res.status, 404);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(store.tables.members[0].stripeSessionId, null);
+});
