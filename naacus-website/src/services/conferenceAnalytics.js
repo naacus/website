@@ -21,6 +21,17 @@ export const trackFormStart = (placement) => sendToGoogleAnalytics('conference_f
 export const trackFormError = (placement, reason) => sendToGoogleAnalytics('conference_form_error', { placement, reason });
 
 const stored = (fn) => { try { return fn(window.localStorage); } catch { return null; } };
+const accepted = () => stored((s) => s.getItem('cookieConsent')) === 'accepted';
+
+/** After Accept: a conversion already counted on this page is remembered, without sending it again. */
+export function persistSignupMarker() {
+  if (countedThisPage) stored((s) => s.setItem(SIGNED_UP, '1'));
+}
+
+/** After Reject: the marker is removed from the browser; this page still won't count twice. */
+export function forgetSignupMarker() {
+  stored((s) => s.removeItem(SIGNED_UP));
+}
 
 /**
  * Returns true when the conversion was sent (first confirmed sign-up in this browser).
@@ -37,9 +48,9 @@ export function trackSignup(placement, language) {
     sendToGoogleAnalytics('conference_updates_signup', { placement, language });
     return true;
   }
-  if (countedThisPage || stored((s) => s.getItem(SIGNED_UP)) === '1') return false;
+  if (countedThisPage || (accepted() && stored((s) => s.getItem(SIGNED_UP)) === '1')) return false;
   countedThisPage = true;
-  if (stored((s) => s.getItem('cookieConsent')) === 'accepted') stored((s) => s.setItem(SIGNED_UP, '1'));
+  if (accepted()) stored((s) => s.setItem(SIGNED_UP, '1'));
   sendToGoogleAnalytics('conference_updates_signup', { placement, language });
   return true;
 }

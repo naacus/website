@@ -142,12 +142,21 @@ async function main() {
   const at = process.argv.indexOf('--usccb');
   const usccb = readUsccb(at > 0 ? process.argv[at + 1] : '');
   const wikidata = await readWikidata();
-  const byKey = new Map(wikidata.map((w) => [key(w.name), w]));
+  // Names that only differ by their state ("Springfield in Illinois", "Springfield, Massachusetts")
+  // share a short key: those are matched on the full name with the state kept.
+  const fullKey = (name) => key(name.replace(/,/g, ' ').replace(/\bin\b/gi, ' ').replace(/(alabama|california|florida|illinois|louisiana|maine|massachusetts|texas|virgin islands)/gi, 'zz$1'));
+  const count = (names) => names.reduce((m, n) => m.set(key(n), (m.get(key(n)) || 0) + 1), new Map());
+  const usccbCount = count(usccb.map((d) => d.name));
+  const wikiCount = count(wikidata.map((w) => w.name));
+  const ambiguous = (name) => usccbCount.get(key(name)) > 1 || wikiCount.get(key(name)) > 1;
+  const byKey = new Map(wikidata.filter((w) => !ambiguous(w.name)).map((w) => [key(w.name), w]));
+  const byFullKey = new Map(wikidata.map((w) => [fullKey(w.name), w]));
   const used = new Set();
   const notInWikidata = [];
 
   const list = usccb.map(({ name, state }) => {
-    const w = SAME[name] ? wikidata.find((x) => x.id === SAME[name]) : byKey.get(key(name));
+    const w = SAME[name] ? wikidata.find((x) => x.id === SAME[name])
+      : ambiguous(name) ? byFullKey.get(fullKey(name)) : byKey.get(key(name));
     if (w) used.add(w.id); else notInWikidata.push(name);
     const eastern = /eparchy/i.test(name);
     const entry = {

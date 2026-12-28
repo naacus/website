@@ -71,7 +71,8 @@ export function captureAttribution({ search = window.location.search, referrer =
   const campaign = Object.keys(utm).length > 0 || adClick;
   const current = { at: now, utm, adClick, channel: channelFor({ utm, adClick, referrer: ref }) };
   let kept = null;
-  try { kept = read(storage, now); } catch { kept = null; }
+  // Saved labels are used only while cookies are accepted (a withdrawal clears them too).
+  if (persist) { try { kept = read(storage, now); } catch { kept = null; } }
   // A campaign landing replaces a plain visit, never the other way round.
   const keep = kept && (!campaign || Object.keys(kept.utm || {}).length || kept.adClick) ? kept : current;
   if (keep === current && storage && persist) {
@@ -88,10 +89,16 @@ export function persistAttribution({ storage = sessionStore() } = {}) {
   try { storage.setItem(STORAGE_NAME, JSON.stringify(a)); } catch { /* storage blocked */ }
 }
 
+/** After Reject (also from the footer's cookie settings): removes saved labels; memory stays for this page. */
+export function forgetAttribution({ storage = sessionStore() } = {}) {
+  if (!storage) return;
+  try { storage.removeItem(STORAGE_NAME); } catch { /* storage blocked */ }
+}
+
 /** What is sent with a sign-up, in the server's field names. */
 export function attributionForSignup({ storage = sessionStore(), now = Date.now() } = {}) {
   let a = typeof window !== 'undefined' ? window.naacusAttribution : null;
-  if (!a) {
+  if (!a && consented()) {
     try { a = read(storage, now); } catch { a = null; }
   }
   if (!a) return undefined;

@@ -11,7 +11,10 @@ const hasGtag = () => typeof window !== 'undefined' && typeof window?.gtag === '
  * Initialize Google Analytics
  * Call this once on app startup
  */
+let initialized = false;
 export const initializeGoogleAnalytics = () => {
+  // Once per page: at startup when cookies were accepted before, or at the first Accept.
+  if (initialized) return;
   if (!hasGtag()) {
     if (process.env.NODE_ENV === 'development') {
       console.warn('⚠️ Google Analytics not initialized: gtag missing');
@@ -19,6 +22,7 @@ export const initializeGoogleAnalytics = () => {
     return;
   }
 
+  initialized = true;
   // Set default user properties
   setDefaultUserProperties();
 

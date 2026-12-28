@@ -9,7 +9,9 @@ import {
   Text,
 } from '@fluentui/react-components';
 import { themeTokens } from '../config/theme';
-import { persistAttribution } from '../services/attribution';
+import { forgetAttribution, persistAttribution } from '../services/attribution';
+import { forgetSignupMarker, persistSignupMarker } from '../services/conferenceAnalytics';
+import { initializeGoogleAnalytics } from '../services/googleAnalyticsService';
 
 const useStyles = makeStyles({
   cookieBanner: {
@@ -91,13 +93,17 @@ function CookieConsent() {
   const handleAccept = () => {
     localStorage.setItem('cookieConsent', 'accepted');
     updateAnalyticsConsent(true);
+    initializeGoogleAnalytics();
     persistAttribution();
+    persistSignupMarker();
     setShowBanner(false);
   };
 
   const handleReject = () => {
     localStorage.setItem('cookieConsent', 'rejected');
     updateAnalyticsConsent(false);
+    forgetAttribution();
+    forgetSignupMarker();
     setShowBanner(false);
   };
 

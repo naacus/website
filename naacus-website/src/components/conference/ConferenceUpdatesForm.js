@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, Field } from '../ui';
+import { colors } from '../../config/theme';
 import { subscribe, saveProfile } from '../../services/newsletterApi';
 import { attributionForSignup } from '../../services/attribution';
 import { trackFormError, trackFormStart, trackGetUpdatesClick, trackSignup } from '../../services/conferenceAnalytics';
@@ -34,6 +35,8 @@ US_STATES.forEach(([code, name]) => { STATE_NAMES[code] = name; });
 
 const focusRing = { outline: '3px solid var(--blue-500)', outlineOffset: '2px' };
 const useStyles = makeStyles({
+  // The sun button's white focus ring would vanish on the light bands.
+  submitOnLight: { '&:focus-visible': { outline: `3px solid ${colors.primary.darkest}`, outlineOffset: '2px' } },
   form: { display: 'flex', flexDirection: 'column', ...shorthands.gap('12px'), minWidth: 0 },
   label: { fontSize: '15px', fontWeight: 600, color: 'var(--ink-strong)' },
   labelDark: { color: '#ffffff' },
@@ -422,7 +425,7 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
           aria-invalid={error?.reason === 'invalid_email' ? 'true' : undefined}
           aria-describedby={error ? `${errorId} ${consentId}` : consentId}
         />
-        <Button variant="sun" size="lg" type="submit" disabled={sending} onClick={() => trackGetUpdatesClick(placement)}>
+        <Button variant="sun" size="lg" type="submit" className={dark ? undefined : styles.submitOnLight} disabled={sending} onClick={() => trackGetUpdatesClick(placement)}>
           {sending ? <><span className={styles.spinner} aria-hidden="true" />{t('conferenceUpdates.saving')}</> : t('conferenceUpdates.submit')}
         </Button>
       </div>

@@ -1,12 +1,12 @@
-import { resetSignupCount, trackSignup } from './conferenceAnalytics';
-import { attributionForSignup, captureAttribution, channelFor, persistAttribution } from './attribution';
+import { forgetSignupMarker, persistSignupMarker, resetSignupCount, trackSignup } from './conferenceAnalytics';
+import { attributionForSignup, captureAttribution, channelFor, forgetAttribution, persistAttribution } from './attribution';
 import { sendToGoogleAnalytics } from './googleAnalyticsService';
 
 jest.mock('./googleAnalyticsService', () => ({ sendToGoogleAnalytics: jest.fn() }));
 
 const memoryStorage = () => {
   const data = {};
-  return { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, data };
+  return { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; }, data };
 };
 
 describe('conference_updates_signup', () => {
@@ -24,6 +24,24 @@ describe('conference_updates_signup', () => {
     window.naacusAnalytics.debug = true;
     expect(trackSignup('hero', 'en')).toBe(true);
     expect(trackSignup('hero', 'fr')).toBe(true);
+    expect(window.localStorage.getItem('naacus27-updates-signup')).toBeNull();
+  });
+
+  test('sign-up before the cookie choice, then Accept, then reload: counted once', () => {
+    window.localStorage.removeItem('cookieConsent');
+    expect(trackSignup('hero', 'en')).toBe(true);
+    expect(window.localStorage.getItem('naacus27-updates-signup')).toBeNull();
+    window.localStorage.setItem('cookieConsent', 'accepted');
+    persistSignupMarker();
+    expect(sendToGoogleAnalytics).toHaveBeenCalledTimes(1);
+    resetSignupCount(); // a new page load
+    expect(trackSignup('hero', 'en')).toBe(false);
+  });
+
+  test('withdrawing consent removes the marker', () => {
+    trackSignup('hero', 'en');
+    window.localStorage.setItem('cookieConsent', 'rejected');
+    forgetSignupMarker();
     expect(window.localStorage.getItem('naacus27-updates-signup')).toBeNull();
   });
 
@@ -85,6 +103,15 @@ describe('attribution', () => {
     persistAttribution({ storage });
     delete window.naacusAttribution;
     expect(attributionForSignup({ storage, now: 2 }).channel).toBe('Google Ads');
+  });
+
+  test('after a withdrawal, saved labels are removed and not read back', () => {
+    const storage = memoryStorage();
+    captureAttribution({ search: '?utm_source=google&utm_medium=cpc', referrer: '', storage, now: 1, persist: true });
+    forgetAttribution({ storage });
+    expect(storage.data).toEqual({});
+    storage.setItem('naacus27-attribution', JSON.stringify({ at: 1, utm: { source: 'old' }, adClick: false, channel: 'Referral' }));
+    expect(captureAttribution({ search: '', referrer: '', storage, now: 2, persist: false }).channel).toBe('Direct');
   });
 
   test('a look-alike host is not treated as naacus.org', () => {

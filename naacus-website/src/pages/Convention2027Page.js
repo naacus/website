@@ -455,8 +455,9 @@ const TRAVEL_ICONS = {
 // Sections of the page, in order, for the "On this page" bar.
 const SHOW_VENUE = Boolean(featureFlags.showConvention2027Venue && convention2027.venue);
 const SPEAKERS = featureFlags.showConvention2027Speakers && Array.isArray(convention2027.speakers) ? convention2027.speakers : [];
+const SHOW_FAQ = Boolean(featureFlags.showConvention2027Faq);
 const STAYS = featureFlags.showConvention2027Stay && Array.isArray(convention2027.accommodation) ? convention2027.accommodation : [];
-const SECTIONS = ['why', 'programme', SPEAKERS.length && 'speakers', SHOW_VENUE && 'venue', 'registration', STAYS.length && 'stay', 'map', 'travel', 'faq'].filter(Boolean);
+const SECTIONS = ['why', 'programme', SPEAKERS.length && 'speakers', SHOW_VENUE && 'venue', 'registration', STAYS.length && 'stay', 'map', 'travel', SHOW_FAQ && 'faq'].filter(Boolean);
 const FACT_ICONS = {
   when: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   where: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></>,
@@ -524,7 +525,7 @@ function Convention2027Page() {
         acceptedAnswer: { '@type': 'Answer', text: faqAnswer(key) },
       })),
     };
-    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description }), faqLd]);
+    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description }), ...(SHOW_FAQ ? [faqLd] : [])]);
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();
@@ -1036,7 +1037,7 @@ function Convention2027Page() {
         </div>
       </section>
 
-      <section id={FAQ_ID} className={mergeClasses(styles.faq, styles.anchor)} aria-labelledby="convention-faq-title">
+      {SHOW_FAQ && <section id={FAQ_ID} className={mergeClasses(styles.faq, styles.anchor)} aria-labelledby="convention-faq-title">
         <div className={styles.faqGrid}>
           <div className={styles.head}>
             <Eyebrow as="span">{t('convention2027Page.faq.eyebrow')}</Eyebrow>
@@ -1057,7 +1058,7 @@ function Convention2027Page() {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       <section className={styles.bandDark} aria-labelledby="convention-final-title">
         <div className={styles.bandGrid}>
