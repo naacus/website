@@ -983,3 +983,19 @@ test('dues: a payment made at the old amount is recorded, not refused as a chang
   assert.equal(again.body.code, 'already_paid');
   assert.equal(stripe.sessions.length, 1);
 });
+
+test('dues: a changed price closes the page opened at the old price, even when the request is refused', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(stripe.sessions[0].status, 'open');
+  // The committee raises the dues; the member presses Pay again on the page showing the old amount.
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'price_changed');
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions.length, 1);
+});

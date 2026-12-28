@@ -531,14 +531,15 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
       return { status: 409, body: { code: 'already_paid' } };
     }
-    if (quoteChanged) return priceChanged;
-    // Reused only at today's amount: dues the committee changed since close the old page (below).
+    // Reused only at today's amount: dues the committee changed since close the old page (below),
+    // even when the request itself is refused for a stale quote, so no old-price page stays payable.
     const previousCents = previous?.amount_total ?? (previous?.line_items || []).reduce((n, l) => n + (l.price_data?.unit_amount || 0) * (l.quantity || 1), 0);
-    if (previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough
-      && previousCents === plan.cents && previous.url) {
+    const reusable = previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough
+      && previousCents === plan.cents && previous.url;
+    if (reusable && !quoteChanged) {
       return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
     }
-    if (previous?.status === 'open') {
+    if (previous?.status === 'open' && !reusable) {
       try {
         await stripe.checkout.sessions.expire(previous.id);
       } catch (error) {
