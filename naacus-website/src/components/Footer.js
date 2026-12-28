@@ -8,6 +8,7 @@ import { updateLanguageProperty } from '../services/googleAnalyticsService';
 import { SocialLinks, Weave } from './ui';
 import NewsletterSignup from './newsletter/NewsletterSignup';
 import { isModifiedClick } from '../utils/linkClicks';
+import { PHOTO_CREDIT_URL } from '../data/naacus2025Photos';
 
 const focus = {
   ':focus-visible': {
@@ -304,7 +305,10 @@ function Footer() {
 
         <p className={styles.org}>{t('footer.organization')}</p>
         <div className={styles.legal}>
-          <span>© {currentYear} NAACUS. {t('footer.rights')}</span>
+          <span>
+            © {currentYear} NAACUS. {t('footer.rights')}{' '}
+            <a href={PHOTO_CREDIT_URL} className={mergeClasses(styles.link, styles.small)} target="_blank" rel="noopener noreferrer">{t('photos2025.footerCredit')}</a>
+          </span>
           <span className={styles.legalLinks}>
             <a href="/privacy" className={mergeClasses(styles.link, styles.small)} onClick={(e) => { if (isModifiedClick(e)) return; e.preventDefault(); go('/privacy'); }}>
               {t('footer.privacyPolicy')}

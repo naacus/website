@@ -248,6 +248,7 @@ module.exports = function setupRegistrationMock(app) {
 
   const nl = (run) => async (req, res) => send(res, await run({ ...newsletterDeps, body: await readJson(req) }));
   app.post('/api/newsletter/subscribe', nl(newsletter.subscribe));
+  app.post('/api/newsletter/profile', nl(newsletter.saveProfile));
   app.post('/api/newsletter/resend', nl(newsletter.resend));
   app.post('/api/newsletter/confirm', nl(newsletter.confirm));
   app.post('/api/newsletter/preferences', nl(newsletter.savePreferences));

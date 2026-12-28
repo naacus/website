@@ -24,6 +24,7 @@ import { fetchMembershipFees, formatMoney, joinMembership } from '../services/me
 import { isPrerender } from '../utils/motion';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { fetchCountries, formatCountriesForDropdown } from '../services/countryService';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const useStyles = makeStyles({
   wrapper: {
@@ -392,8 +393,8 @@ function MembershipPage() {
         eyebrow: t('header.nav.membership'),
         title: t('membership.heroTitle'),
         lede: t('membership.subtitle'),
-        photo: '/images/hero/921e3ed.webp',
-        photoAlt: t('membership.heroPhotoAlt'),
+        photo: NAACUS_2025_PHOTOS.friendsDress.src,
+        photoAlt: t(NAACUS_2025_PHOTOS.friendsDress.altKey),
       }}
     >
       <div className={styles.container}>

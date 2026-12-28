@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Ministries from '../components/Ministries';
 import { CtaBand, PageHero } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 export default function FellowshipMinistriesPage() {
   const { t } = useTranslation();
@@ -19,8 +20,8 @@ export default function FellowshipMinistriesPage() {
         crumb={t('header.nav.ministries')}
         title={t('ministries.heroTitle')}
         lede={t('ministries.heroLede')}
-        photo="/images/hero/1ece201.webp"
-        photoAlt={t('ministries.heroPhotoAlt')}
+        photo={NAACUS_2025_PHOTOS.sisterDance.src}
+        photoAlt={t(NAACUS_2025_PHOTOS.sisterDance.altKey)}
       />
       <Ministries />
       <CtaBand

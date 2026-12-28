@@ -13,10 +13,11 @@ import { highlightText, getSearchQueryFromUrl } from '../utils/highlightUtils';
 import PageWrapper from './PageWrapper';
 import { Button, Card, Eyebrow } from './ui';
 import { isModifiedClick } from '../utils/linkClicks';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const DEFAULT_HERO_PHOTO = '/images/hero/1ece201.webp';
 const HERO_PHOTOS = {
-  women: '/images/hero/921e3ed.webp',
+  women: NAACUS_2025_PHOTOS.geleTable.src,
   youth: '/images/hero/2074c6e.webp',
   youngAdults: '/images/hero/2074c6e.webp',
   men: '/images/hero/0cddcc4.webp',

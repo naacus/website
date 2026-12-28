@@ -29,8 +29,7 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
     <title>NAACUS - National Association of African Catholics in the United States</title>
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0PWQTGEVJ6"></script>
+    <!-- Google Analytics (GA4), loaded below only on www.naacus.org, with Google Consent Mode -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -68,8 +67,33 @@
           history.replaceState({ naacusLookup: name, naacusData: value }, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
         } catch (e) { /* very old browser */ }
       })();
-      gtag('js', new Date());
-      gtag('config', 'G-0PWQTGEVJ6');
+      // GA4 with Consent Mode v2 (docs/adgrants/measurement.md). Only the live site sends data:
+      // local, preview and test copies send nothing, unless ?debug_analytics=1 is added for Tag
+      // Assistant and DebugView, and then marked as internal traffic. Nothing is stored in the
+      // browser until the visitor accepts cookies; before that Google receives cookie-free pings.
+      (function () {
+        var id = 'G-0PWQTGEVJ6';
+        var live = location.hostname === 'www.naacus.org' || location.hostname === 'naacus.org';
+        var debug = false;
+        try {
+          if (new URLSearchParams(location.search).get('debug_analytics') === '1') sessionStorage.setItem('naacusDebugAnalytics', '1');
+          debug = sessionStorage.getItem('naacusDebugAnalytics') === '1';
+        } catch (e) { /* storage blocked */ }
+        if (!live && !debug) return;
+        var granted = false;
+        try { granted = localStorage.getItem('cookieConsent') === 'accepted'; } catch (e) { /* storage blocked */ }
+        var storage = granted ? 'granted' : 'denied';
+        gtag('consent', 'default', { analytics_storage: storage, ad_storage: storage, ad_user_data: storage, ad_personalization: 'denied' });
+        // Keeps a Google Ads click attributed across pages without cookies, before consent.
+        gtag('set', 'url_passthrough', true);
+        window.naacusAnalytics = { id: id, debug: debug, live: live };
+        var tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+        document.head.appendChild(tag);
+        gtag('js', new Date());
+        gtag('config', id, debug || !live ? { debug_mode: true, traffic_type: 'internal' } : {});
+      })();
     </script>
   </head>
   <body>

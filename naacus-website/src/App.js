@@ -41,6 +41,23 @@ import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ChatWidget from './components/ChatWidget';
 import CookieConsent from './components/CookieConsent';
+import { captureAttribution } from './services/attribution';
+
+const SITE_ORIGIN = 'https://www.naacus.org';
+const DEFAULT_SHARE_IMAGE = { src: '/images/naacus-logo.jpg', width: 512, height: 512 };
+// Pages with their own share picture (WhatsApp, Facebook and search previews): 1200x630, under 300 KB.
+const ROUTE_SHARE_IMAGES = { '/2027': { src: '/images/share/naacus-2027.jpg', width: 1200, height: 630 } };
+
+/** Creates or updates one tag in <head>. */
+function setHeadTag(selector, tagName, attrs, valueAttr, value) {
+  let tag = document.head.querySelector(selector);
+  if (!tag) {
+    tag = document.createElement(tagName);
+    Object.entries(attrs).forEach(([k, v]) => tag.setAttribute(k, v));
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute(valueAttr, value);
+}
 
 const routeMetaKeys = {
   '/': 'meta.routes.home',
@@ -104,6 +121,19 @@ function AppContent() {
       document.head.appendChild(descriptionTag);
     }
     descriptionTag.setAttribute('content', currentMeta.description);
+
+    // Canonical address and share preview for every page (the live host, whatever host serves it).
+    const pageUrl = `${SITE_ORIGIN}${location.pathname === '/' ? '/' : location.pathname.replace(/\/$/, '')}`;
+    const share = ROUTE_SHARE_IMAGES[location.pathname] || DEFAULT_SHARE_IMAGE;
+    const shareImage = `${SITE_ORIGIN}${share.src}`;
+    if (!isNotFoundRoute) setHeadTag('link[rel="canonical"]', 'link', { rel: 'canonical' }, 'href', pageUrl);
+    setHeadTag('meta[property="og:title"]', 'meta', { property: 'og:title' }, 'content', currentMeta.title);
+    setHeadTag('meta[property="og:description"]', 'meta', { property: 'og:description' }, 'content', currentMeta.description);
+    setHeadTag('meta[property="og:url"]', 'meta', { property: 'og:url' }, 'content', pageUrl);
+    setHeadTag('meta[property="og:image"]', 'meta', { property: 'og:image' }, 'content', shareImage);
+    setHeadTag('meta[property="og:image:width"]', 'meta', { property: 'og:image:width' }, 'content', String(share.width));
+    setHeadTag('meta[property="og:image:height"]', 'meta', { property: 'og:image:height' }, 'content', String(share.height));
+    setHeadTag('meta[name="twitter:image"]', 'meta', { name: 'twitter:image' }, 'content', shareImage);
 
     trackRouteTelemetry(location.pathname, document.title || location.pathname);
 
@@ -181,18 +211,15 @@ function AppContent() {
 function App() {
   useEffect(() => {
     initializeTelemetry();
+    captureAttribution();
     setTelemetryAttributes({
       'app.name': 'naacus-website',
       'app.runtime': 'browser',
     });
 
-    // Only initialize Google Analytics if user has accepted cookies
-    const cookieConsent = localStorage.getItem('cookieConsent');
-    if (cookieConsent === 'accepted') {
-      initializeGoogleAnalytics();
-      // Ensure we send an initial page_view on first load
-      trackPageView(document.title || window.location.pathname);
-    }
+    // Page views and events follow the cookie choice through Consent Mode (public/index.html);
+    // the user properties below write to this browser's storage, so only after Accept.
+    if (localStorage.getItem('cookieConsent') === 'accepted') initializeGoogleAnalytics();
 
     // Track page refresh/reload
     const navigationEntries = performance.getEntriesByType('navigation');

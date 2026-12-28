@@ -233,7 +233,9 @@
         "travel": "Transport",
         "venue": "Lieu",
         "speakers": "Intervenants",
-        "stay": "Où loger"
+        "stay": "Où loger",
+        "why": "Pourquoi venir",
+        "faq": "FAQ"
       },
       "mapEyebrow": "Plan de la conférence",
       "venue": {
@@ -301,6 +303,72 @@
         "note": "Séjournez là où se tient la conférence."
       },
       "booking": "Les tarifs et la réservation sont communiqués à l’ouverture des inscriptions."
+    },
+    "campaign": {
+      "formTitle": "Soyez les premiers informés de l’ouverture des inscriptions",
+      "whyEyebrow": "Pourquoi venir",
+      "whyTitle": "Quatre jours pour prier, apprendre et célébrer, une seule Église",
+      "whyText": "La Conférence nationale de la NAACUS rassemble des familles catholiques africaines, des prêtres, des religieux et des jeunes de tous les États-Unis pour prier ensemble, grandir dans la foi et renforcer les liens entre nos communautés.",
+      "why": {
+        "pray": {
+          "title": "Prier avec nos évêques",
+          "text": "Messe d’ouverture avec Mgr Jerome Feudjio et messe de clôture avec Mgr Efren V. Esmilla, évêque auxiliaire de Philadelphie."
+        },
+        "formed": {
+          "title": "Se former et s’inspirer",
+          "text": "Une conférence principale du P. Cornelius Ejiogu, S.S.J., et un programme de formation que le comité publiera ici."
+        },
+        "family": {
+          "title": "Venir en famille",
+          "text": "Une seule inscription pour les adultes, les jeunes, les enfants, les prêtres et les religieux. Les jeunes et les enfants viennent avec un parent ou un tuteur."
+        },
+        "community": {
+          "title": "Retrouver toute la communauté",
+          "text": "Des catholiques africains de tous les États-Unis, réunis pendant quatre jours dans la région de Philadelphie."
+        }
+      },
+      "pastTitle": "Notre communauté lors de précédents rassemblements de la NAACUS",
+      "midTitle": "Inscriptions bientôt ouvertes",
+      "midText": "Un e-mail le jour de l’ouverture, puis les nouvelles du programme et du voyage. Rien d’autre.",
+      "finalTitle": "Rendez-vous à Philadelphie",
+      "finalText": "Du 29 juillet au 1er août 2027 · Neumann University, Aston (Pennsylvanie). Des questions ?"
+    },
+    "faq": {
+      "eyebrow": "Questions",
+      "title": "Questions fréquentes",
+      "contactPage": "page de contact",
+      "when": {
+        "q": "Quand et où a lieu la conférence ?",
+        "a": "Du jeudi 29 juillet au dimanche 1er août 2027, à Neumann University, 1 Neumann Drive, Aston (Pennsylvanie) 19014, dans la région de Philadelphie."
+      },
+      "registration": {
+        "q": "Quand les inscriptions ouvrent-elles, et combien cela coûte-t-il ?",
+        "a": "Les inscriptions ouvrent bientôt. Les tarifs seront annoncés le jour de l’ouverture. Choisissez « Recevoir les nouvelles » et nous vous écrirons ce jour-là."
+      },
+      "who": {
+        "q": "Qui peut participer ?",
+        "a": "Tout le monde : adultes, jeunes adultes, jeunes (13–17 ans) avec un parent ou un accompagnateur, enfants (5–12 ans) avec un parent ou un tuteur, prêtres, religieux et séminaristes."
+      },
+      "family": {
+        "q": "Puis-je inscrire toute ma famille en une fois ?",
+        "a": "Oui. Une seule inscription pour toute la famille, payée en toute sécurité par carte, avec la confirmation par e-mail tout de suite."
+      },
+      "stay": {
+        "q": "Où loger ?",
+        "a": "À la résidence de Neumann University, au Hampton Inn & Suites Chadds Ford ou au Best Western Plus Concordville Hotel. Les trois figurent sur le plan de la conférence ; les tarifs des chambres seront communiqués à l’ouverture des inscriptions."
+      },
+      "travel": {
+        "q": "Comment venir ?",
+        "a": "L’aéroport le plus proche est l’aéroport international de Philadelphie (PHL). Les informations sur le stationnement à Neumann University seront communiquées avant la conférence."
+      },
+      "updates": {
+        "q": "Que vais-je recevoir si je m’inscris aux nouvelles ?",
+        "a": "Uniquement les nouvelles de la conférence : le jour de l’ouverture des inscriptions, le programme et les informations de voyage, jusqu’en août 2027. Chaque e-mail contient un lien de désabonnement."
+      },
+      "organizer": {
+        "q": "Qui organise la conférence ?",
+        "a": "La NAACUS, l’Association nationale des catholiques africains aux États-Unis. Questions :"
+      }
     }
   },
   "registration2027": {
@@ -823,6 +891,40 @@
       "kept": "Chaque interrupteur activé ou désactivé est gardé ici, avec qui l’a fait et quand, y compris les changements annulés.",
       "truncated": "Les {{count}} derniers changements sont affichés."
     }
+  },
+  "conferenceUpdates": {
+    "formLabel": "Recevoir les nouvelles de NAACUS 2027",
+    "email": "E-mail",
+    "emailPlaceholder": "vous@exemple.com",
+    "submit": "Recevoir les nouvelles",
+    "saving": "Enregistrement…",
+    "consent": "En choisissant « Recevoir les nouvelles », vous acceptez de recevoir les e-mails de la conférence NAACUS 2027. Désabonnement à tout moment.",
+    "privacy": "Politique de confidentialité",
+    "errorEmail": "Saisissez une adresse e-mail comme nom@exemple.com.",
+    "errorBusy": "Trop d’essais pour le moment. Patientez quelques minutes, puis réessayez.",
+    "errorNetwork": "Vous semblez hors ligne. Vérifiez votre connexion et réessayez.",
+    "errorServer": "Nous n’avons pas pu enregistrer votre adresse pour le moment. Réessayez dans une minute.",
+    "errorProfile": "Nous n’avons pas pu enregistrer ces informations pour le moment. Réessayez, ou passez : vous êtes déjà inscrit.",
+    "doneTitle": "C’est noté",
+    "doneText": "Nous écrirons à {{email}} à l’ouverture des inscriptions, avec le programme et les informations de voyage. Aucun e-mail à confirmer.",
+    "planTitle": "Aidez-nous à préparer la conférence",
+    "optional": "(facultatif)",
+    "planText": "Pour savoir d’où viennent les participants. Vous pouvez passer cette étape ; vous êtes déjà inscrit.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "state": "État",
+    "chooseState": "Choisissez votre État",
+    "language": "Langue préférée",
+    "parish": "Paroisse",
+    "save": "Enregistrer",
+    "skip": "Passer",
+    "thanksTitle": "Merci",
+    "thanksText": "Vous êtes inscrit aux nouvelles de NAACUS 2027. Pour modifier vos informations ou vous désabonner, utilisez le lien présent dans chacun de nos e-mails.",
+    "close": "Fermer",
+    "diocese": "Diocèse",
+    "dioceseHint": "Commencez à taper, par ex. Philadelphia",
+    "dioceseNational": "Dans tous les États-Unis",
+    "whichState": "Dans quel État ?"
   },
   "events": {
     "upcomingEvents": "Événements à Venir",
@@ -2749,5 +2851,23 @@
     "text": "Conférence nationale NAACUS 2027 · Philadelphie · {{date}}",
     "cta": "En savoir plus",
     "dismiss": "Masquer l'annonce"
+  },
+  "photos2025": {
+    "credit": "Photo : Sikapalens LLC",
+    "leaders-sisters": "Évêques et religieuses portant l’étole kente de NAACUS à la conférence 2025",
+    "leaders-group": "Responsables, prêtres et religieuses de NAACUS en étole kente à la conférence 2025",
+    "sisters-assembly": "Religieuses et membres à l’écoute pendant une session",
+    "welcome-team": "Prêtres et membres réunis sous une arche de ballons",
+    "assembly-hall": "Une salle comble pendant une session de la conférence",
+    "gym-wide": "Des centaines de participants réunis dans la salle de la conférence",
+    "applause": "Une participante au foulard rouge qui applaudit",
+    "friends-dress": "Deux participantes en robes de pagne assorties",
+    "volunteers": "Des bénévoles en robes assorties servent le repas de la conférence",
+    "guest-plate": "Un participant souriant, une assiette à la main",
+    "gele-table": "Des femmes coiffées de foulards bleus assortis à la soirée culturelle",
+    "womens-dance": "Des femmes en robes jaunes et bleues assorties dansent à la soirée culturelle",
+    "dance-joy": "Une participante danse avec joie à la soirée culturelle",
+    "sister-dance": "Une religieuse danse avec des amies à la soirée culturelle",
+    "footerCredit": "Photos de la conférence : Sikapalens LLC"
   }
 }

@@ -250,6 +250,7 @@ const newsletterRoute = (name, route, methods, limiter, run) => app.http(name, {
   },
 });
 newsletterRoute('newsletterSubscribe', 'newsletter/subscribe', ['POST'], signupLimiter, (r, body, d) => newsletter.subscribe({ ...d, body }));
+newsletterRoute('newsletterProfile', 'newsletter/profile', ['POST'], signupLimiter, (r, body, d) => newsletter.saveProfile({ ...d, body }));
 newsletterRoute('newsletterResend', 'newsletter/resend', ['POST'], signupLimiter, (r, body, d) => newsletter.resend({ ...d, body }));
 newsletterRoute('newsletterConfirm', 'newsletter/confirm', ['POST'], linkLimiter, (r, body, d) => newsletter.confirm({ ...d, body }));
 newsletterRoute('newsletterGetPreferences', 'newsletter/preferences', ['GET'], linkLimiter, (r, body, d) => newsletter.getPreferences({ ...d, token: r.query.get('token') }));

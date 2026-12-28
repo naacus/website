@@ -7,6 +7,7 @@ import { getPublishedNewsletters } from '../data/newslettersData';
 import { faqData } from '../data/faqData';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const wrap = {
   maxWidth: '1264px',
@@ -241,8 +242,8 @@ function ResourcesPage() {
         crumb={t('header.nav.resources')}
         title={t('resourcesPage.heroTitle')}
         lede={t('resourcesPage.heroLede')}
-        photo="/images/hero/2074c6e.webp"
-        photoAlt={t('resourcesPage.heroPhotoAlt')}
+        photo={NAACUS_2025_PHOTOS.sistersAssembly.src}
+        photoAlt={t(NAACUS_2025_PHOTOS.sistersAssembly.altKey)}
       />
       <section className={styles.areas} aria-label={t('resourcesPage.areasLabel')}>
         <ul className={styles.areaGrid}>

@@ -1,0 +1,84 @@
+/**
+ * Where a visitor came from, for the NAACUS 2027 Get updates sign-up (docs/adgrants/measurement.md).
+ *
+ * The first campaign landing of the visit wins (a later page without campaign labels doesn't erase
+ * it), and is sent with the sign-up so the committee can see which channel brought each subscriber.
+ * Kept in this tab's session storage only: nothing stays in the browser after the visit. Only campaign
+ * labels are kept: the five utm_ values, a channel name, and whether a Google Ads click id was
+ * present. The click id itself is never stored or sent by us (gtag reads it from the address).
+ */
+const KEY = 'naacus27-attribution';
+const DAYS = 30;
+const UTM = ['source', 'medium', 'campaign', 'content', 'term'];
+const clean = (value) => String(value || '').replace(/[^\p{L}\p{N} ._+\-/:]/gu, '').trim().slice(0, 100);
+
+const SOCIAL = [
+  [/facebook|fb\b|^fb$|m\.facebook/, 'Facebook'],
+  [/instagram|^ig$/, 'Instagram'],
+  [/youtube|youtu\.be/, 'YouTube'],
+  [/whatsapp|wa\.me/, 'WhatsApp'],
+];
+const SEARCH = /google\.|bing\.|duckduckgo\.|yahoo\.|ecosia\./;
+
+/** The channel name the server accepts (api/src/newsletter/handlers.js CHANNELS). */
+export function channelFor({ utm = {}, adClick = false, referrer = '' }) {
+  const source = (utm.source || '').toLowerCase();
+  const medium = (utm.medium || '').toLowerCase();
+  if (adClick || (source === 'google' && /cpc|ppc|paid|ads?/.test(medium))) return 'Google Ads';
+  const social = SOCIAL.find(([re]) => re.test(source) || re.test(referrer));
+  if (social) return social[1];
+  if (/e-?mail|newsletter/.test(medium) || /newsletter|e-?mail/.test(source)) return 'Email';
+  if (/parish|church|bulletin|flyer|print|qr/.test(`${source} ${medium}`)) return 'Parish';
+  if (source) return 'Referral';
+  if (SEARCH.test(referrer)) return 'Search';
+  if (referrer) return 'Referral';
+  return 'Direct';
+}
+
+function read(storage, now) {
+  try {
+    const saved = JSON.parse(storage.getItem(KEY) || 'null');
+    return saved && now - saved.at < DAYS * 86400000 ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Called once when the app loads: notes this visit's campaign labels, if it has any and none
+ * are kept already. Works without storage (private browsing) for the current page.
+ */
+export function captureAttribution({ search = window.location.search, referrer = document.referrer, storage = window.sessionStorage, now = Date.now() } = {}) {
+  const params = new URLSearchParams(search);
+  const utm = {};
+  UTM.forEach((k) => { const v = clean(params.get(`utm_${k}`)); if (v) utm[k] = v; });
+  const adClick = ['gclid', 'gbraid', 'wbraid'].some((k) => params.has(k));
+  let ref = '';
+  try { ref = referrer && new URL(referrer).hostname.toLowerCase(); } catch { ref = ''; }
+  if (ref && ref.endsWith('naacus.org')) ref = '';
+  const campaign = Object.keys(utm).length > 0 || adClick;
+  const current = { at: now, utm, adClick, channel: channelFor({ utm, adClick, referrer: ref }) };
+  let kept = null;
+  try { kept = read(storage, now); } catch { kept = null; }
+  // A campaign landing replaces a plain visit, never the other way round.
+  const keep = kept && (!campaign || Object.keys(kept.utm || {}).length || kept.adClick) ? kept : current;
+  if (keep === current) {
+    try { storage.setItem(KEY, JSON.stringify(current)); } catch { /* storage blocked */ }
+  }
+  window.naacusAttribution = keep;
+  return keep;
+}
+
+/** What is sent with a sign-up, in the server's field names. */
+export function attributionForSignup({ storage = window.sessionStorage, now = Date.now() } = {}) {
+  let a = typeof window !== 'undefined' ? window.naacusAttribution : null;
+  if (!a) {
+    try { a = read(storage, now); } catch { a = null; }
+  }
+  if (!a) return undefined;
+  const u = a.utm || {};
+  return {
+    utmSource: u.source || '', utmMedium: u.medium || '', utmCampaign: u.campaign || '',
+    utmContent: u.content || '', utmTerm: u.term || '', channel: a.channel || 'Direct', adClick: Boolean(a.adClick),
+  };
+}

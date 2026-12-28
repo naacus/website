@@ -20,6 +20,35 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{32}$/;
 const SIGNUP_FREQUENCIES = FREQUENCIES.filter((f) => f !== 'None');
 
 const newToken = () => crypto.randomBytes(24).toString('base64url');
+const hashKey = (key) => crypto.createHash('sha256').update(key).digest('base64url');
+const PROFILE_KEY_MINUTES = 60;
+const PROFILE_KEY_RE = /^[A-Za-z0-9_-]{32}$/;
+
+// Campaign source sent with a conference sign-up: short plain values only, no personal data.
+const CHANNELS = ['Google Ads', 'Facebook', 'Instagram', 'YouTube', 'WhatsApp', 'Email', 'Parish', 'Search', 'Referral', 'Direct'];
+const cleanUtm = (value) => (typeof value === 'string'
+  ? value.replace(/[^\p{L}\p{N} ._+\-/:]/gu, '').trim().slice(0, 100)
+  : '');
+function cleanAttribution(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {
+    utmSource: cleanUtm(raw.utmSource),
+    utmMedium: cleanUtm(raw.utmMedium),
+    utmCampaign: cleanUtm(raw.utmCampaign),
+    utmContent: cleanUtm(raw.utmContent),
+    utmTerm: cleanUtm(raw.utmTerm),
+    channel: CHANNELS.includes(raw.channel) ? raw.channel : '',
+    adClick: raw.adClick === true,
+  };
+  return Object.values(out).some(Boolean) ? out : null;
+}
+
+// U.S. states, D.C. and territories (two-letter codes) for the optional details step.
+const STATE_CODES = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ '
+  + 'NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI').split(' '));
+const cleanText = (value, max) => (typeof value === 'string'
+  ? value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max)
+  : '');
 const iso = (date) => date.toISOString();
 
 function cleanEmail(value) {
@@ -94,10 +123,29 @@ async function subscribeNewsletter(body, email, deps) {
   return CHECK_EMAIL;
 }
 
+/**
+ * Best effort, after the sign-up is saved: the campaign source, and for a new row the hashed key
+ * of the optional details step. A list without these columns yet keeps the sign-up working.
+ */
+async function saveExtras(sub, changes, { store, log = () => {} }) {
+  if (!Object.keys(changes).length) return;
+  try {
+    await store.update(sub.id, changes);
+  } catch (error) {
+    log(`newsletter: extra details for a conference sign-up not saved: ${error.message}`);
+  }
+}
+
+// Every successful answer carries a key for the optional step, so it looks the same whether the
+// address was new or already on the list; only a key given to a new row can save anything.
+const subscribed = (profileKey) => ({ status: 200, body: { status: 'subscribed', profileKey } });
+
 async function subscribeConference(body, email, deps) {
   const { store, send, now } = deps;
   const at = iso(new Date(now()));
   const existing = await store.findByEmail(email);
+  const attribution = cleanAttribution(body.attribution);
+  const profileKey = newToken();
   let sub;
   if (!existing) {
     sub = await store.create({
@@ -105,6 +153,11 @@ async function subscribeConference(body, email, deps) {
       frequency: 'None', announcements: false, conference2027: true, status: 'Active',
       token: newToken(), source: cleanSource(body.source || 'conference'), subscribedAt: at, confirmedAt: at,
     });
+    await saveExtras(sub, {
+      ...(attribution || {}),
+      profileKey: hashKey(profileKey),
+      profileKeyExpires: iso(new Date(now() + PROFILE_KEY_MINUTES * 60 * 1000)),
+    }, deps);
   } else if (existing.status === 'Unsubscribed') {
     // Asked again for conference news only: nothing else comes back on.
     const changes = { frequency: 'None', announcements: false, conference2027: true, status: 'Active', subscribedAt: at, unsubscribedAt: null };
@@ -114,17 +167,54 @@ async function subscribeConference(body, email, deps) {
     await store.update(existing.id, { conference2027: true });
     sub = { ...existing, conference2027: true };
   } else {
-    return { status: 200, body: { status: 'subscribed' } };
+    return subscribed(profileKey);
   }
+  // Coming back to conference news: where they came from this time (no details step: the row
+  // was already someone's, so a stranger typing the address can't change its name or parish).
+  if (existing && attribution) await saveExtras(sub, attribution, deps);
   await send('welcome', sub);
-  return { status: 200, body: { status: 'subscribed' } };
+  return subscribed(profileKey);
+}
+
+/**
+ * POST /api/newsletter/profile: the optional "Help us plan" step after a conference sign-up.
+ * The answer is the same whatever the key, so it never tells whether an address was new.
+ */
+async function saveProfile({ body, store, now, log = () => {} }) {
+  const SAVED = { status: 200, body: { status: 'saved' } };
+  if (!body || typeof body !== 'object') return bad('invalid_body');
+  if (typeof body.website === 'string' && body.website.trim()) return SAVED;
+  const key = typeof body.profileKey === 'string' && PROFILE_KEY_RE.test(body.profileKey) ? body.profileKey : null;
+  if (!key) return bad('invalid_key');
+  const state = typeof body.state === 'string' ? body.state.toUpperCase() : '';
+  const changes = {
+    firstName: cleanName(body.firstName),
+    lastName: cleanName(body.lastName),
+    state: STATE_CODES.has(state) ? state : '',
+    diocese: cleanText(body.diocese, 160),
+    parish: cleanText(body.parish, 120),
+  };
+  if (LANGUAGES.includes(body.language)) changes.language = body.language;
+  // Only what was filled in is written; empty fields leave the row as it is.
+  Object.keys(changes).forEach((k) => { if (!changes[k]) delete changes[k]; });
+  let sub = null;
+  try {
+    sub = await store.findByProfileKey(hashKey(key));
+  } catch (error) {
+    log(`newsletter: details step unavailable: ${error.message}`);
+    return SAVED;
+  }
+  if (!sub || !sub.profileKeyExpires || new Date(sub.profileKeyExpires).getTime() < now()) return SAVED;
+  // One use: the key is cleared with the save.
+  await store.update(sub.id, { ...changes, profileKey: '', profileKeyExpires: null });
+  return SAVED;
 }
 
 async function subscribe({ body, ...deps }) {
   if (!body || typeof body !== 'object') return bad('invalid_body');
   // A field people never see: filled in only by bots. Look like it worked, save nothing.
   if (typeof body.website === 'string' && body.website.trim()) {
-    return body.topic === 'conference2027' ? { status: 200, body: { status: 'subscribed' } } : CHECK_EMAIL;
+    return body.topic === 'conference2027' ? subscribed(newToken()) : CHECK_EMAIL;
   }
   const email = cleanEmail(body.email);
   if (!email) return bad('invalid_email');
@@ -207,6 +297,6 @@ async function resend({ body, ...deps }) {
 }
 
 module.exports = {
-  subscribe, confirm, getPreferences, savePreferences, unsubscribe, resubscribe, resend,
-  cleanEmail, preferencesOf, CONFIRM_DAYS,
+  subscribe, saveProfile, confirm, getPreferences, savePreferences, unsubscribe, resubscribe, resend,
+  cleanEmail, cleanAttribution, CHANNELS, preferencesOf, CONFIRM_DAYS,
 };

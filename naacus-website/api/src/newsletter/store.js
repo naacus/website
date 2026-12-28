@@ -19,9 +19,29 @@ const SUBSCRIBER_COLUMNS = {
   unsubscribedAt: 'UnsubscribedAt',
 };
 
+// Written only (never read back by the site): the conference sign-up's optional details and
+// campaign source. Kept out of SUBSCRIBER_COLUMNS so reads and the sign-up itself keep working
+// on a list where these columns haven't been added yet.
+const EXTRA_COLUMNS = {
+  lastName: 'LastName',
+  state: 'State',
+  diocese: 'Diocese',
+  parish: 'Parish',
+  profileKey: 'ProfileKey',
+  profileKeyExpires: 'ProfileKeyExpires',
+  utmSource: 'UtmSource',
+  utmMedium: 'UtmMedium',
+  utmCampaign: 'UtmCampaign',
+  utmContent: 'UtmContent',
+  utmTerm: 'UtmTerm',
+  channel: 'Channel',
+  adClick: 'AdClick',
+};
+const ALL_COLUMNS = { ...SUBSCRIBER_COLUMNS, ...EXTRA_COLUMNS };
+
 const toFields = (record) => {
   const fields = {};
-  Object.entries(SUBSCRIBER_COLUMNS).forEach(([key, column]) => {
+  Object.entries(ALL_COLUMNS).forEach(([key, column]) => {
     if (record[key] !== undefined) fields[column] = record[key];
   });
   return fields;
@@ -55,6 +75,13 @@ function createNewsletterStore(graph, { siteId, subscribersListId }) {
   return {
     findByEmail: (email) => findOne('Title', email),
     findByToken: (token) => findOne('Token', token),
+    // The row whose optional-details key (hashed) this is, with when the key expires.
+    async findByProfileKey(hash) {
+      const filter = encodeURIComponent(`fields/ProfileKey eq ${literal(hash)}`);
+      const page = await graph(`${items}?$expand=fields($select=${select},ProfileKeyExpires)&$filter=${filter}&$top=2`);
+      const item = (page?.value || [])[0];
+      return item ? { ...fromItem(item), profileKeyExpires: item.fields?.ProfileKeyExpires || null } : null;
+    },
     async create(record) {
       const item = await graph(items, { method: 'POST', body: { fields: toFields(record) } });
       return { ...record, id: String(item.id) };
@@ -73,6 +100,7 @@ function createMemoryNewsletterStore(rows = []) {
     rows: data,
     async findByEmail(email) { return copy(data.find((r) => r.email === email)); },
     async findByToken(token) { return copy(data.find((r) => r.token === token)); },
+    async findByProfileKey(hash) { return copy(data.find((r) => r.profileKey === hash)); },
     async create(record) {
       const row = { ...record, id: String(next) };
       next += 1;
@@ -87,4 +115,4 @@ function createMemoryNewsletterStore(rows = []) {
   };
 }
 
-module.exports = { createNewsletterStore, createMemoryNewsletterStore, SUBSCRIBER_COLUMNS };
+module.exports = { createNewsletterStore, createMemoryNewsletterStore, SUBSCRIBER_COLUMNS, EXTRA_COLUMNS };

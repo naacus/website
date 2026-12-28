@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { updateAnalyticsConsent } from '../services/googleAnalyticsService';
 import {
   makeStyles,
   shorthands,
@@ -85,15 +86,16 @@ function CookieConsent() {
     }
   }, []);
 
+  // Google Consent Mode: the choice applies at once, without reloading the page.
   const handleAccept = () => {
     localStorage.setItem('cookieConsent', 'accepted');
+    updateAnalyticsConsent(true);
     setShowBanner(false);
-    // Re-initialize analytics if needed
-    window.location.reload();
   };
 
   const handleReject = () => {
     localStorage.setItem('cookieConsent', 'rejected');
+    updateAnalyticsConsent(false);
     setShowBanner(false);
   };
 

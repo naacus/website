@@ -62,7 +62,8 @@
     "test:a11y": "react-scripts test --watchAll=false --testPathPattern=a11y",
     "check:a11y": "npm run lint:a11y && npm run test:a11y -- --watch=false",
     "start:api": "node server/api-server.js",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "update:dioceses": "node scripts/update-dioceses.js"
   },
   "reactSnap": {
     "source": "build",

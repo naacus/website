@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const nl = require('../src/newsletter/handlers');
-const { createMemoryNewsletterStore, SUBSCRIBER_COLUMNS } = require('../src/newsletter/store');
+const { createMemoryNewsletterStore, SUBSCRIBER_COLUMNS, EXTRA_COLUMNS } = require('../src/newsletter/store');
 const { NEWSLETTER_LISTS, newsletterListByKey } = require('../src/newsletter/schema');
 const { buildConfirmEmail, buildWelcomeEmail, buildManageEmail } = require('../src/newsletter/emails');
 const { graphColumn } = require('../src/store/schema');
@@ -103,7 +103,9 @@ test('confirming makes the row Active; an old link has expired; a wrong token is
 test('conference signup is active at once, sends a welcome, and only once', async () => {
   const { deps, store, sent } = setup();
   const res = await nl.subscribe({ ...deps, body: { email: 'e@x.org', topic: 'conference2027', source: 'conference' } });
-  assert.deepEqual(res, { status: 200, body: { status: 'subscribed' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'subscribed');
+  assert.match(res.body.profileKey, /^[A-Za-z0-9_-]{32}$/);
   const row = store.rows[0];
   assert.equal(row.status, 'Active');
   assert.equal(row.conference2027, true);
@@ -176,7 +178,7 @@ test('resend: a new confirmation for Pending, the manage link for Active, nothin
 test('the list has every column the server writes, with safe names', () => {
   const subs = newsletterListByKey('newsletterSubscribers');
   const names = new Set(['Title', ...subs.columns.map((c) => c.name)]);
-  Object.values(SUBSCRIBER_COLUMNS).forEach((c) => assert.ok(names.has(c), `missing ${c}`));
+  Object.values({ ...SUBSCRIBER_COLUMNS, ...EXTRA_COLUMNS }).forEach((c) => assert.ok(names.has(c), `missing ${c}`));
   NEWSLETTER_LISTS.forEach((list) => list.columns.forEach((c) => {
     assert.match(c.name, /^[A-Z][A-Za-z0-9]+$/);
     assert.ok(graphColumn(c));
@@ -234,4 +236,87 @@ test('the footer always points readers to info@naacus.org, whatever the reply-to
   const { html } = buildConfirmEmail(sub, { siteUrl: 'https://www.naacus.org', contact: 'someone-else@naacus.org' });
   assert.ok(html.includes('mailto:info@naacus.org'));
   assert.ok(!html.includes('someone-else@naacus.org'));
+});
+
+// ---- Conference 2027 campaign: attribution and the optional "Help us plan" step ----
+
+const conf = (deps, body) => nl.subscribe({ ...deps, body: { topic: 'conference2027', source: 'conference-hero', ...body } });
+const ATTR = { utmSource: 'google', utmMedium: 'cpc', utmCampaign: 'naacus-2027-updates', utmContent: 'ad-a', utmTerm: 'african catholic conference', channel: 'Google Ads', adClick: true };
+
+test('conference sign-up saves where it came from, cleaned, and a hashed one-time key', async () => {
+  const { deps, store } = setup();
+  const res = await conf(deps, { email: 'a@x.org', attribution: { ...ATTR, utmCampaign: '<script>naacus</script>', channel: 'Spam', extra: 'x' } });
+  const row = store.rows[0];
+  assert.equal(row.utmSource, 'google');
+  assert.equal(row.utmCampaign, 'scriptnaacus/script');
+  assert.equal(row.channel, '');
+  assert.equal(row.adClick, true);
+  assert.equal(row.extra, undefined);
+  assert.ok(row.profileKey && row.profileKey !== res.body.profileKey, 'only the hash is stored');
+  assert.equal(new Date(row.profileKeyExpires).getTime(), T0 + 60 * 60 * 1000);
+});
+
+test('the answer looks the same for a new address, one already on the list, and a bot', async () => {
+  const { deps } = setup([{ email: 'old@x.org', status: 'Active', conference2027: true, token: 't'.repeat(32) }]);
+  const shape = (r) => [r.status, Object.keys(r.body).sort().join(','), r.body.status, /^[A-Za-z0-9_-]{32}$/.test(r.body.profileKey)];
+  const fresh = await conf(deps, { email: 'new@x.org' });
+  const known = await conf(deps, { email: 'old@x.org' });
+  const bot = await conf(deps, { email: 'bot@x.org', website: 'http://spam' });
+  assert.deepEqual(shape(known), shape(fresh));
+  assert.deepEqual(shape(bot), shape(fresh));
+});
+
+test('a sign-up still succeeds when the list has no campaign columns yet', async () => {
+  const { deps, store, sent } = setup();
+  const update = store.update;
+  store.update = async (id, changes) => { if ('utmSource' in changes || 'profileKey' in changes) throw new Error('Field not recognized'); return update(id, changes); };
+  const res = await conf(deps, { email: 'a@x.org', attribution: ATTR });
+  assert.equal(res.status, 200);
+  assert.equal(store.rows[0].status, 'Active');
+  assert.deepEqual(sent.map((s) => s.kind), ['welcome']);
+});
+
+test('details step: saves only what was filled in, once, with a valid key', async () => {
+  const { deps, store } = setup();
+  const { body } = await conf(deps, { email: 'a@x.org', language: 'en' });
+  const res = await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: ' Ngozi ', lastName: 'Okafor', state: 'pa', language: 'fr', diocese: 'Archdiocese of Philadelphia', parish: 'St. Cyprian <b>' } });
+  assert.deepEqual(res, { status: 200, body: { status: 'saved' } });
+  const row = store.rows[0];
+  assert.deepEqual([row.firstName, row.lastName, row.state, row.language, row.diocese, row.parish], ['Ngozi', 'Okafor', 'PA', 'fr', 'Archdiocese of Philadelphia', 'St. Cyprian b']);
+  assert.equal(row.profileKey, '');
+  // The key works once.
+  await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'Changed' } });
+  assert.equal(store.rows[0].firstName, 'Ngozi');
+});
+
+test('details step: an unknown state is dropped and empty fields change nothing', async () => {
+  const { deps, store } = setup();
+  const { body } = await conf(deps, { email: 'a@x.org', language: 'fr', firstName: 'Ama' });
+  await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, state: 'Ontario', firstName: '', language: 'de' } });
+  const row = store.rows[0];
+  assert.equal(row.state, undefined);
+  assert.equal(row.firstName, 'Ama');
+  assert.equal(row.language, 'fr');
+});
+
+test('details step: a key for an address already on the list, an expired key or a wrong key saves nothing, and says the same', async () => {
+  const { deps, store, tick } = setup([{ email: 'old@x.org', firstName: 'Joseph', status: 'Active', conference2027: false, token: 't'.repeat(32) }]);
+  const known = await conf(deps, { email: 'old@x.org' });
+  const r1 = await nl.saveProfile({ ...deps, body: { profileKey: known.body.profileKey, firstName: 'Stranger' } });
+  assert.equal(store.rows[0].firstName, 'Joseph');
+  const fresh = await conf(deps, { email: 'new@x.org' });
+  tick(61 * 60 * 1000);
+  const r2 = await nl.saveProfile({ ...deps, body: { profileKey: fresh.body.profileKey, firstName: 'Late' } });
+  assert.equal(store.rows[1].firstName, '');
+  const r3 = await nl.saveProfile({ ...deps, body: { profileKey: 'x'.repeat(32), firstName: 'Guess' } });
+  [r1, r2, r3].forEach((r) => assert.deepEqual(r, { status: 200, body: { status: 'saved' } }));
+  assert.deepEqual((await nl.saveProfile({ ...deps, body: { profileKey: 'short' } })).body, { code: 'invalid_key' });
+});
+
+test('returning to conference news records the new source, but never offers the details step', async () => {
+  const { deps, store } = setup([{ email: 'back@x.org', status: 'Unsubscribed', conference2027: false, token: 't'.repeat(32) }]);
+  await conf(deps, { email: 'back@x.org', attribution: { utmSource: 'facebook', channel: 'Facebook' } });
+  const row = store.rows[0];
+  assert.equal(row.channel, 'Facebook');
+  assert.equal(row.profileKey, undefined);
 });

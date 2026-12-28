@@ -12,6 +12,7 @@ import {
 import { Button, Card, CtaBand, IconTile, PageHero, SectionHeading } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 const wrap = {
   maxWidth: '1264px',
@@ -127,8 +128,8 @@ function ProgramsActivitiesPage() {
         crumb={t('header.nav.programs')}
         title={t('programs.revamp.title')}
         lede={t('programs.revamp.lede')}
-        photo="/images/hero/2074c6e.webp"
-        photoAlt={t('resourcesPage.heroPhotoAlt')}
+        photo={NAACUS_2025_PHOTOS.womensDance.src}
+        photoAlt={t(NAACUS_2025_PHOTOS.womensDance.altKey)}
       />
 
       <section className={styles.areas} aria-labelledby="programs-areas">
