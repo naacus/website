@@ -96,13 +96,14 @@
         // text, a registration number. Campaign labels and ad click ids stay. Page changes inside the
         // site go through history, so the cleaned address is set again on every change.
         var PRIVATE = ['token', 'search', 'q', 'r', 'email', 'session_id'];
-        var cleanLocation = function () {
+        var cleanUrl = function (href) {
           try {
-            var u = new URL(location.href);
+            var u = new URL(href);
             PRIVATE.forEach(function (k) { u.searchParams.delete(k); });
             return u.toString();
-          } catch (e) { return location.origin + location.pathname; }
+          } catch (e) { return ''; }
         };
+        var cleanLocation = function () { return cleanUrl(location.href) || location.origin + location.pathname; };
         var current = cleanLocation();
         var follow = function () {
           var next = cleanLocation();
@@ -115,11 +116,11 @@
           history[name] = function () { var result = original.apply(this, arguments); follow(); return result; };
         });
         window.addEventListener('popstate', follow);
-        gtag('set', { page_location: current });
+        // The referrer too: a full page load from a manage link (e.g. its Privacy link) would carry the token.
+        gtag('set', { page_location: current, page_referrer: document.referrer ? cleanUrl(document.referrer) : '' });
         gtag('js', new Date());
-        var config = { page_location: current };
-        if (debug || !live) { config.debug_mode = true; config.traffic_type = 'internal'; }
-        gtag('config', id, config);
+        // No page_location here: a config-level value would outrank the global one that follows each page change.
+        gtag('config', id, debug || !live ? { debug_mode: true, traffic_type: 'internal' } : {});
       })();
     </script>
   </head>
