@@ -13,15 +13,19 @@ async function precache() {
   const page = await fetch(new Request('/index.html', { cache: 'reload' }));
   if (!page.ok) throw new Error(`index.html: ${page.status}`);
   const html = await page.clone().text();
-  await (await caches.open(SHELL)).put('/index.html', page);
-  const built = [...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]);
   const assets = await caches.open(ASSETS);
-  await Promise.all([...new Set([
-    ...built, '/checkin-manifest.json', '/icons/checkin-bar-96.png', '/icons/checkin-192.png',
+  // The scripts and styles this page needs: any failure stops the install, and the version
+  // already installed keeps working.
+  const built = [...new Set([...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]))];
+  await assets.addAll(built.map((path) => new Request(path, { cache: 'reload' })));
+  // Nice to have offline (each refreshes on the next visit too).
+  await Promise.all([
+    '/checkin-manifest.json', '/icons/checkin-bar-96.png', '/icons/checkin-192.png',
     // Every label: the page loaded its language before this worker was in control.
     '/locales/en/translation.json', '/locales/fr/translation.json',
-  ])]
-    .map((path) => assets.add(new Request(path, { cache: 'reload' })).catch(() => {})));
+  ].map((path) => assets.add(new Request(path, { cache: 'reload' })).catch(() => {})));
+  // Only now the page that needs them.
+  await (await caches.open(SHELL)).put('/index.html', page);
 }
 
 self.addEventListener('install', (event) => {
