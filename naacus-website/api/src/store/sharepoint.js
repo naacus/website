@@ -124,6 +124,7 @@ function createSharePointStore(graph, lists) {
   const attendeesPath = itemsOf(lists.attendeesListId);
   const choicesPath = itemsOf(lists.sessionChoicesListId);
   const itemOrdersPath = itemsOf(lists.itemOrdersListId);
+  const logPath = lists.checkinLogListId ? itemsOf(lists.checkinLogListId) : null;
 
   async function findItems(path, filter, select) {
     const items = [];
@@ -149,7 +150,8 @@ function createSharePointStore(graph, lists) {
     const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
     return {
       ...row, id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
-      pickedUp: Boolean(row.pickedUp), pickedUpAt: item.fields?.PickedUpAt || null, changedAt: item.lastModifiedDateTime || null,
+      pickedUp: Boolean(row.pickedUp), pickedUpAt: item.fields?.PickedUpAt || null, pickedUpBy: item.fields?.PickedUpBy || null,
+      changedAt: item.lastModifiedDateTime || null,
     };
   };
 
@@ -320,17 +322,44 @@ function createSharePointStore(graph, lists) {
         throw error;
       }
     },
-    /** Ticks or clears PickedUp on one item line; returns the saved line. */
-    async setItemPickedUp(id, pickedUp) {
+    /** Ticks or clears PickedUp on one item line (by: the volunteer); returns the saved line. */
+    async setItemPickedUp(id, pickedUp, by = null) {
       const path = `${itemOrdersPath}/${encodeURIComponent(id)}/fields`;
-      try {
-        await graph(path, { method: 'PATCH', body: { PickedUp: pickedUp, PickedUpAt: pickedUp ? new Date().toISOString() : null } });
-      } catch (error) {
-        // The PickedUpAt column isn't on the list yet: the hand-out itself is still saved.
-        if (error.status !== 400) throw error;
-        await graph(path, { method: 'PATCH', body: { PickedUp: pickedUp } });
+      const at = pickedUp ? new Date().toISOString() : null;
+      // A column not yet on the list (PickedUpBy, then PickedUpAt) is left out: the hand-out itself
+      // is always saved.
+      const tries = [
+        { PickedUp: pickedUp, PickedUpAt: at, PickedUpBy: pickedUp ? by : null },
+        { PickedUp: pickedUp, PickedUpAt: at },
+        { PickedUp: pickedUp },
+      ];
+      for (let i = 0; i < tries.length; i += 1) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await graph(path, { method: 'PATCH', body: tries[i] });
+          break;
+        } catch (error) {
+          if (error.status !== 400 || i === tries.length - 1) throw error;
+        }
       }
       return this.getItemOrder(id);
+    },
+    /** One row in the Check-in log (nothing when the list isn't set up). */
+    async appendCheckinLog(entry) {
+      if (!logPath) return;
+      await graph(logPath, {
+        method: 'POST',
+        body: { fields: { Title: entry.summary.slice(0, 255), At: entry.at, By: entry.by, Action: entry.action, OrderNumber: entry.orderNumber, Person: entry.person || '', Item: entry.item || '' } },
+      });
+    },
+    /** Log rows since a moment, newest first; null when the list isn't set up. */
+    async listCheckinLog(since) {
+      if (!logPath) return null;
+      const items = await findItems(logPath, `fields/At ge ${literal(since)}`, 'At,By,Action,OrderNumber,Person,Item');
+      return items.map((item) => ({
+        id: String(item.id), at: item.fields.At, by: item.fields.By, action: item.fields.Action,
+        orderNumber: item.fields.OrderNumber, person: item.fields.Person || '', item: item.fields.Item || '',
+      })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
     },
     async readSettings() { return rowsOf(lists.settingsListId); },
 

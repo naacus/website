@@ -265,3 +265,140 @@ test('item lines: SharePoint rows keep their hand-out state and time', async () 
   const rows = await createSharePointStore(graph, { siteId: 's', itemOrdersListId: 'i' }).getItemOrders('NAACUS27-7KQ2MD');
   assert.deepEqual(rows.map((r) => [r.id, r.pickedUp, r.pickedUpAt]), [['1', true, '2027-07-29T13:55:00Z'], ['2', false, null]]);
 });
+
+test('who did it: each item line keeps the volunteer who handed it out', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const holder = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  const saved = await desk.updateItemLine({ store, principal: volunteer, id: holder.itemLines[0].id, body: { pickedUp: true } });
+  assert.equal(saved.body.line.pickedUpBy, 'helper@naacus.org');
+  const listed = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  assert.equal(listed.itemLines[0].pickedUpBy, 'helper@naacus.org');
+  const undone = await desk.updateItemLine({ store, principal: { email: 'a@x.org' }, id: holder.itemLines[0].id, body: { pickedUp: false } });
+  assert.equal(undone.body.line.pickedUpBy, null);
+});
+
+test('activity: every switch is logged with who and when, undone ones too, newest first', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const first = people.find((p) => p.itemLines);
+  const t0 = Date.parse('2027-07-29T18:00:00Z');
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true }, now: t0 });
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: false }, now: t0 + 60000 });
+  await desk.updateItemLine({ store, principal: volunteer, id: first.itemLines[0].id, body: { pickedUp: true }, now: t0 + 120000 });
+  // Asking again for what is already saved logs nothing.
+  await desk.updateItemLine({ store, principal: volunteer, id: first.itemLines[0].id, body: { pickedUp: true }, now: t0 + 180000 });
+  const res = await desk.listActivity({ store, principal: volunteer, now: t0 + 240000 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.available, true);
+  assert.deepEqual(res.body.activity.map((a) => [a.action, a.by, a.orderNumber]), [
+    ['itemHandedOut', 'helper@naacus.org', number],
+    ['checkInUndone', 'a@x.org', number],
+    ['checkedIn', 'helper@naacus.org', number],
+  ]);
+  assert.equal(res.body.activity[0].item, '1 × Tote bag');
+  assert.equal(res.body.activity[2].person, first.fullName);
+  assert.equal((await desk.listActivity({ store, principal: { email: 'someone@gmail.com' } })).status, 403);
+});
+
+test('activity: a log that can\'t be written never stops the check-in', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const person = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees[0];
+  store.appendCheckinLog = async () => { throw new Error('Graph POST failed: 503'); };
+  const logged = [];
+  const res = await desk.updateAttendee({ store, principal: volunteer, id: person.id, body: { checkedIn: true }, log: (m) => logged.push(m) });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.attendee.checkedIn, true);
+  assert.match(logged[0], /check-in log not written/);
+});
+
+test('activity: without the Check-in log list, the screen says so and nothing fails', async () => {
+  const store = deskStore();
+  store.listCheckinLog = async () => null;
+  const res = await desk.listActivity({ store, principal: volunteer });
+  assert.deepEqual(res.body, { available: false, activity: [], truncated: false });
+});
+
+test('who did it on SharePoint: PickedUpBy is written, and left out while the column is missing', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const patches = [];
+  const graph = async (path, opts = {}) => {
+    if (opts.method === 'PATCH') {
+      patches.push(Object.keys(opts.body).sort().join(','));
+      if ('PickedUpBy' in opts.body) throw Object.assign(new Error('Graph PATCH failed: invalidRequest'), { status: 400 });
+      return null;
+    }
+    return { id: 5, fields: { Title: 'Cap', OrderNumber: 'NAACUS27-7KQ2MD', ItemId: 9, Quantity: 1, UnitPriceCents: 1, Status: 'paid', PickedUp: true } };
+  };
+  await createSharePointStore(graph, { siteId: 's', itemOrdersListId: 'i' }).setItemPickedUp('5', true, 'helper@naacus.org');
+  assert.deepEqual(patches, ['PickedUp,PickedUpAt,PickedUpBy', 'PickedUp,PickedUpAt']);
+});
+
+test('the Check-in log on SharePoint: one row per change, read back newest first', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const posted = [];
+  const graph = async (path, opts = {}) => {
+    if (opts.method === 'POST') { posted.push(opts.body.fields); return {}; }
+    return { value: [
+      { id: 1, fields: { At: '2027-07-29T18:00:00Z', By: 'a@x.org', Action: 'checkedIn', OrderNumber: 'N', Person: 'P' } },
+      { id: 2, fields: { At: '2027-07-29T18:05:00Z', By: 'b@x.org', Action: 'itemHandedOut', OrderNumber: 'N', Item: '1 × Cap' } },
+    ] };
+  };
+  const sp = createSharePointStore(graph, { siteId: 's', checkinLogListId: 'log' });
+  await sp.appendCheckinLog({ summary: 'P checked in', at: '2027-07-29T18:00:00Z', by: 'a@x.org', action: 'checkedIn', orderNumber: 'N', person: 'P' });
+  assert.equal(posted[0].Title, 'P checked in');
+  assert.equal(posted[0].By, 'a@x.org');
+  const rows = await sp.listCheckinLog('2027-07-22T00:00:00Z');
+  assert.deepEqual(rows.map((r) => r.id), ['2', '1']);
+  assert.equal(await createSharePointStore(graph, { siteId: 's' }).listCheckinLog('x'), null);
+});
+
+test('activity: the older switch turned off logs the undo even when only lines changed', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const first = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  // One of two lines handed out: the registration's "items given" is still off.
+  await desk.updateItemLine({ store, principal: volunteer, id: first.itemLines[0].id, body: { pickedUp: true } });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { itemsGiven: false } });
+  const actions = (await desk.listActivity({ store, principal: volunteer })).body.activity.map((a) => a.action);
+  assert.deepEqual(actions.slice(0, 2).sort(), ['itemHandedOut', 'itemsUndone']);
+});
+
+test('activity: "only me" is chosen before the limit, and a cut list says so', async () => {
+  const store = deskStore();
+  const rows = [];
+  for (let i = 0; i < 1003; i += 1) rows.push({ id: String(i), at: new Date(Date.UTC(2027, 6, 29, 18, 0, i)).toISOString(), by: 'b@x.org', action: 'checkedIn', orderNumber: 'N', person: 'P' });
+  rows.push({ id: 'mine', at: '2027-07-29T17:00:00.000Z', by: 'helper@naacus.org', action: 'checkedIn', orderNumber: 'N', person: 'Q' });
+  store.listCheckinLog = async () => [...rows].sort((a, b) => b.at.localeCompare(a.at));
+  const now = Date.parse('2027-07-30T00:00:00Z');
+  const all = await desk.listActivity({ store, principal: volunteer, now });
+  assert.equal(all.body.activity.length, 1000);
+  assert.equal(all.body.truncated, true);
+  const mine = await desk.listActivity({ store, principal: volunteer, mine: true, now });
+  assert.deepEqual(mine.body.activity.map((a) => a.id), ['mine']);
+  assert.equal(mine.body.truncated, false);
+});
+
+test('activity: a slow log write doesn\'t hold up the save', async () => {
+  const logged = [];
+  const store = { appendCheckinLog: () => new Promise((resolve) => { setTimeout(resolve, 200); }) };
+  const started = Date.now();
+  await desk.record(store, { action: 'checkedIn', person: 'P', orderNumber: 'N' }, (m) => logged.push(m), 20);
+  assert.ok(Date.now() - started < 150);
+  assert.match(logged[0], /check-in log slow/);
+});
+
+test('activity: lines saved before a failure are logged; the failed one is not', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const first = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines);
+  const real = store.setItemPickedUp.bind(store);
+  let calls = 0;
+  store.setItemPickedUp = async (...args) => { calls += 1; if (calls === 2) throw Object.assign(new Error('Graph PATCH failed: 503'), { status: 503 }); return real(...args); };
+  await assert.rejects(desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { itemsGiven: true } }));
+  const activity = (await desk.listActivity({ store, principal: volunteer })).body.activity;
+  assert.equal(activity.length, 1);
+  assert.equal(activity[0].action, 'itemHandedOut');
+});
