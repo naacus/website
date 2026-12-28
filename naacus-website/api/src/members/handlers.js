@@ -453,6 +453,10 @@ async function getDues({ stripe, store, token, now = new Date(), testMode = fals
   const plan = await renewalFor(store, member, now);
   // No dues any more: an earlier page is settled here too, as the Pay button that would do it is gone.
   if (!plan) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
+  // An earlier page at another amount or for another period is closed before the new quote is
+  // shown, so it can't be paid from an old tab; one already paid is recorded instead.
+  const stale = await settleOtherQuote({ stripe, store, member, plan, now, testMode, log });
+  if (stale) return stale;
   return {
     status: 200,
     body: {
@@ -537,6 +541,47 @@ async function settleWithoutPlan({ stripe, store, member, now, testMode, log = (
   return null;
 }
 
+const sessionCents = (session) => session?.amount_total
+  ?? (session?.line_items || []).reduce((n, l) => n + (l.price_data?.unit_amount || 0) * (l.quantity || 1), 0);
+
+/**
+ * Dues still offered: closes an open dues page whose amount or period differs from the plan, and
+ * records one already paid (answering already_paid). Null when there is nothing to do.
+ */
+async function settleOtherQuote({ stripe, store, member, plan, now, testMode, log = () => {} }) {
+  const id = member.stripeSessionId || '';
+  if (!id || id.startsWith('pending:')) return null; // an attempt in progress is handled when paying
+  if (!stripe) return UNAVAILABLE;
+  let previous;
+  try {
+    previous = await stripe.checkout.sessions.retrieve(id);
+  } catch (error) {
+    if (unknownToStripe(error)) return null;
+    log(`dues: earlier session for ${member.number} unreadable: ${error.message}`);
+    return UNAVAILABLE;
+  }
+  if (previous?.metadata?.purpose !== 'dues') return null;
+  if (settled(previous) && !(await store.findPayment(previous.id))?.memberUpdatedAt) {
+    try {
+      await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log });
+    } catch (error) {
+      log(`dues: payment ${previous.id} for ${member.number} not recorded yet: ${error.message}`);
+      return UNAVAILABLE;
+    }
+    return { status: 409, body: { code: 'already_paid' } };
+  }
+  const same = previous.metadata?.periodThrough === plan.periodThrough && sessionCents(previous) === plan.cents;
+  if (previous.status === 'open' && !same) {
+    try {
+      await stripe.checkout.sessions.expire(previous.id);
+    } catch (error) {
+      log(`dues: earlier session for ${member.number} not closed: ${error.message}`);
+      return UNAVAILABLE;
+    }
+  }
+  return null;
+}
+
 /** POST /api/membership/dues: opens Stripe Checkout for one year of dues. */
 async function payDues({ config, stripe, store, body, now = new Date(), testMode = false, log = () => {} }) {
   if (!store || !stripe) return { status: 503, body: { code: 'unavailable' } };
@@ -587,11 +632,22 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     }
     // Reused only at today's amount: dues the committee changed since close the old page (below),
     // even when the request itself is refused for a stale quote, so no old-price page stays payable.
-    const previousCents = previous?.amount_total ?? (previous?.line_items || []).reduce((n, l) => n + (l.price_data?.unit_amount || 0) * (l.quantity || 1), 0);
+    const previousCents = sessionCents(previous);
     const reusable = previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough
       && previousCents === plan.cents && previous.url;
     if (reusable && !quoteChanged) {
-      return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
+      // The dues may have changed while Stripe answered: read them again before handing it out.
+      const now2 = await renewalFor(store, member, now);
+      if (now2 && now2.cents === plan.cents && now2.periodThrough === plan.periodThrough) {
+        return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
+      }
+      try {
+        await stripe.checkout.sessions.expire(previous.id);
+      } catch (error) {
+        log(`dues: could not close the earlier session for ${member.number}: ${error.message}`);
+        return UNAVAILABLE;
+      }
+      return now2 ? { status: 409, body: { code: 'price_changed', cents: now2.cents, newThrough: now2.periodThrough } } : LINK_GONE;
     }
     if (previous?.status === 'open' && !reusable) {
       try {

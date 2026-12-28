@@ -10,6 +10,8 @@ const m = {
   async payDues(args) {
     if (!args.body?.link || 'cents' in args.body) return handlers.payDues(args);
     const shown = await handlers.getDues({ ...args, token: args.body.link });
+    // The page itself may already answer (a payment made meanwhile is recorded on loading it).
+    if (shown.status !== 200) return shown;
     return handlers.payDues({ ...args, body: { ...args.body, cents: shown.body?.cents, through: shown.body?.newThrough } });
   },
 };
@@ -1090,4 +1092,38 @@ test('dues: a quote changed while Stripe made the page closes that page and says
   assert.equal(res.status, 404);
   assert.equal(stripe.sessions[0].status, 'expired');
   assert.equal(store.tables.members[0].stripeSessionId, null);
+});
+
+test('dues: reloading the page after a price change closes the page opened at the old price', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15;
+  const reloaded = await m.getDues({ ...deps, token: link });
+  assert.equal(reloaded.body.cents, 1500);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  // Same dues: reloading leaves the open page alone.
+  await handlers.payDues({ ...deps, body: { link, cents: 1500, through: reloaded.body.newThrough } });
+  await m.getDues({ ...deps, token: link });
+  assert.equal(stripe.sessions[1].status, 'open');
+});
+
+test('dues: a price change while Stripe answers is caught before the open page is handed out', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const shown = (await m.getDues({ ...deps, token: link })).body;
+  await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  const retrieve = stripe.checkout.sessions.retrieve;
+  stripe.checkout.sessions.retrieve = async (id) => {
+    const found = await retrieve(id);
+    store.tables.fees.find((f) => f.type === 'Individual').annualDues = 15; // changed meanwhile
+    return found;
+  };
+  const again = await handlers.payDues({ ...deps, body: { link, cents: shown.cents, through: shown.newThrough } });
+  assert.deepEqual(again.body, { code: 'price_changed', cents: 1500, newThrough: shown.newThrough });
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.equal(stripe.sessions.length, 1);
 });

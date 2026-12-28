@@ -286,7 +286,8 @@ function PayDues({ link }) {
           const data = await fetchDues(link);
           setState({ phase: 'ready', data, payError: t('membership.dues.priceChanged') });
         } catch (reload) {
-          setState(reload.status === 404 ? { phase: 'expired' } : (s) => ({ ...s, payError: t('membership.join.errors.unavailable') }));
+          if (reload.code === 'already_paid') setState({ phase: 'paid' });
+          else setState(reload.status === 404 ? { phase: 'expired' } : (s) => ({ ...s, payError: t('membership.join.errors.unavailable') }));
         }
         setPaying(false);
         return;
