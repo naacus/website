@@ -107,6 +107,7 @@ const MEMBERSHIP_LISTS = [
       t('StripeSessionId', { indexed: true }),
       t('StripePaymentIntentId'),
       { name: 'MemberUpdatedAt', type: 'datetime', description: 'When the member row was updated for this payment.' },
+      { name: 'EmailClaimedAt', type: 'datetime', description: 'Set just before the receipt is sent, so two servers never both send it.' },
       { name: 'EmailSentAt', type: 'datetime' },
       { name: 'TestMode', type: 'boolean', displayName: 'Test' },
     ],

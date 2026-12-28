@@ -65,7 +65,9 @@
             keep('naacusDuesLink', { link: p.get('link') });
           } else return;
           var lang = p.get('lang');
-          history.replaceState(null, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
+          // The history entry remembers which details it held: only it (on reload or Back) uses them.
+          var name = path === '/dues-registration' ? 'naacusDuesLink' : 'naacusMemberLookup';
+          history.replaceState({ naacusLookup: name }, '', location.pathname + (lang ? '?lang=' + encodeURIComponent(lang) : ''));
         } catch (e) { /* very old browser */ }
       })();
       gtag('js', new Date());

@@ -43,8 +43,10 @@ the app setting. Without it the job does nothing.
 ## 4. Existing members (before switching over)
 
 The dues page sends links only to people in the **Members** list. Before announcing it, the
-committee adds current members there (one row each): Member number (`NAACUS-M-` + 6 letters or
-digits, or their existing number), Membership type, Status **Active** (or Dues due / Lapsed),
+committee adds current members there (one row each): Member number in the site's format,
+`NAACUS-M-` + 6 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no I, O, 0 or 1), for example
+`NAACUS-M-K7Q2MD`, unique for each member (payments are matched on it, so an older numbering
+can't be used; keep any old number in the committee's own records), Membership type, Status **Active** (or Dues due / Lapsed),
 first and last name, Email (lower case), Language, and **Dues paid through**. Anyone not on the
 list who asks for a link sees "write to info@naacus.org", and the committee adds them.
 

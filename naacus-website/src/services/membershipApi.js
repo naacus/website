@@ -69,6 +69,10 @@ export function formatDay(day, language) {
 export function pageLookup(name, params, keys) {
   const fromUrl = Object.fromEntries(keys.map((k) => [k, params.get(k) || '']));
   if (keys.every((k) => fromUrl[k])) return fromUrl;
+  // Only the history entry whose address was cleaned gets them back (reload, Back): a later visit,
+  // such as "Get a new link", starts empty.
+  const empty = Object.fromEntries(keys.map((k) => [k, '']));
+  if (typeof window === 'undefined' || window.history?.state?.naacusLookup !== name) return empty;
   let saved = typeof window !== 'undefined' ? window[name] : null;
   if (!saved) {
     try {

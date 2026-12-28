@@ -126,7 +126,10 @@ export function MembershipWelcomePage() {
         if (tries >= POLL_TRIES) { setState({ phase: 'slow', data }); return; }
         timer = setTimeout(check, POLL_MS);
       } catch (error) {
-        if (live) setState({ phase: error.status === 404 ? 'notFound' : 'error' });
+        if (!live) return;
+        // "Ask again" (Stripe slow to answer, or the payment still being recorded): keep checking.
+        if (error.status === 503 && tries < POLL_TRIES) { timer = setTimeout(check, POLL_MS); return; }
+        setState({ phase: error.status === 404 ? 'notFound' : 'error' });
       }
     };
     check();

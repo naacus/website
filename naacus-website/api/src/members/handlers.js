@@ -75,7 +75,7 @@ async function getFees({ store, now = new Date(), testMode = false }) {
   };
 }
 
-async function checkout(stripe, { member, lines, metadata, siteUrl, language, now }) {
+async function checkout(stripe, { member, lines, metadata, siteUrl, language, now, idempotencyKey, cancelUrl }) {
   return stripe.checkout.sessions.create({
     mode: 'payment',
     allowed_payment_method_types: ['card'],
@@ -87,8 +87,8 @@ async function checkout(stripe, { member, lines, metadata, siteUrl, language, no
     locale: language === 'fr' ? 'fr' : 'en',
     expires_at: Math.floor(now.getTime() / 1000) + CHECKOUT_MINUTES * 60,
     success_url: `${siteUrl}/membership/welcome?member=${member.number}&session={CHECKOUT_SESSION_ID}`,
-    cancel_url: metadata.purpose === 'dues' ? `${siteUrl}/dues-registration?cancelled=1` : `${siteUrl}/membership?cancelled=1#join`,
-  });
+    cancel_url: cancelUrl || `${siteUrl}/membership?cancelled=1#join`,
+  }, idempotencyKey ? { idempotencyKey } : undefined);
 }
 
 /** POST /api/membership/join: saves the application, then opens Stripe Checkout. */
@@ -145,6 +145,44 @@ const linesOf = (metadata) => {
 };
 
 const inFlight = new Set();
+const CLAIM_MINUTES = 10;
+const RESERVE_MINUTES = 2;
+const tryAgain = (message) => Object.assign(new Error(message), { retry: true });
+const minutesSince = (iso, now) => (now.getTime() - new Date(iso).getTime()) / 60000;
+
+/** Runs fn again when SharePoint refuses a write because the row changed meanwhile (If-Match). */
+async function onConflictRetry(fn, tries = 5) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      return await fn();
+    } catch (error) {
+      if (!error.conflict || attempt >= tries) throw error;
+    }
+  }
+}
+
+/**
+ * Two servers may record the same session at once: the oldest row wins, the progress marks of
+ * any copy move onto it, and the copies go. Runs on every try; a failed delete throws, so Stripe
+ * retries the clean-up.
+ */
+async function onePaymentRow(store, sessionId) {
+  const rows = (await store.findPayments(sessionId)).sort((x, y) => Number(x.id) - Number(y.id));
+  if (rows.length < 2) return rows[0] || null;
+  const [keep, ...copies] = rows;
+  const carry = {};
+  ['memberUpdatedAt', 'emailClaimedAt', 'emailSentAt'].forEach((key) => {
+    const mark = !keep[key] && copies.find((r) => r[key])?.[key];
+    if (mark) carry[key] = mark;
+  });
+  if (Object.keys(carry).length) await store.updatePayment(keep.id, carry);
+  for (const copy of copies) {
+    // eslint-disable-next-line no-await-in-loop
+    await store.deletePayment(copy.id);
+  }
+  return (await store.findPayments(sessionId)).find((r) => r.id === keep.id) || keep;
+}
 
 /**
  * Records a paid membership session: one Membership payments row per session, the member's new
@@ -153,7 +191,7 @@ const inFlight = new Set();
  * the webhook and the next try finishes what is missing.
  * sendEmail is false for the welcome-page lookup: only the webhook sends, so one email goes out.
  */
-async function markMembershipPaid({ store, send, session, now = new Date(), testMode = false, sendEmail = true }) {
+async function markMembershipPaid({ store, send, session, now = new Date(), testMode = false, sendEmail = true, log = () => {} }) {
   const meta = session.metadata || {};
   if (meta.kind !== 'membership' || !MEMBER_RE.test(meta.memberNumber || '')) return { handled: false, reason: 'not membership' };
   if (!settled(session)) return { handled: false, reason: 'not paid yet' };
@@ -170,7 +208,7 @@ async function markMembershipPaid({ store, send, session, now = new Date(), test
     const lines = linesOf(meta);
     const paidThrough = meta.periodThrough || null;
 
-    let payment = await store.findPayment(session.id);
+    let payment = await onePaymentRow(store, session.id);
     if (!payment) {
       await store.createPayment({
         number: member.number,
@@ -183,35 +221,58 @@ async function markMembershipPaid({ store, send, session, now = new Date(), test
         stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id || '',
         testMode,
       });
-      // Two servers may record the same session at once: the oldest row wins, later copies go.
-      const rows = (await store.findPayments(session.id)).sort((x, y) => Number(x.id) - Number(y.id));
-      [payment] = rows;
-      for (const extra of rows.slice(1)) {
-        // eslint-disable-next-line no-await-in-loop
-        await store.deletePayment(extra.id).catch(() => {});
-      }
+      payment = await onePaymentRow(store, session.id);
     }
 
     if (!payment.memberUpdatedAt) {
       const { settings } = await loadRules(store);
-      // A late payment for an earlier period never shortens a date a newer renewal already set.
-      const through = later(dateOnly(member.duesPaidThrough), paidThrough);
-      const changes = { duesPaidThrough: through, remindersSent: '', duesToken: null, duesTokenExpires: null, reminderToken: null, reminderTokenExpires: null };
-      if (meta.purpose === 'join' && !member.joinedOn) changes.joinedOn = payment.paidAt || now.toISOString();
-      changes.status = member.status === 'Cancelled' ? 'Cancelled' : statusFor({ duesPaidThrough: through }, settings, today(now));
-      await store.updateMember(member.id, changes);
+      // Read, compute and write only if the row is unchanged since: another payment saved at the
+      // same moment is read again, so a late payment never shortens a newer paid-through date.
+      await onConflictRetry(async () => {
+        const fresh = await store.findMember(meta.memberNumber);
+        const through = later(dateOnly(fresh.duesPaidThrough), paidThrough);
+        const changes = {
+          duesPaidThrough: through, remindersSent: '', duesLinkPending: false,
+          duesToken: null, duesTokenExpires: null, reminderToken: null, reminderTokenExpires: null,
+        };
+        if (meta.purpose === 'join' && !fresh.joinedOn) changes.joinedOn = payment.paidAt || now.toISOString();
+        changes.status = fresh.status === 'Cancelled' ? 'Cancelled' : statusFor({ duesPaidThrough: through }, settings, today(now));
+        await store.updateMember(fresh.id, changes, fresh.etag);
+        Object.assign(member, fresh, changes);
+      });
       await store.updatePayment(payment.id, { memberUpdatedAt: new Date().toISOString() });
-      Object.assign(member, changes);
+      payment = await onePaymentRow(store, session.id);
     }
 
     if (sendEmail && !payment.emailSentAt) {
-      await send(meta.purpose === 'dues' ? 'renewed' : 'welcome', {
-        member,
-        paidThrough: dateOnly(member.duesPaidThrough),
-        firstYearIncluded: meta.firstYearIncluded === 'yes',
-        payment: { paidAt: payment.paidAt, amountCents: session.amount_total || 0, lines },
-      });
-      await store.updatePayment(payment.id, { emailSentAt: new Date().toISOString() });
+      if (payment.emailClaimedAt) {
+        // Another try is sending it, or sent it and couldn't note it: never send it twice.
+        if (minutesSince(payment.emailClaimedAt, now) < CLAIM_MINUTES) throw tryAgain(`receipt for ${session.id} is being sent`);
+        log(`receipt for ${session.id} was claimed at ${payment.emailClaimedAt} and not confirmed: not sent again`);
+        return { handled: true, number: member.number };
+      }
+      // Claim the email: only one server's write succeeds (the row must be unchanged since read).
+      try {
+        await store.updatePayment(payment.id, { emailClaimedAt: now.toISOString() }, payment.etag);
+      } catch (error) {
+        if (error.conflict) throw tryAgain(`receipt for ${session.id} claimed elsewhere`);
+        throw error;
+      }
+      try {
+        await send(meta.purpose === 'dues' ? 'renewed' : 'welcome', {
+          member,
+          paidThrough: dateOnly(member.duesPaidThrough),
+          firstYearIncluded: meta.firstYearIncluded === 'yes',
+          payment: { paidAt: payment.paidAt, amountCents: session.amount_total || 0, lines },
+        });
+      } catch (error) {
+        // Not sent: release the claim so Stripe's retry sends it.
+        await store.updatePayment(payment.id, { emailClaimedAt: null }).catch(() => {});
+        throw error;
+      }
+      // Sent. If this note fails, the claim already stops a second send.
+      await store.updatePayment(payment.id, { emailSentAt: new Date().toISOString() })
+        .catch((error) => log(`receipt for ${session.id} sent, not noted: ${error.message}`));
     }
     return { handled: true, number: member.number };
   } finally {
@@ -234,20 +295,23 @@ async function getMemberStatus({ stripe, store, send, number, sessionId, now = n
     try {
       session = await stripe.checkout.sessions.retrieve(sessionId);
     } catch (error) {
+      // Stripe unreachable: not an answer either way, so the page asks again.
       log(`membership status for ${number} failed: ${error.message}`);
+      return UNAVAILABLE;
     }
     if (!payment && session?.metadata?.memberNumber !== number) return NOT_FOUND;
-    if (session) {
-      try {
-        const result = await markMembershipPaid({ store, send, session, now, testMode, sendEmail: false });
-        if (result.handled) {
-          member = await store.findMember(number);
-          payment = await store.findPayment(sessionId);
-        }
-      } catch (error) {
-        log(`membership status for ${number}: ${error.message}`);
+    try {
+      const result = await markMembershipPaid({ store, send, session, now, testMode, sendEmail: false, log });
+      if (result.handled) {
+        member = await store.findMember(number);
+        payment = await store.findPayment(sessionId);
       }
+    } catch (error) {
+      log(`membership status for ${number}: ${error.message}`);
+      return UNAVAILABLE;
     }
+    // Paid but the member row not updated yet: still in progress, the page asks again.
+    if (payment && !payment.memberUpdatedAt) return UNAVAILABLE;
   }
   return {
     status: 200,
@@ -263,21 +327,36 @@ async function getMemberStatus({ stripe, store, send, number, sessionId, now = n
   };
 }
 
+const UNAVAILABLE = { status: 503, body: { code: 'unavailable', retry: true } };
+
 const duesUrl = (siteUrl, token, lang) => `${siteUrl}/dues-registration?link=${encodeURIComponent(token)}&lang=${lang === 'fr' ? 'fr' : 'en'}`;
 
 /**
- * Gives a member a dues link they asked for: kept if one is still good for an hour, otherwise
- * new (24 hours). A link from a reminder stays valid alongside it.
+ * Gives a member a dues link they asked for, good for 24 hours from this email: a link still
+ * valid is kept (so an earlier email keeps working) and its deadline moves to 24 hours from now.
+ * A link from a reminder stays valid alongside it.
  */
 async function issueDuesLink(store, member, now, extra = {}) {
-  const keep = member.duesToken && new Date(member.duesTokenExpires || 0).getTime() > now.getTime() + 3600 * 1000;
-  const token = keep ? member.duesToken : newToken();
-  const changes = {
-    ...(keep ? {} : { duesToken: token, duesTokenExpires: new Date(now.getTime() + LINK_HOURS * 3600 * 1000).toISOString() }),
-    ...extra,
-  };
-  if (Object.keys(changes).length) await store.updateMember(member.id, changes);
+  const token = member.duesToken && isLive(member.duesTokenExpires, now) ? member.duesToken : newToken();
+  await store.updateMember(member.id, {
+    duesToken: token, duesTokenExpires: new Date(now.getTime() + LINK_HOURS * 3600 * 1000).toISOString(), ...extra,
+  });
   return token;
+}
+
+/** One email with a link for each membership on the address (one button per member number). */
+async function emailDuesLinks({ config, store, send, members, now, extra = () => ({}), lang }) {
+  const links = [];
+  for (const found of members) {
+    // The email still to send is noted with the link, so the hourly task resends it if this stops.
+    // eslint-disable-next-line no-await-in-loop
+    const token = await issueDuesLink(store, found, now, { duesLinkPending: true, ...extra(found) });
+    links.push({ id: found.id, number: found.number, groupName: found.groupName || '', url: duesUrl(config.siteUrl, token, lang) });
+  }
+  await send('duesLink', { member: { ...members[0], language: lang }, url: links[0].url, links });
+  // Sent: clear the note and start the 10-minute pause.
+  await Promise.all(links.map((l) => store.updateMember(l.id, { duesLinkPending: false, duesLinkSentAt: now.toISOString() })));
+  return links.length;
 }
 
 /**
@@ -295,29 +374,20 @@ async function sendDuesLink({ config, store, send, body, now = new Date(), log =
   const members = (await store.findMembersByEmail(address))
     .filter((m) => RENEWABLE.includes(m.status) && renewalFees.find((f) => f.label === m.type)?.duesCents);
   if (!members.length) return answer;
-  // Holds back a repeat only while the link just sent still works (paying cancels it).
-  const recent = members.some((m) => m.duesLinkSentAt && isLive(m.duesTokenExpires, now) && m.duesToken
-    && now.getTime() - new Date(m.duesLinkSentAt).getTime() < LINK_COOLDOWN_MINUTES * 60 * 1000);
-  if (recent) return answer;
+  // Holds back a repeat only while every membership's link just sent still works (paying cancels it).
+  const recentAndLive = (m) => m.duesLinkSentAt && m.duesToken && isLive(m.duesTokenExpires, now)
+    && minutesSince(m.duesLinkSentAt, now) < LINK_COOLDOWN_MINUTES;
+  if (members.every(recentAndLive)) return answer;
 
   // The language of the page they asked from wins, and becomes the one used for their next emails.
   const asked = body?.language === 'fr' || body?.language === 'en' ? body.language : null;
   const lang = asked || members[0].language;
-  const links = [];
-  for (const found of members) {
-    // eslint-disable-next-line no-await-in-loop
-    const token = await issueDuesLink(store, found, now, {
-      duesLinkSentAt: now.toISOString(),
-      ...(asked && asked !== found.language ? { language: asked } : {}),
-    });
-    links.push({ id: found.id, number: found.number, groupName: found.groupName || '', url: duesUrl(config.siteUrl, token, lang) });
-  }
-  const member = { ...members[0], language: lang };
   try {
-    await send('duesLink', { member, url: links[0].url, links });
+    await emailDuesLinks({
+      config, store, send, members, now, lang, extra: (found) => (asked && asked !== found.language ? { language: asked } : {}),
+    });
   } catch (error) {
     log(`dues link for ${address.replace(/^(.).*@/, '$1…@')} not sent, will retry: ${error.message}`);
-    await Promise.all(links.map((l) => store.updateMember(l.id, { duesLinkPending: true }).catch(() => {})));
   }
   return answer;
 }
@@ -362,7 +432,7 @@ async function getDues({ store, token, now = new Date(), testMode = false }) {
 }
 
 /** POST /api/membership/dues: opens Stripe Checkout for one year of dues. */
-async function payDues({ config, stripe, store, body, now = new Date(), log = () => {} }) {
+async function payDues({ config, stripe, store, body, now = new Date(), testMode = false, log = () => {} }) {
   if (!store || !stripe) return { status: 503, body: { code: 'unavailable' } };
   const member = await memberFromLink(store, body?.link, now);
   if (!member) return LINK_GONE;
@@ -370,17 +440,21 @@ async function payDues({ config, stripe, store, body, now = new Date(), log = ()
   if (!plan) return LINK_GONE;
   const lang = member.language === 'fr' ? 'fr' : 'en';
   // One payable page at a time: an open one for the same period is reused; a paid one is recorded.
-  if (member.stripeSessionId) {
-    let previous = null;
+  const reserved = /^pending:([^|]+)\|/.exec(member.stripeSessionId || '');
+  if (reserved && minutesSince(reserved[1], now) < RESERVE_MINUTES) return UNAVAILABLE; // another request is opening it
+  if (member.stripeSessionId && !reserved) {
+    let previous;
     try {
       previous = await stripe.checkout.sessions.retrieve(member.stripeSessionId);
     } catch (error) {
+      // Unknown whether it is open or paid: never open a second one blind.
       log(`dues: earlier session for ${member.number} unreadable: ${error.message}`);
+      return UNAVAILABLE;
     }
     // Paid for this same period (the webhook not in yet): record it rather than charge again.
     // A paid session for an earlier period is history and doesn't block the next renewal.
     if (previous && settled(previous) && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough) {
-      await markMembershipPaid({ store, session: previous, now, sendEmail: false }).catch(() => {});
+      await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
       return { status: 409, body: { code: 'already_paid' } };
     }
     if (previous?.status === 'open' && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough && previous.url) {
@@ -395,10 +469,20 @@ async function payDues({ config, stripe, store, body, now = new Date(), log = ()
       }
     }
   }
+  // Reserve the attempt on the member row: of two requests at once, only one write succeeds.
+  const attempt = `pending:${now.toISOString()}|${crypto.randomBytes(8).toString('hex')}`;
+  try {
+    await store.updateMember(member.id, { stripeSessionId: attempt }, member.etag);
+  } catch (error) {
+    if (error.conflict) return UNAVAILABLE;
+    throw error;
+  }
   let session;
   try {
     session = await checkout(stripe, {
-      member, language: lang, siteUrl: config.siteUrl, now,
+      member, language: lang, siteUrl: config.siteUrl, now, idempotencyKey: `dues-${member.number}-${attempt.split('|')[1]}`,
+      // Back from Stripe to the same pay page (its link is taken off the address again on arrival).
+      cancelUrl: duesUrl(config.siteUrl, body.link, lang).replace('?link=', '?cancelled=1&link='),
       lines: [lineItem(ITEM_NAMES[lang].dues(longDate(plan.periodThrough, lang)), plan.cents)],
       metadata: {
         purpose: 'dues', paymentKind: 'Annual dues', periodFrom: plan.periodFrom, periodThrough: plan.periodThrough,
@@ -407,6 +491,7 @@ async function payDues({ config, stripe, store, body, now = new Date(), log = ()
     });
   } catch (error) {
     log(`dues checkout failed for ${member.number}: ${error.message}`);
+    await store.updateMember(member.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null }).catch(() => {});
     return { status: 503, body: { code: 'unavailable' } };
   }
   await store.updateMember(member.id, { stripeSessionId: session.id });
@@ -464,19 +549,23 @@ async function runTasks({ config, store, send, now = new Date(), log = () => {} 
         await store.updateMember(member.id, { remindersSent: [member.remindersSent, due.key].filter(Boolean).join(',') });
         report.reminders += 1;
       }
-      if (member.duesLinkPending) {
-        // A dues link email that failed when asked for: send it again (a fresh link if it ran out).
-        // eslint-disable-next-line no-await-in-loop
-        const token = await issueDuesLink(store, member, now);
-        // eslint-disable-next-line no-await-in-loop
-        await send('duesLink', { member, url: duesUrl(config.siteUrl, token, member.language) });
-        // eslint-disable-next-line no-await-in-loop
-        await store.updateMember(member.id, { duesLinkPending: false });
-        report.linksResent += 1;
-      }
     } catch (error) {
       report.errors += 1;
       log(`membership task for ${member.number} failed: ${error.message}`);
+    }
+  }
+  // Dues-link emails that didn't go out: one email again per address, with every link on it.
+  const pendingByEmail = new Map();
+  members.filter((m) => m.duesLinkPending && RENEWABLE.includes(statusFor(m, settings, day)))
+    .forEach((m) => pendingByEmail.set(m.email, [...(pendingByEmail.get(m.email) || []), m]));
+  for (const [address, group] of pendingByEmail) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await emailDuesLinks({ config, store, send, members: group, now, lang: group[0].language === 'fr' ? 'fr' : 'en' });
+      report.linksResent += 1;
+    } catch (error) {
+      report.errors += 1;
+      log(`dues link resend for ${String(address).replace(/^(.).*@/, '$1…@')} failed: ${error.message}`);
     }
   }
   const accepted = await store.listAcceptedVolunteers();
