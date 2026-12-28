@@ -30,10 +30,8 @@ const useStyles = makeStyles({
     display: 'flex', alignItems: 'center', flexWrap: 'wrap', ...shorthands.gap('8px', '16px'),
     '@media (max-width: 640px)': { ...shorthands.padding('12px', '16px') },
   },
-  badge: {
-    width: '30px', height: '30px', ...shorthands.borderRadius('7px'), backgroundColor: 'var(--sun-300)', color: 'var(--blue-950)',
-    display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '15px', flexShrink: 0,
-  },
+  // The approved app icon (the NAACUS emblem), the same as on the home screen.
+  badge: { width: '32px', height: '32px', flexShrink: 0, display: 'block' },
   home: {
     display: 'inline-flex', alignItems: 'center', ...shorthands.gap('12px'), minHeight: '44px', flexGrow: 1, color: '#ffffff', textDecorationLine: 'none',
     fontSize: '17px', fontWeight: 700,
@@ -366,7 +364,7 @@ export default function CheckinDeskPage() {
       <div className={styles.barInner}>
         {/* The app has no browser buttons once installed: the title always leads home. */}
         <Link className={styles.home} to={CHECKIN_PATH}>
-          <span className={styles.badge} aria-hidden="true">N</span>
+          <img className={styles.badge} src="/icons/checkin-bar-96.png" alt="" width="32" height="32" />
           <span>{k('title')}</span>
         </Link>
         <div className={styles.lang} role="group" aria-label={t('header.topBar.language')}>

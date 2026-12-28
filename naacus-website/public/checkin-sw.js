@@ -1,8 +1,8 @@
 /* Check-in app (www.naacus.org/2027/checkin): keeps the app's screens on the phone so it opens
    at once on weak Wi-Fi. Check-in data is never cached: /api and /.auth always go to the network,
    and the page shows "Offline" when they can't be reached. Registered with scope /2027/checkin. */
-const SHELL = 'naacus-checkin-shell-v1';
-const ASSETS = 'naacus-checkin-assets-v1';
+const SHELL = 'naacus-checkin-shell-v2';
+const ASSETS = 'naacus-checkin-assets-v2';
 const MAX_ASSETS = 80;
 
 self.addEventListener('install', (event) => {

@@ -42,6 +42,7 @@ test('the app tags replace the website ones while the page is open, then come ba
   document.head.innerHTML = '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000">';
   const restore = applyCheckinAppTags(document);
   expect(document.head.querySelector('link[rel="manifest"]').getAttribute('href')).toBe('/checkin-manifest.json');
+  expect(document.head.querySelector('link[rel="icon"]').getAttribute('href')).toBe('/icons/checkin-32.png');
   expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute('content')).toBe('Check-in');
   restore();
   expect(document.head.querySelector('link[rel="manifest"]').getAttribute('href')).toBe('/manifest.json');

@@ -101,6 +101,7 @@ export function applyCheckinAppTags(doc = document) {
   const meta = (name) => () => { const m = doc.createElement('meta'); m.setAttribute('name', name); return m; };
   set('link[rel="manifest"]', link('manifest'), { href: '/checkin-manifest.json' });
   set('link[rel="apple-touch-icon"]', link('apple-touch-icon'), { href: '/icons/checkin-apple-180.png' });
+  set('link[rel="icon"]', link('icon'), { href: '/icons/checkin-32.png', type: 'image/png' });
   set('meta[name="theme-color"]', meta('theme-color'), { content: '#041a47' });
   set('meta[name="apple-mobile-web-app-capable"]', meta('apple-mobile-web-app-capable'), { content: 'yes' });
   set('meta[name="mobile-web-app-capable"]', meta('mobile-web-app-capable'), { content: 'yes' });
