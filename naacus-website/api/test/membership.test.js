@@ -338,7 +338,7 @@ test('tasks: the status is saved even when the reminder email fails, and the rem
 });
 
 test('tasks: both reminders share one link that stays valid, and a requested link does not cancel it', async () => {
-  const { store, sent, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }] });
+  const { sent, deps } = setup({ members: [{ ...ACTIVE, status: 'Active', duesPaidThrough: '2027-01-20' }] });
   await m.runTasks(deps);
   const firstLink = new URL(sent[0].data.url).searchParams.get('link');
   await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
