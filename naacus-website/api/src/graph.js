@@ -71,10 +71,13 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       const code = data?.error?.code || res.status;
-      const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}`);
+      // Graph's explanation (an unknown column, a duplicate value), on one line and bounded, goes in
+      // the message too: the logs show error.message, and it tells such failures apart.
+      const detail = String(data?.error?.message || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}${detail ? ` (${detail})` : ''}`);
       error.status = res.status;
       error.code = data?.error?.code || '';
-      error.detail = String(data?.error?.message || '').slice(0, 300);
+      error.detail = detail;
       throw error;
     }
     return data;
