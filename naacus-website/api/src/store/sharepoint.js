@@ -84,6 +84,19 @@ const ATTENDEE_COLUMNS = {
   accessibility: 'Accessibility',
 };
 
+// Accounting columns, written after payment and refunds only (never read or required by the
+// registration flow, so a site without them still takes orders).
+const ORDER_ACCOUNTING_COLUMNS = {
+  ticketsTotal: 'TicketsTotal',
+  itemsTotal: 'ItemsTotal',
+  discountTotal: 'DiscountTotal',
+  amountPaid: 'AmountPaid',
+  refunded: 'Refunded',
+  paidMonth: 'PaidMonth',
+};
+const ATTENDEE_ACCOUNTING_COLUMNS = { ticketPrice: 'TicketPrice', pricePeriod: 'PricePeriod' };
+const ITEM_ACCOUNTING_COLUMNS = { itemName: 'ItemName', lineTotal: 'LineTotal' };
+
 // Check-in desk columns, read and written only by the check-in desk (the registration flow never
 // selects them, so a site without them still takes orders).
 const CHECKIN_COLUMNS = {
@@ -280,6 +293,22 @@ function createSharePointStore(graph, lists) {
     },
 
     /** Check-in desk: the items to hand out, on the registration's first person. */
+    async setAccounting(number, { order, attendees, items }) {
+      const found = await findOrderItem(number);
+      if (!found) throw new Error('order not found');
+      const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,Position');
+      for (const person of people) {
+        const row = attendees.find((a) => a.position === Number(person.fields.Position));
+        // eslint-disable-next-line no-await-in-loop
+        if (row) await graph(`${attendeesPath}/${person.id}/fields`, { method: 'PATCH', body: toFields(row, ATTENDEE_ACCOUNTING_COLUMNS) });
+      }
+      for (const line of items) {
+        // eslint-disable-next-line no-await-in-loop
+        await graph(`${itemOrdersPath}/${line.id}/fields`, { method: 'PATCH', body: toFields(line, ITEM_ACCOUNTING_COLUMNS) });
+      }
+      await graph(`${ordersPath}/${found.id}/fields`, { method: 'PATCH', body: toFields(order, ORDER_ACCOUNTING_COLUMNS) });
+    },
+
     async setItemsToHandOut(number, text) {
       const people = await findItems(attendeesPath, `fields/OrderNumber eq ${literal(number)}`, 'OrderNumber,Position');
       const first = people.sort((a, b) => Number(a.fields.Position) - Number(b.fields.Position))[0];
@@ -453,4 +482,4 @@ function createSharePointStore(graph, lists) {
   };
 }
 
-module.exports = { createSharePointStore, ORDER_COLUMNS, ATTENDEE_COLUMNS, CHECKIN_COLUMNS, CHOICE_COLUMNS, ITEM_ORDER_COLUMNS };
+module.exports = { createSharePointStore, ORDER_COLUMNS, ATTENDEE_COLUMNS, CHECKIN_COLUMNS, CHOICE_COLUMNS, ITEM_ORDER_COLUMNS, ORDER_ACCOUNTING_COLUMNS, ATTENDEE_ACCOUNTING_COLUMNS, ITEM_ACCOUNTING_COLUMNS };

@@ -6,6 +6,7 @@
 
 const { loadEventData } = require('../eventData');
 const { itemsToHandOut } = require('../checkin');
+const { recordAccounting } = require('../accounting');
 
 // The email claim: while the email is being sent, ConfirmationSentAt holds the claim time moved
 // back 100 years (a date before 2000). Once sent it holds the real time. A claim older than ten
@@ -81,6 +82,8 @@ async function markPaidFromSession({ config, store, sendConfirmation, session, n
   } catch (error) {
     log(`items to hand out not written for ${number}: ${error.message}`);
   }
+  // For the committee's accounts; never blocks the payment either.
+  await recordAccounting(store, number, log);
 
   // The webhook and the confirmation page can get here at the same moment, and each event may
   // arrive twice: only the call that claims the order sends the email.

@@ -2,6 +2,7 @@
 
 const { markPaidFromSession } = require('./payment');
 const { releaseOrder } = require('./createOrder');
+const { recordAccounting } = require('../accounting');
 
 /**
  * POST /api/registration/stripe-webhook: the only place an order becomes paid, expired or
@@ -81,6 +82,7 @@ async function handleWebhook({
             await store.setSessionChoiceStatus(order.number, ['held', 'confirmed', 'waiting'], 'cancelled');
             await store.setItemOrderStatus(order.number, ['held', 'paid'], 'refunded');
           }
+          await recordAccounting(store, order.number, log);
         }
         break;
       }

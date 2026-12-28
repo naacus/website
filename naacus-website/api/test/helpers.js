@@ -4,6 +4,7 @@ const Stripe = require('stripe');
 const { loadConfig } = require('../src/config');
 const { createMemoryStore } = require('../src/store/memory');
 const { clearEventDataCache } = require('../src/eventData');
+const { clearProductCache } = require('../src/stripeProducts');
 const { LIST_SETTINGS } = require('../src/config');
 
 const realStripe = new Stripe('sk_test_dummy');
@@ -67,14 +68,26 @@ function eventLists({ settings = {}, prices = PRICE_TABLE, dayPrices = {}, sessi
 
 function makeStore(options) {
   clearEventDataCache();
+  clearProductCache();
   return createMemoryStore(eventLists(options));
 }
 
 /** A fake Stripe client: real webhook signatures, scripted promo codes and sessions. */
 function makeStripe({ promo = null, paidSessions = {}, failCheckout = false, expireFails = false, intents = {} } = {}) {
-  const calls = { sessions: [], expired: [] };
+  const calls = { sessions: [], expired: [], products: [] };
+  const products = new Map();
   return {
     calls,
+    // The name a Checkout line shows: its product's, or its own when sent by name.
+    nameOf: (line) => line.price_data.product_data?.name || products.get(line.price_data.product)?.name,
+    products: {
+      async retrieve(id) {
+        if (!products.has(id)) throw Object.assign(new Error('No such product'), { statusCode: 404, code: 'resource_missing' });
+        return products.get(id);
+      },
+      async create(params) { calls.products.push(['create', params.id]); products.set(params.id, { active: true, ...params }); return products.get(params.id); },
+      async update(id, params) { calls.products.push(['update', id]); products.set(id, { ...products.get(id), ...params }); return products.get(id); },
+    },
     webhooks: realStripe.webhooks,
     promotionCodes: {
       async list({ code }) {
