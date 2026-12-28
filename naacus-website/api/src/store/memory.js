@@ -9,6 +9,7 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
   const attendees = new Map();
   const choices = [];
   const itemOrders = [];
+  const checkinLog = [];
   let itemSeq = 0;
   const copy = (rows) => rows.map((row) => ({ ...row }));
   // The order's status wins (the SharePoint store copies it onto each person as OrderStatus).
@@ -91,12 +92,16 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       itemOrders.push(...copy(rows).map((r) => ({ pickedUp: false, ...r, id: String(itemSeq += 1), changedAt: new Date().toISOString() })));
     },
     async getItemOrder(id) { const row = itemOrders.find((r) => r.id === String(id)); return row ? { ...row } : null; },
-    async setItemPickedUp(id, pickedUp) {
+    async setItemPickedUp(id, pickedUp, by = null) {
       const row = itemOrders.find((r) => r.id === String(id));
       if (!row) throw Object.assign(new Error('not found'), { status: 404 });
       const at = new Date().toISOString();
-      Object.assign(row, { pickedUp, pickedUpAt: pickedUp ? at : null, changedAt: at });
+      Object.assign(row, { pickedUp, pickedUpAt: pickedUp ? at : null, pickedUpBy: pickedUp ? by : null, changedAt: at });
       return { ...row };
+    },
+    async appendCheckinLog(entry) { checkinLog.push({ id: String(checkinLog.length + 1), ...entry }); },
+    async listCheckinLog(since) {
+      return copy(checkinLog.filter((r) => r.at >= since)).sort((a, b) => b.at.localeCompare(a.at));
     },
     async getSessionChoices(number) { return copy(choices.filter((r) => r.orderNumber === number)); },
     async getItemOrders(number) { return copy(itemOrders.filter((r) => r.orderNumber === number)); },

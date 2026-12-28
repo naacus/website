@@ -740,7 +740,8 @@
       "diet": "Diet or allergy",
       "checkedIn": "Checked in",
       "items": "Items to hand out",
-      "itemsGiven": "Items given"
+      "itemsGiven": "Items given",
+      "by": "By"
     },
     "scan": "Scan code",
     "scanNext": "Scan next code",
@@ -786,7 +787,28 @@
       "total": "Total"
     },
     "whoOwed": "Still owed: {{item}} ({{count}})",
-    "linesGiven": "{{given}} of {{count}} handed out"
+    "linesGiven": "{{given}} of {{count}} handed out",
+    "nav": {
+      "label": "Check-in sections",
+      "desk": "Desk",
+      "arrivals": "Arrivals",
+      "items": "Items",
+      "activity": "Activity"
+    },
+    "backToArrivals": "Back to arrivals",
+    "activity": {
+      "all": "Everyone",
+      "mine": "Only me",
+      "checkedIn": "{{person}} checked in",
+      "checkInUndone": "Check-in undone: {{person}}",
+      "itemHandedOut": "{{item}} handed out",
+      "itemUndone": "Hand-out undone: {{item}}",
+      "itemsGiven": "Items given: {{person}}",
+      "itemsUndone": "Items given undone: {{person}}",
+      "empty": "Nobody has been checked in and nothing handed out in the last 7 days.",
+      "notSetUp": "The activity log isn’t set up yet. Check-ins and hand-outs are still saved, with who did them.",
+      "kept": "Every switch turned on or off is kept here, with who did it and when, including changes that were undone."
+    }
   },
   "events": {
     "lastName": "Last Name",

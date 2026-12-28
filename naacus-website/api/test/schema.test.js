@@ -9,9 +9,9 @@ const { provision, parseSite, envName } = require('../scripts/provision-sharepoi
 
 const columnNames = (key) => new Set(['Title', ...listByKey(key).columns.map((c) => c.name)]);
 
-test('there are 8 lists with unique names and columns', () => {
-  assert.equal(LISTS.length, 8);
-  assert.equal(new Set(LISTS.map((l) => l.displayName)).size, 8);
+test('there are 9 lists with unique names and columns', () => {
+  assert.equal(LISTS.length, 9);
+  assert.equal(new Set(LISTS.map((l) => l.displayName)).size, 9);
   for (const list of LISTS) {
     const names = list.columns.map((c) => c.name);
     assert.equal(new Set(names).size, names.length, `${list.displayName} has a duplicate column`);
@@ -78,11 +78,11 @@ function fakeGraph(existingLists = []) {
 test('setup creates all lists with starting rows, then changes nothing on a second run', async () => {
   const fake = fakeGraph();
   const first = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
-  assert.equal(first.created.length, 8);
+  assert.equal(first.created.length, 9);
   assert.equal(fake.lists.find((l) => l.displayName === 'Ticket prices').items.length, 7);
   assert.equal(fake.lists.find((l) => l.displayName === 'Registration settings').items.length, 7);
   assert.equal(first.env.SHAREPOINT_SITE_ID, 'SITE');
-  assert.equal(Object.keys(first.env).length, 9);
+  assert.equal(Object.keys(first.env).length, 10);
 
   const start = fake.calls.length;
   const second = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });

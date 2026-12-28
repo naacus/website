@@ -174,7 +174,7 @@ const deskRoute = (name, route, methods, run) => app.http(name, {
   authLevel: 'anonymous',
   handler: async (request, context) => {
     try {
-      return reply(await run(request, { ...getDeps(), principal: principal(request) }));
+      return reply(await run(request, { ...getDeps(), principal: principal(request), log: (m) => context.log(m) }));
     } catch (error) {
       context.error(`check-in desk failed: ${error.message}`);
       return reply({ status: 503, body: { code: 'unavailable' } });
@@ -187,6 +187,7 @@ deskRoute('checkinUpdate', 'checkin/attendees/{id}', ['POST'], async (request, d
   const body = await request.json().catch(() => ({}));
   return checkinDesk.updateAttendee({ ...d, id: request.params.id, body });
 });
+deskRoute('checkinActivity', 'checkin/activity', ['GET'], (request, d) => checkinDesk.listActivity(d));
 deskRoute('checkinItemLine', 'checkin/items/{id}', ['POST'], async (request, d) => {
   const body = await request.json().catch(() => ({}));
   return checkinDesk.updateItemLine({ ...d, id: request.params.id, body });
