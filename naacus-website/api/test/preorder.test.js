@@ -61,3 +61,17 @@ test('with no pre-order date, items follow their own SalesEnd as before', async 
   assert.equal(body.itemsClosedOn, null);
   assert.deepEqual(body.items.map((i) => i.id), [1]);
 });
+
+test('a pre-order date that is not a real day offers no items, rather than none closing', async () => {
+  const warn = console.warn; console.warn = () => {};
+  try {
+    for (const typed of ['2027/06/30', '2027-13-01', '2027-02-30']) {
+      const store = makeStore({ settings: { ItemPreorderEndsOn: typed }, items: ITEMS });
+      const { body } = await getCatalog({ config: makeConfig(), stripe: makeStripe(), store, now: day('2027-02-10') });
+      assert.equal(body.state, 'open', typed);
+      assert.deepEqual(body.items, [], typed);
+      assert.equal(body.itemsPreorderEndsOn, null, typed);
+      assert.equal(body.itemsClosedOn, null, typed);
+    }
+  } finally { console.warn = warn; }
+});

@@ -426,14 +426,18 @@ function SummaryContent({
                           <ItemStepper
                             count={line.quantity}
                             max={cart.canAdd(line.id, line.option || '')}
-                            onChange={(q) => cart.setQuantity(line.id, line.option || '', q)}
+                            onChange={(q) => cart.setQuantity(line.id, line.option || '', q, { focusUndo: true })}
                             fewerLabel={line.option ? t('registration2027.items.fewerSize', { item: line.item.title[language] || line.item.title.en, size: line.option }) : t('registration2027.items.fewer', { item: name })}
                             moreLabel={line.option ? t('registration2027.items.moreSize', { item: line.item.title[language] || line.item.title.en, size: line.option }) : t('registration2027.items.more', { item: name })}
                           />
-                          <button type="button" className={styles.removeButton} onClick={() => cart.removeLine(line.id, line.option || '')} aria-label={t('registration2027.items.removeLabel', { item: name })}>
-                            {TRASH}
-                            <span aria-hidden="true">{t('registration2027.items.remove')}</span>
-                          </button>
+                          <RemoveButton
+                            className={styles.removeButton}
+                            focus={cart.focusLine === key}
+                            onFocused={cart.focusDone}
+                            onClick={() => cart.removeLine(line.id, line.option || '', { focusUndo: true })}
+                            label={t('registration2027.items.removeLabel', { item: name })}
+                            text={t('registration2027.items.remove')}
+                          />
                         </span>
                       ) : (
                         <span className={styles.lineMuted}>{line.quantity} ×</span>
@@ -472,13 +476,36 @@ function SummaryContent({
   );
 }
 
+// Focus moves only in the copy of the summary that is showing (the side card and the phone bar
+// are both in the page; one is hidden).
+const shown = (el) => Boolean(el && el.getClientRects().length);
+
 function UndoLine({ undo, cart, styles }) {
   const { t } = useTranslation();
+  const button = useRef(null);
+  useEffect(() => {
+    if (undo.focus && shown(button.current)) button.current.focus();
+  }, [undo]);
   return (
     <li className={styles.undo}>
       <span>{t('registration2027.items.removed', { line: undo.label })}</span>
-      <button type="button" className={styles.undoButton} onClick={cart.undo}>{t('registration2027.items.undo')}</button>
+      <button type="button" ref={button} className={styles.undoButton} onClick={cart.undo}>{t('registration2027.items.undo')}</button>
     </li>
+  );
+}
+
+function RemoveButton({ className, focus, onFocused, onClick, label, text }) {
+  const button = useRef(null);
+  useEffect(() => {
+    if (!focus || !shown(button.current)) return;
+    button.current.focus();
+    onFocused();
+  }, [focus, onFocused]);
+  return (
+    <button type="button" ref={button} className={className} onClick={onClick} aria-label={label}>
+      {TRASH}
+      <span aria-hidden="true">{text}</span>
+    </button>
   );
 }
 
@@ -486,13 +513,18 @@ function UndoLine({ undo, cart, styles }) {
  * Order summary: a side card on wide screens, a bar on phones. On the review step (pinned) the bar
  * stays at the bottom of the screen and "Show order" opens the order in a sheet over the page.
  */
-export function OrderSummary({ placement, pinned = false, ...props }) {
+export function OrderSummary({ placement, pinned = false, announcement = '', ...props }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const sheet = useRef(null);
   const opener = useRef(null);
+  // Set when the sheet closes to go somewhere else ("See the items", "Change tickets"): focus then
+  // stays where that took it instead of returning to "Show order".
+  const leaving = useRef(false);
+  // The bar and the sheet are different controls: switching between them starts closed.
+  useEffect(() => { setOpen(false); }, [pinned]);
   useEffect(() => {
     if (!pinned) return undefined;
     document.documentElement.classList.add('has-pinned-bar');
@@ -503,7 +535,7 @@ export function OrderSummary({ placement, pinned = false, ...props }) {
     if (!dialog) return;
     if (open && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, pinned]);
   if (placement === 'side') {
     return (
       <aside className={styles.summary} aria-label={t('registration2027.summary.title')}>
@@ -537,18 +569,24 @@ export function OrderSummary({ placement, pinned = false, ...props }) {
           ref={sheet}
           className={styles.sheet}
           aria-label={t('registration2027.summary.title')}
-          onClose={() => { setOpen(false); opener.current?.focus(); }}
+          onClose={() => {
+            setOpen(false);
+            if (!leaving.current) opener.current?.focus();
+            leaving.current = false;
+          }}
           onClick={(e) => { if (e.target === sheet.current) sheet.current.close(); }}
         >
           {open && (
             <div className={styles.sheetInner}>
               <span className={styles.grab} aria-hidden="true" />
+              {/* The page's own live region can't be heard while the sheet is open (modal). */}
+              <p className="visually-hidden" aria-live="polite">{announcement}</p>
               <SummaryContent
                 {...props}
                 styles={styles}
                 sheetAction={<button type="button" className={styles.textButton} onClick={() => sheet.current?.close()}>{t('registration2027.summary.hide')}</button>}
-                onChangeTickets={props.onChangeTickets && (() => { sheet.current?.close(); props.onChangeTickets(); })}
-                onSeeItems={props.onSeeItems && (() => { sheet.current?.close(); props.onSeeItems(); })}
+                onChangeTickets={props.onChangeTickets && (() => { leaving.current = true; sheet.current?.close(); props.onChangeTickets(); })}
+                onSeeItems={props.onSeeItems && (() => { leaving.current = true; sheet.current?.close(); props.onSeeItems(); })}
               />
             </div>
           )}

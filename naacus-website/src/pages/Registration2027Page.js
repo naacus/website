@@ -8,7 +8,7 @@ import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import {
   fetchCatalog, submitOrder, cancelOrder, rememberCheckout, openCheckout, forgetCheckout, handOverLookup, reconcileDraft, loadDraft, saveDraft, syncAttendees, orderLines, formatMoney,
   validateStep, stepOfField, toPayload, fieldId, ticketCount, sessionProgress, slotId, CONFIRMATION_PATH,
-  canAddItem, itemQuantity, setItemLine,
+  canAddItem, itemQuantity, setItemLine, daysUntil,
 } from '../data/registration2027';
 import {
   RegistrationHero, StepBar, OrderSummary, ErrorSummary, WithEmail, STEP_KEYS,
@@ -294,11 +294,24 @@ export default function Registration2027Page() {
     lines, itemLines, total, count, itemCount,
   } = useMemo(() => orderLines(catalog, draft), [catalog, draft]);
 
+  // A form left open past the pre-order date reads the catalog again (every 5 minutes, and when
+  // the page is shown again), so it stops offering items the server would refuse.
+  const preorderEnd = catalog?.itemsPreorderEndsOn;
+  useEffect(() => {
+    if (!preorderEnd) return undefined;
+    const check = () => { if (document.visibilityState !== 'hidden' && daysUntil(preorderEnd) < 0) loadCatalog(); };
+    const timer = setInterval(check, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, [preorderEnd, loadCatalog]);
+
   // ---- conference items: one set of actions for the item cards and "Your order" ----
   // A removed line can be put back ("Undo") until something else changes; the line just
   // added is highlighted, and marked "Added", for 2 seconds.
   const [undoLine, setUndoLine] = useState(null);
   const [lastAdded, setLastAdded] = useState(null);
+  // After Undo, keyboard focus goes back to the restored line (its Remove button).
+  const [focusLine, setFocusLine] = useState(null);
   useEffect(() => {
     if (!lastAdded) return undefined;
     const timer = setTimeout(() => setLastAdded(null), 2000);
@@ -313,11 +326,17 @@ export default function Registration2027Page() {
     const next = orderLines(catalog, { ...draft, items: nextItems });
     setAnnouncement(t('registration2027.items.announce', { item: lineName(id, option), count: quantity, total: formatMoney(next.total, catalog.currency, language) }));
   }, [catalog, draft, language, lineName, t]);
-  const cart = useMemo(() => ({
+  const cart = useMemo(() => {
+    const self = {
     undoLine,
     lastAdded: lastAdded && lastAdded.key,
     canAdd: (id, option) => canAddItem(catalog, draft, id, option),
-    setQuantity: (id, option, quantity) => {
+    // focusUndo: the change was made in "Your order", so focus moves to Undo when the line goes.
+    setQuantity: (id, option, quantity, { focusUndo = false } = {}) => {
+      if (quantity <= 0 && itemQuantity(draft, id, option) > 0) {
+        self.removeLine(id, option, { focusUndo });
+        return;
+      }
       const before = itemQuantity(draft, id, option);
       const nextItems = setItemLine(draft.items, id, option, quantity);
       setUndoLine(null);
@@ -325,14 +344,14 @@ export default function Registration2027Page() {
       if (quantity > before) setLastAdded({ key: `${id}|${option || ''}`, at: Date.now() });
       announceItem(id, option, quantity, nextItems);
     },
-    removeLine: (id, option) => {
+    removeLine: (id, option, { focusUndo = false } = {}) => {
       const lines = draft.items || [];
       const index = lines.findIndex((l) => l.id === id && (l.option || '') === (option || ''));
       if (index === -1) return;
       const line = lines[index];
       const nextItems = lines.filter((_, i) => i !== index);
       update({ items: nextItems });
-      setUndoLine({ line, index, label: `${line.quantity} × ${lineName(id, option)}` });
+      setUndoLine({ line, index, label: `${line.quantity} × ${lineName(id, option)}`, focus: focusUndo });
       announceItem(id, option, 0, nextItems);
     },
     undo: () => {
@@ -341,9 +360,14 @@ export default function Registration2027Page() {
       lines.splice(Math.min(undoLine.index, lines.length), 0, undoLine.line);
       setUndoLine(null);
       update({ items: lines });
+      setFocusLine(`${undoLine.line.id}|${undoLine.line.option || ''}`);
       announceItem(undoLine.line.id, undoLine.line.option, undoLine.line.quantity, lines);
     },
-  }), [undoLine, lastAdded, catalog, draft, update, announceItem, lineName]);
+    focusLine,
+    focusDone: () => setFocusLine(null),
+    };
+    return self;
+  }, [undoLine, lastAdded, focusLine, catalog, draft, update, announceItem, lineName]);
   // Any other change ends the chance to undo a removed line.
   const updateForm = useCallback((patch) => { setUndoLine(null); update(patch); }, [update]);
 
@@ -481,6 +505,9 @@ export default function Registration2027Page() {
     setSubmitting(false);
     if (status === 400 && Array.isArray(body.errors) && body.errors.length) {
       const found = Object.fromEntries(body.errors.map((e) => [e.field, e.code]));
+      // An item no longer offered (its pre-order date passed while the form was open): read the
+      // catalog again, which takes it out of the order and says so.
+      if (body.errors.some((e) => e.field.startsWith('items') && e.code === 'not_offered')) loadCatalog();
       const target = Math.min(...body.errors.map((e) => stepOfField(e.field)));
       if (target !== step) setStep(target);
       showErrors(found);
@@ -553,6 +580,7 @@ export default function Registration2027Page() {
     document.getElementById('reg-items-title')?.focus();
   };
   const summaryProps = {
+    announcement,
     lines,
     itemLines,
     sessionLines,

@@ -566,8 +566,12 @@ export function ItemsSection({ catalog, draft, errors, cart }) {
   const items = catalog.items || [];
   const dateText = (day) => formatDate(day, language);
 
-  if (!items.length) {
-    if (!catalog.itemsClosedOn) return null;
+  const end = catalog.itemsPreorderEndsOn;
+  const daysLeft = end ? daysUntil(end) : null;
+  // The date can pass while the form is open: show it closed until the catalog is read again.
+  const closedOn = catalog.itemsClosedOn || (daysLeft !== null && daysLeft < 0 ? end : null);
+  if (!items.length || (daysLeft !== null && daysLeft < 0)) {
+    if (!closedOn) return null;
     return (
       <section className={styles.items} aria-labelledby="reg-items-title" id={fieldId('items')} tabIndex={-1}>
         <div className={styles.itemsHead}>
@@ -576,14 +580,12 @@ export function ItemsSection({ catalog, draft, errors, cart }) {
         </div>
         <div className={mergeClasses(styles.pickup, styles.noteGrey)}>
           <CalendarIcon />
-          <span><strong>{t('registration2027.items.closed', { date: dateText(catalog.itemsClosedOn) })}</strong> {t('registration2027.items.closedText')}</span>
+          <span><strong>{t('registration2027.items.closed', { date: dateText(closedOn) })}</strong> {t('registration2027.items.closedText')}</span>
         </div>
       </section>
     );
   }
 
-  const end = catalog.itemsPreorderEndsOn;
-  const daysLeft = end ? daysUntil(end) : null;
   const money = (cents) => formatMoney(cents, catalog.currency, language);
   const itemErrors = Object.entries(errors).filter(([field]) => field.startsWith('items'));
 

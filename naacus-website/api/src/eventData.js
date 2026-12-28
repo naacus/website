@@ -14,7 +14,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CACHE_MS = 60 * 1000;
 
 const str = (value) => (value === undefined || value === null ? '' : String(value).trim());
-const date = (value) => (DATE_RE.test(str(value)) ? str(value) : null);
+/** A real calendar day as YYYY-MM-DD (2027-13-01 or 2027-02-30 are not), or null. */
+const date = (value) => {
+  const s = str(value);
+  if (!DATE_RE.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s ? s : null;
+};
 const posInt = (value) => {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -62,6 +68,8 @@ function parseSettings(rows) {
     regularEndsOn: date(value('RegularPriceEndsOn')),
     closesOn: date(value('RegistrationClosesOn')),
     itemPreorderEndsOn: date(value('ItemPreorderEndsOn')),
+    // Typed but not a date (2027/06/30, 2027-13-01): items close rather than stay open forever.
+    itemPreorderInvalid: Boolean(value('ItemPreorderEndsOn')) && !date(value('ItemPreorderEndsOn')),
     capacity: posInt(value('TotalCapacity')),
     dayPassDays: list(value('DayPassDays')).filter((d) => DATE_RE.test(d)).sort(),
     termsVersion: value('TermsVersion') || '2027-1',
@@ -148,7 +156,10 @@ function parseEventData(raw) {
     types: parseTicketPrices(raw.ticketPrices || []),
     sessions: parseSessions(raw.sessions || []),
     // Items are pre-orders: each stops at the earlier of its own SalesEnd and the common pre-order date.
-    items: parseItems(raw.items || []).map((item) => ({ ...item, salesEnd: earlier(item.salesEnd, settings.itemPreorderEndsOn) })),
+    // A pre-order date that can't be read offers no items, and says so in the log.
+    items: settings.itemPreorderInvalid
+      ? []
+      : parseItems(raw.items || []).map((item) => ({ ...item, salesEnd: earlier(item.salesEnd, settings.itemPreorderEndsOn) })),
   };
 }
 
@@ -157,6 +168,9 @@ let cache = { at: 0, data: null };
 async function loadEventData(store, { now = Date.now() } = {}) {
   if (cache.data && now - cache.at < CACHE_MS) return cache.data;
   const data = parseEventData(await store.readEventLists());
+  if (data.itemPreorderInvalid) {
+    console.warn('Registration settings: ItemPreorderEndsOn is not a date (YYYY-MM-DD); conference items are not offered until it is fixed.');
+  }
   cache = { at: now, data };
   return data;
 }
