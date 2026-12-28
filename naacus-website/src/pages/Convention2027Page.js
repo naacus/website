@@ -15,7 +15,7 @@ import {
 import { featureFlags } from '../config/featureFlags';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, Eyebrow } from '../components/ui';
-import { NAACUS_2025_PHOTOS, PHOTO_CREDIT_URL } from '../data/naacus2025Photos';
+import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 import ConferenceUpdatesForm from '../components/conference/ConferenceUpdatesForm';
 import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
@@ -808,9 +808,6 @@ function Convention2027Page() {
               </li>
             ))}
           </ul>
-          <p className={styles.credits}>
-            <a href={PHOTO_CREDIT_URL} target="_blank" rel="noopener noreferrer">{t('photos2025.credit')}</a>
-          </p>
         </div>
       </section>
 

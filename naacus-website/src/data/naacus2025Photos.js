@@ -1,7 +1,7 @@
 /**
  * Photos from the NAACUS 2025 National Conference, by Sikapalens LLC (web use licensed to NAACUS).
  * Chosen from the photographer's gallery: no close-ups of children. Alt text is in the locale
- * section photos2025.<key>; every use shows the credit (photos2025.credit).
+ * section photos2025.<key>; the credit is in the site footer (photos2025.footerCredit) and under the 2025 page photos.
  *
  * Files: public/images/naacus2025/<key>.webp (1000px wide) and <key>-640.webp.
  * These are the gallery's web previews; ask Sikapalens for full-size files before using any of
