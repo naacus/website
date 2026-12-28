@@ -36,6 +36,7 @@ function fakeStripe() {
         },
         async retrieve(id) { return sessions.find((s) => s.id === id); },
         async expire(id) { const s = sessions.find((x) => x.id === id); s.status = 'expired'; return s; },
+        async list({ status } = {}) { return { data: sessions.filter((s) => !status || s.status === status) }; },
       },
     },
   };
@@ -357,6 +358,43 @@ test('tasks: a dues link paid for during the run gets no new link; a stopped ema
   sent.length = 0;
   await m.runTasks({ ...deps });
   assert.equal(sent.filter((x) => x.kind === 'duesLink').length, 0);
+});
+
+test('dues: a page Stripe made but whose answer was lost is closed before another opens', async () => {
+  const { store, stripe, sent, deps } = setup({ members: [{ ...ACTIVE }] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  const create = stripe.checkout.sessions.create;
+  const list = stripe.checkout.sessions.list;
+  // Stripe makes the page, the answer times out, and Stripe can't be asked right then either.
+  stripe.checkout.sessions.create = async (params, opts) => { await create(params, opts); throw new Error('timeout'); };
+  stripe.checkout.sessions.list = async () => { throw new Error('timeout'); };
+  assert.equal((await m.payDues({ ...deps, body: { link } })).status, 503);
+  assert.match(store.tables.members[0].stripeSessionId, /^pending:/);
+  assert.equal(stripe.sessions[0].status, 'open');
+  // Within two minutes: wait. After: the lost page is closed, then one new page opens.
+  stripe.checkout.sessions.create = create;
+  stripe.checkout.sessions.list = list;
+  assert.equal((await m.payDues({ ...deps, body: { link }, now: new Date(NOW.getTime() + 60e3) })).status, 503);
+  const pay = await m.payDues({ ...deps, body: { link }, now: new Date(NOW.getTime() + 3 * 60e3) });
+  assert.equal(pay.status, 201);
+  assert.equal(stripe.sessions[0].status, 'expired');
+  assert.deepEqual(stripe.sessions.filter((s) => s.status === 'open').map((s) => s.url), [pay.body.checkoutUrl]);
+});
+
+test('dues: a paid session not yet applied blocks a second charge, even after the period moved', async () => {
+  const lapsed = { ...ACTIVE, status: 'Lapsed', duesPaidThrough: '2026-06-01' };
+  const { store, stripe, sent, deps } = setup({ members: [lapsed] });
+  await m.sendDuesLink({ ...deps, body: { email: ACTIVE.email } });
+  const link = new URL(sent[0].data.url).searchParams.get('link');
+  await m.payDues({ ...deps, body: { link } });
+  // Paid at Stripe; the webhook hasn't come; the next day the period has moved on.
+  Object.assign(stripe.sessions[0], { status: 'complete', payment_status: 'paid', amount_total: 1000, payment_intent: 'pi_1' });
+  const nextDay = new Date(NOW.getTime() + 13 * 3600e3); // the next morning, link still live
+  const again = await m.payDues({ ...deps, body: { link }, now: nextDay });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.code, 'already_paid');
+  assert.equal(stripe.sessions.length, 1);
 });
 
 // ---- volunteers ----

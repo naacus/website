@@ -445,6 +445,20 @@ async function getDues({ store, token, now = new Date(), testMode = false }) {
   };
 }
 
+/**
+ * Closes any page Stripe made for an earlier attempt whose answer never arrived (timeout, or the
+ * server stopped). Pages carry their attempt in metadata. Throws if Stripe can't be asked, so the
+ * caller never opens a second payable page blind.
+ */
+async function closeAttempt(stripe, member, attempt) {
+  const found = /^pending:([^|]+)\|(.+)$/.exec(attempt || '');
+  if (!found) return;
+  const since = Math.floor(new Date(found[1]).getTime() / 1000) - 60;
+  const { data } = await stripe.checkout.sessions.list({ created: { gte: since }, status: 'open', limit: 100 });
+  const mine = data.filter((s) => s.client_reference_id === member.number && s.metadata?.attempt === found[2]);
+  await Promise.all(mine.map((s) => stripe.checkout.sessions.expire(s.id)));
+}
+
 /** POST /api/membership/dues: opens Stripe Checkout for one year of dues. */
 async function payDues({ config, stripe, store, body, now = new Date(), testMode = false, log = () => {} }) {
   if (!store || !stripe) return { status: 503, body: { code: 'unavailable' } };
@@ -456,6 +470,15 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
   // One payable page at a time: an open one for the same period is reused; a paid one is recorded.
   const reserved = /^pending:([^|]+)\|/.exec(member.stripeSessionId || '');
   if (reserved && minutesSince(reserved[1], now) < RESERVE_MINUTES) return UNAVAILABLE; // another request is opening it
+  if (reserved) {
+    // An attempt that never finished: a page Stripe made for it is closed before another opens.
+    try {
+      await closeAttempt(stripe, member, member.stripeSessionId);
+    } catch (error) {
+      log(`dues: earlier attempt for ${member.number} not checked: ${error.message}`);
+      return UNAVAILABLE;
+    }
+  }
   if (member.stripeSessionId && !reserved) {
     let previous;
     try {
@@ -471,7 +494,11 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
     }
     // Paid for this same period (the webhook not in yet): record it rather than charge again.
     // A paid session for an earlier period is history and doesn't block the next renewal.
-    if (previous && settled(previous) && previous.metadata?.purpose === 'dues' && previous.metadata?.periodThrough === plan.periodThrough) {
+    // A paid dues session not yet applied to the member (the webhook not in yet) counts too, for
+    // whatever period: a lapsed member's period moves each day, so it may no longer match.
+    const unapplied = previous && settled(previous) && previous.metadata?.purpose === 'dues'
+      && !(await store.findPayment(previous.id))?.memberUpdatedAt;
+    if (previous && settled(previous) && previous.metadata?.purpose === 'dues' && (unapplied || previous.metadata?.periodThrough === plan.periodThrough)) {
       await markMembershipPaid({ store, session: previous, now, testMode, sendEmail: false, log }).catch(() => {});
       return { status: 409, body: { code: 'already_paid' } };
     }
@@ -503,13 +530,22 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       cancelUrl: duesUrl(config.siteUrl, body.link, lang).replace('?link=', '?cancelled=1&link='),
       lines: [lineItem(ITEM_NAMES[lang].dues(longDate(plan.periodThrough, lang)), plan.cents)],
       metadata: {
+        attempt: attempt.split('|')[1],
         purpose: 'dues', paymentKind: 'Annual dues', periodFrom: plan.periodFrom, periodThrough: plan.periodThrough,
         lines: JSON.stringify([['dues', plan.cents, plan.periodThrough]]),
       },
     });
   } catch (error) {
     log(`dues checkout failed for ${member.number}: ${error.message}`);
-    await store.updateMember(member.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null }).catch(() => {});
+    // Stripe may have made the page and only its answer was lost (timeout). The reservation is
+    // released only once any such page is closed; otherwise it stays, and the next request after
+    // two minutes closes the page first.
+    try {
+      await closeAttempt(stripe, member, attempt);
+      await store.updateMember(member.id, { stripeSessionId: reserved ? null : member.stripeSessionId || null });
+    } catch (cleanup) {
+      log(`dues: attempt for ${member.number} left reserved: ${cleanup.message}`);
+    }
     return { status: 503, body: { code: 'unavailable' } };
   }
   // Saved only while this request still holds the reservation. If it can't be saved, the page is
