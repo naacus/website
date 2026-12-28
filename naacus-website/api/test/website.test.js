@@ -111,3 +111,18 @@ test('a speaker photo comes through the API with a versioned address; others are
   assert.equal((await getSpeakerPhoto({ store, id: '9' })).status, 404);
   assert.equal((await getSpeakerPhoto({ store, id: '../x' })).status, 404);
 });
+
+test('the content lists are found on any page of the site\'s lists', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const calls = [];
+  const graph = async (path) => {
+    calls.push(path);
+    if (path.includes('$skiptoken=2')) return { value: [{ id: 'sp', displayName: 'Speakers' }, { id: 'qa', displayName: 'Questions and answers' }] };
+    if (path.includes('/lists?')) return { value: [{ id: 'a', displayName: 'Orders' }], '@odata.nextLink': 'https://graph.microsoft.com/v1.0/sites/s/lists?$skiptoken=2' };
+    if (path.includes('/lists/sp/items')) return { value: [{ id: '1', fields: { Title: 'A' } }] };
+    if (path.includes('/lists/qa/items')) return { value: [] };
+    throw new Error(`unexpected ${path}`);
+  };
+  const lists = await createSharePointStore(graph, { siteId: 's' }).readWebsiteLists();
+  assert.deepEqual(lists, { speakers: [{ Title: 'A', id: '1' }], faq: [] });
+});
