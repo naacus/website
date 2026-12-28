@@ -477,8 +477,10 @@ async function getDues({ stripe, store, token, now = new Date(), testMode = fals
     if (stale) return stale;
     // eslint-disable-next-line no-await-in-loop
     const { fresh, next, same } = await recheck(store, token, member, plan, now);
-    // The link was used up (a payment) or the membership ended while Stripe answered.
-    if (!fresh) return LINK_GONE;
+    // The link was used up (a payment) or the membership ended while Stripe answered: a page
+    // still open for it is settled (a payment recorded) or closed, so nothing stays payable.
+    // eslint-disable-next-line no-await-in-loop
+    if (!fresh) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
     member = fresh;
     plan = next;
     if (same) break;
@@ -668,6 +670,9 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
       const { fresh, next, same } = await recheck(store, body.link, member, plan, now);
       if (fresh && fresh.number === member.number && fresh.stripeSessionId !== member.stripeSessionId) return UNAVAILABLE; // another request moved on
       if (same && !quoteChanged) return { status: 201, body: { number: member.number, checkoutUrl: previous.url } };
+      // Link used up or membership ended meanwhile: the page is settled or closed, never left open.
+      if (!fresh) return (await settleWithoutPlan({ stripe, store, member, now, testMode, log })) || LINK_GONE;
+      let latest = next;
       if (!same) {
         try {
           await stripe.checkout.sessions.expire(previous.id);
@@ -675,8 +680,10 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
           log(`dues: could not close the earlier session for ${member.number}: ${error.message}`);
           return UNAVAILABLE;
         }
+        // Today's quote, read again: the dues or the link may have changed during that call too.
+        ({ next: latest } = await recheck(store, body.link, member, plan, now));
       }
-      return next ? { status: 409, body: { code: 'price_changed', cents: next.cents, newThrough: next.periodThrough } } : LINK_GONE;
+      return latest ? { status: 409, body: { code: 'price_changed', cents: latest.cents, newThrough: latest.periodThrough } } : LINK_GONE;
     }
     if (previous?.status === 'open' && !reusable) {
       try {
