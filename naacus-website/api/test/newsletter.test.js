@@ -352,12 +352,16 @@ test('details step: missing columns save nothing quietly; an outage is reported 
   await assert.rejects(nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'A' } }), /Service unavailable/);
 });
 
+const EPARCHY = require('../src/outreach/core').DIOCESES.find((d) => !d.states.length && d.kind !== 'outside').name;
+
 test('details step: the region follows the place (state alone, outside the U.S., or no place)', async () => {
   const cases = [
     [{ state: 'tx' }, 'South'],
     [{ diocese: 'Outside the United States' }, 'None'],
     [{ state: 'PR' }, 'None'],
     [{ firstName: 'Ada' }, undefined],
+    [{ diocese: EPARCHY }, undefined],
+    [{ diocese: EPARCHY, state: 'OH' }, 'Midwest'],
   ];
   for (const [given, region] of cases) {
     const { deps, store } = setup();
@@ -367,4 +371,18 @@ test('details step: the region follows the place (state alone, outside the U.S.,
     await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, ...given } });
     assert.equal(store.rows[0].region, region, JSON.stringify(given));
   }
+});
+
+test('details step: a custom region name (not a Region column choice) is left out, not rejected', async () => {
+  const { createMemoryOutreachStore } = require('../src/outreach/store');
+  const { clearOutreachCache } = require('../src/outreach/handlers');
+  clearOutreachCache();
+  const { deps, store } = setup();
+  const outreachStore = createMemoryOutreachStore({ regions: [{ name: 'Mid-Atlantic', states: 'PA, NJ' }] });
+  const { body } = await conf(deps, { email: 'm@x.org', language: 'en' });
+  const res = await nl.saveProfile({ ...deps, outreachStore, body: { profileKey: body.profileKey, state: 'PA' } });
+  assert.equal(res.status, 200);
+  assert.equal(store.rows[0].state, 'PA');
+  assert.equal(store.rows[0].region, undefined);
+  clearOutreachCache();
 });

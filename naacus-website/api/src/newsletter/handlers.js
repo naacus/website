@@ -11,7 +11,9 @@
 // Every handler takes { store, send, now, siteUrl, log } and returns { status, body }.
 
 const crypto = require('crypto');
-const { findDiocese, stateFor, regionFor, STATE_CODES } = require('../outreach/core');
+const { findDiocese, stateFor, regionFor, STATE_CODES, DEFAULT_REGIONS } = require('../outreach/core');
+
+const REGION_CHOICES = Object.keys(DEFAULT_REGIONS);
 const { openSomewhere, loadOutreach } = require('../outreach/handlers');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
@@ -206,10 +208,15 @@ async function saveProfile({ body, store, now, outreachStore, log = () => {} }) 
     parish: cleanText(body.parish, 120),
   };
   // The outreach region (the committee's Regions list), so sign-ups count in Outreach insights.
-  // 'None' = a place outside the four regions (outside the U.S., or a territory).
+  // 'None' only for a known place outside the four regions (outside the U.S., a territory); an
+  // eparchy or the military archdiocese without a state is unknown, so Region stays empty.
+  // The column's choices are the four default names: any other name is left out, not rejected.
   if (entry || state) {
     const { regions } = await loadOutreach(outreachStore, now(), log);
-    changes.region = regionFor({ diocese: entry, state }, regions) || 'None';
+    const region = regionFor({ diocese: entry, state }, regions);
+    if (region && REGION_CHOICES.includes(region)) changes.region = region;
+    else if (region) log(`newsletter: region "${region}" is not a Region column choice; left empty`);
+    else if (entry?.kind === 'outside' || state) changes.region = 'None';
   }
   if (LANGUAGES.includes(body.language)) changes.language = body.language;
   // Only what was filled in is written; empty fields leave the row as it is.
