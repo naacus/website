@@ -289,6 +289,15 @@ test('details step: saves only what was filled in, once, with a valid key', asyn
   assert.equal(store.rows[0].firstName, 'Ngozi');
 });
 
+test('details step: a diocese not on the official list is refused; the diocese sets the state', async () => {
+  const { deps, store } = setup();
+  const { body } = await conf(deps, { email: 'b@x.org', language: 'en' });
+  const typed = await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, diocese: 'St Marys Arlingtn' } });
+  assert.deepEqual(typed, { status: 400, body: { code: 'invalid_diocese' } });
+  await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, diocese: 'diocese of arlington', state: 'MD' } });
+  assert.deepEqual([store.rows[0].diocese, store.rows[0].state], ['Diocese of Arlington', 'VA']);
+});
+
 test('details step: an unknown state is dropped and empty fields change nothing', async () => {
   const { deps, store } = setup();
   const { body } = await conf(deps, { email: 'a@x.org', language: 'fr', firstName: 'Ama' });

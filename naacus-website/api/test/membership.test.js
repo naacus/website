@@ -73,7 +73,7 @@ function setup({ settings = [], members = [], volunteers = [] } = {}) {
 
 const APPLICANT = {
   membershipType: 'individual', firstName: ' Joseph ', lastName: 'Okafor', email: 'Joseph@Example.com', phone: '(215) 555-0134',
-  ministryInterests: ['Youth Ministry', 'Music & Liturgy'], language: 'en', unknownField: 'dropped',
+  ministryInterests: ['Youth Ministry', 'Music & Liturgy'], language: 'en', unknownField: 'dropped', diocese: 'Archdiocese of Philadelphia', state: 'PA', parishName: 'St. Charles', parishCity: 'Philadelphia',
 };
 const paidSession = (session) => ({ ...session, payment_status: 'paid', status: 'complete', amount_total: session.line_items.reduce((s, l) => s + l.price_data.unit_amount, 0), payment_intent: 'pi_1' });
 
@@ -500,7 +500,7 @@ const VOLUNTEER = {
   firstName: 'Grace', lastName: 'Mensah', email: 'grace@example.com', phone: '215-555-0100', city: 'Philadelphia', state: 'PA',
   volunteerInterests: ['Youth Programs', 'Translation Services'], availability: ['Saturday'], timePreference: 'Morning',
   hoursPerMonth: '6-10', emergencyName: 'Kofi Mensah', emergencyRelationship: 'Spouse', emergencyPhone: '215-555-0101',
-  whyVolunteer: 'To serve.', backgroundCheckConsent: true, language: 'fr',
+  whyVolunteer: 'To serve.', backgroundCheckConsent: true, language: 'fr', diocese: 'archdiocese of philadelphia', parishName: 'St. Charles', zipCode: '19103',
 };
 
 test('volunteer: saved as New with a reference, and the applicant is emailed', async () => {

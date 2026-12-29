@@ -24,6 +24,8 @@ const { createNewsletterMailer } = require('./newsletter/emails');
 const members = require('./members/handlers');
 const { createMembershipStore } = require('./members/store');
 const { createMembershipMailer } = require('./members/emails');
+const outreach = require('./outreach/handlers');
+const { createOutreachStore } = require('./outreach/store');
 
 let deps = null;
 
@@ -47,6 +49,8 @@ function getDeps() {
     sendNewsletterMail: graph && config.newsletter.from
       ? createNewsletterMailer(graph, { ...config.newsletter, siteUrl: config.siteUrl })
       : async () => { throw new Error('newsletter mail not configured'); },
+    // Outreach lists sit on the website content site (next to Speakers), found by display name.
+    outreachStore: graph && config.graph.siteId ? createOutreachStore(graph, { siteId: config.graph.siteId }) : null,
     membershipStore: graph && config.membership.membersListId ? createMembershipStore(graph, config.membership) : null,
     sendMembershipMail: graph && config.membership.from
       ? createMembershipMailer(graph, { ...config.membership, siteUrl: config.siteUrl, testMode: isTestMode(config) })
@@ -324,6 +328,7 @@ const membershipRoute = (name, route, methods, limiter, run) => app.http(name, {
         config: d.config,
         stripe: d.stripe,
         store: d.membershipStore,
+        outreach: d.outreachStore,
         send: d.sendMembershipMail,
         testMode: isTestMode(d.config),
         now: new Date(),
@@ -349,4 +354,40 @@ membershipRoute('membershipTasks', 'membership/tasks', ['POST'], null, (r, body,
   if (!d.config.membership.tasksKey) return { status: 503, body: { code: 'unavailable' } };
   if (!members.tasksKeyMatches(d.config.membership.tasksKey, r.headers.get('x-tasks-key'))) return { status: 401, body: { code: 'unauthorized' } };
   return members.runTasks(d);
+});
+
+// ---- Outreach by region: where each program is open, and "Notify me" ----
+app.http('outreachStatus', {
+  route: 'outreach',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    if (!readLimiter.allow(clientIp(request))) return reply({ status: 429, body: { error: 'too_many_requests' } });
+    const res = await outreach.getOutreach({ store: getDeps().outreachStore, log: (m) => context.log(m) });
+    // Public and the same for everyone: browsers may keep it a minute.
+    return { status: res.status, headers: { ...JSON_HEADERS, 'Cache-Control': 'public, max-age=60' }, jsonBody: res.body };
+  },
+});
+
+app.http('outreachNotify', {
+  route: 'outreach/notify',
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    if (!formLimiter.allow(clientIp(request))) return reply({ status: 429, body: { error: 'too_many_requests' } });
+    const text = await request.text();
+    if (text.length > 8 * 1024) return reply({ status: 413, body: { error: 'too_large' } });
+    let body;
+    try {
+      body = JSON.parse(text || '{}');
+    } catch {
+      return reply({ status: 400, body: { error: 'invalid_json' } });
+    }
+    try {
+      return reply(await outreach.notifyMe({ store: getDeps().outreachStore, body, log: (m) => context.log(m) }));
+    } catch (error) {
+      context.error(`outreach notify failed: ${error.message}`);
+      return reply({ status: 503, body: { error: 'unavailable' } });
+    }
+  },
 });

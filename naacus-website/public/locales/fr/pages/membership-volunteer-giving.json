@@ -567,5 +567,69 @@
         }
       }
     }
+  },
+  "outreach": {
+    "picker": {
+      "label": "Votre diocèse",
+      "hint": "Commencez à taper, par ex. Philadelphia",
+      "noMatch": "Aucun diocèse trouvé. Essayez la ville, par ex. « Chicago ».",
+      "outside": "En dehors des États-Unis",
+      "error": "Choisissez votre diocèse dans la liste.",
+      "region": "Région : {{region}}"
+    },
+    "regions": {
+      "Northeast": "Nord-Est",
+      "Midwest": "Midwest",
+      "South": "Sud",
+      "West": "Ouest"
+    },
+    "stateCheck": {
+      "message": "Le {{diocese}} se trouve en {{dioceseStates}}, et vous avez choisi {{state}}. Veuillez vérifier.",
+      "confirm": "C’est exact",
+      "change": "Modifier"
+    },
+    "notify": {
+      "title": "Pas encore ouvert dans votre région",
+      "body": {
+        "volunteer": "Les candidatures de bénévoles ne sont pas encore ouvertes dans la région {{region}}. Laissez votre courriel : nous vous écrirons dès l’ouverture.",
+        "membership": "L’adhésion n’est pas encore ouverte dans la région {{region}}. Laissez votre courriel : nous vous écrirons dès l’ouverture."
+      },
+      "opens": "Ouverture le {{date}}.",
+      "button": "Me prévenir",
+      "done": "Merci. Nous vous écrirons dès l’ouverture."
+    },
+    "consent": "Partager mon nom et mes coordonnées avec mon responsable diocésain NAACUS afin de rester en contact. Je peux retirer mon accord à tout moment.",
+    "parish": {
+      "label": "Votre paroisse",
+      "search": "Code postal ou ville près de votre paroisse",
+      "find": "Rechercher",
+      "choose": "Choisissez votre paroisse",
+      "none": "Aucune paroisse trouvée près de là. Essayez un autre code postal ou une autre ville.",
+      "chosen": "{{parish}} · {{city}}, {{zip}}",
+      "change": "Changer de paroisse",
+      "notListed": "Ma paroisse n’est pas dans la liste",
+      "name": "Nom de la paroisse",
+      "city": "Ville",
+      "zip": "Code postal",
+      "error": "Choisissez votre paroisse."
+    }
+  },
+  "forms": {
+    "stepOf": "Étape {{n}} sur {{total}}",
+    "continue": "Continuer",
+    "back": "Retour",
+    "chooseOne": "Choisissez au moins une réponse.",
+    "volunteer": {
+      "step1": "À propos de vous",
+      "step2": "Comment souhaitez-vous aider ?",
+      "step3": "Derniers détails",
+      "more": "Ajouter plus (facultatif) : compétences, expérience, langues"
+    },
+    "membership": {
+      "step1": "Choisissez votre adhésion",
+      "step2": "À propos de vous",
+      "step3": "Vérifier et payer",
+      "more": "Ajouter plus (facultatif) : adresse, ministères, contact d’urgence"
+    }
   }
 }

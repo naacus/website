@@ -11,6 +11,8 @@ const {
 } = require('./dues');
 const { cleanMembership, cleanVolunteer, isRobot, email: cleanEmail } = require('./forms');
 const { longDate, money } = require('./emails');
+const { checkPlace } = require('../outreach/handlers');
+const { OUTSIDE_US } = require('../outreach/core');
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code = () => Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
@@ -92,12 +94,38 @@ async function checkout(stripe, { member, lines, metadata, siteUrl, language, no
 }
 
 /** POST /api/membership/join: saves the application, then opens Stripe Checkout. */
-async function join({ config, stripe, store, body, now = new Date(), testMode = false, log = () => {} }) {
+/**
+ * The diocese must come from the official list; the server works out the region and refuses a
+ * program that is not open there. Answers { place } or { refusal } (a reply for the form).
+ */
+async function placeOf({ outreach, program, diocese, state, now, log }) {
+  const place = await checkPlace({ store: outreach, program, diocese, state, now, log });
+  if (place.error === 'invalid_diocese') return { refusal: bad('invalid_diocese', { fields: ['diocese'] }) };
+  if (place.error === 'choose_state') return { refusal: bad('choose_state', { fields: ['state'] }) };
+  if (place.error === 'not_open') return { refusal: { status: 409, body: { code: 'not_open', region: place.region } } };
+  return { place };
+}
+
+/** Region and consent go on the row once it exists; a list without those columns yet only logs it. */
+async function tag(store, table, row, fields, log) {
+  try {
+    await store.tagPlace?.(table, row.id, fields);
+  } catch (error) {
+    log(`outreach columns not written on ${table} ${row.id}: ${error.message}`);
+  }
+}
+
+async function join({ config, stripe, store, outreach, body, now = new Date(), testMode = false, log = () => {} }) {
   if (!store || !stripe) return { status: 503, body: { code: 'unavailable' } };
   if (isRobot(body)) return { status: 201, body: { number: newMemberNumber(), checkoutUrl: `${config.siteUrl}/membership` } };
   const { record, missing, wrongSize } = cleanMembership(body);
   if (missing.length) return bad('missing_fields', { fields: missing });
   if (wrongSize) return bad('group_size', { fields: ['groupMemberCount'] });
+  if (!record.parishName) return bad('missing_fields', { fields: ['parishName'] });
+  const { place, refusal } = await placeOf({ outreach, program: 'membership', diocese: record.diocese, state: record.parishState, now, log });
+  if (refusal) return refusal;
+  record.diocese = place.diocese;
+  record.parishState = place.state;
   const { fees, settings } = await loadRules(store);
   const fee = fees.find((f) => f.key === record.typeKey);
   if (!fee) return bad('type_unavailable');
@@ -110,6 +138,7 @@ async function join({ config, stripe, store, body, now = new Date(), testMode = 
   // knowing their email, and family members sharing an address stay separate. Unpaid rows stay
   // "Awaiting payment" for the committee to tidy.
   const member = await store.createMember({ ...fields, number: newMemberNumber(), type, status: 'Awaiting payment', testMode });
+  await tag(store, 'members', member, { region: place.region, shareWithLeader: body.shareWithLeader === true }, log);
 
   const n = ITEM_NAMES[record.language];
   const lines = plan.lines.map((l) => lineItem(
@@ -795,12 +824,21 @@ async function payDues({ config, stripe, store, body, now = new Date(), testMode
 }
 
 /** POST /api/volunteer: saves the application (Status New) and sends the "we received it" email. */
-async function applyToVolunteer({ store, send, body, now = new Date(), log = () => {} }) {
+async function applyToVolunteer({ store, outreach, send, body, now = new Date(), log = () => {} }) {
   if (!store) return { status: 503, body: { code: 'unavailable' } };
   if (isRobot(body)) return { status: 201, body: { reference: newVolunteerReference() } };
   const { record, missing } = cleanVolunteer(body);
   if (missing.length) return bad('missing_fields', { fields: missing });
-  const volunteer = await store.createVolunteer({ ...record, reference: newVolunteerReference(), status: 'New', submittedOn: now.toISOString() });
+  const { place, refusal } = await placeOf({ outreach, program: 'volunteer', diocese: body.diocese, state: record.state, now, log });
+  if (refusal) return refusal;
+  record.state = place.state;
+  if (!record.zipCode && place.diocese !== OUTSIDE_US) return bad('missing_fields', { fields: ['zipCode'] });
+  // Parish is an outreach column (written with Region): kept off the row's own columns.
+  const { parishName, ...row } = record;
+  const volunteer = await store.createVolunteer({ ...row, reference: newVolunteerReference(), status: 'New', submittedOn: now.toISOString() });
+  await tag(store, 'volunteers', volunteer, {
+    region: place.region, shareWithLeader: body.shareWithLeader === true, diocese: place.diocese, parish: parishName,
+  }, log);
   let emailed = true;
   try {
     await send('volunteerReceived', { volunteer });

@@ -377,3 +377,8 @@ select:focus-visible {
 @media (max-width: 960px) {
   html.has-pinned-bar .floating-widget { display: none; }
 }
+
+/* A stepped form's photo band runs edge to edge: clip its sideways overflow (no scroll container). */
+.App .page-content:has(.form-photo-band) {
+  overflow-x: clip;
+}

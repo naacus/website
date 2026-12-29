@@ -11,6 +11,7 @@
 // Every handler takes { store, send, now, siteUrl, log } and returns { status, body }.
 
 const crypto = require('crypto');
+const { findDiocese, stateFor } = require('../outreach/core');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
 const CONFIRM_DAYS = 7;
@@ -189,12 +190,17 @@ async function saveProfile({ body, store, now, log = () => {} }) {
   if (typeof body.website === 'string' && body.website.trim()) return SAVED;
   const key = typeof body.profileKey === 'string' && PROFILE_KEY_RE.test(body.profileKey) ? body.profileKey : null;
   if (!key) return bad('invalid_key');
-  const state = typeof body.state === 'string' ? body.state.toUpperCase() : '';
+  // The diocese must be one from the official list (optional here); it sets the state.
+  const givenDiocese = cleanText(body.diocese, 160);
+  const entry = givenDiocese ? findDiocese(givenDiocese) : null;
+  if (givenDiocese && !entry) return bad('invalid_diocese');
+  const typed = typeof body.state === 'string' ? body.state.toUpperCase() : '';
+  const state = entry ? stateFor(entry, typed) : (STATE_CODES.has(typed) ? typed : '');
   const changes = {
     firstName: cleanName(body.firstName),
     lastName: cleanName(body.lastName),
-    state: STATE_CODES.has(state) ? state : '',
-    diocese: cleanText(body.diocese, 160),
+    state,
+    diocese: entry ? entry.name : '',
     parish: cleanText(body.parish, 120),
   };
   if (LANGUAGES.includes(body.language)) changes.language = body.language;

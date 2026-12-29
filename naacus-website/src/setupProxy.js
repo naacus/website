@@ -25,6 +25,8 @@ const { manageUrl, confirmUrl } = require('../api/src/newsletter/emails');
 const members = require('../api/src/members/handlers');
 const { createMemoryMembershipStore } = require('../api/src/members/store');
 const { createMembershipMailer } = require('../api/src/members/emails');
+const outreach = require('../api/src/outreach/handlers');
+const { createMemoryOutreachStore } = require('../api/src/outreach/store');
 
 const SITE = 'http://localhost:3000';
 const config = loadConfig({
@@ -290,6 +292,15 @@ module.exports = function setupRegistrationMock(app) {
   app.get('/api/membership/dues', async (req, res) => send(res, await members.getDues({ ...membershipDeps, now: new Date(), token: req.query.link })));
   app.post('/api/membership/dues', md(members.payDues));
   app.post('/api/volunteer/applications', md(members.applyToVolunteer));
+
+  // Outreach by region on in-memory lists. Volunteer applications open only in the Northeast and
+  // South by default, so "Notify me" can be tried (OUTREACH_MOCK_VOLUNTEER=Nationwide to open it).
+  app.get('/api/outreach', async (req, res) => send(res, await outreach.getOutreach({ store: outreachStore })));
+  app.post('/api/outreach/notify', async (req, res) => {
+    const result = await outreach.notifyMe({ store: outreachStore, body: await readJson(req) });
+    console.log(`[outreach mock] notify me: ${JSON.stringify(outreachStore.notify[outreachStore.notify.length - 1] || {})}`);
+    send(res, result);
+  });
   app.post('/api/membership/tasks', md(members.runTasks));
 };
 
@@ -308,10 +319,15 @@ const membershipStore = createMemoryMembershipStore({
     email: 'dues@example.org', language: 'en', duesPaidThrough: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
   }],
 });
+const outreachStore = createMemoryOutreachStore({
+  availability: process.env.OUTREACH_MOCK_VOLUNTEER === 'Nationwide' ? null
+    : [{ program: 'Volunteer applications', scope: 'Regions', regions: ['Northeast', 'South'] }],
+});
 const membershipDeps = {
   config: { siteUrl: SITE },
   stripe,
   store: membershipStore,
+  outreach: outreachStore,
   testMode: true,
   log: (m) => console.log(`[membership mock] ${m}`),
   send: createMembershipMailer(async (_, req) => {

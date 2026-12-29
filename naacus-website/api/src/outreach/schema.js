@@ -1,0 +1,111 @@
+'use strict';
+
+// The SharePoint lists behind outreach by region, on the website content site (next to Speakers).
+// The committee edits the first four; the website fills Notify me and Outreach insights. The server
+// finds them by display name, so no new app settings are needed (scripts/provision-sharepoint.js --outreach).
+
+const { PROGRAMS, DEFAULT_REGIONS } = require('./core');
+
+const REGION_NAMES = Object.keys(DEFAULT_REGIONS);
+const SCOPES = ['Nationwide', 'Regions', 'Closed'];
+const ROLES = ['Diocesan leader', 'Regional coordinator'];
+const LANGUAGES = ['en', 'fr'];
+
+const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
+
+const OUTREACH_LISTS = [
+  {
+    key: 'programAvailability',
+    displayName: 'Program availability',
+    description: 'Edited by the committee. Where each program is open. Nationwide = everywhere; Regions = only the regions ticked; Closed = nowhere. Opens and Closes are optional (Philadelphia dates).',
+    title: 'Program (do not change)',
+    editedBy: 'committee',
+    columns: [
+      { name: 'Scope', type: 'choice', choices: SCOPES, default: 'Nationwide', required: true },
+      { name: 'Regions', type: 'choices', choices: REGION_NAMES, description: 'Used only when Scope is Regions.' },
+      { name: 'Opens', type: 'date' },
+      { name: 'Closes', type: 'date' },
+      { name: 'Notes', type: 'note' },
+    ],
+    seed: Object.values(PROGRAMS).map((title) => ({ Title: title, Scope: 'Nationwide' })),
+  },
+  {
+    key: 'outreachRegions',
+    displayName: 'Regions',
+    description: 'Edited by the committee. The regions and their states (two-letter codes, separated by commas). Starts as the four U.S. Census regions.',
+    title: 'Region name',
+    editedBy: 'committee',
+    columns: [
+      { name: 'States', type: 'note', required: true },
+    ],
+    seed: Object.entries(DEFAULT_REGIONS).map(([Title, states]) => ({ Title, States: states.join(', ') })),
+  },
+  {
+    key: 'diocesanLeaders',
+    displayName: 'Diocesan leaders',
+    description: 'Edited by the committee. One row per diocesan leader or regional coordinator. Feeds the coverage figures on the Coordinator insights page.',
+    title: 'Leader name',
+    editedBy: 'committee',
+    columns: [
+      t('Diocese', { description: 'Exactly as on the website’s diocese list. Empty for a regional coordinator.' }),
+      { name: 'Region', type: 'choice', choices: REGION_NAMES, required: true },
+      { name: 'Role', type: 'choice', choices: ROLES, default: 'Diocesan leader' },
+      t('Account', { displayName: 'NAACUS account' }),
+      { name: 'Since', type: 'date' },
+      { name: 'Active', type: 'boolean', description: 'Untick when the person steps down; keep the row.' },
+    ],
+  },
+  {
+    key: 'fundraisingCampaigns',
+    displayName: 'Fundraising campaigns',
+    description: 'Edited by the committee. Gifts made between Starts and Ends from the regions chosen (or everywhere) count toward the goal.',
+    title: 'Campaign name',
+    editedBy: 'committee',
+    columns: [
+      { name: 'Scope', type: 'choice', choices: ['Nationwide', 'Regions'], default: 'Nationwide', required: true },
+      { name: 'Regions', type: 'choices', choices: REGION_NAMES },
+      { name: 'Goal', type: 'currency' },
+      { name: 'Starts', type: 'date', required: true },
+      { name: 'Ends', type: 'date', required: true },
+    ],
+  },
+  {
+    key: 'notifyMe',
+    displayName: 'Notify me',
+    description: 'Filled in by the website: people waiting for a program to open in their region. The committee marks Told once they have been emailed.',
+    title: 'Email (lower case)',
+    titleIndexed: true,
+    editedBy: 'site',
+    columns: [
+      { name: 'Program', type: 'choice', choices: Object.values(PROGRAMS), indexed: true },
+      t('Diocese'),
+      { name: 'Region', type: 'choice', choices: [...REGION_NAMES, 'None'], indexed: true },
+      t('State'),
+      { name: 'Language', type: 'choice', choices: LANGUAGES, default: 'en' },
+      { name: 'AskedOn', type: 'datetime', displayName: 'Asked on' },
+      { name: 'Told', type: 'boolean' },
+    ],
+  },
+  {
+    key: 'outreachInsights',
+    displayName: 'Outreach insights',
+    description: 'Filled in by the website every hour: counts and totals only, no names. Shown read-only on the Coordinator insights page. Do not edit.',
+    title: 'Region',
+    editedBy: 'site',
+    columns: [
+      t('OpenNow', { displayName: 'Open now' }),
+      { name: 'Members', type: 'number' },
+      { name: 'Volunteers', type: 'number' },
+      { name: 'Newsletter', type: 'number' },
+      { name: 'NotifyMe', type: 'number', displayName: 'Notify me' },
+      { name: 'Raised', type: 'currency' },
+      { name: 'Gifts', type: 'number' },
+      t('Leaders', { displayName: 'Dioceses with a leader' }),
+      { name: 'UpdatedAt', type: 'datetime', displayName: 'Updated at' },
+    ],
+  },
+];
+
+const outreachListByKey = (key) => OUTREACH_LISTS.find((list) => list.key === key);
+
+module.exports = { OUTREACH_LISTS, outreachListByKey, REGION_NAMES, SCOPES, ROLES };

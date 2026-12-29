@@ -212,8 +212,21 @@ function createMembershipStore(graph, cfg) {
     createVolunteer: (record) => volunteers.create(record),
     listAcceptedVolunteers: () => volunteers.query(`fields/Status eq 'Accepted'`),
     updateVolunteer: (id, changes) => volunteers.update(id, changes),
+    // Outreach columns (Region, ShareWithLeader, and Diocese on volunteers), written after the row
+    // exists and kept out of the column maps: a list where they haven't been added yet still works.
+    tagPlace: (table, id, fields) => graph(
+      `/sites/${encodeURIComponent(cfg.siteId)}/lists/${encodeURIComponent(table === 'volunteers' ? cfg.volunteersListId : cfg.membersListId)}/items/${encodeURIComponent(id)}/fields`,
+      { method: 'PATCH', body: placeFields(fields) },
+    ),
   };
 }
+
+const placeFields = ({ region, shareWithLeader, diocese, parish }) => ({
+  Region: region || 'None',
+  ShareWithLeader: shareWithLeader === true,
+  ...(diocese !== undefined ? { Diocese: diocese } : {}),
+  ...(parish !== undefined ? { Parish: parish } : {}),
+});
 
 /** The same methods over arrays, for tests and the local mock. */
 function createMemoryMembershipStore({ fees = [], settings = [], members = [], payments = [], volunteers = [] } = {}) {
@@ -260,6 +273,10 @@ function createMemoryMembershipStore({ fees = [], settings = [], members = [], p
     async createVolunteer(record) { return add('volunteers', record); },
     async listAcceptedVolunteers() { return volunteers.filter((r) => r.status === 'Accepted').map(copy('volunteers')); },
     async updateVolunteer(id, changes) { patch('volunteers', id, changes); },
+    async tagPlace(table, id, fields) {
+      const row = tables[table].find((r) => r.id === id);
+      if (row) row.place = placeFields(fields);
+    },
   };
 }
 
