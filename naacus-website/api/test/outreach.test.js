@@ -253,3 +253,16 @@ test('a closed newsletter refuses sign-ups; a closed registration refuses orders
   assert.deepEqual([order.status, order.body.code], [409, 'not_open']);
   clearOutreachCache();
 });
+
+test('the newsletter adapter passes the outreach store, so a closed Newsletter refuses sign-ups', async () => {
+  const { newsletterDeps } = require('../src/newsletter/deps');
+  const nl = require('../src/newsletter/handlers');
+  const { createMemoryNewsletterStore } = require('../src/newsletter/store');
+  const outreachStore = createMemoryOutreachStore({ availability: [{ program: 'Newsletter', scope: 'Closed' }] });
+  const deps = newsletterDeps({ newsletterStore: createMemoryNewsletterStore([]), sendNewsletterMail: async () => {}, outreachStore });
+  assert.equal(deps.outreachStore, outreachStore);
+  clearOutreachCache();
+  const res = await nl.subscribe({ ...deps, body: { email: 'e@x.org', frequency: 'Weekly' } });
+  assert.deepEqual([res.status, res.body.code], [409, 'not_open']);
+  clearOutreachCache();
+});

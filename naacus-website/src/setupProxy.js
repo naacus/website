@@ -228,6 +228,8 @@ const send = (res, { status, body }) => res.status(status).json(body);
 // printed in this terminal, so the confirm and manage pages can be tried.
 const newsletterDeps = {
   store: createMemoryNewsletterStore(),
+  // Declared further down; read when a request comes in.
+  get outreachStore() { return outreachStore; },
   now: () => Date.now(),
   log: (m) => console.log(`[newsletter mock] ${m}`),
   send: async (kind, sub) => {

@@ -37,7 +37,8 @@ let dioceses = null;
 export function loadDioceses() {
   if (!dioceses) {
     dioceses = fetch('/data/us-dioceses.json')
-      .then((res) => (res.ok ? res.json() : { dioceses: [] }))
+      // A failed response is not kept: the catch clears the cache so the next form can try again.
+      .then((res) => { if (!res.ok) throw new Error(`dioceses ${res.status}`); return res.json(); })
       .then((data) => (Array.isArray(data.dioceses) ? data.dioceses : []))
       .catch(() => { dioceses = null; return []; });
   }

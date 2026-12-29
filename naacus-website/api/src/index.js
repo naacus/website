@@ -25,6 +25,7 @@ const members = require('./members/handlers');
 const { createMembershipStore } = require('./members/store');
 const { createMembershipMailer } = require('./members/emails');
 const outreach = require('./outreach/handlers');
+const { newsletterDeps } = require('./newsletter/deps');
 const { createOutreachStore } = require('./outreach/store');
 
 let deps = null;
@@ -282,12 +283,7 @@ const newsletterRoute = (name, route, methods, limiter, run) => app.http(name, {
       }
     }
     try {
-      return reply(await run(request, body, {
-        store: d.newsletterStore,
-        send: d.sendNewsletterMail,
-        now: () => Date.now(),
-        log: (m) => context.log(m),
-      }));
+      return reply(await run(request, body, newsletterDeps(d, (m) => context.log(m))));
     } catch (error) {
       context.error(`newsletter ${name} failed: ${error.message}`);
       return reply({ status: 503, body: { code: 'unavailable' } });

@@ -186,7 +186,7 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
             value={query}
             aria-invalid={missing || undefined}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (query.trim()) search(); } }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (query.trim() && !searching) search(); } }}
           />
         </div>
         <KitButton type="button" variant="secondary" onClick={search} disabled={!query.trim() || searching}>
