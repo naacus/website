@@ -211,11 +211,13 @@ const useStyles = makeStyles({
     maxWidth: '1264px', ...shorthands.margin('0', 'auto'), ...shorthands.padding('28px', '32px', '32px'),
     display: 'grid', gridTemplateColumns: '240px minmax(0, 1fr)', ...shorthands.gap('40px'), alignItems: 'start',
   },
-  panelInnerCard: { gridTemplateColumns: '240px minmax(0, 1fr) 320px' },
+  panelInnerCard: {
+    gridTemplateColumns: '240px minmax(0, 1fr) 320px',
+    '@media (max-width: 1279px)': { gridTemplateColumns: '180px minmax(0, 1fr) 260px', ...shorthands.gap('28px') },
+  },
   panelTitle: { fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: 600, color: 'var(--blue-950)', ...shorthands.margin('0', '0', '6px') },
   panelText: { fontSize: '14.5px', lineHeight: 1.5, color: 'var(--ink-muted)', ...shorthands.margin('0') },
   items: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', ...shorthands.gap('4px', '16px'), alignContent: 'start' },
-  items4: { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
   item: {
     display: 'flex', ...shorthands.gap('12px'), alignItems: 'flex-start', ...shorthands.padding('12px', '14px'), ...shorthands.borderRadius('12px'),
     textDecorationLine: 'none', color: 'inherit', minHeight: '44px',
@@ -299,7 +301,7 @@ const useStyles = makeStyles({
 });
 
 /**
- * The menu sections, each with the pages it groups. `desc`: the one line under each page in the
+ * The menu sections, each with the pages it groups (every panel also features Conference 2027). `desc`: the one line under each page in the
  * panel (header.menu.desc.<desc>); `phone: false`: left out of the phone list (a button there).
  */
 export const NAV_SECTIONS = [
@@ -348,7 +350,6 @@ export const NAV_SECTIONS = [
   {
     key: 'getInvolved',
     labelKey: 'header.nav.getInvolved',
-    card: true,
     items: [
       { path: '/membership', labelKey: 'header.nav.membership', action: 'membership', desc: 'membership', Icon: Heart20Regular },
       { path: '/dues-registration', labelKey: 'header.nav.duesRegistration', action: 'dues_registration', desc: 'dues', Icon: CheckmarkCircle20Regular },
@@ -589,12 +590,12 @@ function Header() {
             onKeyDown={onPanelKey}
             onMouseEnter={() => clearTimeout(timer.current)}
           >
-            <div className={mergeClasses(styles.panelInner, openSection.card && styles.panelInnerCard)}>
+            <div className={mergeClasses(styles.panelInner, styles.panelInnerCard)}>
               <div>
                 <p className={styles.panelTitle}>{t(openSection.labelKey)}</p>
                 <p className={styles.panelText}>{t(`header.menu.intro.${openSection.key}`)}</p>
               </div>
-              <ul className={mergeClasses(styles.items, openSection.items.length === 4 && styles.items4)} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              <ul className={styles.items} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 {openSection.items.map(({ path, labelKey, action, desc, Icon }) => (
                   <li key={path}>
                     <a
@@ -612,17 +613,16 @@ function Header() {
                   </li>
                 ))}
               </ul>
-              {openSection.card && (
-                <a href="/2027" className={styles.card} onClick={follow('/2027', 'menu_card_conference_2027')}>
-                  <img src={CARD_PHOTO} alt="" className={styles.cardPhoto} width="320" height="128" />
-                  <span className={styles.cardBody}>
-                    <span className={styles.cardKicker}>{t('header.nav.conference2027')}</span>
-                    <span className={styles.cardTitle}>{t('conference2027.theme.title')}</span>
-                    <span className={styles.cardText}>{date} · {venue}</span>
-                    <span className={styles.cardMore} data-more="">{t('header.menu.seeConference')} <ArrowRight16Regular aria-hidden="true" /></span>
-                  </span>
-                </a>
-              )}
+              {/* Every panel features the conference. */}
+              <a href="/2027" className={styles.card} onClick={follow('/2027', 'menu_card_conference_2027')}>
+                <img src={CARD_PHOTO} alt="" className={styles.cardPhoto} width="320" height="128" />
+                <span className={styles.cardBody}>
+                  <span className={styles.cardKicker}>{t('header.nav.conference2027')}</span>
+                  <span className={styles.cardTitle}>{t('conference2027.theme.title')}</span>
+                  <span className={styles.cardText}>{date} · {venue}</span>
+                  <span className={styles.cardMore} data-more="">{t('header.menu.seeConference')} <ArrowRight16Regular aria-hidden="true" /></span>
+                </span>
+              </a>
             </div>
           </div>
         </>
