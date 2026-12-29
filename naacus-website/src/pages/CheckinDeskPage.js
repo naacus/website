@@ -7,6 +7,7 @@ import { updateLanguageProperty } from '../services/googleAnalyticsService';
 import useNoIndex from '../components/registration/useNoIndex';
 import { formatDayShort } from '../components/registration/RegistrationExtras';
 import CheckinScanner from '../components/checkin/CheckinScanner';
+import { Highlight, Pager, usePaging } from '../components/checkin/Paging';
 import {
   CHECKIN_PATH, REGISTRATION_NUMBER_RE, applyCheckinAppTags, checkAccess, activityAfter, conferenceMoment, conferenceTime, fetchActivity, fetchAttendees, mergeActivity, groupByRegistration,
   itemsSummary, loginUrl, logoutUrl, matches, registerCheckinWorker, saveAttendee, saveItemLine,
@@ -363,6 +364,14 @@ export default function CheckinDeskPage() {
   const [showPeople, setShowPeople] = useState(false);
   const [activity, setActivity] = useState(null);
   const [activityWho, setActivityWho] = useState('all');
+  // Search and pages on every table (approved mockup "Check-in · search and pages on every table"):
+  // page numbers on the desk computer, "Show 25 more" on a phone. A new search or filter starts
+  // again from the top.
+  const [itemsQuery, setItemsQuery] = useState('');
+  const [activityQuery, setActivityQuery] = useState('');
+  const arrivalsPaging = usePaging(`${tab}|${query}`);
+  const itemsPaging = usePaging(`${itemsTab}|${itemsQuery}`);
+  const activityPaging = usePaging(`${activityWho}|${activityQuery}`);
   // Checking in the last person can fold the people away (items still owed): the focus, on the
   // switch that just went, moves to the "Show" button that replaces them.
   const showButton = useRef(null);
@@ -689,6 +698,23 @@ export default function CheckinDeskPage() {
     body = home();
   }
 
+  // A search field above a table (All items, Activity): same look as the arrivals search.
+  function tableSearch(id, value, onChange, placeholder) {
+    return (
+      <div className={styles.tools}>
+        <div className={styles.toolSearch}>
+          <label htmlFor={id} className="visually-hidden">{placeholder}</label>
+          <input id={id} className={styles.input} type="search" value={value} placeholder={placeholder} autoComplete="off" onChange={(e) => onChange(e.target.value)} />
+        </div>
+      </div>
+    );
+  }
+  function searchHit(q, ...values) {
+    const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const needle = fold(q).trim();
+    return !needle || values.some((v) => fold(v).includes(needle));
+  }
+
   // Plain render functions (not components), so the search field keeps focus while typing.
   function searchBox(id, list, onPick, loadOnFocus = onPick) {
     const found = query.trim().length >= 2 && list ? groupByRegistration(list.filter((p) => matches(p, query))).slice(0, 8) : [];
@@ -872,7 +898,8 @@ export default function CheckinDeskPage() {
   // on a phone; open a line to see who is still owed it.
   function allItems() {
     const rows = itemsSummary(people);
-    const shown = itemsTab === 'owed' ? rows.filter((r) => r.owed > 0) : rows;
+    const shown = (itemsTab === 'owed' ? rows.filter((r) => r.owed > 0) : rows).filter((r) => searchHit(itemsQuery, r.name, r.option, itemName(r)));
+    const view = itemsPaging.view(shown);
     const sum = (key) => shown.reduce((n, r) => n + r[key], 0);
     const toggle = (key) => setOpenItem((open) => (open === key ? null : key));
     const whoFor = (r) => (
@@ -901,7 +928,9 @@ export default function CheckinDeskPage() {
             </button>
           ))}
         </div>
-        {!shown.length ? <p className={styles.empty}>{k(rows.length ? 'noneOwed' : 'noItems')}</p> : (
+        {rows.length > 0 && tableSearch('items-search', itemsQuery, (v) => { setItemsQuery(v); setOpenItem(null); }, k('itemsSearch'))}
+        {itemsQuery.trim() && <p className={styles.updated} role="status">{k('paging.match', { count: shown.length, unit: k('paging.units.lines', { count: shown.length }) })}</p>}
+        {!shown.length ? <p className={styles.empty}>{itemsQuery.trim() ? k('empty') : k(rows.length ? 'noneOwed' : 'noItems')}</p> : (
           <>
             <div className={mergeClasses(styles.tableWrap, styles.wideBlock)}>
               <table className={styles.table}>
@@ -915,14 +944,14 @@ export default function CheckinDeskPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((r) => (
+                  {view.rows.map((r) => (
                     <tr key={r.key} className={openItem === r.key ? styles.rowOpen : undefined}>
                       <td className={styles.td}>
                         {r.owed > 0
-                          ? <button type="button" className={styles.rowButton} aria-expanded={openItem === r.key} aria-controls={`who-${r.key}`} onClick={() => toggle(r.key)}>{r.name}</button>
-                          : r.name}
+                          ? <button type="button" className={styles.rowButton} aria-expanded={openItem === r.key} aria-controls={`who-${r.key}`} onClick={() => toggle(r.key)}><Highlight text={r.name} query={itemsQuery} /></button>
+                          : <Highlight text={r.name} query={itemsQuery} />}
                       </td>
-                      <td className={styles.td}>{r.option}</td>
+                      <td className={styles.td}><Highlight text={r.option} query={itemsQuery} /></td>
                       <td className={mergeClasses(styles.td, styles.num)}>{r.bought}</td>
                       <td className={mergeClasses(styles.td, styles.num)}>{r.given}</td>
                       <td className={mergeClasses(styles.td, styles.num, styles.owe)}>{r.owed}</td>
@@ -940,7 +969,7 @@ export default function CheckinDeskPage() {
             </div>
             {open && <div className={styles.wideBlock}>{whoFor(open)}</div>}
             <div className={mergeClasses(styles.card, styles.narrowBlock)}>
-              {shown.map((r) => (
+              {view.rows.map((r) => (
                 <div key={r.key}>
                   <button
                     type="button"
@@ -949,7 +978,7 @@ export default function CheckinDeskPage() {
                     disabled={r.owed === 0}
                     onClick={() => toggle(r.key)}
                   >
-                    <span className={styles.itemCardTop}><span className={styles.itemCardName}>{itemName(r)}</span><span className={styles.itemCardOwed}>{r.owed}</span></span>
+                    <span className={styles.itemCardTop}><span className={styles.itemCardName}><Highlight text={itemName(r)} query={itemsQuery} /></span><span className={styles.itemCardOwed}>{r.owed}</span></span>
                     <span className={styles.progress} aria-hidden="true"><span className={styles.barFill} style={{ width: `${r.bought ? Math.round((100 * r.given) / r.bought) : 0}%` }} /></span>
                     <span className={styles.rowSub}>{k('linesGiven', { given: r.given, count: r.bought })}</span>
                   </button>
@@ -957,6 +986,7 @@ export default function CheckinDeskPage() {
                 </div>
               ))}
             </div>
+            <Pager view={view} paging={itemsPaging} unit="lines" k={k} label={k('paging.pages')} />
           </>
         )}
         {foot}
@@ -968,22 +998,24 @@ export default function CheckinDeskPage() {
   function activityScreen() {
     const DOT = { checkedIn: 'var(--leaf-700)', itemsGiven: 'var(--leaf-700)', itemHandedOut: 'var(--blue-700)' };
     // "Only me" is chosen by the server, before its limit.
-    const rows = activity?.activity || [];
+    const all = activity?.activity || [];
+    const rows = all.filter((a) => searchHit(activityQuery, a.person, a.item, a.orderNumber, a.by, k(`activity.${a.action}`, { person: a.person, item: a.item })));
+    const view = activityPaging.view(rows);
     let list;
     if (!activity) list = <p className={styles.empty} role="status">{k('loading')}</p>;
     else if (activity.error) list = <p className={styles.empty} role="alert">{k('error')}</p>;
     else if (!activity.available) list = <p className={styles.empty}>{k('activity.notSetUp')}</p>;
-    else if (!rows.length) list = <p className={styles.empty}>{k('activity.empty')}</p>;
+    else if (!rows.length) list = <p className={styles.empty}>{k(all.length ? 'empty' : 'activity.empty')}</p>;
     else {
-      list = rows.map((a) => (
+      list = view.rows.map((a) => (
         <div key={a.id} className={styles.actRow}>
           <span className={styles.actTime}>{moment(a.at)}</span>
           <span className={styles.actDot} style={{ backgroundColor: DOT[a.action] || '#b45309' }} aria-hidden="true" />
           <div>
-            <p className={styles.actText}>{k(`activity.${a.action}`, { person: a.person, item: a.item })}</p>
+            <p className={styles.actText}><Highlight text={k(`activity.${a.action}`, { person: a.person, item: a.item })} query={activityQuery} /></p>
             <p className={styles.actSub}>
-              <Link className={styles.actLink} to={`${CHECKIN_PATH}?r=${a.orderNumber}`}>{a.orderNumber}</Link>
-              {` · ${a.by}`}
+              <Link className={styles.actLink} to={`${CHECKIN_PATH}?r=${a.orderNumber}`}><Highlight text={a.orderNumber} query={activityQuery} /></Link>
+              {' · '}<Highlight text={a.by} query={activityQuery} />
             </p>
           </div>
         </div>
@@ -999,7 +1031,10 @@ export default function CheckinDeskPage() {
             </button>
           ))}
         </div>
+        {activity?.available && all.length > 0 && tableSearch('activity-search', activityQuery, setActivityQuery, k('activitySearch'))}
+        {activityQuery.trim() && <p className={styles.updated} role="status">{k('paging.match', { count: rows.length, unit: k('paging.units.changes', { count: rows.length }) })}</p>}
         <div className={styles.card} aria-live="polite">{list}</div>
+        <Pager view={view} paging={activityPaging} unit="changes" k={k} label={k('paging.pages')} />
         {activity?.truncated && <p className={styles.actNote}>{k('activity.truncated', { count: rows.length })}</p>}
         {activity?.available && <p className={styles.actNote}>{k('activity.kept')}</p>}
         {foot}
@@ -1022,12 +1057,13 @@ export default function CheckinDeskPage() {
     const matchedNumbers = new Set(people.filter((p) => matches(p, query)).map((p) => p.orderNumber));
     const shown = people.filter((p) => (filters[tab](p) || kept.has(p.id)) && matchedNumbers.has(p.orderNumber));
     const groups = groupByRegistration(shown);
+    const view = arrivalsPaging.view(groups);
     const counts = { desk: people.length, notArrived: people.length - arrived, arrived, itemsNotGiven: itemsLeft };
     const details = (p) => [typeName(p), passText(p), p.parish, dietText(p)].filter(Boolean).join(' · ');
     // Below 1024px: one card per registration, one line per person (nothing cut off or scrolled).
     const cards = (
       <div className={styles.cardsOnly}>
-        {groups.length ? groups.map((g) => {
+        {groups.length ? view.rows.map((g) => {
           const all = byNumber[g.number] || g.people;
           const holder = all.find((p) => p.itemLines?.length);
           const itemsText = holder ? k('linesGiven', { given: holder.itemLines.filter((l) => l.pickedUp).length, count: holder.itemLines.length }) : '';
@@ -1035,8 +1071,8 @@ export default function CheckinDeskPage() {
             <section key={g.number} className={mergeClasses(styles.card, styles.arrCard)} aria-label={`${g.number} · ${all[0].fullName}`}>
               <Link className={styles.arrHead} to={`${CHECKIN_PATH}?r=${g.number}`}>
                 <span className={styles.arrHeadMain}>
-                  <span className={styles.arrHeadName}>{all[0].fullName}</span>
-                  <span className={styles.arrHeadSub}>{[g.number, itemsText].filter(Boolean).join(' · ')}</span>
+                  <span className={styles.arrHeadName}><Highlight text={all[0].fullName} query={query} /></span>
+                  <span className={styles.arrHeadSub}><Highlight text={[g.number, itemsText].filter(Boolean).join(' · ')} query={query} /></span>
                 </span>
                 <span className={styles.arrHeadMeta}>{k('groupHere', { here: all.filter((p) => p.checkedIn).length, count: all.length })}</span>
                 <span className={styles.chev} aria-hidden="true">›</span>
@@ -1045,7 +1081,7 @@ export default function CheckinDeskPage() {
                 <div key={p.id} className={styles.row}>
                   <div className={mergeClasses(styles.personMain, styles.personDetails)}>
                     <div>
-                      <p className={styles.rowName}>{p.fullName}</p>
+                      <p className={styles.rowName}><Highlight text={p.fullName} query={query} /></p>
                       <p className={styles.rowSub}>{details(p)}</p>
                     </div>
                     {p.checkedIn
@@ -1085,6 +1121,7 @@ export default function CheckinDeskPage() {
           <div className={styles.toolSearch}>{searchBox('arrivals-search', people, false)}</div>
           {updatedAt && <span className={styles.updated} aria-live="polite">{k('updated', { time: time(updatedAt) })}</span>}
         </div>
+        {query.trim() && <p className={styles.updated} role="status" style={{ margin: '-8px 0 12px' }}>{k('paging.match', { count: groups.length, unit: k('paging.units.registrations', { count: groups.length }) })}</p>}
         {cards}
         <div className={mergeClasses(styles.tableWrap, styles.tableOnly)} role="region" aria-label={k(`tabs.${tab}`)} tabIndex={-1}>
           {groups.length ? (
@@ -1103,23 +1140,23 @@ export default function CheckinDeskPage() {
                 </tr>
               </thead>
               <tbody>
-                {groups.map((g) => {
+                {view.rows.map((g) => {
                   const all = byNumber[g.number] || g.people;
                   return (
                     <React.Fragment key={g.number}>
                       <tr className={styles.group}>
                         <td className={styles.td} colSpan={9}>
                           <Link className={styles.groupLink} to={`${CHECKIN_PATH}?r=${g.number}`}>
-                            {`${g.number} · ${all[0].fullName} · ${k('groupHere', { here: all.filter((p) => p.checkedIn).length, count: all.length })}`}
+                            <Highlight text={`${g.number} · ${all[0].fullName} · ${k('groupHere', { here: all.filter((p) => p.checkedIn).length, count: all.length })}`} query={query} />
                           </Link>
                         </td>
                       </tr>
                       {g.people.map((p) => (
                         <tr key={p.id}>
                           <td className={mergeClasses(styles.td, styles.nameCell)}>
-                            {p.fullName}
+                            <Highlight text={p.fullName} query={query} />
                           </td>
-                          <td className={mergeClasses(styles.td, styles.wide)}>{p.badgeName}</td>
+                          <td className={mergeClasses(styles.td, styles.wide)}><Highlight text={p.badgeName} query={query} /></td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{[typeName(p), passText(p)].filter(Boolean).join(' · ')}</td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{p.parish}</td>
                           <td className={mergeClasses(styles.td, styles.wide)}>{dietText(p)}</td>
@@ -1150,6 +1187,7 @@ export default function CheckinDeskPage() {
             </table>
           ) : <p className={styles.empty}>{k('empty')}</p>}
         </div>
+        <Pager view={view} paging={arrivalsPaging} unit="registrations" k={k} label={k('paging.pages')} />
         {foot}
       </div>
     );

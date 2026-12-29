@@ -735,7 +735,29 @@
       "notSetUp": "The activity log isn’t set up yet. Check-ins and hand-outs are still saved, with who did them.",
       "kept": "Every switch turned on or off is kept here, with who did it and when, including changes that were undone.",
       "truncated": "Showing the latest {{count}} changes."
-    }
+    },
+    "paging": {
+      "range": "{{from}}–{{to}}",
+      "of": "of",
+      "show": "Show",
+      "perPage": "per page",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "match_one": "{{count}} {{unit}} matches",
+      "match_other": "{{count}} {{unit}} match",
+      "units": {
+        "registrations_one": "registration",
+        "registrations_other": "registrations",
+        "lines_one": "line",
+        "lines_other": "lines",
+        "changes_one": "change",
+        "changes_other": "changes"
+      },
+      "pageOf": "Page {{page}} of {{pages}}"
+    },
+    "itemsSearch": "Search an item or a size",
+    "activitySearch": "Search a name, number, volunteer or item"
   },
   "conferenceUpdates": {
     "formLabel": "Get NAACUS 2027 updates",
