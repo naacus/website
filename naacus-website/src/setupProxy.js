@@ -150,6 +150,17 @@ store.createOrder({ number: 'NAACUS27-H3RW8P', status: 'paid', ticketCount: 2 },
   person(1, 'Marie', 'Kabongo', 'adult', { parish: 'Notre-Dame', dietary: 'halal', pass: 'day', days: '2027-07-30,2027-07-31' }),
   person(2, 'Patrick', 'Kabongo', 'senior', { parish: 'Notre-Dame', badgeName: 'Pat', accessibility: 'Wheelchair access' }),
 ]);
+// CHECKIN_MOCK_MANY=60 adds that many sample registrations, to see search and pages at the desk.
+const MANY = Math.min(500, Number(process.env.CHECKIN_MOCK_MANY) || 0);
+const LAST = ['Mbuyi', 'Nkemelu', 'Diallo', 'Mensah', 'Tshibangu', 'Abebe', 'Kamara', 'Ndiaye', 'Owusu', 'Mutombo'];
+const FIRST = ['Paul', 'Esther', 'Jean', 'Agnès', 'Samuel', 'Fatou', 'Kofi', 'Ama', 'Thérèse', 'Emmanuel'];
+for (let i = 0; i < MANY; i += 1) {
+  const number = `NAACUS27-T${String(i).padStart(4, '0')}`;
+  const last = LAST[i % LAST.length];
+  const size = 1 + (i % 3);
+  store.createOrder({ number, status: 'paid', ticketCount: size }, Array.from({ length: size }, (_, j) => person(j + 1, FIRST[(i + j) % FIRST.length], last, j === 2 ? 'child' : 'adult', { parish: `St. ${last}` })));
+  if (i % 4 === 0) store.createItemOrders([line(number, 1, `Conference T-shirt · ${['S', 'M', 'L', 'XL'][i % 4 === 0 ? (i / 4) % 4 : 0]}`, 'M', 1)]);
+}
 const mockEmail = process.env.CHECKIN_MOCK_EMAIL || 'volunteer@example.org';
 const mockPrincipal = () => (mockEmail === 'none' ? null : { email: mockEmail });
 
