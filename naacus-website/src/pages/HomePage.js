@@ -8,7 +8,7 @@ import {
   buildConventionIcs,
   CONVENTION_UPDATES_PATH,
   registrationLinkProps,
-  getDaysUntilConvention,
+  conventionStartsAt,
 } from '../data/convention2027';
 import { eventsData } from '../data/eventsData';
 import { gatherings } from '../data/gatherings';
@@ -19,6 +19,7 @@ import { isModifiedClick } from '../utils/linkClicks';
 import { useCountUp } from '../utils/motion';
 import TypedLine from '../components/conference/TypedLine';
 import useRegistrationUrl from '../hooks/useRegistrationUrl';
+import useCountdown, { pad2 } from '../hooks/useCountdown';
 
 const wrap = {
   maxWidth: '1264px',
@@ -233,7 +234,14 @@ const useStyles = makeStyles({
   },
   srOnly: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
   daysLeft: { display: 'flex', alignItems: 'baseline', ...shorthands.gap('10px'), fontSize: '16px', fontWeight: 600 },
-  daysNum: { ...serif, fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)', '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '28px' }, '@media (max-width: 768px)': { fontSize: '28px' } },
+  // Hours, minutes and seconds after a thin divider; fixed-width digits so nothing jumps.
+  clock: {
+    display: 'inline-flex', alignItems: 'baseline', ...shorthands.gap('12px'),
+    ...shorthands.borderLeft('1px', 'solid', 'rgba(255, 255, 255, 0.35)'), ...shorthands.padding('0', '0', '0', '14px'), marginLeft: '4px',
+  },
+  unit: { display: 'inline-flex', alignItems: 'baseline', ...shorthands.gap('3px'), fontSize: '14px', fontWeight: 500, color: 'rgba(255, 255, 255, 0.8)' },
+  unitNum: { fontSize: '20px', fontWeight: 700, color: '#ffffff', fontVariantNumeric: 'tabular-nums', '@media (max-width: 768px)': { fontSize: '18px' } },
+  daysNum: { ...serif, fontVariantNumeric: 'tabular-nums', fontSize: '34px', lineHeight: 1.2, color: 'var(--sun-300)', '@media (min-width: 961px) and (max-height: 760px)': { fontSize: '28px' }, '@media (max-width: 768px)': { fontSize: '28px' } },
   calLink: {
     display: 'inline-flex',
     '@media (max-width: 768px)': { display: 'none' },
@@ -625,8 +633,17 @@ function HomePage() {
   };
   const start = toLocalDate(convention2027.startDate);
   const end = toLocalDate(convention2027.endDate);
-  const daysLeft = Math.max(0, getDaysUntilConvention());
+  const timeLeft = useCountdown(conventionStartsAt());
+  const daysLeft = timeLeft.days;
   const daysShown = useCountUp(daysLeft);
+  // Screen readers hear the time left to the minute; the ticking digits stay visual only.
+  const timeLeftText = t('conference2027.timeLeft', {
+    time: [
+      t('conference2027.timeDays', { count: timeLeft.days }),
+      t('conference2027.timeHours', { count: timeLeft.hours }),
+      t('conference2027.timeMinutes', { count: timeLeft.minutes }),
+    ].join(', '),
+  });
   const registrationUrl = useRegistrationUrl();
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { description: t('conference2027.lead') }))}`,
@@ -743,12 +760,17 @@ function HomePage() {
                 </p>
               </div>
               <div className={styles.confFoot}>
-                {daysLeft > 0 ? (
+                {!timeLeft.done ? (
                   <span className={styles.daysLeft}>
-                    {/* Counts up once on arrival; screen readers get the final number only. */}
+                    {/* Days count up once on arrival, then hours, minutes and seconds tick. */}
+                    <span className={styles.srOnly}>{timeLeftText}</span>
                     <span className={styles.daysNum} aria-hidden="true">{daysShown}</span>
-                    <span className={styles.srOnly}>{daysLeft}</span>
-                    {t('conference2027.daysToGo', { count: daysLeft })}
+                    <span aria-hidden="true">{t('conference2027.countdownDays', { count: daysLeft })}</span>
+                    <span className={styles.clock} aria-hidden="true">
+                      <span className={styles.unit}><b className={styles.unitNum}>{pad2(timeLeft.hours)}</b>{t('conference2027.unitHours')}</span>
+                      <span className={styles.unit}><b className={styles.unitNum}>{pad2(timeLeft.minutes)}</b>{t('conference2027.unitMinutes')}</span>
+                      <span className={styles.unit}><b className={styles.unitNum}>{pad2(timeLeft.seconds)}</b>{t('conference2027.unitSeconds')}</span>
+                    </span>
                   </span>
                 ) : (
                   <span className={styles.daysLeft}>{start.getFullYear()}</span>

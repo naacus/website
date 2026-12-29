@@ -1310,7 +1310,7 @@
     "whereLabel": "Where",
     "countdownLabel": "Countdown",
     "countdownDays": "{{count}} days",
-    "countdownDays_one": "{{count}} day",
+    "countdownDays_one": "day",
     "lead": "Four days of prayer, fellowship and formation for African Catholic families, clergy, religious and young people from across the United States.",
     "updatesCta": "Get updates",
     "visualEyebrow": "National Conference",
@@ -1362,7 +1362,18 @@
       "title": "One Faith, One Family, One Mission",
       "verses": "Isaiah 43:18–19 · Ephesians 4:3–4",
       "label": "Conference theme"
-    }
+    },
+    "countdownDays_other": "days",
+    "unitHours": "h",
+    "unitMinutes": "min",
+    "unitSeconds": "s",
+    "timeDays_one": "{{count}} day",
+    "timeDays_other": "{{count}} days",
+    "timeHours_one": "{{count}} hour",
+    "timeHours_other": "{{count}} hours",
+    "timeMinutes_one": "{{count}} minute",
+    "timeMinutes_other": "{{count}} minutes",
+    "timeLeft": "{{time}} to go"
   },
   "mission": {
     "title": "Our Mission",
