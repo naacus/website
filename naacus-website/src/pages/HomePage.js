@@ -18,7 +18,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
 import { useCountUp } from '../utils/motion';
 import TypedLine from '../components/conference/TypedLine';
-import useRegistrationUrl from '../hooks/useRegistrationUrl';
+import useRegistrationUrl, { useRegistrationState } from '../hooks/useRegistrationUrl';
 
 const wrap = {
   maxWidth: '1264px',
@@ -628,6 +628,11 @@ function HomePage() {
   const daysLeft = Math.max(0, getDaysUntilConvention());
   const daysShown = useCountUp(daysLeft);
   const registrationUrl = useRegistrationUrl();
+  // Closed or full: the button offers the same contact as /2027 instead of conference updates.
+  const registrationState = useRegistrationState();
+  const endedCta = registrationState === 'full'
+    ? { label: t('registration2027.notice.soldOutCta'), href: 'mailto:info@naacus.org?subject=NAACUS%202027%20waiting%20list' }
+    : registrationState === 'closed' ? { label: t('registration2027.notice.closedCta'), href: 'mailto:info@naacus.org' } : null;
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { description: t('conference2027.lead') }))}`,
     [t]
@@ -762,6 +767,10 @@ function HomePage() {
               {registrationUrl ? (
                 <Button variant="sun" size="lg" className={styles.glow} href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => trackConventionCTA('register', 'home')}>
                   {t('conference2027.registerNow')}
+                </Button>
+              ) : endedCta ? (
+                <Button variant="sun" size="lg" href={endedCta.href} onClick={() => trackConventionCTA('contact', 'home')}>
+                  {endedCta.label}
                 </Button>
               ) : (
                 <Button variant="sun" size="lg" className={styles.glow} href={CONVENTION_UPDATES_PATH} onClick={(e) => { trackConventionCTA('updates', 'home'); go(CONVENTION_UPDATES_PATH)(e); }}>

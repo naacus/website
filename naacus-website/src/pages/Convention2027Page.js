@@ -970,7 +970,10 @@ function Convention2027Page() {
                 {t('convention2027Page.revamp.startRegistration')}
               </Button>
             ) : ended ? (
-              <Button size="lg" href={endedCta.href}>{endedCta.label}</Button>
+              // Links elsewhere that point to #updates (home page, event cards) land on this notice.
+              <div id={UPDATES_ID} className={styles.updates}>
+                <Button size="lg" href={endedCta.href}>{endedCta.label}</Button>
+              </div>
             ) : (
               <div id={UPDATES_ID} className={styles.updates}>
                 <ConferenceUpdatesForm placement="registration" heading={t('convention2027Page.revamp.registrationTitle')} />
