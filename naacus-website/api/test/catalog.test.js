@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { registrationWindow, todayInPhiladelphia, offeredPasses, priceFor } = require('../src/catalog');
 const { parseEventData, sharePointDay } = require('../src/eventData');
-const { eventLists, day } = require('./helpers');
+const { eventLists, day, at } = require('./helpers');
 
 const event = (options) => parseEventData(eventLists(options));
 
@@ -64,10 +64,10 @@ test('SharePoint date-only values give the right calendar day', () => {
 test('sessions and items: only Published rows with the needed fields, in schedule order', () => {
   const e = event({
     sessions: [
-      { id: 3, Title: 'Afternoon', Day: '2027-07-30T04:00:00Z', StartTime: '14:00', SignUp: true, Capacity: 40, OpenTo: ['Adults', 'Youth'] },
-      { id: 1, Title: 'Morning prayer', Day: '2027-07-30T04:00:00Z', StartTime: '07:30', SignUp: false },
-      { id: 2, Title: 'Draft talk', Day: '2027-07-30T04:00:00Z', StartTime: '10:00', SignUp: true, Status: 'Draft' },
-      { id: 4, Title: 'No time', Day: '2027-07-30T04:00:00Z', StartTime: '', SignUp: true },
+      { id: 3, Title: 'Afternoon', Starts: at('2027-07-30T04:00:00Z', '14:00'), SignUp: true, Capacity: 40, OpenTo: ['Adults', 'Youth'] },
+      { id: 1, Title: 'Morning prayer', Starts: at('2027-07-30T04:00:00Z', '07:30'), SignUp: false },
+      { id: 2, Title: 'Draft talk', Starts: at('2027-07-30T04:00:00Z', '10:00'), SignUp: true, Status: 'Draft' },
+      { id: 4, Title: 'No time', Starts: at('2027-07-30T04:00:00Z', ''), SignUp: true },
     ],
     items: [
       { id: 7, Title: 'T-shirt', Price: 20, Options: 'S, M, L', StockByOption: 'S:5,M:0,XL:9' },
@@ -92,7 +92,7 @@ test('session times: the committee may type 12-hour times; unreadable ones are l
     '': null, '10': null, '13:00 PM': null, '25:00': null, 'noon': null,
   };
   Object.entries(cases).forEach(([typed, expected]) => assert.equal(parseTime(typed), expected, typed));
-  const e = event({ sessions: [{ id: 1, Title: 'Reception', Day: '2027-07-29T07:00:00Z', StartTime: '6:00 PM', EndTime: '8:00PM', SignUp: true }] });
+  const e = event({ sessions: [{ id: 1, Title: 'Reception', Starts: at('2027-07-29T07:00:00Z', '6:00 PM'), Ends: at('2027-07-29T07:00:00Z', '8:00PM'), SignUp: true }] });
   assert.equal(e.sessions[0].start, '18:00');
   assert.equal(e.sessions[0].end, '20:00');
   assert.equal(e.sessions[0].day, '2027-07-29');
@@ -129,10 +129,10 @@ test('session times are read from Starts/Ends (UTC), and Philadelphia clock time
   assert.equal(e.sessions[0].end, '10:30');
 });
 
-test('a row without Starts still works from Day + StartTime, as a Philadelphia clock time', () => {
-  const e = event({ sessions: [{ id: 1, Title: 'Reception', Day: '2027-07-29T07:00:00Z', StartTime: '6:00 PM', EndTime: '8:00PM', SignUp: true }] });
+test('a session without Starts is left out of the schedule', () => {
+  const e = event({ sessions: [{ id: 1, Title: 'No time yet', SignUp: true }, { id: 2, Title: 'Reception', Starts: at('2027-07-29T07:00:00Z', '6:00 PM'), SignUp: true }] });
+  assert.deepEqual(e.sessions.map((x) => x.id), [2]);
   assert.equal(e.sessions[0].startsAt, '2027-07-29T22:00:00.000Z');
-  assert.equal(e.sessions[0].endsAt, '2027-07-30T00:00:00.000Z');
 });
 
 test('venue time: Philadelphia clock time <-> UTC, summer and winter', () => {
@@ -151,21 +151,23 @@ test('date-only values read as the right day: site midnight (Pacific, Eastern, e
   assert.equal(sharePointDay('2027-07-28T23:00:00Z'), '2027-07-29');
 });
 
-test('a session ending at midnight ends on the next day', () => {
-  const e = event({ sessions: [{ id: 1, Title: 'Gala', Day: '2027-07-31T07:00:00Z', StartTime: '8:00 PM', EndTime: '12:00 AM', SignUp: false }] });
-  assert.equal(e.sessions[0].startsAt, '2027-08-01T00:00:00.000Z');
+test('a session ending at midnight keeps its next-day end, and 00:00 as its Philadelphia clock time', () => {
+  const e = event({ sessions: [{ id: 1, Title: 'Gala', Starts: '2027-08-01T00:00:00Z', Ends: '2027-08-01T04:00:00Z', SignUp: false }] });
+  assert.equal(e.sessions[0].day, '2027-07-31');
+  assert.equal(e.sessions[0].start, '20:00');
+  assert.equal(e.sessions[0].end, '00:00');
   assert.equal(e.sessions[0].endsAt, '2027-08-01T04:00:00.000Z');
 });
 
-test('SharePoint: a session choice takes its day and time from Starts (UTC), else the old columns', async () => {
+test('SharePoint: a session choice takes its Philadelphia day and time from Starts (UTC)', async () => {
   const { createSharePointStore } = require('../src/store/sharepoint');
   const graph = async (path) => (path.includes('/lists/c/items?')
     ? { value: [
-      { id: '1', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 3, AttendeePosition: 1, Starts: '2027-07-31T16:30:00Z', Day: '2027-07-30T12:00:00Z', StartTime: '10:00', Status: 'confirmed' } },
-      { id: '2', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 4, AttendeePosition: 1, Day: '2027-08-01T12:00:00Z', StartTime: '08:00', Status: 'confirmed' } },
+      { id: '1', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 3, AttendeePosition: 1, Starts: '2027-07-31T16:30:00Z', Status: 'confirmed' } },
+      { id: '2', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 4, AttendeePosition: 1, Starts: '2027-08-01T00:00:00Z', Status: 'confirmed' } },
     ] }
     : { value: [] });
   const store = createSharePointStore(graph, { siteId: 's', sessionChoicesListId: 'c' });
   const choices = await store.getSessionChoices('NAACUS27-AAAA');
-  assert.deepEqual(choices.map((c) => [c.sessionId, c.day, c.start]), [[3, '2027-07-31', '12:30'], [4, '2027-08-01', '08:00']]);
+  assert.deepEqual(choices.map((c) => [c.sessionId, c.day, c.start]), [[3, '2027-07-31', '12:30'], [4, '2027-07-31', '20:00']]);
 });

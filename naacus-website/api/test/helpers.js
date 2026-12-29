@@ -41,6 +41,15 @@ const SAMPLE_SETTINGS = {
 };
 
 /** SharePoint rows for the committee lists, as Graph returns them (prices in dollars). */
+/** A Philadelphia day + clock time as the UTC moment stored in Starts/Ends (test fixtures). */
+function at(dayValue, hhmm) {
+  const { venueMoment } = require('../src/venueTime');
+  const { sharePointDay, parseTime } = require('../src/eventData');
+  const day = sharePointDay(dayValue) || dayValue;
+  const time = parseTime(hhmm);
+  return time ? venueMoment(day, time).toISOString() : undefined;
+}
+
 function eventLists({ settings = {}, prices = PRICE_TABLE, dayPrices = {}, sessions = [], items = [], unpublished = [] } = {}) {
   const all = { ...SAMPLE_SETTINGS, ...settings };
   const types = ['adult', 'senior', 'young_adult', 'youth', 'child', 'infant', 'clergy'];
@@ -159,4 +168,5 @@ function makeMailer() {
   return send;
 }
 
-module.exports = { makeConfig, makeStripe, makeStore, eventLists, signedEvent, validOrder, makeMailer, createMemoryStore, day, PRICE_TABLE };
+module.exports = {
+  at, makeConfig, makeStripe, makeStore, eventLists, signedEvent, validOrder, makeMailer, createMemoryStore, day, PRICE_TABLE };

@@ -11,8 +11,7 @@ const { handleWebhook } = require('../src/handlers/webhook');
 const { markPaidFromSession } = require('../src/handlers/payment');
 const { validateOrder } = require('../src/validation');
 const {
-  makeConfig, makeStripe, makeStore, signedEvent, validOrder, makeMailer, day,
-} = require('./helpers');
+  makeConfig, makeStripe, makeStore, signedEvent, validOrder, makeMailer, day, at } = require('./helpers');
 
 const OPEN_DAY = day('2027-02-10');
 const order = async ({ config = makeConfig(), stripe = makeStripe(), store = makeStore(), body = validOrder() } = {}) => {
@@ -55,7 +54,7 @@ test('free tickets still reach Checkout, and a no-payment-required session confi
 });
 
 test('a failed SharePoint write releases what was already written', async () => {
-  const store = makeStore({ sessions: [{ id: 1, Title: 'Vocations', Day: '2027-07-30T12:00:00Z', StartTime: '11:00', SignUp: true, Capacity: 10, OpenTo: ['Adults'] }] });
+  const store = makeStore({ sessions: [{ id: 1, Title: 'Vocations', Starts: at('2027-07-30T12:00:00Z', '11:00'), SignUp: true, Capacity: 10, OpenTo: ['Adults'] }] });
   store.createItemOrders = async () => { throw new Error('throttled'); };
   const body = validOrder({ attendees: validOrder().attendees.map((a, i) => (i === 0 ? { ...a, sessions: [1] } : a)) });
   const { result } = await order({ store, body });
@@ -81,7 +80,7 @@ test('two orders racing for the last place: neither oversells', async () => {
 });
 
 test('"Back" at Stripe closes the session and gives places back at once', async () => {
-  const sessions = [{ id: 1, Title: 'Vocations', Day: '2027-07-30T12:00:00Z', StartTime: '11:00', SignUp: true, Capacity: 10, OpenTo: ['Adults'] }];
+  const sessions = [{ id: 1, Title: 'Vocations', Starts: at('2027-07-30T12:00:00Z', '11:00'), SignUp: true, Capacity: 10, OpenTo: ['Adults'] }];
   const store = makeStore({ sessions });
   const body = validOrder({ attendees: validOrder().attendees.map((a, i) => (i === 0 ? { ...a, sessions: [1] } : a)) });
   const { result, stripe } = await order({ store, body });

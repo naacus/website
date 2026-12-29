@@ -1,6 +1,6 @@
 'use strict';
 
-const { venueClock, venueMoment, venueEnd } = require('./venueTime');
+const { venueClock } = require('./venueTime');
 
 // The committee's four SharePoint lists (Registration settings, Ticket prices, Sessions,
 // Conference items), read through the store and turned into one plain object. Only rows marked
@@ -112,22 +112,15 @@ const moment = (value) => {
 };
 
 /**
- * When a session starts and ends: from Starts/Ends (UTC), else from the old Day + StartTime/EndTime
- * (Philadelphia clock time). Gives both the UTC moments and the Philadelphia day and clock time,
- * which group the schedule ("choose one" at the same start).
+ * When a session starts and ends, from Starts/Ends (UTC): the moments themselves, and the
+ * Philadelphia day and clock time, which group the schedule ("choose one" at the same start).
  */
 function sessionTimes(row) {
   const startsAt = moment(row.Starts);
   const endsAt = moment(row.Ends);
-  if (startsAt) {
-    const s = venueClock(startsAt);
-    return { day: s.day, start: s.time, end: endsAt ? venueClock(endsAt).time : null, startsAt, endsAt };
-  }
-  const day = sharePointDay(row.Day);
-  const start = time(row.StartTime);
-  const end = time(row.EndTime);
-  const at = (t) => (day && t ? venueMoment(day, t)?.toISOString() || null : null);
-  return { day, start, end, startsAt: at(start), endsAt: day && start && end ? venueEnd(day, start, end)?.toISOString() || null : null };
+  if (!startsAt) return { day: null, start: null, end: null, startsAt: null, endsAt: null };
+  const s = venueClock(startsAt);
+  return { day: s.day, start: s.time, end: endsAt ? venueClock(endsAt).time : null, startsAt, endsAt };
 }
 
 function parseSessions(rows) {
