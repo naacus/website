@@ -11,8 +11,10 @@
 // Every handler takes { store, send, now, siteUrl, log } and returns { status, body }.
 
 const crypto = require('crypto');
-const { findDiocese, stateFor, STATE_CODES } = require('../outreach/core');
-const { openSomewhere } = require('../outreach/handlers');
+const { findDiocese, stateFor, regionFor, STATE_CODES, DEFAULT_REGIONS } = require('../outreach/core');
+
+const REGION_CHOICES = Object.keys(DEFAULT_REGIONS);
+const { openSomewhere, loadOutreach } = require('../outreach/handlers');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
 const CONFIRM_DAYS = 7;
@@ -186,7 +188,7 @@ async function subscribeConference(body, email, deps) {
  * POST /api/newsletter/profile: the optional "Help us plan" step after a conference sign-up.
  * The answer is the same whatever the key, so it never tells whether an address was new.
  */
-async function saveProfile({ body, store, now, log = () => {} }) {
+async function saveProfile({ body, store, now, outreachStore, log = () => {} }) {
   const SAVED = { status: 200, body: { status: 'saved' } };
   if (!body || typeof body !== 'object') return bad('invalid_body');
   if (typeof body.website === 'string' && body.website.trim()) return SAVED;
@@ -205,6 +207,17 @@ async function saveProfile({ body, store, now, log = () => {} }) {
     diocese: entry ? entry.name : '',
     parish: cleanText(body.parish, 120),
   };
+  // The outreach region (the committee's Regions list), so sign-ups count in Outreach insights.
+  // 'None' only for a known place outside the four regions (outside the U.S., a territory); an
+  // eparchy or the military archdiocese without a state is unknown, so Region stays empty.
+  // The column's choices are the four default names: any other name is left out, not rejected.
+  if (entry || state) {
+    const { regions } = await loadOutreach(outreachStore, now(), log);
+    const region = regionFor({ diocese: entry, state }, regions);
+    if (region && REGION_CHOICES.includes(region)) changes.region = region;
+    else if (region) log(`newsletter: region "${region}" is not a Region column choice; left empty`);
+    else if (entry?.kind === 'outside' || state) changes.region = 'None';
+  }
   if (LANGUAGES.includes(body.language)) changes.language = body.language;
   // Only what was filled in is written; empty fields leave the row as it is.
   Object.keys(changes).forEach((k) => { if (!changes[k]) delete changes[k]; });

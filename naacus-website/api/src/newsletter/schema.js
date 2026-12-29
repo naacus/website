@@ -5,6 +5,9 @@
 // by the tests. The Power Automate flows (docs/newsletter/power-automate.md) read the same
 // internal names, so rename nothing here without changing the flows.
 
+const { DEFAULT_REGIONS } = require('../outreach/core');
+
+const REGION_NAMES = Object.keys(DEFAULT_REGIONS);
 const FREQUENCIES = ['Weekly', 'Monthly', 'None'];
 const STATUSES = ['Pending', 'Active', 'Unsubscribed'];
 const LANGUAGES = ['en', 'fr'];
@@ -39,6 +42,8 @@ const NEWSLETTER_LISTS = [
       t('State', { description: 'U.S. state or territory, as chosen on the form.' }),
       t('Diocese', { description: 'Diocese or eparchy, picked from the USCCB / Wikidata list on the form or typed in.' }),
       t('Parish'),
+      // Outreach region from the diocese or state (None = outside the four regions); added 2026-12.
+      { name: 'Region', type: 'choice', choices: [...REGION_NAMES, 'None'], indexed: true },
       t('ProfileKey', { indexed: true, description: 'One-time key (hashed) for the optional details step. Never share or change it.' }),
       { name: 'ProfileKeyExpires', type: 'datetime' },
       // Where the sign-up came from (campaign links): no personal data.
