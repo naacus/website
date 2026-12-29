@@ -266,3 +266,30 @@ test('the newsletter adapter passes the outreach store, so a closed Newsletter r
   assert.deepEqual([res.status, res.body.code], [409, 'not_open']);
   clearOutreachCache();
 });
+
+test('a made-up state code is no state: an eparchy with "ZZ" still needs a state', async () => {
+  clearOutreachCache();
+  assert.equal(core.cleanState('zz'), '');
+  assert.equal(core.cleanState('pr'), 'PR');
+  const eparchy = core.DIOCESES.find((d) => !d.states.length && d.kind !== 'outside');
+  assert.equal((await checkPlace({ store: createMemoryOutreachStore(), diocese: eparchy.name, state: 'ZZ', now: NOW })).error, 'choose_state');
+});
+
+test('Notify me rows added twice at the same moment are counted once', async () => {
+  const graph = async (path) => {
+    if (path.includes('/lists?')) return { value: [{ id: 'N1', displayName: 'Notify me' }] };
+    if (path.includes('/lists/N1/items')) {
+      return { value: [
+        { id: '1', fields: { Title: 'a@x.org', Program: 'Volunteer applications', Region: 'West' } },
+        { id: '2', fields: { Title: 'A@x.org', Program: 'Volunteer applications', Region: 'West' } },
+        { id: '3', fields: { Title: 'a@x.org', Program: 'Membership', Region: 'None' } },
+      ] };
+    }
+    throw new Error(`unexpected ${path}`);
+  };
+  const rows = await createOutreachStore(graph, { siteId: 'site' }).readNotify();
+  assert.deepEqual(rows, [
+    { program: 'Volunteer applications', region: 'West', told: false },
+    { program: 'Membership', region: '', told: false },
+  ]);
+});

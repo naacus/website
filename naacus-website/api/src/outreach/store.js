@@ -112,9 +112,18 @@ function createOutreachStore(graph, { siteId }) {
       return Boolean(page?.value?.length);
     },
 
+    // Two requests at the same moment can both add a row for one person and program (SharePoint
+    // can't make Title + Program unique): rows are counted once per address and program.
     async readNotify() {
       const list = await rows('notify');
-      return list ? list.map((f) => ({ program: f.Program, region: f.Region === 'None' ? '' : f.Region, told: f.Told === true })) : null;
+      if (!list) return null;
+      const seen = new Set();
+      return list.filter((f) => {
+        const key = `${String(f.Title || '').toLowerCase()}|${f.Program}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).map((f) => ({ program: f.Program, region: f.Region === 'None' ? '' : f.Region, told: f.Told === true }));
     },
 
     /** One row per region in Outreach insights: updated in place, added when missing. */

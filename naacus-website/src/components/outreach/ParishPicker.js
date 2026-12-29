@@ -155,15 +155,17 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
         </span>
         <div className={styles.chosen} role="status">
           <span className={styles.chosenName}>{t('outreach.parish.chosen', { parish: value.parishName, city: value.city, zip: value.zip })}</span>
-          {value.diocese && <span className={styles.muted}>{value.diocese.name}{regionLine}</span>}
+          {value.diocese && value.matched && <span className={styles.muted}>{value.diocese.name}{regionLine}</span>}
         </div>
-        {!value.diocese && (
+        {/* No automatic match: the person picks the diocese, and the picker stays (focus is kept). */}
+        {!value.matched && (
           <DiocesePicker
             id={`${id}-diocese`}
             required
-            value=""
+            value={value.diocese?.name || ''}
             onChange={(entry) => set({ diocese: entry })}
             showError={showError}
+            region={region}
           />
         )}
         <div className={styles.linkRow}>

@@ -45,10 +45,12 @@ function findDiocese(name) {
   return BY_NAME.get(key) || null;
 }
 
-const STATE_RE = /^[A-Z]{2}$/;
+// U.S. states, D.C. and territories: anything else (say "ZZ") is no state.
+const STATE_CODES = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ '
+  + 'NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI').split(' '));
 const cleanState = (value) => {
   const s = String(value || '').trim().toUpperCase();
-  return STATE_RE.test(s) ? s : '';
+  return STATE_CODES.has(s) ? s : '';
 };
 
 /** The committee's Regions rows ({ name, states }) as { Northeast: ['CT', …] }, or the defaults. */
@@ -139,6 +141,6 @@ function programState(rule, region, now = new Date()) {
 }
 
 module.exports = {
-  DIOCESES, OUTSIDE_US, PROGRAMS, DEFAULT_REGIONS,
+  DIOCESES, OUTSIDE_US, PROGRAMS, DEFAULT_REGIONS, STATE_CODES,
   fold, findDiocese, cleanState, regionsFrom, regionFor, stateFor, stateMismatch, availabilityFrom, programState, todayEastern,
 };

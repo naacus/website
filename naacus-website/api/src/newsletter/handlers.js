@@ -11,7 +11,7 @@
 // Every handler takes { store, send, now, siteUrl, log } and returns { status, body }.
 
 const crypto = require('crypto');
-const { findDiocese, stateFor } = require('../outreach/core');
+const { findDiocese, stateFor, STATE_CODES } = require('../outreach/core');
 const { openSomewhere } = require('../outreach/handlers');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
@@ -48,9 +48,6 @@ function cleanAttribution(raw) {
   return Object.values(out).some(Boolean) ? out : null;
 }
 
-// U.S. states, D.C. and territories (two-letter codes) for the optional details step.
-const STATE_CODES = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ '
-  + 'NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI').split(' '));
 const cleanText = (value, max) => (typeof value === 'string'
   ? value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max)
   : '');
