@@ -20,7 +20,7 @@ import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
 import ConferenceMap from '../components/conference/ConferenceMap';
 import { conferenceSlides } from '../data/conferenceSlides';
-import useRegistrationUrl from '../hooks/useRegistrationUrl';
+import useRegistrationUrl, { useRegistrationState } from '../hooks/useRegistrationUrl';
 import websiteContent from '../data/websiteContent.json';
 
 const PAGE_URL = 'https://www.naacus.org/2027';
@@ -509,6 +509,14 @@ function Convention2027Page() {
   const phase = getConventionPhase();
   const days = getDaysUntilConvention();
   const registrationUrl = useRegistrationUrl();
+  // After the closing date, or with every place taken (once the committee opened registration),
+  // each place that talks about registration says so, with the registration page's wording.
+  const registrationState = useRegistrationState();
+  const ended = registrationState === 'closed' || registrationState === 'full';
+  const notice = (key) => t(`registration2027.notice.${key}`, { email: 'info@naacus.org' });
+  const endedCta = registrationState === 'full'
+    ? { label: notice('soldOutCta'), href: 'mailto:info@naacus.org?subject=NAACUS%202027%20waiting%20list' }
+    : { label: notice('closedCta'), href: 'mailto:info@naacus.org' };
   const registration = convention2027.registration || {};
   const tiers = Array.isArray(registration.tiers) ? registration.tiers : [];
   const programme = Array.isArray(convention2027.programme) ? convention2027.programme : [];
@@ -518,10 +526,14 @@ function Convention2027Page() {
     trackPageViewEvent('Convention2027Page');
   }, [trackPageViewEvent]);
 
-  // Once registration opens, an answer with an "once registration opens" text uses it.
+  // Once registration opens, an answer with an "once registration opens" text uses it; once it
+  // has closed or filled up, that same answer says so.
   const faqAnswer = useCallback(
-    (item) => ((registrationUrl && item.answerOpen) || item.answer)[lang],
-    [lang, registrationUrl]
+    (item) => {
+      if (ended && item.answerOpen) return t(registrationState === 'full' ? 'convention2027Page.revamp.faqFull' : 'convention2027Page.revamp.faqClosed');
+      return ((registrationUrl && item.answerOpen) || item.answer)[lang];
+    },
+    [lang, registrationUrl, ended, registrationState, t]
   );
 
   // schema.org Event structured data for search engines.
@@ -539,11 +551,11 @@ function Convention2027Page() {
       })),
     };
     // SharePoint text goes into this script: < is escaped so no answer can close the script tag.
-    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl }), ...(SHOW_FAQ ? [faqLd] : [])]).replace(/</g, '\\u003c');
+    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl, soldOut: registrationState === 'full' }), ...(SHOW_FAQ ? [faqLd] : [])]).replace(/</g, '\\u003c');
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();
-  }, [description, lang, faqAnswer, registrationUrl]);
+  }, [description, lang, faqAnswer, registrationUrl, registrationState]);
 
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { url: PAGE_URL, description }))}`,
@@ -677,7 +689,14 @@ function Convention2027Page() {
     { key: 'when', label: t('convention2027Page.factWhen'), value: `${shortDate(start)} – ${shortDate(end)}${locale === 'fr-FR' ? '' : ','} ${end.getFullYear()}`, note: `${weekday(start)} – ${weekday(end)}` },
     { key: 'where', label: t('convention2027Page.factWhere'), value: whereArea, note: whereVenue },
     { key: 'countdown', label: t('convention2027Page.revamp.countdown'), value: counting ? String(days) : countdown, note: counting ? t('conference2027.daysToGo', { count: days }) : '', sun: true },
-    registration.earlyBirdEnds
+    ended
+      ? {
+        key: 'registration',
+        label: t('convention2027Page.revamp.registrationLabel'),
+        value: t(registrationState === 'full' ? 'convention2027Page.revamp.registrationFull' : 'convention2027Page.revamp.registrationClosed'),
+        note: registrationState === 'full' ? t('convention2027Page.revamp.waitingList') : 'info@naacus.org',
+      }
+      : registration.earlyBirdEnds
       ? { key: 'registration', ...registrationFact }
       : {
         key: 'registration',
@@ -703,7 +722,9 @@ function Convention2027Page() {
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
             <Eyebrow as="span" tone="light">
-              {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen') : t('conference2027.eyebrow')}
+              {registrationUrl ? t('convention2027Page.revamp.eyebrowOpen')
+                : ended ? notice(registrationState === 'full' ? 'soldOutTitle' : 'closedTitle')
+                  : t('conference2027.eyebrow')}
             </Eyebrow>
             <h1 id="convention-2027-page-title" className={styles.h1}>{t('conference2027.title')}</h1>
             {convention2027.theme && (
@@ -724,6 +745,13 @@ function Convention2027Page() {
                     {t('convention2027Page.ctaCalendar')}
                   </Button>
                 )}
+              </div>
+            ) : ended && phase !== 'past' ? (
+              <div className={styles.actions}>
+                <Button variant="sun" size="lg" href={endedCta.href}>{endedCta.label}</Button>
+                <Button variant="outlineLight" size="lg" href={icsHref} download="naacus-conference-2027.ics" onClick={() => track('Add to calendar')}>
+                  {t('convention2027Page.ctaCalendar')}
+                </Button>
               </div>
             ) : phase !== 'past' && (
               <>
@@ -826,7 +854,7 @@ function Convention2027Page() {
         </div>
       </section>
 
-      {!registrationUrl && phase !== 'past' && (
+      {!registrationUrl && !ended && phase !== 'past' && (
         <section className={styles.band} aria-labelledby="convention-mid-title">
           <div className={styles.bandGrid}>
             <div>
@@ -933,12 +961,16 @@ function Convention2027Page() {
             <Eyebrow as="span">{t('convention2027Page.revamp.registrationEyebrow')}</Eyebrow>
             <h2 id="convention-registration-title" className={styles.regTitle}>{t('convention2027Page.revamp.registrationTitle')}</h2>
             <p className={styles.body}>
-              {registrationUrl ? t('convention2027Page.revamp.registrationText') : t('convention2027Page.revamp.registrationTextSoon')}
+              {registrationUrl ? t('convention2027Page.revamp.registrationText')
+                : ended ? linkify(notice(registrationState === 'full' ? 'soldOutText' : 'closedText'))
+                  : t('convention2027Page.revamp.registrationTextSoon')}
             </p>
             {registrationUrl ? (
               <Button size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => track('Register')}>
                 {t('convention2027Page.revamp.startRegistration')}
               </Button>
+            ) : ended ? (
+              <Button size="lg" href={endedCta.href}>{endedCta.label}</Button>
             ) : (
               <div id={UPDATES_ID} className={styles.updates}>
                 <ConferenceUpdatesForm placement="registration" heading={t('convention2027Page.revamp.registrationTitle')} />
@@ -948,7 +980,7 @@ function Convention2027Page() {
           <div className={styles.table}>
             <div className={styles.tableHead}>
               <span>{tiers.length ? t('convention2027Page.revamp.pricesTitle') : t('convention2027Page.revamp.categoriesTitle')}</span>
-              {!tiers.length && <span className={styles.pill}>{t('convention2027Page.revamp.pricesSoon')}</span>}
+              {!tiers.length && !ended && <span className={styles.pill}>{t('convention2027Page.revamp.pricesSoon')}</span>}
             </div>
             <ul className={styles.rows}>
               {tiers.length
@@ -1089,6 +1121,10 @@ function Convention2027Page() {
               <Button variant="sun" size="lg" href={registrationUrl} {...registrationLinkProps(registrationUrl)} onClick={() => track('Register')}>
                 {t('conference2027.registerNow')}
               </Button>
+            </div>
+          ) : ended && phase !== 'past' ? (
+            <div className={styles.actions}>
+              <Button variant="sun" size="lg" href={endedCta.href}>{endedCta.label}</Button>
             </div>
           ) : phase !== 'past' && (
             <ConferenceUpdatesForm placement="final" tone="dark" heading={t('convention2027Page.campaign.finalTitle')} />

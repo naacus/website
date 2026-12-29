@@ -74,6 +74,11 @@
       "pricesTitle": "Tarifs préférentiels",
       "categoriesTitle": "Qui peut s’inscrire",
       "pricesSoon": "Tarifs annoncés à l’ouverture",
+      "registrationClosed": "Fermée",
+      "registrationFull": "Complète",
+      "waitingList": "Liste d’attente",
+      "faqClosed": "L’inscription en ligne est fermée. Écrivez à info@naacus.org pour savoir s’il est possible de s’inscrire sur place.",
+      "faqFull": "L’inscription est complète. Pour rejoindre la liste d’attente, écrivez à info@naacus.org : nous vous écrirons si une place se libère.",
       "categories": {
         "adult": {
           "label": "Adultes",

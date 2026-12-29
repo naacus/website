@@ -158,7 +158,7 @@ export const venueAddressLine = (event = convention2027) => (event.venue
   : event.location);
 
 /** schema.org Event structured data, limited to verified fields. */
-export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '', registrationUrl = null } = {}) => {
+export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '', registrationUrl = null, soldOut = false } = {}) => {
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -186,5 +186,7 @@ export const buildConventionJsonLd = (event = convention2027, { url = 'https://w
       { '@type': 'Organization', name: 'National Association of African Catholics in the United States (NAACUS)', url: 'https://www.naacus.org' },
     ],
     ...(registrationUrl ? { offers: { '@type': 'Offer', url: absoluteRegistrationUrl(registrationUrl), availability: 'https://schema.org/InStock' } } : {}),
+    // Every place taken: search engines are told the tickets are sold out (closed: no offer at all).
+    ...(!registrationUrl && soldOut ? { offers: { '@type': 'Offer', url: absoluteRegistrationUrl(event.registrationUrl || '/2027/register'), availability: 'https://schema.org/SoldOut' } } : {}),
   };
 };
