@@ -8,7 +8,6 @@ import {
   convention2027,
   getConventionPhase,
   registrationLinkProps,
-  getDaysUntilConvention,
   conventionStartsAt,
   venueAddressLine,
 } from '../data/convention2027';
@@ -511,7 +510,6 @@ function Convention2027Page() {
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const phase = getConventionPhase();
-  const days = getDaysUntilConvention();
   const timeLeft = useCountdown(conventionStartsAt());
   const registrationUrl = useRegistrationUrl();
   const registration = convention2027.registration || {};
@@ -654,14 +652,8 @@ function Convention2027Page() {
     };
   });
 
-  const countdown =
-    phase === 'live'
-      ? t('convention2027Page.liveNow')
-      : phase === 'past'
-        ? t('convention2027Page.pastEvent')
-        : days === 0
-          ? t('convention2027Page.countdownToday')
-          : t('convention2027Page.revamp.countdownValue', { count: days });
+  // Once the Philadelphia opening moment has passed, wherever the visitor is: live, then past.
+  const countdown = phase === 'past' ? t('convention2027Page.pastEvent') : t('convention2027Page.liveNow');
 
   const registrationFact = registration.earlyBirdEnds
     ? {
@@ -677,7 +669,8 @@ function Convention2027Page() {
   // short line under it, so it reads on its own.
   const [whereArea, whereVenue] = t('convention2027Page.revamp.whereShort').split(' · ');
   const weekday = (date) => date.toLocaleDateString(locale, { weekday: 'long' });
-  const counting = phase === 'upcoming' && !timeLeft.done;
+  // Counts to the same moment for everyone, so the visitor's own calendar day plays no part.
+  const counting = !timeLeft.done;
   // Screen readers hear the time left to the minute; the ticking digits stay visual only.
   const timeLeftText = t('conference2027.timeLeft', {
     time: [
