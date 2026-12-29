@@ -1,5 +1,7 @@
 'use strict';
 
+const { venueClock, venueMoment, venueEnd } = require('./venueTime');
+
 // The committee's four SharePoint lists (Registration settings, Ticket prices, Sessions,
 // Conference items), read through the store and turned into one plain object. Only rows marked
 // Published are used. Kept for a minute, so a change in SharePoint shows on the site quickly.
@@ -57,7 +59,10 @@ function sharePointDay(value) {
   if (DATE_RE.test(s)) return s;
   const ms = Date.parse(s);
   if (Number.isNaN(ms)) return null;
-  return new Date(Math.round(ms / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
+  // A date-only column comes back as midnight in the site's time zone (07:00Z for Pacific, 04:00Z
+  // for Eastern, 23:00Z the day before east of UTC), or noon UTC when the website wrote it. Up to
+  // 12:59Z is that same UTC date; later belongs to the next one.
+  return new Date(Math.floor((ms + 11 * 3600 * 1000) / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
 }
 
 function parseSettings(rows) {
@@ -100,15 +105,38 @@ function parseTicketPrices(rows) {
 
 const OPEN_TO = { Everyone: 'everyone', Adults: 'adults', Youth: 'youth', Children: 'children' };
 
+/** A stored moment (date-and-time column, UTC) as ISO, or null. */
+const moment = (value) => {
+  const ms = Date.parse(str(value));
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
+};
+
+/**
+ * When a session starts and ends: from Starts/Ends (UTC), else from the old Day + StartTime/EndTime
+ * (Philadelphia clock time). Gives both the UTC moments and the Philadelphia day and clock time,
+ * which group the schedule ("choose one" at the same start).
+ */
+function sessionTimes(row) {
+  const startsAt = moment(row.Starts);
+  const endsAt = moment(row.Ends);
+  if (startsAt) {
+    const s = venueClock(startsAt);
+    return { day: s.day, start: s.time, end: endsAt ? venueClock(endsAt).time : null, startsAt, endsAt };
+  }
+  const day = sharePointDay(row.Day);
+  const start = time(row.StartTime);
+  const end = time(row.EndTime);
+  const at = (t) => (day && t ? venueMoment(day, t)?.toISOString() || null : null);
+  return { day, start, end, startsAt: at(start), endsAt: day && start && end ? venueEnd(day, start, end)?.toISOString() || null : null };
+}
+
 function parseSessions(rows) {
   return rows.filter(published).map((row) => {
     const openTo = (Array.isArray(row.OpenTo) ? row.OpenTo : list(row.OpenTo)).map((v) => OPEN_TO[v]).filter(Boolean);
     return {
       id: Number(row.id),
       title: { en: str(row.Title), fr: str(row.TitleFr) || str(row.Title) },
-      day: sharePointDay(row.Day),
-      start: time(row.StartTime),
-      end: time(row.EndTime),
+      ...sessionTimes(row),
       speaker: str(row.Speaker),
       room: str(row.Room),
       openTo: openTo.length ? openTo : ['everyone'],

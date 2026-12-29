@@ -18,9 +18,23 @@ test('search ignores case and accents, and finds numbers and badge names', () =>
   expect(matches(p, 'okafor')).toBe(false);
 });
 
-test('times are shown in Philadelphia time', () => {
-  expect(conferenceTime('2027-07-29T13:42:00Z', 'en')).toBe('9:42 AM');
-  expect(conferenceTime('2027-07-29T13:42:00Z', 'fr')).toBe('09:42');
+// Formats as a computer set to `zone` would: every local time on the site goes through Intl.
+const inZone = (zone, run) => {
+  const Real = Intl.DateTimeFormat;
+  const Fake = function DateTimeFormat(locales, options = {}) { return new Real(locales, { timeZone: zone, ...options }); };
+  Fake.prototype = Real.prototype;
+  Fake.supportedLocalesOf = Real.supportedLocalesOf;
+  Intl.DateTimeFormat = Fake;
+  try { run(); } finally { Intl.DateTimeFormat = Real; }
+};
+
+test('times are shown in the time zone of the device', () => {
+  inZone('America/New_York', () => {
+    expect(conferenceTime('2027-07-29T13:42:00Z', 'en')).toBe('9:42 AM');
+    expect(conferenceTime('2027-07-29T13:42:00Z', 'fr')).toBe('09:42');
+  });
+  inZone('America/Los_Angeles', () => expect(conferenceTime('2027-07-29T13:42:00Z', 'en')).toBe('6:42 AM'));
+  inZone('Africa/Lagos', () => expect(conferenceTime('2027-07-29T13:42:00Z', 'fr')).toBe('14:42'));
 });
 
 test('sign-in returns to the same page', () => {
@@ -69,12 +83,12 @@ test('items summary: one row per item and size, most still owed first, with who 
   expect(rows[0].owedBy).toEqual([{ number: 'NAACUS27-AAAA', name: 'Joseph Okafor', quantity: 1 }, { number: 'NAACUS27-BBBB', name: 'Marie Kabongo', quantity: 2 }]);
 });
 
-test('a time from another day carries its weekday', () => {
+test('a time from another day carries its weekday', () => inZone('America/New_York', () => {
   const now = new Date('2027-07-30T14:00:00Z');
   expect(conferenceMoment('2027-07-30T13:05:00Z', 'en', now)).toBe('9:05 AM');
   expect(conferenceMoment('2027-07-29T14:05:00Z', 'en', now)).toBe('Thu 10:05 AM');
   expect(conferenceMoment('2027-07-29T14:05:00Z', 'fr', now)).toBe('jeu. 10:05');
-});
+}));
 
 describe('Activity refresh: only new rows, merged in', () => {
   const { activityAfter, mergeActivity } = require('./checkin2027');

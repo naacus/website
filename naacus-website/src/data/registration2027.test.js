@@ -66,3 +66,11 @@ test('days until a date, counted in Philadelphia', () => {
   expect(daysUntil('2027-06-30', now)).toBe(5);
   expect(daysUntil('2027-06-25', now)).toBe(0);
 });
+
+test('a choose-one slot ends with its latest session, after midnight included', () => {
+  const { slotsFor } = require('./registration2027');
+  const session = (id, end) => ({ id, day: '2027-07-31', start: '20:00', end, signUp: true, openTo: ['everyone'], title: { en: `S${id}` } });
+  const catalog = { sessions: [session(1, '23:00'), session(2, '00:00')] };
+  const [slot] = slotsFor(catalog, { type: 'adult' }, { pass: 'full', attendees: [] });
+  expect(slot.end).toBe('00:00');
+});

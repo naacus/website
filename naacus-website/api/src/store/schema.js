@@ -78,9 +78,14 @@ const LISTS = [
     editedBy: 'committee',
     columns: [
       t('TitleFr'),
-      { name: 'Day', type: 'date', required: true, indexed: true },
-      t('StartTime', { description: '24-hour time, for example 07:30 or 14:00' }),
-      t('EndTime', { description: '24-hour time, for example 08:00 or 15:15' }),
+      // Starts and Ends are what the website reads: date-and-time columns, kept by SharePoint in UTC
+      // and typed in the site's time zone (Eastern). Day, StartTime and EndTime are the old way,
+      // read only for a row without Starts, until they are removed.
+      { name: 'Starts', type: 'datetime', indexed: true, description: 'Day and start time, in Philadelphia (Eastern) time.' },
+      { name: 'Ends', type: 'datetime', description: 'End time, in Philadelphia (Eastern) time.' },
+      { name: 'Day', type: 'date', indexed: true, description: 'Old: replaced by Starts.' },
+      t('StartTime', { description: 'Old: replaced by Starts.' }),
+      t('EndTime', { description: 'Old: replaced by Ends.' }),
       t('Speaker'),
       t('Room'),
       { name: 'OpenTo', type: 'choices', choices: ['Everyone', 'Adults', 'Youth', 'Children'], default: 'Everyone' },
@@ -238,6 +243,7 @@ const LISTS = [
       n('AttendeePosition'),
       n('SessionId', { indexed: true }),
       t('SessionTitle'),
+      { name: 'Starts', type: 'datetime', description: 'When the session starts (stored in UTC).' },
       { name: 'Day', type: 'date' },
       t('StartTime'),
       t('Room'),

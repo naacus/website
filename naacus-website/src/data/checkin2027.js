@@ -1,3 +1,4 @@
+import { localDayKey } from '../utils/localTime';
 // Check-in desk (www.naacus.org/2027/checkin): Microsoft sign-in through Static Web Apps, and the
 // /api/checkin endpoints (volunteers only). See api/src/handlers/checkinDesk.js.
 
@@ -120,18 +121,17 @@ export function matches(person, query) {
   return [person.fullName, `${person.firstName} ${person.lastName}`, person.badgeName, person.orderNumber].some((v) => fold(v).includes(q));
 }
 
-/** Time of day at the conference (Philadelphia). */
+/** Time of day, in the time zone of the computer or phone showing it. */
 export const conferenceTime = (iso, language) => (iso
-  ? new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { hour: language === 'fr' ? '2-digit' : 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date(iso))
+  ? new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { hour: language === 'fr' ? '2-digit' : 'numeric', minute: '2-digit' }).format(new Date(iso))
   : '');
 
-/** The time, with the weekday when it isn't today (conference time): "Thu 10:05 AM". */
+/** The time, with the weekday when it isn't today (both in the device's time zone): "Thu 10:05 AM". */
 export function conferenceMoment(iso, language, now = new Date()) {
   if (!iso) return '';
-  const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(d);
   const time = conferenceTime(iso, language);
-  if (day(new Date(iso)) === day(now)) return time;
-  const weekday = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'short', timeZone: 'America/New_York' }).format(new Date(iso));
+  if (localDayKey(iso) === localDayKey(now)) return time;
+  const weekday = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'short' }).format(new Date(iso));
   return `${weekday} ${time}`;
 }
 

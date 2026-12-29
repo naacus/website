@@ -5,6 +5,7 @@ import {
   answerOf, chosenSessions, daysUntil, fieldId, formatMoney, itemQuantity, itemTotal, sessionProgress, slotsFor,
 } from '../../data/registration2027';
 import { StepHeading, formatDate, useErrorText } from './RegistrationSteps';
+import { localDayShort, localTime, localeOf, otherLocalDay, venueMoment } from '../../utils/localTime';
 import ItemStepper from './ItemStepper';
 
 const focusRing = { outline: '3px solid var(--blue-500)', outlineOffset: '2px' };
@@ -274,13 +275,30 @@ const useStyles = makeStyles({
   stockRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...shorthands.gap('12px'), marginTop: 'auto' },
 });
 
-const localeOf = (language) => (language.startsWith('fr') ? 'fr-CA' : 'en-US');
+/**
+ * A session time (Philadelphia clock time on `day`) in the visitor's own time zone. When that falls
+ * on another calendar day for them, the weekday comes first: "Fri 1:00 AM".
+ */
+export const formatTime = (hhmm, language, day, shownDay = day) => {
+  if (!hhmm || !day) return '';
+  const moment = venueMoment(day, hhmm);
+  const time = localTime(moment, language);
+  if (!otherLocalDay(moment, shownDay)) return time;
+  return `${new Intl.DateTimeFormat(localeOf(language), { weekday: 'short' }).format(moment)} ${time}`;
+};
 
-export const formatTime = (hhmm, language) => {
-  if (!hhmm) return '';
-  const [h, m] = hhmm.split(':').map(Number);
-  return new Intl.DateTimeFormat(localeOf(language), { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(2027, 0, 1, h, m)));
+/** A session's end: an end at or before its start is after midnight, on the next day (8 PM–12 AM). */
+export const formatEndTime = (start, end, language, day) => {
+  if (!end || !day) return '';
+  if (!start || end > start) return formatTime(end, language, day);
+  const next = new Date(Date.UTC(...day.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) + 86400000).toISOString().slice(0, 10);
+  return formatTime(end, language, next, day);
+};
+
+/** "Thu, Jul 29, 9:00 AM": a session's day and time, both in the visitor's own time zone. */
+export const formatSessionMoment = (day, hhmm, language) => {
+  const moment = venueMoment(day, hhmm);
+  return moment ? `${localDayShort(moment, language)}, ${localTime(moment, language)}` : formatDayShort(day, language);
 };
 
 export const formatDayShort = (yyyyMmDd, language) => new Intl.DateTimeFormat(localeOf(language), {
@@ -431,8 +449,8 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
                 {rows.map((row) => (
                   <li key={row.key} className={styles.row}>
                     <div className={styles.time}>
-                      {formatTime(row.start, language)}
-                      {row.end && <span className={styles.timeEnd}>{t('registration2027.sessions.until', { time: formatTime(row.end, language) })}</span>}
+                      {formatTime(row.start, language, day)}
+                      {row.end && <span className={styles.timeEnd}>{t('registration2027.sessions.until', { time: formatEndTime(row.start, row.end, language, day) })}</span>}
                     </div>
                     {row.session ? (
                       <div>
@@ -541,7 +559,7 @@ export function sessionsReviewLines(t, catalog, draft, language) {
     shown.push({ ids, name: nameText });
     if (same) return { key: i, name: nameText, text: t('registration2027.sessions.sameAs', { name: same.name }) };
     if (!chosen.length) return { key: i, name: nameText, text: t('registration2027.sessions.noneChosen') };
-    const first = chosen.slice(0, 2).map((s) => `${title(s.title, language)} (${formatDayShort(s.day, language)}, ${formatTime(s.start, language)})`).join(' · ');
+    const first = chosen.slice(0, 2).map((s) => `${title(s.title, language)} (${formatSessionMoment(s.day, s.start, language)})`).join(' · ');
     return { key: i, name: nameText, text: chosen.length > 2 ? `${first} · ${t('registration2027.sessions.more', { count: chosen.length - 2 })}` : first };
   });
 }

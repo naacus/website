@@ -119,3 +119,53 @@ test('catalog: sends the committee\'s "who" text, even when only the French is f
   assert.deepEqual(types.find((t) => t.id === 'clergy').who, { en: '', fr: 'Diacres, religieuses, religieux, séminaristes' });
   assert.equal(types.find((t) => t.id === 'adult').who, null);
 });
+
+test('session times are read from Starts/Ends (UTC), and Philadelphia clock time comes from them', () => {
+  const e = event({ sessions: [{ id: 1, Title: 'Keynote', Starts: '2027-07-30T13:00:00Z', Ends: '2027-07-30T14:30:00Z', SignUp: false }] });
+  assert.equal(e.sessions[0].startsAt, '2027-07-30T13:00:00.000Z');
+  assert.equal(e.sessions[0].endsAt, '2027-07-30T14:30:00.000Z');
+  assert.equal(e.sessions[0].day, '2027-07-30');
+  assert.equal(e.sessions[0].start, '09:00');
+  assert.equal(e.sessions[0].end, '10:30');
+});
+
+test('a row without Starts still works from Day + StartTime, as a Philadelphia clock time', () => {
+  const e = event({ sessions: [{ id: 1, Title: 'Reception', Day: '2027-07-29T07:00:00Z', StartTime: '6:00 PM', EndTime: '8:00PM', SignUp: true }] });
+  assert.equal(e.sessions[0].startsAt, '2027-07-29T22:00:00.000Z');
+  assert.equal(e.sessions[0].endsAt, '2027-07-30T00:00:00.000Z');
+});
+
+test('venue time: Philadelphia clock time <-> UTC, summer and winter', () => {
+  const { venueMoment, venueClock } = require('../src/venueTime');
+  assert.equal(venueMoment('2027-07-29', '09:00').toISOString(), '2027-07-29T13:00:00.000Z');
+  assert.equal(venueMoment('2027-01-15', '09:00').toISOString(), '2027-01-15T14:00:00.000Z');
+  assert.equal(venueMoment('2027-07-29', '9am'), null);
+  assert.deepEqual(venueClock('2027-07-30T00:30:00Z'), { day: '2027-07-29', time: '20:30' });
+  assert.equal(venueClock('nope'), null);
+});
+
+test('date-only values read as the right day: site midnight (Pacific, Eastern, east of UTC) and noon UTC', () => {
+  assert.equal(sharePointDay('2027-07-29T07:00:00Z'), '2027-07-29');
+  assert.equal(sharePointDay('2027-07-29T04:00:00Z'), '2027-07-29');
+  assert.equal(sharePointDay('2027-07-29T12:00:00Z'), '2027-07-29');
+  assert.equal(sharePointDay('2027-07-28T23:00:00Z'), '2027-07-29');
+});
+
+test('a session ending at midnight ends on the next day', () => {
+  const e = event({ sessions: [{ id: 1, Title: 'Gala', Day: '2027-07-31T07:00:00Z', StartTime: '8:00 PM', EndTime: '12:00 AM', SignUp: false }] });
+  assert.equal(e.sessions[0].startsAt, '2027-08-01T00:00:00.000Z');
+  assert.equal(e.sessions[0].endsAt, '2027-08-01T04:00:00.000Z');
+});
+
+test('SharePoint: a session choice takes its day and time from Starts (UTC), else the old columns', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const graph = async (path) => (path.includes('/lists/c/items?')
+    ? { value: [
+      { id: '1', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 3, AttendeePosition: 1, Starts: '2027-07-31T16:30:00Z', Day: '2027-07-30T12:00:00Z', StartTime: '10:00', Status: 'confirmed' } },
+      { id: '2', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 4, AttendeePosition: 1, Day: '2027-08-01T12:00:00Z', StartTime: '08:00', Status: 'confirmed' } },
+    ] }
+    : { value: [] });
+  const store = createSharePointStore(graph, { siteId: 's', sessionChoicesListId: 'c' });
+  const choices = await store.getSessionChoices('NAACUS27-AAAA');
+  assert.deepEqual(choices.map((c) => [c.sessionId, c.day, c.start]), [[3, '2027-07-31', '12:30'], [4, '2027-08-01', '08:00']]);
+});

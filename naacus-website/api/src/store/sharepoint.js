@@ -4,6 +4,8 @@
 // Column internal names are listed in docs/registration/setup.md; the committee works in these
 // lists directly (views, filters, export to Excel).
 
+const { venueClock } = require('../venueTime');
+
 const ORDER_COLUMNS = {
   number: 'Title',
   status: 'Status',
@@ -46,6 +48,7 @@ const CHOICE_COLUMNS = {
   position: 'AttendeePosition',
   sessionId: 'SessionId',
   sessionTitle: 'SessionTitle',
+  startsAt: 'Starts',
   day: 'Day',
   start: 'StartTime',
   room: 'Room',
@@ -480,7 +483,15 @@ function createSharePointStore(graph, lists) {
       const items = await findItems(choicesPath, `fields/OrderNumber eq ${literal(number)}`, choiceSelect);
       return items.map((item) => {
         const row = fromFields(item.fields, CHOICE_COLUMNS);
-        return { ...row, day: row.day ? String(row.day).slice(0, 10) : null, sessionId: Number(row.sessionId), position: Number(row.position) };
+        // Starts (UTC) is the source; the old Day + StartTime only for a row without it.
+        const at = row.startsAt ? venueClock(row.startsAt) : null;
+        return {
+          ...row,
+          day: at ? at.day : (row.day ? String(row.day).slice(0, 10) : null),
+          start: at ? at.time : row.start,
+          sessionId: Number(row.sessionId),
+          position: Number(row.position),
+        };
       });
     },
 

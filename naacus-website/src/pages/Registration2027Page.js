@@ -17,7 +17,7 @@ import {
   TicketsStep, AttendeesStep, ContactStep, ReviewStep, formatDate, useErrorText,
 } from '../components/registration/RegistrationSteps';
 import {
-  SessionsStep, sessionSummaryLines, formatDayShort, formatTime,
+  SessionsStep, sessionSummaryLines, formatSessionMoment,
 } from '../components/registration/RegistrationExtras';
 import useNoIndex from '../components/registration/useNoIndex';
 
@@ -378,7 +378,7 @@ export default function Registration2027Page() {
       const person = draft.attendees[who];
       const day = slotKey.slice(0, 10);
       const time = `${slotKey.slice(11, 13)}:${slotKey.slice(13, 15)}`;
-      return `${person?.firstName || r(`types.${person?.type}.name`)} · ${formatDayShort(day, language)}, ${formatTime(time, language)}`;
+      return `${person?.firstName || r(`types.${person?.type}.name`)} · ${formatSessionMoment(day, time, language)}`;
     };
     const sessionById = (id) => catalog?.sessions?.find((x) => x.id === Number(id));
     if (head === 'attendees' && b === 'slot') return slotLabel(Number(a), field.split('.')[3]);

@@ -17,6 +17,8 @@ function publicSessions(event, sessionsTaken) {
       day: s.day,
       start: s.start,
       end: s.end,
+      startsAt: s.startsAt || null,
+      endsAt: s.endsAt || null,
       speaker: s.speaker,
       room: s.room,
       openTo: s.openTo,
