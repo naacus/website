@@ -1,56 +1,94 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 
-// Search and pages for the check-in app's tables: the same pager under every table, at every
-// width: Previous and Next, with page numbers on wider screens and "Page 2 of 6" on a phone.
+// Search and pages for the check-in app's tables: the same page bar as every table's footer, at
+// every width: Previous and Next, page numbers on wider screens, "Page 2 of 6" on a phone.
 
 export const PER_PAGE_CHOICES = [25, 50, 100];
 
+// Where the page bar sticks: the bottom of the screen, or just above the phone's bottom tabs.
+const PHONE_TABS = 'calc(65px + env(safe-area-inset-bottom))';
+
 const useStyles = makeStyles({
+  // The table's footer (approved mockup "Check-in · pagination design"): it stays at the bottom of
+  // the screen while the rows scroll, with a soft shadow once rows pass under it.
   pager: {
-    display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('10px', '18px'),
-    ...shorthands.padding('14px', '4px', '0'), fontSize: '14px', color: 'var(--ink-body)',
+    position: 'sticky', bottom: 0, zIndex: 2, backgroundColor: '#ffffff',
+    // One slim row at every width.
+    display: 'flex', flexWrap: 'nowrap', alignItems: 'center', ...shorthands.gap('8px', '20px'),
+    ...shorthands.padding('6px', '12px'), ...shorthands.borderTop('1px', 'solid', 'var(--line)'),
+    fontSize: '13px', color: 'var(--ink-muted)', transitionProperty: 'box-shadow', transitionDuration: '150ms',
+    '@media (max-width: 760px)': { bottom: PHONE_TABS },
+    '@media (max-width: 640px)': { ...shorthands.padding('4px', '8px', '4px', '12px'), ...shorthands.gap('8px') },
+    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0.01ms' },
   },
-  sum: { fontVariantNumeric: 'tabular-nums', '& b': { color: 'var(--blue-950, #041a47)' } },
-  per: { display: 'inline-flex', alignItems: 'center', ...shorthands.gap('6px'), color: 'var(--ink-muted)', fontSize: '13px' },
+  stuck: { boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.08)' },
+  standalone: { ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('14px'), ...shorthands.margin('12px', '0', '0') },
+  sentinel: { height: '1px', ...shorthands.margin('-1px', '0', '0') },
+  sum: {
+    fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0,
+    '& b': { color: 'var(--ink-strong)', fontWeight: 600 },
+  },
+  unit: { '@media (max-width: 640px)': { display: 'none' } },
+  per: {
+    display: 'inline-flex', alignItems: 'center', ...shorthands.gap('8px'), whiteSpace: 'nowrap',
+    '@media (max-width: 640px)': { display: 'none' },
+  },
   select: {
-    minHeight: '32px', ...shorthands.padding('2px', '6px'), ...shorthands.borderRadius('8px'),
-    ...shorthands.border('1px', 'solid', '#c8c6c4'), backgroundColor: '#ffffff', color: 'var(--ink-body)', fontWeight: 600, fontSize: '14px',
+    height: '28px', ...shorthands.padding('0', '4px', '0', '8px'), ...shorthands.borderRadius('6px'),
+    ...shorthands.border('1px', 'solid', '#d1d1d1'), backgroundColor: '#ffffff', color: 'var(--ink-strong)', fontWeight: 600, fontSize: '13px', cursor: 'pointer',
+    ':focus-visible': { outlineWidth: '2px', outlineStyle: 'solid', outlineColor: 'var(--blue-700)', outlineOffset: '2px' },
   },
   nav: {
-    marginLeft: 'auto',
-    '@media (max-width: 640px)': { marginLeft: '0', width: '100%', justifyContent: 'space-between' }, display: 'inline-flex', alignItems: 'center', ...shorthands.gap('2px'),
-    backgroundColor: '#f3f2f1', ...shorthands.borderRadius('12px'), ...shorthands.padding('3px'),
+    marginLeft: 'auto', display: 'flex', alignItems: 'center', flexShrink: 0, ...shorthands.gap('4px'),
   },
   page: {
-    minWidth: '36px', height: '36px', ...shorthands.padding('0', '8px'), boxSizing: 'border-box', ...shorthands.border('0'),
-    ...shorthands.borderRadius('9px'), backgroundColor: 'transparent', color: 'var(--ink-body)', fontWeight: 600, fontSize: '14px',
+    height: '30px', minWidth: '30px', boxSizing: 'border-box', ...shorthands.padding('0'), ...shorthands.border('1px', 'solid', 'transparent'),
+    ...shorthands.borderRadius('6px'), backgroundColor: 'transparent', color: 'var(--ink-body)', fontWeight: 500, fontSize: '13px',
     fontVariantNumeric: 'tabular-nums', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    ':hover': { backgroundColor: '#e8e6e4' },
-    ':focus-visible': { outlineWidth: '2px', outlineStyle: 'solid', outlineColor: 'var(--blue-700)', outlineOffset: '1px' },
+    ':hover': { backgroundColor: '#f5f5f5' },
+    ':focus-visible': { outlineWidth: '2px', outlineStyle: 'solid', outlineColor: 'var(--blue-700)', outlineOffset: '2px' },
   },
   current: {
-    backgroundColor: '#ffffff', color: 'var(--blue-950, #041a47)', boxShadow: '0 1px 3px rgba(0,0,0,.18)',
-    ':hover': { backgroundColor: '#ffffff' },
+    backgroundColor: 'var(--blue-950)', ...shorthands.borderColor('var(--blue-950)'), color: '#ffffff', fontWeight: 600,
+    ':hover': { backgroundColor: 'var(--blue-950)' },
   },
   arrow: {
-    color: 'var(--blue-700)', ...shorthands.gap('4px'), ...shorthands.padding('0', '12px'),
-    '& svg': { width: '18px', height: '18px', flexShrink: 0 },
-    '@media (max-width: 640px)': { minHeight: '44px', minWidth: '44px' },
+    ...shorthands.borderColor('#d1d1d1'), backgroundColor: '#ffffff', color: 'var(--ink-strong)', fontWeight: 600,
+    ...shorthands.gap('4px'), ...shorthands.padding('0', '10px', '0', '6px'),
+    '& svg': { width: '16px', height: '16px', flexShrink: 0 },
+    // Still a 44px target for a finger, drawn 30px tall: the extra is invisible padding.
+    '@media (max-width: 640px)': { position: 'relative', '::after': { content: '""', position: 'absolute', left: 0, right: 0, top: '-7px', bottom: '-7px' } },
+  },
+  arrowNext: { ...shorthands.padding('0', '6px', '0', '10px') },
+  arrowOff: {
+    color: '#bdbdbd', backgroundColor: '#fafafa', ...shorthands.borderColor('#ebebeb'), cursor: 'default',
+    ':hover': { backgroundColor: '#fafafa' },
   },
   number: { '@media (max-width: 640px)': { display: 'none' } },
-  pageOf: {
-    display: 'none', fontWeight: 600, color: 'var(--blue-950, #041a47)', fontVariantNumeric: 'tabular-nums',
-    '@media (max-width: 640px)': { display: 'inline' },
-  },
-  arrowOff: { color: '#c8c6c4', cursor: 'default', ':hover': { backgroundColor: 'transparent' } },
-  dots: { minWidth: '22px', textAlign: 'center', color: '#8a8886', '@media (max-width: 640px)': { display: 'none' } },
+  dots: { minWidth: '24px', textAlign: 'center', color: '#8a8886', '@media (max-width: 640px)': { display: 'none' } },
   mark: { backgroundColor: '#fff3a3', color: 'inherit', ...shorthands.padding('0', '1px'), ...shorthands.borderRadius('2px') },
 });
 
 const Chevron = ({ d }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
+
+/** True while the page bar is pinned to the screen with rows under it (its end not yet reached). */
+function useStuck(phoneQuery = '(max-width: 760px)') {
+  const ref = useRef(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const phone = window.matchMedia?.(phoneQuery).matches;
+    // The 1px line right after the bar: out of sight below the bar's resting place = rows still under it.
+    const watch = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: `0px 0px -${phone ? 66 : 1}px 0px` });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [phoneQuery]);
+  return [ref, stuck];
+}
 
 /**
  * Page state for one table. A new `resetKey` (search, filter) starts again from page 1; anything
@@ -59,6 +97,9 @@ const Chevron = ({ d }) => (
 export function usePaging(resetKey) {
   const [perPage, setPerPageState] = useState(PER_PAGE_CHOICES[0]);
   const [state, setState] = useState({ key: resetKey, page: 1 });
+  // A new search or filter goes back to page 1 for good: clearing it again doesn't bring back the
+  // page shown before (a state update during render, React's pattern for state from props).
+  if (state.key !== resetKey) setState({ key: resetKey, page: 1 });
   const current = state.key === resetKey ? state : { key: resetKey, page: 1 };
   return {
     perPage,
@@ -102,7 +143,8 @@ export function Highlight({ text, query }) {
   // owner[i] is the original character that folded position i came from.
   const chars = [...value];
   const owner = [];
-  chars.forEach((c, i) => { [...foldChar(c)].forEach(() => owner.push(i)); });
+  // One entry per UTF-16 unit, the same units indexOf() counts (an emoji is two).
+  chars.forEach((c, i) => { for (let n = foldChar(c).length; n > 0; n -= 1) owner.push(i); });
   const flat = chars.map(foldChar).join('');
   const parts = [];
   let last = 0;
@@ -121,12 +163,23 @@ export function Highlight({ text, query }) {
   return <span>{parts}</span>;
 }
 
-/** Desk computer: "1–25 of 148 registrations", rows per page, and the page numbers. */
-export function Pager({ view, paging, unit, k, label }) {
+/** The table's footer: "26–50 of 148 registrations", rows per page, Previous, page numbers, Next. */
+export function Pager({ view, paging, unit, k, label, standalone = false }) {
   const styles = useStyles();
+  const [sentinel, stuck] = useStuck();
+  const navRef = useRef(null);
+  const refocus = useRef(false);
+  // A page number that had the focus may not be in the new list (1 … 4 5 6 … 12): the focus moves
+  // to the new current page, so the arrow keys keep working.
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    navRef.current?.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+  }, [view.page]);
   if (!view.total) return null;
   const go = (p) => {
     if (p < 1 || p > view.pages || p === view.page) return;
+    refocus.current = Boolean(document.activeElement?.dataset?.page);
     paging.setPage(p);
     // Back to the top of the page's heading, so the new rows are read from the start.
     document.querySelector('h1')?.scrollIntoView({ block: 'start' });
@@ -138,33 +191,35 @@ export function Pager({ view, paging, unit, k, label }) {
   const first = view.page === 1;
   const last = view.page === view.pages;
   return (
-    <div className={styles.pager}>
-      <span className={styles.sum} aria-live="polite">
-        <b>{k('paging.range', { from: view.from, to: view.to })}</b> {k('paging.of')} <b>{view.total}</b> {k(`paging.units.${unit}`, { count: view.total })}
-      </span>
-      <label className={styles.per}>
-        {k('paging.show')}
-        <select className={styles.select} value={paging.perPage} onChange={(e) => paging.setPerPage(Number(e.target.value))}>
-          {PER_PAGE_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
-        {k('paging.perPage')}
-      </label>
-      <nav className={styles.nav} aria-label={label}>
-        <button type="button" className={mergeClasses(styles.page, styles.arrow, first && styles.arrowOff)} aria-disabled={first || undefined} onKeyDown={onKey} onClick={() => go(view.page - 1)}>
-          <Chevron d="M15 18l-6-6 6-6" />{k('paging.previous')}
-        </button>
-        {pageList(view.page, view.pages).map((p, i) => (p === '…'
-          ? <span key={`gap-${i}`} className={styles.dots} aria-hidden="true">…</span>
-          : (
-            <button key={p} type="button" className={mergeClasses(styles.page, styles.number, p === view.page && styles.current)} aria-label={k('paging.pageOf', { page: p, pages: view.pages })} aria-current={p === view.page ? 'page' : undefined} onKeyDown={onKey} onClick={() => go(p)}>
-              {p}
-            </button>
-          )))}
-        <span className={styles.pageOf} aria-hidden="true">{k('paging.pageOf', { page: view.page, pages: view.pages })}</span>
-        <button type="button" className={mergeClasses(styles.page, styles.arrow, last && styles.arrowOff)} aria-disabled={last || undefined} onKeyDown={onKey} onClick={() => go(view.page + 1)}>
-          {k('paging.next')}<Chevron d="M9 18l6-6-6-6" />
-        </button>
-      </nav>
-    </div>
+    <>
+      <div className={mergeClasses(styles.pager, stuck && styles.stuck, standalone && styles.standalone)}>
+        <span className={styles.sum} aria-live="polite">
+          <b>{k('paging.range', { from: view.from, to: view.to })}</b> {k('paging.of')} <b>{view.total}</b>
+          <span className={styles.unit}> {k(`paging.units.${unit}`, { count: view.total })}</span>
+        </span>
+        <label className={styles.per}>
+          {k('paging.rowsPerPage')}
+          <select className={styles.select} value={paging.perPage} onChange={(e) => paging.setPerPage(Number(e.target.value))}>
+            {PER_PAGE_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <nav ref={navRef} className={styles.nav} aria-label={label}>
+          <button type="button" className={mergeClasses(styles.page, styles.arrow, first && styles.arrowOff)} aria-disabled={first || undefined} onKeyDown={onKey} onClick={() => go(view.page - 1)}>
+            <Chevron d="M12.5 15l-5-5 5-5" />{k('paging.previous')}
+          </button>
+          {pageList(view.page, view.pages).map((p, i) => (p === '…'
+            ? <span key={`gap-${i}`} className={styles.dots} aria-hidden="true">…</span>
+            : (
+              <button key={p} type="button" className={mergeClasses(styles.page, styles.number, p === view.page && styles.current)} aria-label={k('paging.pageOf', { page: p, pages: view.pages })} data-page={p} aria-current={p === view.page ? 'page' : undefined} onKeyDown={onKey} onClick={() => go(p)}>
+                {p}
+              </button>
+            )))}
+          <button type="button" className={mergeClasses(styles.page, styles.arrow, styles.arrowNext, last && styles.arrowOff)} aria-disabled={last || undefined} onKeyDown={onKey} onClick={() => go(view.page + 1)}>
+            {k('paging.next')}<Chevron d="M7.5 5l5 5-5 5" />
+          </button>
+        </nav>
+      </div>
+      <div ref={sentinel} className={styles.sentinel} aria-hidden="true" />
+    </>
   );
 }

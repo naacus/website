@@ -19,6 +19,12 @@ test('matches are marked, accents and case ignored', () => {
   expect(screen.getByText('Joseph').tagName).toBe('P');
 });
 
+test('an emoji before the match keeps the highlight in place', () => {
+  render(<p><Highlight text="👋 Élodie Kabongo" query="elodie" /></p>);
+  expect(screen.getByText('Élodie').tagName).toBe('MARK');
+  expect(screen.getByText(/Kabongo/).textContent).toBe('👋 Élodie Kabongo');
+});
+
 test('paging: 25 rows a page; a new search starts again from page 1', () => {
   const list = Array.from({ length: 60 }, (_, i) => i + 1);
   const { result, rerender } = renderHook(({ key }) => usePaging(key), { initialProps: { key: 'a' } });
@@ -26,6 +32,8 @@ test('paging: 25 rows a page; a new search starts again from page 1', () => {
   act(() => result.current.setPage(3));
   expect(result.current.view(list)).toMatchObject({ page: 3, from: 51, to: 60, rows: list.slice(50) });
   rerender({ key: 'b' });
+  expect(result.current.view(list).page).toBe(1);
+  rerender({ key: 'a' }); // search cleared: still page 1, not page 3 again
   expect(result.current.view(list).page).toBe(1);
   act(() => result.current.setPerPage(50));
   expect(result.current.view(list)).toMatchObject({ pages: 2, to: 50 });

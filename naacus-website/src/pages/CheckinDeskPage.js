@@ -31,6 +31,8 @@ const useSansHeadings = makeStaticStyles({ '.App .checkin-sans': { fontFamily: '
 const itemName = (r) => [r.name, r.option].filter(Boolean).join(' · ');
 
 const useStyles = makeStyles({
+  // The app bar, any banner and (on wider screens) the sections bar stay at the top while scrolling.
+  fixedTop: { position: 'sticky', top: 0, zIndex: 30 },
   bar: { backgroundColor: 'var(--blue-950)', color: '#ffffff' },
   barInner: {
     maxWidth: '1200px', boxSizing: 'border-box', ...shorthands.margin('0', 'auto'), ...shorthands.padding('14px', '32px'),
@@ -205,7 +207,7 @@ const useStyles = makeStyles({
   panelText: { color: 'var(--ink-body)', ...shorthands.margin('0', '0', '18px'), lineHeight: 1.5 },
   actions: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('12px'), '@media (max-width: 640px)': { flexDirection: 'column', '& > *': { width: '100%' } } },
   // ---- one registration (phone) ----
-  card: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('16px'), ...shorthands.overflow('hidden') },
+  card: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('16px'), overflow: 'clip' },
   regHead: { ...shorthands.padding('18px', '20px'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)') },
   regNumber: { ...SANS, fontSize: '20px', fontWeight: 700, color: 'var(--blue-950)', ...shorthands.margin(0), overflowWrap: 'anywhere' },
   regSub: { color: 'var(--ink-muted)', fontSize: '14px', ...shorthands.margin('4px', '0', '0') },
@@ -272,11 +274,13 @@ const useStyles = makeStyles({
   tools: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', ...shorthands.gap('12px'), ...shorthands.margin('0', '0', '16px') },
   toolSearch: { flexGrow: 1, maxWidth: '420px', '@media (max-width: 640px)': { maxWidth: 'none', flexBasis: '100%' } },
   updated: { color: 'var(--ink-muted)', fontSize: '13px' },
-  tableWrap: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('14px'), overflowX: 'auto' },
+  // Clipped, not a scroll box: the column headings and the page bar then stick to the screen.
+  tableWrap: { backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('14px'), overflowX: 'clip' },
   table: { width: '100%', borderCollapse: 'collapse', fontSize: '15px' },
   th: {
     textAlign: 'left', fontSize: '13px', fontWeight: 600, color: 'var(--ink-muted)', backgroundColor: 'var(--surface-paper)',
     ...shorthands.padding('10px', '12px'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)'),
+    position: 'sticky', top: 'var(--checkin-top, 0px)', zIndex: 2, boxShadow: '0 1px 0 var(--line)',
   },
   td: { ...shorthands.padding('6px', '12px'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)'), verticalAlign: 'middle', color: 'var(--ink-strong)' },
   wide: { '@media (max-width: 760px)': { display: 'none' } },
@@ -364,6 +368,16 @@ export default function CheckinDeskPage() {
   const [showPeople, setShowPeople] = useState(false);
   const [activity, setActivity] = useState(null);
   const [activityWho, setActivityWho] = useState('all');
+  // Height of the fixed top, so column headings stick just under it.
+  const headerRef = useRef(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    const watch = new ResizeObserver(() => root.style.setProperty('--checkin-top', `${el.offsetHeight}px`));
+    watch.observe(el);
+    return () => { watch.disconnect(); root.style.removeProperty('--checkin-top'); };
+  }, []);
   // Search and pages on every table (approved mockup "Check-in · search and pages on every table"):
   // page numbers on the desk computer, "Show 25 more" on a phone. A new search or filter starts
   // again from the top.
@@ -916,7 +930,8 @@ export default function CheckinDeskPage() {
         </ul>
       </div>
     );
-    const open = shown.find((r) => r.key === openItem && r.owed > 0);
+    // Only a row on this page: its details go when another page is shown.
+    const open = view.rows.find((r) => r.key === openItem && r.owed > 0);
     return (
       <div className={styles.wrap}>
         <h1 className={styles.h1}>{k('allItems')}</h1>
@@ -966,6 +981,7 @@ export default function CheckinDeskPage() {
                   </tr>
                 </tbody>
               </table>
+              <Pager view={view} paging={itemsPaging} unit="lines" k={k} label={k('paging.pages')} />
             </div>
             {open && <div className={styles.wideBlock}>{whoFor(open)}</div>}
             <div className={mergeClasses(styles.card, styles.narrowBlock)}>
@@ -985,8 +1001,9 @@ export default function CheckinDeskPage() {
                   {openItem === r.key && r.owed > 0 && <div style={{ padding: '0 12px 12px' }}>{whoFor(r)}</div>}
                 </div>
               ))}
+              <Pager view={view} paging={itemsPaging} unit="lines" k={k} label={k('paging.pages')} />
             </div>
-            <Pager view={view} paging={itemsPaging} unit="lines" k={k} label={k('paging.pages')} />
+
           </>
         )}
         {foot}
@@ -1033,8 +1050,10 @@ export default function CheckinDeskPage() {
         </div>
         {activity?.available && all.length > 0 && tableSearch('activity-search', activityQuery, setActivityQuery, k('activitySearch'))}
         {activityQuery.trim() && <p className={styles.updated} role="status">{k('paging.match', { count: rows.length, unit: k('paging.units.changes', { count: rows.length }) })}</p>}
-        <div className={styles.card} aria-live="polite">{list}</div>
-        <Pager view={view} paging={activityPaging} unit="changes" k={k} label={k('paging.pages')} />
+        <div className={styles.card}>
+          <div aria-live="polite">{list}</div>
+          <Pager view={view} paging={activityPaging} unit="changes" k={k} label={k('paging.pages')} />
+        </div>
         {activity?.truncated && <p className={styles.actNote}>{k('activity.truncated', { count: rows.length })}</p>}
         {activity?.available && <p className={styles.actNote}>{k('activity.kept')}</p>}
         {foot}
@@ -1103,6 +1122,7 @@ export default function CheckinDeskPage() {
             </section>
           );
         }) : <p className={mergeClasses(styles.card, styles.empty)}>{k('empty')}</p>}
+        <Pager view={view} paging={arrivalsPaging} unit="registrations" k={k} label={k('paging.pages')} standalone />
       </div>
     );
     return (
@@ -1186,8 +1206,8 @@ export default function CheckinDeskPage() {
               </tbody>
             </table>
           ) : <p className={styles.empty}>{k('empty')}</p>}
+          <Pager view={view} paging={arrivalsPaging} unit="registrations" k={k} label={k('paging.pages')} />
         </div>
-        <Pager view={view} paging={arrivalsPaging} unit="registrations" k={k} label={k('paging.pages')} />
         {foot}
       </div>
     );
@@ -1195,6 +1215,8 @@ export default function CheckinDeskPage() {
 
   return (
     <>
+      {/* The top stays fixed while the page scrolls; tables pin their column headings under it. */}
+      <div ref={headerRef} className={styles.fixedTop}>
       {bar}
       {!online && (
         <div className={styles.offline} role="alert">
@@ -1211,6 +1233,7 @@ export default function CheckinDeskPage() {
       )}
       {/* Always there once signed in: its links don't depend on the attendee list. */}
       {access.state === 'ready' && navBar}
+      </div>
       {body}
       {scanning && <CheckinScanner onFound={found} onFail={failed} onClose={closeScan} onSearch={searchInstead} />}
     </>

@@ -739,8 +739,6 @@
     "paging": {
       "range": "{{from}}–{{to}}",
       "of": "of",
-      "show": "Show",
-      "perPage": "per page",
       "pages": "Pages",
       "previous": "Previous",
       "next": "Next",
@@ -754,7 +752,8 @@
         "changes_one": "change",
         "changes_other": "changes"
       },
-      "pageOf": "Page {{page}} of {{pages}}"
+      "pageOf": "Page {{page}} of {{pages}}",
+      "rowsPerPage": "Rows per page"
     },
     "itemsSearch": "Search an item or a size",
     "activitySearch": "Search a name, number, volunteer or item"
