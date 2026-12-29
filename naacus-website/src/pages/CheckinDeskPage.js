@@ -169,7 +169,7 @@ const useStyles = makeStyles({
   chipCount: { fontVariantNumeric: 'tabular-nums', opacity: 0.8 },
   // ---- arrivals as cards (below 1024px); the table from 1024px ----
   tableOnly: { '@media (max-width: 1023px)': { display: 'none' } },
-  nameCell: { whiteSpace: 'nowrap', fontWeight: 600 },
+  nameCell: { fontWeight: 600 },
   cardsOnly: { '@media (min-width: 1024px)': { display: 'none' } },
   arrCard: { ...shorthands.margin('0', '0', '14px') },
   arrHead: {
@@ -282,7 +282,9 @@ const useStyles = makeStyles({
     ...shorthands.padding('10px', '12px'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)'),
     position: 'sticky', top: 'var(--checkin-top, 0px)', zIndex: 2, boxShadow: '0 1px 0 var(--line)',
   },
-  td: { ...shorthands.padding('6px', '12px'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)'), verticalAlign: 'middle', color: 'var(--ink-strong)' },
+  // Long names and emails wrap (anywhere also lowers the column's minimum width), so the table never
+  // grows past its clipped box and hides the hand-out controls on the right.
+  td: { ...shorthands.padding('6px', '12px'), ...shorthands.borderBottom('1px', 'solid', 'var(--line)'), verticalAlign: 'middle', color: 'var(--ink-strong)', overflowWrap: 'anywhere' },
   wide: { '@media (max-width: 760px)': { display: 'none' } },
   narrowOnly: { display: 'none', '@media (max-width: 760px)': { display: 'block' } },
   group: { backgroundColor: 'var(--surface-paper)' },

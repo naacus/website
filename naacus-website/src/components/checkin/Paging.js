@@ -14,12 +14,13 @@ const useStyles = makeStyles({
   // the screen while the rows scroll, with a soft shadow once rows pass under it.
   pager: {
     position: 'sticky', bottom: 0, zIndex: 2, backgroundColor: '#ffffff',
-    // One slim row at every width.
-    display: 'flex', flexWrap: 'nowrap', alignItems: 'center', ...shorthands.gap('8px', '20px'),
+    // One slim row; it wraps only where the table is too narrow for it (Activity's column), so Next
+    // is never cut off.
+    display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('8px', '20px'),
     ...shorthands.padding('6px', '12px'), ...shorthands.borderTop('1px', 'solid', 'var(--line)'),
     fontSize: '13px', color: 'var(--ink-muted)', transitionProperty: 'box-shadow', transitionDuration: '150ms',
     '@media (max-width: 760px)': { bottom: PHONE_TABS },
-    '@media (max-width: 640px)': { ...shorthands.padding('4px', '8px', '4px', '12px'), ...shorthands.gap('8px') },
+    '@media (max-width: 640px)': { flexWrap: 'nowrap', ...shorthands.padding('4px', '8px', '4px', '12px'), ...shorthands.gap('8px') },
     '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0.01ms' },
   },
   stuck: { boxShadow: '0 -4px 12px rgba(0, 0, 0, 0.08)' },
