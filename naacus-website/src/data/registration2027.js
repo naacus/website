@@ -275,7 +275,9 @@ export function slotsFor(catalog, attendee, draft) {
         slots.push(slot);
       }
       slot.sessions.push(s);
-      if (s.end && (!slot.end || s.end > slot.end)) slot.end = s.end;
+      // The slot ends with its latest session; an end at or before the start is after midnight.
+      const endKey = (end) => (end && end <= s.start ? `~${end}` : end); // "~" sorts after any HH:MM
+      if (s.end && (!slot.end || endKey(s.end) > endKey(slot.end))) slot.end = s.end;
     });
   return slots.sort((a, b) => a.id.localeCompare(b.id));
 }

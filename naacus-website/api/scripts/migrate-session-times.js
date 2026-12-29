@@ -39,7 +39,7 @@ function plan(fields, withEnds) {
   const start = parseTime(fields.StartTime);
   if (!day || !start) return { skip: `can't read day "${fields.Day}" / start "${fields.StartTime}"` };
   const out = { Starts: venueMoment(day, start).toISOString() };
-  if (withEnds) {
+  if (withEnds && !fields.Ends) {
     const end = parseTime(fields.EndTime);
     if (end) out.Ends = venueEnd(day, start, end).toISOString();
     else if (fields.EndTime) return { skip: `can't read end "${fields.EndTime}"` };
