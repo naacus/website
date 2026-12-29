@@ -442,7 +442,14 @@ function Header() {
   };
 
   const hoverOpen = (key) => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpenKey(key), openKey ? 0 : HOVER_OPEN_MS); };
-  const hoverClose = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpenKey(null), HOVER_CLOSE_MS); };
+  // The pointer leaving closes the panel, but not while one of its links has keyboard focus
+  // (Esc, Tab out and a click outside still close it then).
+  const hoverClose = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (!panelRef.current?.contains(document.activeElement)) setOpenKey(null);
+    }, HOVER_CLOSE_MS);
+  };
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const panelLinks = () => [...(panelRef.current?.querySelectorAll('a[href]') || [])];
