@@ -27,6 +27,7 @@ const EXTRA_COLUMNS = {
   state: 'State',
   diocese: 'Diocese',
   parish: 'Parish',
+  region: 'Region',
   profileKey: 'ProfileKey',
   profileKeyExpires: 'ProfileKeyExpires',
   utmSource: 'UtmSource',

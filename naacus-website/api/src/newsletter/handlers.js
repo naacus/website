@@ -11,8 +11,8 @@
 // Every handler takes { store, send, now, siteUrl, log } and returns { status, body }.
 
 const crypto = require('crypto');
-const { findDiocese, stateFor, STATE_CODES } = require('../outreach/core');
-const { openSomewhere } = require('../outreach/handlers');
+const { findDiocese, stateFor, regionFor, STATE_CODES } = require('../outreach/core');
+const { openSomewhere, loadOutreach } = require('../outreach/handlers');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
 const CONFIRM_DAYS = 7;
@@ -186,7 +186,7 @@ async function subscribeConference(body, email, deps) {
  * POST /api/newsletter/profile: the optional "Help us plan" step after a conference sign-up.
  * The answer is the same whatever the key, so it never tells whether an address was new.
  */
-async function saveProfile({ body, store, now, log = () => {} }) {
+async function saveProfile({ body, store, now, outreachStore, log = () => {} }) {
   const SAVED = { status: 200, body: { status: 'saved' } };
   if (!body || typeof body !== 'object') return bad('invalid_body');
   if (typeof body.website === 'string' && body.website.trim()) return SAVED;
@@ -205,6 +205,12 @@ async function saveProfile({ body, store, now, log = () => {} }) {
     diocese: entry ? entry.name : '',
     parish: cleanText(body.parish, 120),
   };
+  // The outreach region (the committee's Regions list), so sign-ups count in Outreach insights.
+  // 'None' = a place outside the four regions (outside the U.S., or a territory).
+  if (entry || state) {
+    const { regions } = await loadOutreach(outreachStore, now(), log);
+    changes.region = regionFor({ diocese: entry, state }, regions) || 'None';
+  }
   if (LANGUAGES.includes(body.language)) changes.language = body.language;
   // Only what was filled in is written; empty fields leave the row as it is.
   Object.keys(changes).forEach((k) => { if (!changes[k]) delete changes[k]; });

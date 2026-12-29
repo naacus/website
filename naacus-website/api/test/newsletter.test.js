@@ -284,6 +284,7 @@ test('details step: saves only what was filled in, once, with a valid key', asyn
   const row = store.rows[0];
   assert.deepEqual([row.firstName, row.lastName, row.state, row.language, row.diocese, row.parish], ['Ngozi', 'Okafor', 'PA', 'fr', 'Archdiocese of Philadelphia', 'St. Cyprian b']);
   assert.equal(row.profileKey, '');
+  assert.equal(row.region, 'Northeast', 'the region comes from the diocese');
   // The key works once.
   await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'Changed' } });
   assert.equal(store.rows[0].firstName, 'Ngozi');
@@ -349,4 +350,21 @@ test('details step: missing columns save nothing quietly; an outage is reported 
   assert.deepEqual(await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'A' } }), { status: 200, body: { status: 'saved' } });
   store.findByProfileKey = async () => { throw Object.assign(new Error('Service unavailable'), { status: 503 }); };
   await assert.rejects(nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, firstName: 'A' } }), /Service unavailable/);
+});
+
+test('details step: the region follows the place (state alone, outside the U.S., or no place)', async () => {
+  const cases = [
+    [{ state: 'tx' }, 'South'],
+    [{ diocese: 'Outside the United States' }, 'None'],
+    [{ state: 'PR' }, 'None'],
+    [{ firstName: 'Ada' }, undefined],
+  ];
+  for (const [given, region] of cases) {
+    const { deps, store } = setup();
+    // eslint-disable-next-line no-await-in-loop
+    const { body } = await conf(deps, { email: 'r@x.org', language: 'en' });
+    // eslint-disable-next-line no-await-in-loop
+    await nl.saveProfile({ ...deps, body: { profileKey: body.profileKey, ...given } });
+    assert.equal(store.rows[0].region, region, JSON.stringify(given));
+  }
 });
