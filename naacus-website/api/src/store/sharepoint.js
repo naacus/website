@@ -46,6 +46,7 @@ const CHOICE_COLUMNS = {
   position: 'AttendeePosition',
   sessionId: 'SessionId',
   sessionTitle: 'SessionTitle',
+  startsAt: 'Starts',
   day: 'Day',
   start: 'StartTime',
   room: 'Room',

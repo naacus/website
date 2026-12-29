@@ -8,7 +8,7 @@ import { sendToGoogleAnalytics } from '../services/googleAnalyticsService';
 import { fetchOrderStatus, clearDraft, formatMoney, readOrderLookup, REGISTRATION_PATH } from '../data/registration2027';
 import { buildConventionIcs, convention2027 } from '../data/convention2027';
 import { RegistrationHero, WithEmail } from '../components/registration/RegistrationParts';
-import { formatDayShort, formatTime } from '../components/registration/RegistrationExtras';
+import { formatDayShort, formatSessionMoment } from '../components/registration/RegistrationExtras';
 import useNoIndex from '../components/registration/useNoIndex';
 
 // Every 2 seconds for the first half-minute, then more slowly (up to once a minute) for as long
@@ -266,7 +266,7 @@ export default function RegistrationConfirmationPage() {
                   <ul className={styles.panelText} style={{ margin: '2px 0 10px', paddingLeft: '20px' }}>
                     {a.sessions.map((x) => (
                       <li key={x.id}>
-                        {`${formatDayShort(x.day, language)}, ${formatTime(x.start, language)} · ${x.title}${x.room ? ` · ${x.room}` : ''}${x.waiting ? ` (${k('waiting')})` : ''}`}
+                        {`${formatSessionMoment(x.day, x.start, language)} · ${x.title}${x.room ? ` · ${x.room}` : ''}${x.waiting ? ` (${k('waiting')})` : ''}`}
                       </li>
                     ))}
                   </ul>

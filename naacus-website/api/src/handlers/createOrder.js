@@ -145,6 +145,7 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
       sessionTitle: session.title.en,
       day: session.day,
       start: session.start,
+      startsAt: session.startsAt || null,
       room: session.room,
       status,
     })));
