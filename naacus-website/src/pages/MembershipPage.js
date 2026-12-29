@@ -5,26 +5,31 @@ import {
   shorthands,
   tokens,
   Text,
-  Button,
   Input,
   Combobox,
   Dropdown,
   Option,
-  Checkbox,
   Textarea,
-  Card,
   Spinner,
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
 import MembershipCanDo from '../components/membership/MembershipCanDo';
 import MembershipPlans from '../components/membership/MembershipPlans';
 import MembershipTypeChoice from '../components/membership/MembershipTypeChoice';
-import ParishFinder from '../components/ParishFinder';
+import ParishPicker, { EMPTY_PLACE } from '../components/outreach/ParishPicker';
+import {
+  FormBand, StepHeader, StepNav, ChipGroup, MoreSection,
+} from '../components/forms/StepForm';
+import { Button as KitButton } from '../components/ui';
+import {
+  NotifyPanel, ShareWithLeader, useOutreach, programStateFor,
+} from '../components/outreach/OutreachParts';
+import { regionFor, stateFor } from '../services/outreach';
 import { fetchMembershipFees, formatMoney, joinMembership } from '../services/membershipApi';
 import { isPrerender } from '../utils/motion';
 import { useAnalytics } from '../hooks/useAnalytics';
-import { fetchCountries, formatCountriesForDropdown } from '../services/countryService';
 import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
+import { fetchCountries, formatCountriesForDropdown } from '../services/countryService';
 
 const useStyles = makeStyles({
   wrapper: {
@@ -76,9 +81,8 @@ const useStyles = makeStyles({
   },
   formGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, 1fr)',
-    ...shorthands.gap('20px'),
-    marginBottom: '24px',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    ...shorthands.gap('16px'),
     '@media (max-width: 768px)': {
       gridTemplateColumns: '1fr',
     },
@@ -161,6 +165,20 @@ const useStyles = makeStyles({
     lineHeight: 1.55,
     color: 'var(--ink-strong)',
   },
+  stepBody: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px') },
+  formError: {
+    marginTop: '18px', ...shorthands.padding('14px', '16px'), backgroundColor: '#fde7e9', ...shorthands.borderRadius('10px'), color: '#a4262c',
+  },
+  introList: {
+    listStyleType: 'none', ...shorthands.padding('0'), ...shorthands.margin('0', '0', '18px'), display: 'flex', flexDirection: 'column', ...shorthands.gap('10px'),
+    fontSize: '16px', lineHeight: 1.5, color: 'var(--ink-body)',
+    '& li': { position: 'relative', paddingLeft: '30px' },
+    '& li::before': {
+      content: '"✓"', position: 'absolute', left: 0, top: '1px', width: '20px', height: '20px', ...shorthands.borderRadius('50%'),
+      backgroundColor: 'var(--leaf-50, #EEF6E2)', color: 'var(--leaf-700, #4E7A12)', fontSize: '12px', fontWeight: 700, display: 'grid', placeItems: 'center',
+    },
+  },
+  introNote: { fontSize: '15px', color: 'var(--ink-muted)', ...shorthands.margin('0'), '& a': { fontWeight: 600 } },
   payNote: { display: 'block', textAlign: 'center', marginTop: '10px', fontSize: '13px', color: 'var(--ink-muted)' },
   formGridWithTopMargin: {
     display: 'grid',
@@ -183,10 +201,16 @@ function MembershipPage() {
   const { trackPageViewEvent } = useAnalytics();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const outreach = useOutreach();
+  const [place, setPlace] = useState(EMPTY_PLACE);
+  const [placeError, setPlaceError] = useState(false);
+  const [shareWithLeader, setShareWithLeader] = useState(false);
+  const [closedRegion, setClosedRegion] = useState('');
   const [fees, setFees] = useState(null);
   const [feesFailed, setFeesFailed] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [honeypot, setHoneypot] = useState('');
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
     trackPageViewEvent('MembershipPage');
@@ -254,7 +278,10 @@ function MembershipPage() {
     if (new URLSearchParams(window.location.search).has('cancelled')) setCancelled(true);
     try {
       const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
-      if (saved && typeof saved === 'object') setFormData((prev) => ({ ...prev, ...saved }));
+      if (saved && typeof saved === 'object') {
+        setFormData((prev) => ({ ...prev, ...saved }));
+        if (saved.firstName) setStep(1); // The parish is picked again, on "About you".
+      }
     } catch {
       // A damaged or blocked draft is ignored.
     }
@@ -345,35 +372,53 @@ function MembershipPage() {
     }));
   };
 
-  const handleParishSelect = (parishData) => {
-    setFormData(prev => ({
-      ...prev,
-      parishName: parishData.parishName,
-      parishCity: parishData.parishCity,
-      parishState: parishData.parishState,
-      diocese: parishData.diocese,
-    }));
-  };
+  // The parish sets the diocese (so the state and region); the server checks it all again.
+  const { diocese } = place;
+  const parishState = stateFor(diocese, place.state);
+  const region = diocese ? regionFor(diocese, parishState, outreach?.regions) : '';
+  const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || parishState));
+  const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'membership', region) !== 'open' ? region || 'none' : '');
 
   const chosenType = fees?.types.find((type) => type.key === formData.membershipType) || null;
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
 
   const chooseType = (key) => {
     setFormData((prev) => ({ ...prev, membershipType: key }));
+    setStep(0);
     document.getElementById('membership-form')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
+  // Each step checks its own answers (the browser checks the required fields first).
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!chosenType) return;
+    if (step === 0) { setStep(1); return; }
+    if (!placeReady || !place.city.trim()) {
+      setStep(1);
+      setPlaceError(true);
+      document.getElementById('membership-place')?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (step === 1) { setStep(2); return; }
     setIsSubmitting(true);
     setError(null);
     try {
       // Kept for the round trip to Stripe, without what the parish lookup filled in (picked again).
       // Best effort: blocked or full storage never stops the application.
-      const { parishName, parishCity, parishState, diocese, ...draft } = formData; // eslint-disable-line no-unused-vars
+      const {
+        parishName: _n, parishCity: _c, parishState: _s, diocese: _d, ...draft // eslint-disable-line no-unused-vars
+      } = formData;
       try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* not kept */ }
-      const { checkoutUrl } = await joinMembership({ ...formData, language: lang, website: honeypot });
+      const { checkoutUrl } = await joinMembership({
+        ...formData,
+        parishName: place.parishName,
+        parishCity: place.city,
+        parishState,
+        diocese: diocese.name,
+        shareWithLeader,
+        language: lang,
+        website: honeypot,
+      });
       window.location.assign(checkoutUrl);
     } catch (err) {
       const messages = {
@@ -381,28 +426,38 @@ function MembershipPage() {
         type_unavailable: t('membership.join.errors.type'),
         group_size: t('membership.join.errors.groupSize'),
         too_many_requests: t('membership.join.errors.busy'),
+        invalid_diocese: t('outreach.picker.error'),
+        choose_state: t('outreach.parish.error'),
       };
-      setError(messages[err.code] || t('membership.join.errors.unavailable'));
       setIsSubmitting(false);
+      if (err.code === 'not_open') { setClosedRegion(err.region || 'none'); return; }
+      setError(messages[err.code] || t('membership.join.errors.unavailable'));
     }
   };
 
+  const R = <span className={styles.required}>{t('membership.required')}</span>;
+  const stepTitles = [t('forms.membership.step1'), t('forms.membership.step2'), t('forms.membership.step3')];
+  const isGroup = formData.membershipType === 'group_small' || formData.membershipType === 'group_large';
+
   return (
-    <PageWrapper
-      hero={{
-        eyebrow: t('header.nav.membership'),
-        title: t('membership.heroTitle'),
-        lede: t('membership.subtitle'),
-        photo: NAACUS_2025_PHOTOS.friendsDress.src,
-        photoAlt: t(NAACUS_2025_PHOTOS.friendsDress.altKey),
-      }}
-    >
-      <div className={styles.container}>
-
-        <MembershipCanDo formId="membership-form" fees={fees} />
-        <MembershipPlans formId="membership-form" fees={fees} onChoose={chooseType} />
-
-        <form id="membership-form" onSubmit={handleSubmit} style={{ scrollMarginTop: '96px' }}>
+    <PageWrapper>
+      <FormBand
+        photo={NAACUS_2025_PHOTOS.friendsDress}
+        eyebrow={t('header.nav.membership')}
+        title={t('membership.heroTitle')}
+        lede={t('membership.startNote')}
+        intro={(
+          <>
+            <ul className={styles.introList}>
+              {['faith', 'connect', 'events'].map((key) => <li key={key}>{t(`membership.can.${key}`)}</li>)}
+            </ul>
+            <p className={styles.introNote}>
+              {t('membership.plans.already')} <a href="/dues-registration">{t('membership.plans.payDues')}</a>
+            </p>
+          </>
+        )}
+      >
+        <form id="membership-form" onSubmit={handleSubmit} aria-labelledby="membership-step-title" style={{ scrollMarginTop: '96px' }}>
           {cancelled && (
             <div role="status" className={styles.notice}>{t('membership.join.cancelled')}</div>
           )}
@@ -411,363 +466,221 @@ function MembershipPage() {
             <label htmlFor="membership-website">Website</label>
             <input id="membership-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
           </div>
-          {/* Simplified Essential Information Only */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.personalInfo')}</Text>
-            <Text style={{ 
-              fontSize: '0.95rem', 
-              color: tokens.colorNeutralForeground2, 
-              marginBottom: '20px',
-              display: 'block'
-            }}>
-              Join NAACUS today with just a few essential details. You can complete your full profile later.
-            </Text>
-            <div className={styles.formGrid}>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.firstName')} <span className={styles.required}>{t('membership.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.firstName}
-                  onChange={(e) => handleInputChange('firstName', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.lastName')} <span className={styles.required}>{t('membership.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.lastName}
-                  onChange={(e) => handleInputChange('lastName', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.email')} <span className={styles.required}>{t('membership.required')}</span>
-                </label>
-                <Input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => handleInputChange('email', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.phone')} <span className={styles.required}>{t('membership.required')}</span>
-                </label>
-                <Input
-                  type="tel"
-                  required
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange('phone', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>{t('membership.dateOfBirth')}</label>
-                <Input
-                  type="date"
-                  value={formData.dateOfBirth}
-                  onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                />
-              </div>
-            </div>
-          </Card>
+          <StepHeader step={step} total={3} title={stepTitles[step]} id="membership-step-title" />
 
-          {/* Address Information - Hidden */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.address')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>
-                  {t('membership.streetAddress')}
-                </label>
-                <Input
-                  value={formData.street}
-                  onChange={(e) => handleInputChange('street', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.city')}
-                </label>
-                <Input
-                  value={formData.city}
-                  onChange={(e) => handleInputChange('city', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.state')}
-                </label>
-                <Input
-                  value={formData.state}
-                  onChange={(e) => handleInputChange('state', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('membership.zipCode')}
-                </label>
-                <Input
-                  value={formData.zipCode}
-                  onChange={(e) => handleInputChange('zipCode', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>{t('membership.country')}</label>
-                <Input
-                  value={formData.country}
-                  onChange={(e) => handleInputChange('country', e.target.value)}
-                />
-              </div>
-            </div>
-          </Card>
-
-          {/* Parish Information */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.parishInfo')}</Text>
-            <ParishFinder onParishSelect={handleParishSelect} formData={formData} />
-            <div className={styles.formGridWithTopMargin}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.community')}</label>
-                <Input
-                  value={formData.community}
-                  onChange={(e) => handleInputChange('community', e.target.value)}
-                  placeholder="e.g. Nigerian Catholic Community, Cameroon Catholic Community..."
-                />
-              </div>
-            </div>
-          </Card>
-
-          {/* Background Information - Hidden */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.backgroundExperience')}</Text>
-            <div className={styles.formGrid}>
-              <div className={styles.formField}>
-                <label className={styles.label}>{t('membership.countryOfOrigin')}</label>
-                <Combobox
-                  value={formData.countryOfOrigin}
-                  input={{
-                    onChange: (e) => setCountrySearch(e.target.value),
-                    value: countrySearch,
-                  }}
-                  onOptionSelect={(e, data) => {
-                    if (data.optionValue) {
-                      handleInputChange('countryOfOrigin', data.optionValue);
-                      setCountrySearch(data.optionValue);
-                    }
-                  }}
-                  disabled={loadingCountries}
-                  placeholder={loadingCountries ? 'Loading countries...' : 'Type to search'}
-                >
-                  {filteredCountries.map(option => (
-                    <Option key={option.key} value={option.text}>
-                      {option.text}
-                    </Option>
-                  ))}
-                </Combobox>
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>{t('membership.yearsInUS')}</label>
-                <Input
-                  type="number"
-                  value={formData.yearsInUS}
-                  onChange={(e) => handleInputChange('yearsInUS', e.target.value)}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.occupation')}</label>
-                <Input
-                  value={formData.occupation}
-                  onChange={(e) => handleInputChange('occupation', e.target.value)}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.skills')}</label>
-                <Textarea
-                  placeholder={t('membership.skillsPlaceholder')}
-                  value={formData.skills}
-                  onChange={(e) => handleInputChange('skills', e.target.value)}
-                  rows={3}
-                />
-              </div>
-            </div>
-          </Card>
-
-          {/* Membership Type & Interests - Hidden */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.membershipDetails')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                {fees && <MembershipTypeChoice fees={fees} value={formData.membershipType} onChange={(key) => handleInputChange('membershipType', key)} />}
-                {!fees && !feesFailed && <Spinner size="small" label={t('membership.join.loading')} />}
-                {feesFailed && <div role="alert" className={styles.notice}>{t('membership.join.errors.unavailable')}</div>}
-              </div>
-              
-              {/* Group Membership Fields - Show when group option selected */}
-              {(formData.membershipType === 'group_small' || formData.membershipType === 'group_large') && (
-                <>
-                  <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                    <label className={styles.label}>
-                      {t('membership.organizationName') || 'Organization Name'} <span className={styles.required}>*</span>
-                    </label>
-                    <Input
-                      required
-                      value={formData.organization}
-                      onChange={(e) => handleInputChange('organization', e.target.value)}
-                      placeholder={t('membership.organizationPlaceholder') || 'Enter organization name'}
-                    />
+          {step === 0 && (
+            <div className={styles.stepBody}>
+              {fees && <MembershipTypeChoice compact show="choice" fees={fees} value={formData.membershipType} onChange={(key) => handleInputChange('membershipType', key)} />}
+              {!fees && !feesFailed && <Spinner size="small" label={t('membership.join.loading')} />}
+              {feesFailed && <div role="alert" className={styles.notice}>{t('membership.join.errors.unavailable')}</div>}
+              {isGroup && (
+                <div className={styles.formGrid}>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-org">{t('membership.organizationName')} {R}</label>
+                    <Input id="m-org" required value={formData.organization} onChange={(e) => handleInputChange('organization', e.target.value)} placeholder={t('membership.organizationPlaceholder')} />
                   </div>
-                  <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                    <label className={styles.label}>
-                      {t('membership.memberCount') || 'Number of Members'} <span className={styles.required}>*</span>
-                    </label>
-                    <Input
-                      type="number"
-                      required
-                      min="2"
-                      value={formData.groupMemberCount}
-                      onChange={(e) => handleInputChange('groupMemberCount', e.target.value)}
-                      placeholder={t('membership.memberCountPlaceholder') || 'Enter number of members'}
-                    />
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-count">{t('membership.memberCount')} {R}</label>
+                    <Input id="m-count" type="number" required min="2" value={formData.groupMemberCount} onChange={(e) => handleInputChange('groupMemberCount', e.target.value)} />
                   </div>
-                </>
+                </div>
               )}
-              
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.ministryInterests')}</label>
-                <div className={styles.checkboxGroup}>
-                  {ministryOptions.map((option) => (
-                    <Checkbox
-                      key={option.key}
-                      label={option.label}
-                      checked={formData.ministryInterests.includes(option.key)}
-                      onChange={(e, data) => handleCheckboxChange('ministryInterests', option.key, data.checked)}
-                    />
-                  ))}
-                </div>
-              </div>
             </div>
-          </Card>
+          )}
 
-          {/* Emergency Contact - Hidden */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.emergencyContact')}</Text>
+          {step === 1 && (
             <div className={styles.formGrid}>
               <div className={styles.formField}>
-                <label className={styles.label}>{t('membership.contactName')}</label>
-                <Input
-                  value={formData.emergencyName}
-                  onChange={(e) => handleInputChange('emergencyName', e.target.value)}
-                />
+                <label className={styles.label} htmlFor="m-first">{t('membership.firstName')} {R}</label>
+                <Input id="m-first" required autoComplete="given-name" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} />
               </div>
               <div className={styles.formField}>
-                <label className={styles.label}>{t('membership.relationship')}</label>
-                <Dropdown
-                  value={formData.emergencyRelationship}
-                  onOptionSelect={(e, data) => handleInputChange('emergencyRelationship', data.optionValue || '')}
-                >
-                  <Option value="">Select a relationship</Option>
-                  {relationshipOptions.map(option => (
-                    <Option key={option.key} value={option.key}>{option.label}</Option>
-                  ))}
-                </Dropdown>
+                <label className={styles.label} htmlFor="m-last">{t('membership.lastName')} {R}</label>
+                <Input id="m-last" required autoComplete="family-name" value={formData.lastName} onChange={(e) => handleInputChange('lastName', e.target.value)} />
               </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.emergencyPhone')}</label>
-                <Input
-                  type="tel"
-                  value={formData.emergencyPhone}
-                  onChange={(e) => handleInputChange('emergencyPhone', e.target.value)}
+              <div className={styles.formField}>
+                <label className={styles.label} htmlFor="m-email">{t('membership.email')} {R}</label>
+                <Input id="m-email" type="email" required autoComplete="email" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} />
+              </div>
+              <div className={styles.formField}>
+                <label className={styles.label} htmlFor="m-phone">{t('membership.phone')} {R}</label>
+                <Input id="m-phone" type="tel" required autoComplete="tel" value={formData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} />
+              </div>
+              <div className={`${styles.formField} ${styles.formFieldFull}`} id="membership-place">
+                <ParishPicker
+                  id="membership-parish"
+                  value={place}
+                  regions={outreach?.regions}
+                  showError={placeError}
+                  onChange={(next) => { setPlace(next); setPlaceError(false); setClosedRegion(''); }}
                 />
               </div>
             </div>
-          </Card>
+          )}
 
-          {/* Additional Information */}
-          <Card className={styles.formCard}>
-            <Text className={styles.sectionTitle}>{t('membership.additionalInfo')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.communicationPreferences')}</label>
-                <div className={styles.checkboxGroup}>
-                  {communicationOptions.map((option) => (
-                    <Checkbox
-                      key={option.key}
-                      label={option.label}
-                      checked={formData.communicationPreferences.includes(option.key)}
-                      onChange={(e, data) => handleCheckboxChange('communicationPreferences', option.key, data.checked)}
-                    />
-                  ))}
+          {step === 2 && (
+            <div className={styles.stepBody}>
+              <MembershipTypeChoice show="summary" fees={fees} value={formData.membershipType} onChange={() => {}} />
+              <MoreSection label={t('forms.membership.more')}>
+                <div className={styles.formGrid}>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-dob">{t('membership.dateOfBirth')}</label>
+                    <Input id="m-dob" type="date" value={formData.dateOfBirth} onChange={(e) => handleInputChange('dateOfBirth', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-community">{t('membership.community')}</label>
+                    <Input id="m-community" value={formData.community} onChange={(e) => handleInputChange('community', e.target.value)} />
+                  </div>
+                  <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                    <label className={styles.label} htmlFor="m-street">{t('membership.streetAddress')}</label>
+                    <Input id="m-street" autoComplete="street-address" value={formData.street} onChange={(e) => handleInputChange('street', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-city">{t('membership.city')}</label>
+                    <Input id="m-city" autoComplete="address-level2" value={formData.city} onChange={(e) => handleInputChange('city', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-state">{t('membership.state')}</label>
+                    <Input id="m-state" autoComplete="address-level1" value={formData.state} onChange={(e) => handleInputChange('state', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-zip">{t('membership.zipCode')}</label>
+                    <Input id="m-zip" autoComplete="postal-code" value={formData.zipCode} onChange={(e) => handleInputChange('zipCode', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-country">{t('membership.country')}</label>
+                    <Input id="m-country" autoComplete="country-name" value={formData.country} onChange={(e) => handleInputChange('country', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-origin">{t('membership.countryOfOrigin')}</label>
+                    <Combobox
+                      id="m-origin"
+                      value={formData.countryOfOrigin}
+                      input={{ onChange: (e) => setCountrySearch(e.target.value), value: countrySearch }}
+                      onOptionSelect={(e, data) => {
+                        if (data.optionValue) {
+                          handleInputChange('countryOfOrigin', data.optionValue);
+                          setCountrySearch(data.optionValue);
+                        }
+                      }}
+                      disabled={loadingCountries}
+                    >
+                      {filteredCountries.map((option) => <Option key={option.key} value={option.text}>{option.text}</Option>)}
+                    </Combobox>
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-years">{t('membership.yearsInUS')}</label>
+                    <Input id="m-years" type="number" value={formData.yearsInUS} onChange={(e) => handleInputChange('yearsInUS', e.target.value)} />
+                  </div>
+                  <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                    <label className={styles.label} htmlFor="m-occupation">{t('membership.occupation')}</label>
+                    <Input id="m-occupation" value={formData.occupation} onChange={(e) => handleInputChange('occupation', e.target.value)} />
+                  </div>
+                  <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                    <label className={styles.label} htmlFor="m-skills">{t('membership.skills')}</label>
+                    <Textarea id="m-skills" placeholder={t('membership.skillsPlaceholder')} value={formData.skills} onChange={(e) => handleInputChange('skills', e.target.value)} rows={2} />
+                  </div>
                 </div>
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.hearAbout')}</label>
-                <Dropdown
-                  value={formData.hearAbout}
-                  onOptionSelect={(e, data) => handleInputChange('hearAbout', data.optionValue || '')}
-                >
-                  <Option value="">Select an option</Option>
-                  {hearAboutOptions.map(option => (
-                    <Option key={option.key} value={option.key}>{option.label}</Option>
-                  ))}
-                </Dropdown>
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('membership.whyJoin')}</label>
-                <Textarea
-                  placeholder={t('membership.whyJoinPlaceholder')}
-                  value={formData.whyJoin}
-                  onChange={(e) => handleInputChange('whyJoin', e.target.value)}
-                  rows={4}
+                <ChipGroup
+                  legend={t('membership.ministryInterests')}
+                  options={ministryOptions}
+                  selected={formData.ministryInterests}
+                  onChange={(key, on) => handleCheckboxChange('ministryInterests', key, on)}
                 />
-              </div>
+                <div className={styles.formGrid}>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-ename">{t('membership.contactName')}</label>
+                    <Input id="m-ename" value={formData.emergencyName} onChange={(e) => handleInputChange('emergencyName', e.target.value)} />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.label} htmlFor="m-rel">{t('membership.relationship')}</label>
+                    <Dropdown
+                      id="m-rel"
+                      value={relationshipOptions.find((o) => o.key === formData.emergencyRelationship)?.label || ''}
+                      selectedOptions={formData.emergencyRelationship ? [formData.emergencyRelationship] : []}
+                      onOptionSelect={(e, data) => handleInputChange('emergencyRelationship', data.optionValue || '')}
+                    >
+                      {relationshipOptions.map((option) => <Option key={option.key} value={option.key}>{option.label}</Option>)}
+                    </Dropdown>
+                  </div>
+                  <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                    <label className={styles.label} htmlFor="m-ephone">{t('membership.emergencyPhone')}</label>
+                    <Input id="m-ephone" type="tel" value={formData.emergencyPhone} onChange={(e) => handleInputChange('emergencyPhone', e.target.value)} />
+                  </div>
+                </div>
+                <ChipGroup
+                  legend={t('membership.communicationPreferences')}
+                  options={communicationOptions}
+                  selected={formData.communicationPreferences}
+                  onChange={(key, on) => handleCheckboxChange('communicationPreferences', key, on)}
+                />
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="m-hear">{t('membership.hearAbout')}</label>
+                  <Dropdown
+                    id="m-hear"
+                    value={hearAboutOptions.find((o) => o.key === formData.hearAbout)?.label || ''}
+                    selectedOptions={formData.hearAbout ? [formData.hearAbout] : []}
+                    onOptionSelect={(e, data) => handleInputChange('hearAbout', data.optionValue || '')}
+                  >
+                    {hearAboutOptions.map((option) => <Option key={option.key} value={option.key}>{option.label}</Option>)}
+                  </Dropdown>
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="m-why">{t('membership.whyJoin')}</label>
+                  <Textarea id="m-why" placeholder={t('membership.whyJoinPlaceholder')} value={formData.whyJoin} onChange={(e) => handleInputChange('whyJoin', e.target.value)} rows={3} />
+                </div>
+              </MoreSection>
+              {!notOpen && <ShareWithLeader checked={shareWithLeader} onChange={setShareWithLeader} />}
             </div>
-          </Card>
+          )}
 
-          <Button
-            appearance="primary"
-            size="large"
-            type="submit"
-            className={styles.submitButton}
-            disabled={isSubmitting || !chosenType}
-          >
-            {isSubmitting ? (
-              <>
-                <Spinner size="tiny" style={{ marginRight: '8px' }} />
-                {t('membership.join.opening')}
-              </>
-            ) : (
-              chosenType ? t('membership.join.payButton', { amount: formatMoney(chosenType.todayCents, lang) }) : t('membership.submitButton')
-            )}
-          </Button>
-          <Text className={styles.payNote}>{t('membership.join.payNote')}</Text>
-          {fees?.testMode && (
-            <div className={styles.testNotice} role="note">
-              <b>{t('membership.join.testNotice.title')}</b> {t('membership.join.testNotice.text')}
+          {notOpen && step > 0 ? (
+            <div className={styles.stepBody} style={{ marginTop: '18px' }}>
+              {/* Back stays: the parish (so the region) can be changed on "About you". */}
+              <div><KitButton type="button" variant="secondary" onClick={() => setStep(1)}>{t('forms.back')}</KitButton></div>
+              <NotifyPanel
+                program="membership"
+                region={notOpen === 'none' ? '' : notOpen}
+                diocese={diocese?.name}
+                state={parishState}
+                email={formData.email}
+                language={lang}
+                focusOnShow={Boolean(closedRegion)}
+              />
             </div>
+          ) : (
+            <>
+              <StepNav step={step} onBack={() => setStep((n) => Math.max(0, n - 1))}>
+                <KitButton type="submit" variant="primary" disabled={isSubmitting || !chosenType}>
+                  {step < 2 && t('forms.continue')}
+                  {step === 2 && (isSubmitting
+                    ? t('membership.join.opening')
+                    : t('membership.join.payButton', { amount: formatMoney(chosenType.todayCents, lang) }))}
+                </KitButton>
+              </StepNav>
+              {step === 2 && <Text className={styles.payNote}>{t('membership.join.payNote')}</Text>}
+              {step === 2 && fees?.testMode && (
+                <div className={styles.testNotice} role="note">
+                  <b>{t('membership.join.testNotice.title')}</b> {t('membership.join.testNotice.text')}
+                </div>
+              )}
+            </>
           )}
 
           {error && (
-            <div role="alert" style={{
-              marginTop: '24px',
-              padding: '16px',
-              backgroundColor: '#fde7e9',
-              borderRadius: '8px',
-              color: '#d13438',
-              textAlign: 'center',
-            }}>
-              <Text style={{ fontWeight: '600' }}>{t('membership.errorLabel')}</Text>
-              <Text>{error}</Text>
+            <div role="alert" className={styles.formError}>
+              <Text style={{ fontWeight: '600' }}>{t('membership.errorLabel')}</Text> <Text>{error}</Text>
             </div>
           )}
         </form>
+      </FormBand>
+
+      <div className={styles.container} style={{ marginTop: 'var(--section-y-md, 64px)' }}>
+        <MembershipCanDo formId="membership-form" fees={fees} />
+        <MembershipPlans formId="membership-form" fees={fees} onChoose={chooseType} />
       </div>
     </PageWrapper>
-    );
-  }
+  );
+}
 
 export default MembershipPage;

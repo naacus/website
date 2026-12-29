@@ -11,6 +11,7 @@
  *   node scripts/provision-sharepoint.js --site … --newsletter   (the 3 newsletter lists instead)
  *   node scripts/provision-sharepoint.js --site … --membership   (the 5 membership and volunteer lists)
  *   node scripts/provision-sharepoint.js --site … --website      (Speakers, Questions and answers, ShowRegisterButton)
+ *   node scripts/provision-sharepoint.js --site … --outreach     (the 6 outreach-by-region lists, on the website content site)
  *
  * It signs in as the website's app registration, from three environment variables that the
  * admin sets in their own terminal (never in a file, never in chat):
@@ -26,6 +27,7 @@
 const { LISTS, graphColumn } = require('../src/store/schema');
 const { NEWSLETTER_LISTS } = require('../src/newsletter/schema');
 const { MEMBERSHIP_LISTS } = require('../src/members/schema');
+const { OUTREACH_LISTS } = require('../src/outreach/schema');
 
 const WEBSITE_KEYS = ['speakers', 'faq'];
 const REGISTRATION_LISTS = LISTS.filter((list) => !WEBSITE_KEYS.includes(list.key));
@@ -168,6 +170,7 @@ async function main() {
   if (args.includes('--newsletter')) lists = NEWSLETTER_LISTS;
   if (args.includes('--membership')) lists = MEMBERSHIP_LISTS;
   if (args.includes('--website')) lists = WEBSITE_LISTS;
+  if (args.includes('--outreach')) lists = OUTREACH_LISTS;
   if (!siteUrl) {
     console.error('Usage: node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site> [--dry-run]');
     process.exit(2);

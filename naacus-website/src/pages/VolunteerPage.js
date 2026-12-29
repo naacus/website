@@ -5,19 +5,25 @@ import {
   shorthands,
   tokens,
   Text,
-  Button,
   Input,
   Dropdown,
   Option,
   Checkbox,
   Textarea,
-  Spinner,
 } from '@fluentui/react-components';
 import PageWrapper from '../components/PageWrapper';
 import { applyToVolunteer } from '../services/membershipApi';
 import { Button as KitButton } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
+import ParishPicker, { EMPTY_PLACE } from '../components/outreach/ParishPicker';
+import {
+  FormBand, StepHeader, StepNav, ChipGroup, MoreSection,
+} from '../components/forms/StepForm';
+import {
+  NotifyPanel, ShareWithLeader, useOutreach, programStateFor,
+} from '../components/outreach/OutreachParts';
+import { regionFor, stateFor } from '../services/outreach';
 
 const useStyles = makeStyles({
   wrapper: {
@@ -47,8 +53,8 @@ const useStyles = makeStyles({
   steps: { listStyleType: 'none', ...shorthands.margin('0'), ...shorthands.padding('0'), display: 'flex', flexDirection: 'column', ...shorthands.gap('16px') },
   step: { display: 'flex', ...shorthands.gap('12px'), alignItems: 'flex-start' },
   stepNum: { flexShrink: 0, width: '28px', height: '28px', ...shorthands.borderRadius('50%'), backgroundColor: 'var(--sun-300)', color: 'var(--blue-950)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: '13px' },
-  stepTitle: { display: 'block', fontSize: '14.5px', fontWeight: 700, color: '#ffffff' },
-  stepText: { display: 'block', fontSize: '13.5px', lineHeight: 1.5, color: 'var(--blue-100)' },
+  stepTitle: { display: 'block', fontSize: '15.5px', fontWeight: 700, color: 'var(--blue-950)' },
+  stepText: { display: 'block', fontSize: '15px', lineHeight: 1.5, color: 'var(--ink-body)' },
   formShell: {
     backgroundColor: '#ffffff',
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
@@ -92,9 +98,8 @@ const useStyles = makeStyles({
   },
   formGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, 1fr)',
-    ...shorthands.gap('20px'),
-    marginBottom: '24px',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    ...shorthands.gap('16px'),
     '@media (max-width: 768px)': {
       gridTemplateColumns: '1fr',
     },
@@ -186,14 +191,30 @@ const useStyles = makeStyles({
   },
 });
 
+const useOutreachStyles = makeStyles({
+  consentRow: { marginBottom: '20px' },
+  stepBody: { display: 'flex', flexDirection: 'column', ...shorthands.gap('20px') },
+  fieldError: { fontSize: '14px', color: '#C4262E' },
+  formError: {
+    marginTop: '18px', ...shorthands.padding('14px', '16px'), backgroundColor: '#fde7e9', ...shorthands.borderRadius('10px'), color: '#a4262c',
+  },
+});
+
 function VolunteerPage() {
   const { t, i18n } = useTranslation();
-  const styles = useStyles();
+  const styles = { ...useStyles(), ...useOutreachStyles() };
   const { trackForm, trackVolunteerCTA } = useAnalytics();
   const [submitted, setSubmitted] = useState(null);
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const outreach = useOutreach();
+  const [step, setStep] = useState(0);
+  const [chipErrors, setChipErrors] = useState({});
+  const [place, setPlace] = useState(EMPTY_PLACE);
+  const [placeError, setPlaceError] = useState(false);
+  const [shareWithLeader, setShareWithLeader] = useState(false);
+  const [closedRegion, setClosedRegion] = useState('');
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -282,8 +303,41 @@ function VolunteerPage() {
     }));
   };
 
+  // The parish sets the diocese, city and ZIP; the diocese sets the state and the region.
+  const { diocese } = place;
+  const state = stateFor(diocese, place.state);
+  const region = diocese ? regionFor(diocese, state, outreach?.regions) : '';
+  const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || state));
+  const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'volunteer', region) !== 'open' ? region || 'none' : '');
+
+  // Each step checks its own answers (the browser checks the required fields first).
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const outside = diocese?.kind === 'outside';
+    if (step === 0) {
+      if (!placeReady || !place.city.trim() || (!outside && !place.zip.trim())) {
+        setPlaceError(true);
+        document.getElementById('volunteer-place')?.scrollIntoView({ block: 'center' });
+        return;
+      }
+      setStep(1);
+      return;
+    }
+    if (step === 1) {
+      const errors = {
+        volunteerInterests: formData.volunteerInterests.length ? '' : t('forms.chooseOne'),
+        availability: formData.availability.length ? '' : t('forms.chooseOne'),
+        timePreference: formData.timePreference ? '' : t('forms.chooseOne'),
+      };
+      setChipErrors(errors);
+      if (Object.values(errors).some(Boolean)) return;
+      setStep(2);
+      return;
+    }
+    if (!formData.emergencyRelationship) {
+      setChipErrors({ emergencyRelationship: t('forms.chooseOne') });
+      return;
+    }
     // No personal details in analytics: only which interests were chosen.
     trackForm('VolunteerForm', 'form_submit', { interests: formData.volunteerInterests });
     trackVolunteerCTA('Volunteer Form Submitted', 'volunteer_form_submission');
@@ -292,6 +346,12 @@ function VolunteerPage() {
     try {
       const result = await applyToVolunteer({
         ...formData,
+        diocese: diocese.name,
+        state,
+        parishName: place.parishName,
+        city: place.city,
+        zipCode: diocese.kind === 'outside' ? '' : place.zip,
+        shareWithLeader,
         language: i18n.resolvedLanguage === 'fr' ? 'fr' : 'en',
         website: honeypot,
       });
@@ -300,8 +360,11 @@ function VolunteerPage() {
     } catch (err) {
       const messages = {
         missing_fields: t('volunteer.done.errors.missing'),
+        invalid_diocese: t('outreach.picker.error'),
+        choose_state: t('outreach.parish.error'),
         too_many_requests: t('membership.join.errors.busy'),
       };
+      if (err.code === 'not_open') { setClosedRegion(err.region || 'none'); return; }
       setError(messages[err.code] || t('membership.join.errors.unavailable'));
     } finally {
       setIsSubmitting(false);
@@ -332,20 +395,19 @@ function VolunteerPage() {
     );
   }
 
+  const R = <span className={styles.required}>{t('volunteer.required')}</span>;
+  const stepTitles = [t('forms.volunteer.step1'), t('forms.volunteer.step2'), t('forms.volunteer.step3')];
+  const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
+
   return (
-    <PageWrapper
-      hero={{
-        eyebrow: t('header.nav.volunteer'),
-        title: t('volunteer.title'),
-        lede: t('volunteer.subtitle'),
-        photo: NAACUS_2025_PHOTOS.volunteers.src,
-        photoAlt: t(NAACUS_2025_PHOTOS.volunteers.altKey),
-      }}
-    >
-      <div className={styles.container}>
-        <aside className={styles.side} aria-labelledby="volunteer-next">
-          <span className={styles.sideKicker}>{t('volunteer.revamp.kicker')}</span>
-          <h2 id="volunteer-next" className={`kit-label kit-serif ${styles.sideTitle}`}>{t('volunteer.revamp.nextTitle')}</h2>
+    <PageWrapper>
+      <FormBand
+        photo={NAACUS_2025_PHOTOS.volunteers}
+        eyebrow={t('header.nav.volunteer')}
+        title={t('volunteer.title')}
+        lede={t('volunteer.subtitle')}
+        phoneLede={t('volunteer.revamp.step1Title')}
+        intro={(
           <ol className={styles.steps}>
             {[1, 2, 3].map((n) => (
               <li key={n} className={styles.step}>
@@ -357,318 +419,188 @@ function VolunteerPage() {
               </li>
             ))}
           </ol>
-        </aside>
-
-        <form onSubmit={handleSubmit} className={styles.formShell}>
+        )}
+      >
+        <form onSubmit={handleSubmit} aria-labelledby="volunteer-step-title" noValidate={false}>
           {/* Left empty by people; robots fill it in. */}
           <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', overflow: 'hidden' }}>
             <label htmlFor="volunteer-website">Website</label>
             <input id="volunteer-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
           </div>
-          {/* Personal Information */}
-          <section className={styles.formCard}>
-            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.personalInfo')}</Text>
+          <StepHeader step={step} total={3} title={stepTitles[step]} id="volunteer-step-title" />
+
+          {step === 0 && (
             <div className={styles.formGrid}>
               <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.firstName')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.firstName}
-                  onChange={(e) => handleInputChange('firstName', e.target.value)}
-                />
+                <label className={styles.label} htmlFor="v-first">{t('volunteer.firstName')} {R}</label>
+                <Input id="v-first" required autoComplete="given-name" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} />
               </div>
               <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.lastName')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.lastName}
-                  onChange={(e) => handleInputChange('lastName', e.target.value)}
-                />
+                <label className={styles.label} htmlFor="v-last">{t('volunteer.lastName')} {R}</label>
+                <Input id="v-last" required autoComplete="family-name" value={formData.lastName} onChange={(e) => handleInputChange('lastName', e.target.value)} />
               </div>
               <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.email')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => handleInputChange('email', e.target.value)}
-                />
+                <label className={styles.label} htmlFor="v-email">{t('volunteer.email')} {R}</label>
+                <Input id="v-email" type="email" required autoComplete="email" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} />
               </div>
               <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.phone')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  type="tel"
-                  required
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange('phone', e.target.value)}
-                />
+                <label className={styles.label} htmlFor="v-phone">{t('volunteer.phone')} {R}</label>
+                <Input id="v-phone" type="tel" required autoComplete="tel" value={formData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} />
               </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.city')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.city}
-                  onChange={(e) => handleInputChange('city', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.state')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.state}
-                  onChange={(e) => handleInputChange('state', e.target.value)}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('volunteer.zipCode')}</label>
-                <Input
-                  value={formData.zipCode}
-                  onChange={(e) => handleInputChange('zipCode', e.target.value)}
+              <div className={`${styles.formField} ${styles.formFieldFull}`} id="volunteer-place">
+                <ParishPicker
+                  id="volunteer-parish"
+                  value={place}
+                  regions={outreach?.regions}
+                  showError={placeError}
+                  onChange={(next) => { setPlace(next); setPlaceError(false); setClosedRegion(''); }}
                 />
               </div>
             </div>
-          </section>
+          )}
 
-          {/* Skills & Background */}
-          <section className={styles.formCard}>
-            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.skillsExperience')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('volunteer.languagesSpoken')}</label>
-                <Input
-                  placeholder={t('volunteer.languagesPlaceholder')}
-                  value={formData.languagesSpoken}
-                  onChange={(e) => handleInputChange('languagesSpoken', e.target.value)}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('volunteer.professionalSkills')}</label>
-                <Textarea
-                  placeholder={t('volunteer.professionalSkillsPlaceholder')}
-                  value={formData.skills}
-                  onChange={(e) => handleInputChange('skills', e.target.value)}
-                  rows={3}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('volunteer.previousExperience')}</label>
-                <Textarea
-                  placeholder={t('volunteer.previousExperiencePlaceholder')}
-                  value={formData.previousExperience}
-                  onChange={(e) => handleInputChange('previousExperience', e.target.value)}
-                  rows={3}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('volunteer.specialSkills')}</label>
-                <Textarea
-                  placeholder={t('volunteer.specialSkillsPlaceholder')}
-                  value={formData.specialSkills}
-                  onChange={(e) => handleInputChange('specialSkills', e.target.value)}
-                  rows={3}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Volunteer Interests */}
-          <section className={styles.formCard}>
-            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.volunteerInterests')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>
-                  {t('volunteer.areasOfInterest')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <div className={styles.checkboxGroup}>
-                  {volunteerInterestOptions.map((option) => (
-                    <Checkbox
-                      key={option.key}
-                      label={option.label}
-                      checked={formData.volunteerInterests.includes(option.key)}
-                      onChange={(e, data) => handleCheckboxChange('volunteerInterests', option.key, data.checked)}
-                    />
-                  ))}
+          {step === 1 && (
+            <div className={styles.stepBody}>
+              <ChipGroup
+                legend={t('volunteer.areasOfInterest')}
+                required
+                options={volunteerInterestOptions}
+                selected={formData.volunteerInterests}
+                onChange={(key, on) => { handleCheckboxChange('volunteerInterests', key, on); setChipErrors((x) => ({ ...x, volunteerInterests: '' })); }}
+                error={chipErrors.volunteerInterests}
+              />
+              <ChipGroup
+                legend={t('volunteer.daysAvailable')}
+                required
+                options={availabilityOptions}
+                selected={formData.availability}
+                onChange={(key, on) => { handleCheckboxChange('availability', key, on); setChipErrors((x) => ({ ...x, availability: '' })); }}
+                error={chipErrors.availability}
+              />
+              <div className={styles.formGrid}>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-time">{t('volunteer.timePreference')} {R}</label>
+                  <Dropdown
+                    id="v-time"
+                    value={timeLabels[formData.timePreference] || ''}
+                    selectedOptions={formData.timePreference ? [formData.timePreference] : []}
+                    onOptionSelect={(e, data) => { handleInputChange('timePreference', data.optionValue); setChipErrors((x) => ({ ...x, timePreference: '' })); }}
+                    placeholder={t('volunteer.timePlaceholder')}
+                  >
+                    <Option value="morning">{t('volunteer.timeMorning')}</Option>
+                    <Option value="afternoon">{t('volunteer.timeAfternoon')}</Option>
+                    <Option value="evening">{t('volunteer.timeEvening')}</Option>
+                    <Option value="flexible">{t('volunteer.timeFlexible')}</Option>
+                  </Dropdown>
+                  {chipErrors.timePreference && <span className={styles.fieldError} role="alert">{chipErrors.timePreference}</span>}
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-hours">{t('volunteer.hoursPerMonth')} {R}</label>
+                  <Dropdown
+                    id="v-hours"
+                    value={hoursLabels[formData.hoursPerMonth] || ''}
+                    selectedOptions={formData.hoursPerMonth ? [formData.hoursPerMonth] : []}
+                    onOptionSelect={(e, data) => handleInputChange('hoursPerMonth', data.optionValue)}
+                  >
+                    <Option value="1-5">{t('volunteer.hours1to5')}</Option>
+                    <Option value="6-10">{t('volunteer.hours6to10')}</Option>
+                    <Option value="11-20">{t('volunteer.hours11to20')}</Option>
+                    <Option value="20+">{t('volunteer.hours20plus')}</Option>
+                  </Dropdown>
                 </div>
               </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>{t('volunteer.preferredRole')}</label>
-                <Textarea
-                  placeholder={t('volunteer.preferredRolePlaceholder')}
-                  value={formData.preferredRole}
-                  onChange={(e) => handleInputChange('preferredRole', e.target.value)}
-                  rows={3}
-                />
-              </div>
             </div>
-          </section>
+          )}
 
-          {/* Availability */}
-          <section className={styles.formCard}>
-            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.availability')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>
-                  {t('volunteer.daysAvailable')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <div className={styles.checkboxGroup}>
-                  {availabilityOptions.map((option) => (
-                    <Checkbox
-                      key={option.key}
-                      label={option.label}
-                      checked={formData.availability.includes(option.key)}
-                      onChange={(e, data) => handleCheckboxChange('availability', option.key, data.checked)}
-                    />
-                  ))}
+          {step === 2 && (
+            <div className={styles.stepBody}>
+              <div className={styles.formField}>
+                <label className={styles.label} htmlFor="v-why">{t('volunteer.whyVolunteer')} {R}</label>
+                <Textarea id="v-why" required placeholder={t('volunteer.whyVolunteerPlaceholder')} value={formData.whyVolunteer} onChange={(e) => handleInputChange('whyVolunteer', e.target.value)} rows={3} />
+              </div>
+              <div className={styles.formGrid}>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-ename">{t('volunteer.emergencyContactName')} {R}</label>
+                  <Input id="v-ename" required value={formData.emergencyName} onChange={(e) => handleInputChange('emergencyName', e.target.value)} />
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-rel">{t('volunteer.relationship')} {R}</label>
+                  <Dropdown
+                    id="v-rel"
+                    value={relationshipOptions.find((option) => option.key === formData.emergencyRelationship)?.label || ''}
+                    selectedOptions={formData.emergencyRelationship ? [formData.emergencyRelationship] : []}
+                    onOptionSelect={(e, data) => { handleInputChange('emergencyRelationship', data.optionValue || ''); setChipErrors((x) => ({ ...x, emergencyRelationship: '' })); }}
+                  >
+                    {relationshipOptions.map((option) => <Option key={option.key} value={option.key}>{option.label}</Option>)}
+                  </Dropdown>
+                  {chipErrors.emergencyRelationship && <span className={styles.fieldError} role="alert">{chipErrors.emergencyRelationship}</span>}
+                </div>
+                <div className={`${styles.formField} ${styles.formFieldFull}`}>
+                  <label className={styles.label} htmlFor="v-ephone">{t('volunteer.emergencyPhone')} {R}</label>
+                  <Input id="v-ephone" type="tel" required value={formData.emergencyPhone} onChange={(e) => handleInputChange('emergencyPhone', e.target.value)} />
                 </div>
               </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.timePreference')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Dropdown
-                  value={timeLabels[formData.timePreference] || ''}
-                  selectedOptions={formData.timePreference ? [formData.timePreference] : []}
-                  onOptionSelect={(e, data) => handleInputChange('timePreference', data.optionValue)}
-                  placeholder={t('volunteer.timePlaceholder')}
-                >
-                  <Option value="morning">{t('volunteer.timeMorning')}</Option>
-                  <Option value="afternoon">{t('volunteer.timeAfternoon')}</Option>
-                  <Option value="evening">{t('volunteer.timeEvening')}</Option>
-                  <Option value="flexible">{t('volunteer.timeFlexible')}</Option>
-                </Dropdown>
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.hoursPerMonth')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Dropdown
-                  value={hoursLabels[formData.hoursPerMonth] || ''}
-                  selectedOptions={formData.hoursPerMonth ? [formData.hoursPerMonth] : []}
-                  onOptionSelect={(e, data) => handleInputChange('hoursPerMonth', data.optionValue)}
-                >
-                  <Option value="1-5">{t('volunteer.hours1to5')}</Option>
-                  <Option value="6-10">{t('volunteer.hours6to10')}</Option>
-                  <Option value="11-20">{t('volunteer.hours11to20')}</Option>
-                  <Option value="20+">{t('volunteer.hours20plus')}</Option>
-                </Dropdown>
-              </div>
+              <Checkbox
+                label={t('volunteer.backgroundCheckConsent')}
+                checked={formData.backgroundCheckConsent}
+                onChange={(e, data) => handleInputChange('backgroundCheckConsent', data.checked)}
+              />
+              <MoreSection label={t('forms.volunteer.more')}>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-lang">{t('volunteer.languagesSpoken')}</label>
+                  <Input id="v-lang" placeholder={t('volunteer.languagesPlaceholder')} value={formData.languagesSpoken} onChange={(e) => handleInputChange('languagesSpoken', e.target.value)} />
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-skills">{t('volunteer.professionalSkills')}</label>
+                  <Textarea id="v-skills" placeholder={t('volunteer.professionalSkillsPlaceholder')} value={formData.skills} onChange={(e) => handleInputChange('skills', e.target.value)} rows={2} />
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-exp">{t('volunteer.previousExperience')}</label>
+                  <Textarea id="v-exp" placeholder={t('volunteer.previousExperiencePlaceholder')} value={formData.previousExperience} onChange={(e) => handleInputChange('previousExperience', e.target.value)} rows={2} />
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-special">{t('volunteer.specialSkills')}</label>
+                  <Textarea id="v-special" placeholder={t('volunteer.specialSkillsPlaceholder')} value={formData.specialSkills} onChange={(e) => handleInputChange('specialSkills', e.target.value)} rows={2} />
+                </div>
+                <div className={styles.formField}>
+                  <label className={styles.label} htmlFor="v-role">{t('volunteer.preferredRole')}</label>
+                  <Textarea id="v-role" placeholder={t('volunteer.preferredRolePlaceholder')} value={formData.preferredRole} onChange={(e) => handleInputChange('preferredRole', e.target.value)} rows={2} />
+                </div>
+              </MoreSection>
+              {!notOpen && <ShareWithLeader checked={shareWithLeader} onChange={setShareWithLeader} />}
             </div>
-          </section>
+          )}
 
-          {/* Emergency Contact & Consent */}
-          <section className={styles.formCard}>
-            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.emergencyConsent')}</Text>
-            <div className={styles.formGrid}>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.emergencyContactName')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  required
-                  value={formData.emergencyName}
-                  onChange={(e) => handleInputChange('emergencyName', e.target.value)}
-                />
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.relationship')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Dropdown
-                  required
-                  value={relationshipOptions.find((option) => option.key === formData.emergencyRelationship)?.label || ''}
-                  selectedOptions={formData.emergencyRelationship ? [formData.emergencyRelationship] : []}
-                  onOptionSelect={(e, data) => handleInputChange('emergencyRelationship', data.optionValue || '')}
-                >
-                  <Option value="">Select a relationship</Option>
-                  {relationshipOptions.map(option => (
-                    <Option key={option.key} value={option.key}>{option.label}</Option>
-                  ))}
-                </Dropdown>
-              </div>
-              <div className={styles.formField}>
-                <label className={styles.label}>
-                  {t('volunteer.emergencyPhone')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Input
-                  type="tel"
-                  required
-                  value={formData.emergencyPhone}
-                  onChange={(e) => handleInputChange('emergencyPhone', e.target.value)}
-                />
-              </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <Checkbox
-                  label={t('volunteer.backgroundCheckConsent')}
-                  checked={formData.backgroundCheckConsent}
-                  onChange={(e, data) => handleInputChange('backgroundCheckConsent', data.checked)}
-                />
-              </div>
+          {notOpen ? (
+            <div className={styles.stepBody} style={{ marginTop: '18px' }}>
+              {/* Back stays: the parish (so the region) can be changed on "About you". */}
+              {step > 0 && <div><KitButton type="button" variant="secondary" onClick={() => setStep(0)}>{t('forms.back')}</KitButton></div>}
+              <NotifyPanel
+                program="volunteer"
+                region={notOpen === 'none' ? '' : notOpen}
+                diocese={diocese?.name}
+                state={state}
+                email={formData.email}
+                language={lang}
+                focusOnShow={Boolean(closedRegion)}
+              />
             </div>
-          </section>
-
-          {/* Why Volunteer */}
-          <section className={styles.formCard}>
-            <Text as="h2" className={`kit-label kit-serif ${styles.sectionTitle}`}>{t('volunteer.tellUsMore')}</Text>
-            <div className={styles.formGrid}>
-              <div className={`${styles.formField} ${styles.formFieldFull}`}>
-                <label className={styles.label}>
-                  {t('volunteer.whyVolunteer')} <span className={styles.required}>{t('volunteer.required')}</span>
-                </label>
-                <Textarea
-                  required
-                  placeholder={t('volunteer.whyVolunteerPlaceholder')}
-                  value={formData.whyVolunteer}
-                  onChange={(e) => handleInputChange('whyVolunteer', e.target.value)}
-                  rows={4}
-                />
-              </div>
-            </div>
-          </section>
-
-          <Button
-            appearance="primary"
-            size="large"
-            type="submit"
-            className={styles.submitButton}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <>
-                <Spinner size="tiny" style={{ marginRight: '8px' }} />
-                {t('volunteer.submitting')}
-              </>
-            ) : (
-              t('volunteer.submitButton')
-            )}
-          </Button>
+          ) : (
+            <StepNav step={step} onBack={() => setStep((n) => Math.max(0, n - 1))}>
+              <KitButton type="submit" variant="primary" disabled={isSubmitting}>
+                {step < 2 && t('forms.continue')}
+                {step === 2 && (isSubmitting ? t('volunteer.submitting') : t('volunteer.submitButton'))}
+              </KitButton>
+            </StepNav>
+          )}
 
           {error && (
-            <div role="alert" style={{
-              marginTop: '24px',
-              padding: '16px',
-              backgroundColor: '#fde7e9',
-              borderRadius: '8px',
-              color: '#d13438',
-              textAlign: 'center',
-            }}>
-              <Text style={{ fontWeight: '600' }}>{t('volunteer.errorLabel')}</Text>
-              <Text>{error}</Text>
+            <div role="alert" className={styles.formError}>
+              <Text style={{ fontWeight: '600' }}>{t('volunteer.errorLabel')}</Text> <Text>{error}</Text>
             </div>
           )}
         </form>
-      </div>
+      </FormBand>
     </PageWrapper>
   );
 }

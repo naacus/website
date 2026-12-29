@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, Field } from '../ui';
 import { colors } from '../../config/theme';
+import { OUTSIDE_US } from '../../services/outreach';
 import { subscribe, saveProfile } from '../../services/newsletterApi';
 import { attributionForSignup } from '../../services/attribution';
 import { trackFormError, trackFormStart, trackGetUpdatesClick, trackSignup } from '../../services/conferenceAnalytics';
@@ -206,8 +207,13 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
   }, [phase]);
   // The state comes from the diocese. Asked only when the diocese spans two states (a choice of
   // those two), or has none (eparchies, the military, the Ordinariate) or was typed in (all states).
-  const picked = profile.diocese.trim() ? dioceses.find((d) => sameName(d.name, profile.diocese)) : null;
-  const stateChoices = !profile.diocese.trim() || picked?.states.length === 1
+  // Only a diocese from the official list (or "Outside the United States") can be sent.
+  const outsideLabel = t('outreach.picker.outside');
+  const picked = !profile.diocese.trim() ? null
+    : sameName(profile.diocese, outsideLabel) || sameName(profile.diocese, OUTSIDE_US) ? { name: OUTSIDE_US, states: [], kind: 'outside' }
+      : dioceses.find((d) => sameName(d.name, profile.diocese)) || null;
+  const [dioceseError, setDioceseError] = useState(false);
+  const stateChoices = !picked || picked.kind === 'outside' || picked.states.length === 1
     ? null
     : US_STATES.filter(([code]) => !picked?.states.length || picked.states.includes(code));
   // A state kept from an earlier diocese is sent only if it is still one of the choices.
@@ -302,13 +308,19 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
     event.preventDefault();
     if (phase === 'profileSending') return;
     setProfileError('');
+    if (profile.diocese.trim() && !picked) {
+      setDioceseError(true);
+      document.getElementById(`${uid}-diocese`)?.focus();
+      return;
+    }
     setPhase('profileSending');
-    const diocese = picked ? picked.name : profile.diocese.trim();
+    const diocese = picked ? picked.name : '';
     const result = await saveProfile({ profileKey, ...profile, diocese, state: stateToSave, website: honeypot.current?.value || '' });
     // Closed (Skip, ×, Esc) while saving: the answer no longer changes anything on screen.
     if (closedRef.current) return;
     if (result.ok) { finish(); return; }
     setPhase('saved');
+    if (result.status === 400) { setDioceseError(true); return; }
     setProfileError(t(result.status === 429 ? 'conferenceUpdates.errorBusy' : 'conferenceUpdates.errorProfile'));
   };
 
@@ -356,13 +368,16 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
                 <Field label={t('conferenceUpdates.lastName')} autoComplete="family-name" maxLength={80} value={profile.lastName} onChange={set('lastName')} />
                 <div className={styles.span}>
                   <Field
+                    id={`${uid}-diocese`}
                     label={t('conferenceUpdates.diocese')}
                     hint={t('conferenceUpdates.dioceseHint')}
+                    error={dioceseError ? t('outreach.picker.error') : undefined}
                     list={`${uid}-dioceses`}
                     autoComplete="off"
                     maxLength={160}
                     value={profile.diocese}
-                    onChange={set('diocese')}
+                    onChange={(e) => { setDioceseError(false); set('diocese')(e); }}
+                    onBlur={() => { if (profile.diocese.trim() && !picked) setDioceseError(true); }}
                   />
                   <datalist id={`${uid}-dioceses`}>
                     {dioceses.map((d) => (
@@ -370,6 +385,7 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
                         {d.states.length ? d.states.map((c) => STATE_NAMES[c] || c).join(' · ') : t('conferenceUpdates.dioceseNational')}
                       </option>
                     ))}
+                    <option value={outsideLabel} />
                   </datalist>
                 </div>
                 {stateChoices && (

@@ -2270,6 +2270,70 @@
     "bitcoin": "Bitcoin/Crypto",
     "demoDisclaimer": "Demo only: please do not enter real payment information."
   },
+  "outreach": {
+    "picker": {
+      "label": "Your diocese",
+      "hint": "Start typing, e.g. Philadelphia",
+      "noMatch": "No diocese found. Try the city, e.g. “Chicago”.",
+      "outside": "Outside the United States",
+      "error": "Choose your diocese from the list.",
+      "region": "Region: {{region}}"
+    },
+    "regions": {
+      "Northeast": "Northeast",
+      "Midwest": "Midwest",
+      "South": "South",
+      "West": "West"
+    },
+    "stateCheck": {
+      "message": "{{diocese}} is in {{dioceseStates}}, and you chose {{state}}. Please check.",
+      "confirm": "That’s right",
+      "change": "Change"
+    },
+    "notify": {
+      "title": "Not open in your region yet",
+      "body": {
+        "volunteer": "Volunteer applications are not open in the {{region}} yet. Leave your email and we’ll write when they open.",
+        "membership": "Membership is not open in the {{region}} yet. Leave your email and we’ll write when it opens."
+      },
+      "opens": "Opens {{date}}.",
+      "button": "Notify me",
+      "done": "Thank you. We’ll email you when it opens."
+    },
+    "consent": "Share my name and contact details with my NAACUS diocesan leader so we can keep in touch. I can withdraw at any time.",
+    "parish": {
+      "label": "Your parish",
+      "search": "ZIP code or city near your parish",
+      "find": "Find parishes",
+      "choose": "Choose your parish",
+      "none": "No parish found near there. Try another ZIP code or city.",
+      "chosen": "{{parish}} · {{city}}, {{zip}}",
+      "change": "Change parish",
+      "notListed": "My parish is not in the list",
+      "name": "Parish name",
+      "city": "City",
+      "zip": "ZIP code",
+      "error": "Choose your parish."
+    }
+  },
+  "forms": {
+    "stepOf": "Step {{n}} of {{total}}",
+    "continue": "Continue",
+    "back": "Back",
+    "chooseOne": "Choose at least one.",
+    "volunteer": {
+      "step1": "About you",
+      "step2": "How you would like to help",
+      "step3": "Last details",
+      "more": "Add more (optional): skills, experience, languages"
+    },
+    "membership": {
+      "step1": "Choose your membership",
+      "step2": "About you",
+      "step3": "Review and pay",
+      "more": "Add more (optional): address, ministries, emergency contact"
+    }
+  },
   "ministries": {
     "title": "Fellowship & Ministries",
     "subtitle": "NAACUS calls its members to get actively involved in various activities, maximizing their gifts as a faith and worship community in the United States. Through fellowship, workshops, and programs, we welcome members to help form a vibrant and active church community.",

@@ -31,7 +31,7 @@ const PAGE_GROUPS = [
   },
   {
     fileName: 'membership-volunteer-giving.json',
-    sections: ['membership', 'volunteer', 'donation'],
+    sections: ['membership', 'volunteer', 'donation', 'outreach', 'forms'],
   },
   {
     fileName: 'resources-newsletters-support.json',

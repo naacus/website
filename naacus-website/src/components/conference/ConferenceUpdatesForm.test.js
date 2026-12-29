@@ -140,12 +140,15 @@ describe('Help us plan', () => {
     expect(saveProfile.mock.calls[0][0].state).toBe('PA');
   });
 
-  test('an eparchy or a typed-in name asks for any state', async () => {
+  test('an eparchy asks for any state; a name not on the list is refused and never sent', async () => {
     await openDialog();
     fireEvent.change(diocese(), { target: { value: 'Ukrainian Catholic Archeparchy of Philadelphia' } });
     expect(screen.getByRole('combobox', { name: en.conferenceUpdates.state }).options.length).toBeGreaterThan(50);
     fireEvent.change(diocese(), { target: { value: 'St. Mary Mission' } });
-    expect(screen.getByRole('combobox', { name: en.conferenceUpdates.state }).options.length).toBeGreaterThan(50);
+    expect(screen.queryByRole('combobox', { name: en.conferenceUpdates.state })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.conferenceUpdates.save }));
+    expect(await screen.findByText(en.outreach.picker.error)).toBeInTheDocument();
+    expect(saveProfile).not.toHaveBeenCalled();
   });
 
   test('Skip saves nothing and says thank you', async () => {

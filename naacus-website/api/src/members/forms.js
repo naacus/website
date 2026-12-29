@@ -84,6 +84,7 @@ function cleanVolunteer(body = {}) {
     city: line(body.city, 80),
     state: line(body.state, 40),
     zipCode: line(body.zipCode, 12),
+    parishName: line(body.parishName),
     languagesSpoken: line(body.languagesSpoken, 200),
     skills: text(body.skills, 2000),
     volunteerInterests: list(body.volunteerInterests).join('; '),
@@ -100,7 +101,9 @@ function cleanVolunteer(body = {}) {
     whyVolunteer: text(body.whyVolunteer, 2000),
     language: language(body.language),
   };
-  const required = ['firstName', 'lastName', 'email', 'phone', 'city', 'state', 'volunteerInterests', 'availability',
+  // The state comes from the diocese (outreach/core.js stateFor), set by the handler.
+  // The parish sets the city and ZIP (ZIP checked by the handler: none outside the U.S.).
+  const required = ['firstName', 'lastName', 'email', 'phone', 'parishName', 'city', 'volunteerInterests', 'availability',
     'timePreference', 'hoursPerMonth', 'emergencyName', 'emergencyRelationship', 'emergencyPhone', 'whyVolunteer'];
   return { record, missing: missingOf(record, required) };
 }

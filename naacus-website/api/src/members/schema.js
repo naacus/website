@@ -9,6 +9,7 @@ const VOLUNTEER_STATUSES = ['New', 'Contacted', 'Accepted', 'Not now'];
 const MEMBERSHIP_TYPES = ['Individual', 'Group 2 to 100', 'Group more than 100'];
 const PAYMENT_KINDS = ['Registration and first dues', 'Registration', 'Annual dues'];
 const LANGUAGES = ['en', 'fr'];
+const REGION_NAMES = ['Northeast', 'Midwest', 'South', 'West'];
 
 const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
 const note = (name, extra = {}) => ({ name, type: 'note', ...extra });
@@ -89,6 +90,9 @@ const MEMBERSHIP_LISTS = [
       { name: 'DuesLinkPending', type: 'boolean', description: 'A dues link email to resend (the hourly task tries again).' },
       { name: 'TestMode', type: 'boolean', displayName: 'Test' },
       note('Notes'),
+      // Outreach by region: written by the website after the row is saved (see outreach/).
+      { name: 'Region', type: 'choice', choices: [...REGION_NAMES, 'None'], indexed: true },
+      { name: 'ShareWithLeader', type: 'boolean', displayName: 'Share with diocesan leader' },
     ],
   },
   {
@@ -138,6 +142,11 @@ const MEMBERSHIP_LISTS = [
       t('AssignedTo', { displayName: 'Assigned to' }),
       { name: 'WelcomeSentOn', type: 'datetime', displayName: 'Welcome sent on' },
       note('Notes'),
+      t('Diocese'),
+      t('Parish'),
+      // Outreach by region: written by the website after the row is saved (see outreach/).
+      { name: 'Region', type: 'choice', choices: [...REGION_NAMES, 'None'], indexed: true },
+      { name: 'ShareWithLeader', type: 'boolean', displayName: 'Share with diocesan leader' },
     ],
   },
 ];

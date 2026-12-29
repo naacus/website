@@ -26,7 +26,9 @@ const CHECKOUT_MINUTES = 35;
  * prices it by today's date, saves it as pending (holding session seats and items) and opens a
  * Stripe Checkout session. The browser never sends an amount.
  */
-async function createOrder({ config, stripe, store, sendConfirmation, body, now = new Date(), log = () => {} }) {
+async function createOrder({
+  config, stripe, store, sendConfirmation, body, outreachStore = null, now = new Date(), log = () => {},
+}) {
   if (missingSettings(config).length) return { status: 503, body: { code: 'unavailable' } };
   // Free any places left behind by orders that never finished (at most every few minutes).
   // Required here, not at the top: sweep.js requires this file.
@@ -42,6 +44,11 @@ async function createOrder({ config, stripe, store, sendConfirmation, body, now 
   }
   const { state, window } = registrationWindow(event, now);
   if (state !== 'open') return { status: 409, body: { code: state === 'closed' ? 'closed' : 'not_open' } };
+  // The committee's outreach switch (Program availability) can also close registration everywhere.
+  // Required here, not at the top, like sweep.js.
+  if (!(await require('../outreach/handlers').openSomewhere({ store: outreachStore, program: 'registration', now, log }))) {
+    return { status: 409, body: { code: 'not_open' } };
+  }
 
   const passes = offeredPasses(event);
   const { errors, order } = validateOrder(body, { passes, dayPassDays: event.dayPassDays });

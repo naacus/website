@@ -40,6 +40,7 @@ const useStyles = makeStyles({
     ...shorthands.overflow('hidden'),
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
   },
+  summaryAlone: { marginTop: 0 },
   summaryHead: { backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.padding('16px', '20px') },
   summaryTitle: { fontFamily: 'var(--font-serif)', fontSize: '20px', fontWeight: 600, ...shorthands.margin('0') },
   summarySub: { fontSize: '13px', opacity: 0.85 },
@@ -50,13 +51,22 @@ const useStyles = makeStyles({
     ...shorthands.borderTop('1px', 'solid', 'var(--line-warm)'), fontWeight: 700, fontSize: '18px', color: 'var(--blue-950)',
   },
   note: { fontSize: '13px', lineHeight: 1.5, color: 'var(--ink-muted)', ...shorthands.margin('10px', '0', '0') },
+  // Compact: one row per type, the name and dues on the left, the price on the right.
+  list: { display: 'flex', flexDirection: 'column', ...shorthands.gap('10px') },
+  row: { flexDirection: 'row', alignItems: 'center', ...shorthands.gap('12px'), minHeight: '64px' },
+  rowText: { display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0 },
+  rowName: { fontWeight: 700, fontSize: '16px', color: 'var(--blue-950)' },
+  rowPrice: { fontSize: '22px', fontWeight: 700, color: 'var(--blue-950)', whiteSpace: 'nowrap' },
+  srOnly: { position: 'absolute', width: '1px', height: '1px', ...shorthands.overflow('hidden'), clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' },
 });
 
 /**
  * The membership types the committee published in SharePoint (Membership fees), as radio cards,
  * and what the person pays today. Amounts come from the server.
  */
-export default function MembershipTypeChoice({ fees, value, onChange }) {
+export default function MembershipTypeChoice({
+  fees, value, onChange, show = 'both', compact = false,
+}) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
@@ -66,6 +76,34 @@ export default function MembershipTypeChoice({ fees, value, onChange }) {
 
   return (
     <>
+      {show !== 'summary' && compact && (
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.srOnly}>{t('membership.membershipType')}</legend>
+          <div className={styles.list}>
+            {types.map((type) => (
+              <label key={type.key} className={mergeClasses(styles.card, styles.row, value === type.key && styles.cardOn)}>
+                <input
+                  type="radio"
+                  name="membershipType"
+                  className={styles.radio}
+                  value={type.key}
+                  checked={value === type.key}
+                  onChange={() => onChange(type.key)}
+                  required
+                />
+                <span className={styles.rowText}>
+                  <span className={styles.rowName}>{t(`membership.join.types.${type.key}`)}</span>
+                  <span className={styles.muted}>
+                    {type.duesCents ? t('membership.join.duesEachYear', { amount: money(type.duesCents) }) : t('membership.join.oneTime')}
+                  </span>
+                </span>
+                <span className={styles.rowPrice}>{money(type.registrationCents)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {show !== 'summary' && !compact && (
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>{t('membership.membershipType')} <span aria-hidden="true">*</span></legend>
         <div className={styles.grid}>
@@ -93,9 +131,10 @@ export default function MembershipTypeChoice({ fees, value, onChange }) {
           ))}
         </div>
       </fieldset>
+      )}
 
-      {chosen && (
-        <section className={styles.summary} aria-live="polite" aria-labelledby="membership-summary-title">
+      {chosen && show !== 'choice' && (
+        <section className={mergeClasses(styles.summary, show === 'summary' && styles.summaryAlone)} aria-live="polite" aria-labelledby="membership-summary-title">
           <div className={styles.summaryHead}>
             <h3 id="membership-summary-title" className={styles.summaryTitle}>{t('membership.join.summaryTitle')}</h3>
             <span className={styles.summarySub}>{t(`membership.join.types.${chosen.key}`)}</span>

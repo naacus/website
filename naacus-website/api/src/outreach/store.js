@@ -1,0 +1,167 @@
+'use strict';
+
+// The outreach lists (schema.js), found by display name on the website content site, through
+// Microsoft Graph; plus an in-memory copy with the same methods for tests and `npm start`.
+// A list that doesn't exist yet reads as null: the site then keeps every program open nationwide.
+
+const NAMES = {
+  availability: 'Program availability',
+  regions: 'Regions',
+  leaders: 'Diocesan leaders',
+  campaigns: 'Fundraising campaigns',
+  notify: 'Notify me',
+  insights: 'Outreach insights',
+};
+
+const LIST_IDS_MS = 10 * 60 * 1000;
+
+const asList = (value) => {
+  if (Array.isArray(value)) return value;
+  return value === undefined || value === null || value === '' ? [] : [value];
+};
+
+/** SharePoint rows → plain records the rules in core.js read. */
+const PARSE = {
+  availability: (f) => ({ program: f.Title, scope: f.Scope, regions: asList(f.Regions), opens: f.Opens, closes: f.Closes }),
+  regions: (f) => ({ name: f.Title, states: f.States }),
+  leaders: (f) => ({ name: f.Title, diocese: f.Diocese, region: f.Region, role: f.Role, active: f.Active !== false }),
+  campaigns: (f) => ({ name: f.Title, scope: f.Scope, regions: asList(f.Regions), goal: Number(f.Goal) || 0, starts: f.Starts, ends: f.Ends }),
+};
+
+function createOutreachStore(graph, { siteId }) {
+  const site = `/sites/${encodeURIComponent(siteId)}`;
+  let ids = { at: 0, pending: null };
+
+  // One lookup shared by the lists read together; kept ten minutes, dropped if it fails.
+  function listIds(now = Date.now()) {
+    if (ids.pending && now - ids.at < LIST_IDS_MS) return ids.pending;
+    ids = { at: now, pending: fetchListIds() };
+    ids.pending.catch(() => { ids = { at: 0, pending: null }; });
+    return ids.pending;
+  }
+
+  async function fetchListIds() {
+    const map = {};
+    let next = `${site}/lists?$select=id,displayName&$top=200`;
+    while (next) {
+      // eslint-disable-next-line no-await-in-loop
+      const page = await graph(next);
+      (page?.value || []).forEach((l) => { map[l.displayName] = l.id; });
+      next = page?.['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+    }
+    return map;
+  }
+
+  async function idOf(key) {
+    return (await listIds())[NAMES[key]] || null;
+  }
+
+  async function rows(key) {
+    const id = await idOf(key);
+    if (!id) return null;
+    const out = [];
+    let next = `${site}/lists/${id}/items?$expand=fields&$top=200`;
+    while (next) {
+      // eslint-disable-next-line no-await-in-loop
+      const page = await graph(next);
+      out.push(...(page?.value || []).map((item) => ({ ...item.fields, id: item.id })));
+      next = page?.['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+    }
+    return out;
+  }
+
+  return {
+    async readConfig() {
+      const [availability, regions, leaders, campaigns] = await Promise.all(
+        ['availability', 'regions', 'leaders', 'campaigns'].map((key) => rows(key)),
+      );
+      const parse = (key, list) => (list ? list.map(PARSE[key]) : null);
+      return {
+        availability: parse('availability', availability),
+        regions: parse('regions', regions),
+        leaders: parse('leaders', leaders),
+        campaigns: parse('campaigns', campaigns),
+      };
+    },
+
+    /** Adds a Notify me row; false when the list doesn't exist yet. */
+    async addNotify(r) {
+      const id = await idOf('notify');
+      if (!id) return false;
+      await graph(`${site}/lists/${id}/items`, {
+        method: 'POST',
+        body: {
+          fields: {
+            Title: r.email, Program: r.program, Diocese: r.diocese, Region: r.region || 'None',
+            State: r.state, Language: r.language, AskedOn: r.askedOn,
+          },
+        },
+      });
+      return true;
+    },
+
+    /** Has this address already asked for this program? (one row per person and program). */
+    async hasNotify(email, program) {
+      const id = await idOf('notify');
+      if (!id) return false;
+      const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
+      const filter = encodeURIComponent(`fields/Title eq ${q(email)} and fields/Program eq ${q(program)}`);
+      const page = await graph(`${site}/lists/${id}/items?$expand=fields($select=Title)&$filter=${filter}&$top=1`, {
+        headers: { Prefer: 'HonorNonIndexedQueriesWarningMayFailRandomly' },
+      });
+      return Boolean(page?.value?.length);
+    },
+
+    // Two requests at the same moment can both add a row for one person and program (SharePoint
+    // can't make Title + Program unique): rows are counted once per address and program.
+    async readNotify() {
+      const list = await rows('notify');
+      if (!list) return null;
+      const seen = new Set();
+      return list.filter((f) => {
+        const key = `${String(f.Title || '').toLowerCase()}|${f.Program}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).map((f) => ({ program: f.Program, region: f.Region === 'None' ? '' : f.Region, told: f.Told === true }));
+    },
+
+    /** One row per region in Outreach insights: updated in place, added when missing. */
+    async writeInsights(records) {
+      const id = await idOf('insights');
+      if (!id) return false;
+      const existing = (await rows('insights')) || [];
+      for (const r of records) {
+        const fields = {
+          Title: r.region, OpenNow: r.openNow, Members: r.members, Volunteers: r.volunteers, Newsletter: r.newsletter,
+          NotifyMe: r.notifyMe, Raised: r.raised, Gifts: r.gifts, Leaders: r.leaders, UpdatedAt: r.updatedAt,
+        };
+        const row = existing.find((e) => e.Title === r.region);
+        // eslint-disable-next-line no-await-in-loop
+        if (row) await graph(`${site}/lists/${id}/items/${row.id}/fields`, { method: 'PATCH', body: fields });
+        // eslint-disable-next-line no-await-in-loop
+        else await graph(`${site}/lists/${id}/items`, { method: 'POST', body: { fields } });
+      }
+      return true;
+    },
+  };
+}
+
+/** Same methods, in memory: tests and the local server. `config` = what readConfig answers. */
+function createMemoryOutreachStore(config = {}) {
+  const notify = [];
+  let insights = [];
+  return {
+    notify,
+    get insights() { return insights; },
+    async readConfig() {
+      return { availability: null, regions: null, leaders: null, campaigns: null, ...config };
+    },
+    async addNotify(r) { notify.push({ ...r }); return true; },
+    async hasNotify(email, program) { return notify.some((n) => n.email === email && n.program === program); },
+    async readNotify() { return notify.map((n) => ({ program: n.program, region: n.region || '', told: false })); },
+    async writeInsights(records) { insights = records.map((r) => ({ ...r })); return true; },
+  };
+}
+
+module.exports = { createOutreachStore, createMemoryOutreachStore, NAMES };

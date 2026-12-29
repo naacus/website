@@ -11,6 +11,8 @@
 // Every handler takes { store, send, now, siteUrl, log } and returns { status, body }.
 
 const crypto = require('crypto');
+const { findDiocese, stateFor, STATE_CODES } = require('../outreach/core');
+const { openSomewhere } = require('../outreach/handlers');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
 const CONFIRM_DAYS = 7;
@@ -46,9 +48,6 @@ function cleanAttribution(raw) {
   return Object.values(out).some(Boolean) ? out : null;
 }
 
-// U.S. states, D.C. and territories (two-letter codes) for the optional details step.
-const STATE_CODES = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ '
-  + 'NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI').split(' '));
 const cleanText = (value, max) => (typeof value === 'string'
   ? value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max)
   : '');
@@ -92,6 +91,10 @@ async function sendLink(kind, sub, { store, send, now }) {
 }
 
 async function subscribeNewsletter(body, email, deps) {
+  // The committee's outreach switch (Program availability) can close sign-ups everywhere.
+  if (!(await openSomewhere({ store: deps.outreachStore || deps.outreach, program: 'newsletter', log: deps.log }))) {
+    return { status: 409, body: { code: 'not_open' } };
+  }
   const { store, now } = deps;
   const frequency = SIGNUP_FREQUENCIES.includes(body.frequency) ? body.frequency : null;
   if (!frequency) return bad('invalid_frequency');
@@ -189,12 +192,17 @@ async function saveProfile({ body, store, now, log = () => {} }) {
   if (typeof body.website === 'string' && body.website.trim()) return SAVED;
   const key = typeof body.profileKey === 'string' && PROFILE_KEY_RE.test(body.profileKey) ? body.profileKey : null;
   if (!key) return bad('invalid_key');
-  const state = typeof body.state === 'string' ? body.state.toUpperCase() : '';
+  // The diocese must be one from the official list (optional here); it sets the state.
+  const givenDiocese = cleanText(body.diocese, 160);
+  const entry = givenDiocese ? findDiocese(givenDiocese) : null;
+  if (givenDiocese && !entry) return bad('invalid_diocese');
+  const typed = typeof body.state === 'string' ? body.state.toUpperCase() : '';
+  const state = entry ? stateFor(entry, typed) : (STATE_CODES.has(typed) ? typed : '');
   const changes = {
     firstName: cleanName(body.firstName),
     lastName: cleanName(body.lastName),
-    state: STATE_CODES.has(state) ? state : '',
-    diocese: cleanText(body.diocese, 160),
+    state,
+    diocese: entry ? entry.name : '',
     parish: cleanText(body.parish, 120),
   };
   if (LANGUAGES.includes(body.language)) changes.language = body.language;
