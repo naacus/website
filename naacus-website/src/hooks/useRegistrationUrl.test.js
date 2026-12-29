@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import useRegistrationUrl, { resetRegistrationSwitch } from './useRegistrationUrl';
+import useRegistrationUrl, { resetRegistrationSwitch, useRegistrationState } from './useRegistrationUrl';
 
 const answer = (body, ok = true) => jest.fn(() => Promise.resolve({ ok, json: () => Promise.resolve(body) }));
 
@@ -32,5 +32,20 @@ describe('useRegistrationUrl (ShowRegisterButton in SharePoint)', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(result.current).toBeNull();
+  });
+
+  it.each([
+    [{ registerButton: true, registration: 'open' }, 'open'],
+    [{ registerButton: false, registration: 'closed' }, 'closed'],
+    [{ registerButton: false, registration: 'full' }, 'full'],
+    [{ registerButton: false, registration: 'soon' }, 'soon'],
+    [{ registerButton: false, registration: 'open' }, 'soon'],
+    [{ registerButton: false, registration: 'whatever' }, 'soon'],
+    [{ registerButton: false }, 'soon'],
+  ])('tells /2027 where registration stands: %j gives %s', async (body, expected) => {
+    global.fetch = answer(body);
+    const { result } = renderHook(() => useRegistrationState());
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    await waitFor(() => expect(result.current).toBe(expected));
   });
 });
