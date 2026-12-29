@@ -211,6 +211,90 @@ collections:
                   - label: Prayer Library
                     name: prayerLibrary
                     widget: string
+              - label: Menu
+                name: menu
+                widget: object
+                collapsed: true
+                fields:
+                  - label: Close menu
+                    name: close
+                    widget: string
+                  - label: See the conference
+                    name: seeConference
+                    widget: string
+                  - label: Section intros
+                    name: intro
+                    widget: object
+                    collapsed: true
+                    fields:
+                      - label: About
+                        name: about
+                        widget: string
+                      - label: Ministries
+                        name: ministries
+                        widget: string
+                      - label: Events
+                        name: events
+                        widget: string
+                      - label: Resources
+                        name: resources
+                        widget: string
+                      - label: Get Involved
+                        name: getInvolved
+                        widget: string
+                  - label: Page descriptions
+                    name: desc
+                    widget: object
+                    collapsed: true
+                    fields:
+                      - label: About NAACUS
+                        name: about
+                        widget: string
+                      - label: Leadership
+                        name: leadership
+                        widget: string
+                      - label: All ministries
+                        name: ministries
+                        widget: string
+                      - label: Activities
+                        name: activities
+                        widget: string
+                      - label: Upcoming events
+                        name: events
+                        widget: string
+                      - label: NAACUS 2025
+                        name: naacus2025
+                        widget: string
+                      - label: Resources & links
+                        name: resources
+                        widget: string
+                      - label: Prayers
+                        name: prayers
+                        widget: string
+                      - label: Newsletters
+                        name: newsletters
+                        widget: string
+                      - label: FAQ
+                        name: faq
+                        widget: string
+                      - label: Membership
+                        name: membership
+                        widget: string
+                      - label: Dues & Registration
+                        name: dues
+                        widget: string
+                      - label: Volunteer
+                        name: volunteer
+                        widget: string
+                      - label: Donate
+                        name: donate
+                        widget: string
+                      - label: Contact
+                        name: contact
+                        widget: string
+                      - label: Feedback
+                        name: feedback
+                        widget: string
           - label: Footer
             name: footer
             widget: object
@@ -524,6 +608,90 @@ collections:
                   - label: Bibliothèque de prières
                     name: prayerLibrary
                     widget: string
+              - label: Menu
+                name: menu
+                widget: object
+                collapsed: true
+                fields:
+                  - label: Fermer le menu
+                    name: close
+                    widget: string
+                  - label: Voir la conférence
+                    name: seeConference
+                    widget: string
+                  - label: Introductions des sections
+                    name: intro
+                    widget: object
+                    collapsed: true
+                    fields:
+                      - label: À propos
+                        name: about
+                        widget: string
+                      - label: Ministères
+                        name: ministries
+                        widget: string
+                      - label: Événements
+                        name: events
+                        widget: string
+                      - label: Ressources
+                        name: resources
+                        widget: string
+                      - label: "S'impliquer"
+                        name: getInvolved
+                        widget: string
+                  - label: Descriptions des pages
+                    name: desc
+                    widget: object
+                    collapsed: true
+                    fields:
+                      - label: À propos de la NAACUS
+                        name: about
+                        widget: string
+                      - label: Direction
+                        name: leadership
+                        widget: string
+                      - label: Tous les ministères
+                        name: ministries
+                        widget: string
+                      - label: Activités
+                        name: activities
+                        widget: string
+                      - label: Événements à venir
+                        name: events
+                        widget: string
+                      - label: NAACUS 2025
+                        name: naacus2025
+                        widget: string
+                      - label: Ressources et liens
+                        name: resources
+                        widget: string
+                      - label: Prières
+                        name: prayers
+                        widget: string
+                      - label: Bulletins
+                        name: newsletters
+                        widget: string
+                      - label: FAQ
+                        name: faq
+                        widget: string
+                      - label: Adhésion
+                        name: membership
+                        widget: string
+                      - label: Cotisation et inscription
+                        name: dues
+                        widget: string
+                      - label: Bénévolat
+                        name: volunteer
+                        widget: string
+                      - label: Faire un don
+                        name: donate
+                        widget: string
+                      - label: Contact
+                        name: contact
+                        widget: string
+                      - label: Avis
+                        name: feedback
+                        widget: string
           - label: Footer
             name: footer
             widget: object

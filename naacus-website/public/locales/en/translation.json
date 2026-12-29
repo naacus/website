@@ -2678,7 +2678,36 @@
       "language": "Language",
       "prayerLibrary": "Prayer library"
     },
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "menu": {
+      "close": "Close menu",
+      "seeConference": "See the conference",
+      "intro": {
+        "about": "Who we are and who leads NAACUS.",
+        "ministries": "Ministries and programs for every generation.",
+        "events": "Gatherings across the country, past and coming.",
+        "resources": "Prayers, documents and news for parishes and families.",
+        "getInvolved": "Join, serve and support African Catholic communities across the United States."
+      },
+      "desc": {
+        "about": "Our mission and history",
+        "leadership": "The national committee",
+        "ministries": "Every NAACUS ministry",
+        "activities": "Programs through the year",
+        "events": "Dates and places",
+        "naacus2025": "Photos and highlights",
+        "resources": "Documents and useful links",
+        "prayers": "The prayer library",
+        "newsletters": "Past issues and sign-up",
+        "faq": "Answers to common questions",
+        "membership": "Join the national family of faith",
+        "dues": "Pay your annual dues",
+        "volunteer": "Give your time and talents",
+        "donate": "Support NAACUS ministries",
+        "contact": "Write to the committee",
+        "feedback": "Tell us how we can improve"
+      }
+    }
   },
   "footer": {
     "contact": "Contact",

@@ -2678,7 +2678,36 @@
       "language": "Langue",
       "prayerLibrary": "Bibliothèque de prières"
     },
-    "breadcrumb": "Fil d'Ariane"
+    "breadcrumb": "Fil d'Ariane",
+    "menu": {
+      "close": "Fermer le menu",
+      "seeConference": "Voir la conférence",
+      "intro": {
+        "about": "Qui nous sommes et qui dirige la NAACUS.",
+        "ministries": "Des ministères et des programmes pour toutes les générations.",
+        "events": "Des rencontres à travers le pays, passées et à venir.",
+        "resources": "Prières, documents et nouvelles pour les paroisses et les familles.",
+        "getInvolved": "Adhérez, servez et soutenez les communautés catholiques africaines à travers les États-Unis."
+      },
+      "desc": {
+        "about": "Notre mission et notre histoire",
+        "leadership": "Le comité national",
+        "ministries": "Tous les ministères de la NAACUS",
+        "activities": "Les programmes de l'année",
+        "events": "Dates et lieux",
+        "naacus2025": "Photos et temps forts",
+        "resources": "Documents et liens utiles",
+        "prayers": "La bibliothèque de prières",
+        "newsletters": "Anciens numéros et inscription",
+        "faq": "Réponses aux questions fréquentes",
+        "membership": "Rejoignez la famille de foi nationale",
+        "dues": "Payez votre cotisation annuelle",
+        "volunteer": "Offrez votre temps et vos talents",
+        "donate": "Soutenez les ministères de la NAACUS",
+        "contact": "Écrivez au comité",
+        "feedback": "Dites-nous comment nous améliorer"
+      }
+    }
   },
   "footer": {
     "privacyPolicy": "Politique de Confidentialité",
