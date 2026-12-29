@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 
 // Search and pages for the check-in app's tables: the same page bar as every table's footer, at
-// every width: Previous and Next, page numbers on wider screens, "Page 2 of 6" on a phone.
+// every width: Previous and Next arrows, page numbers on wider screens, "(2) of 6" on a phone.
 
 export const PER_PAGE_CHOICES = [25, 50, 100];
 
@@ -35,39 +35,52 @@ const useStyles = makeStyles({
     display: 'inline-flex', alignItems: 'center', ...shorthands.gap('8px'), whiteSpace: 'nowrap',
     '@media (max-width: 640px)': { display: 'none' },
   },
+  // Rows per page: a light, borderless choice ("25 ▾"), not a boxed field.
   select: {
-    height: '28px', ...shorthands.padding('0', '4px', '0', '8px'), ...shorthands.borderRadius('6px'),
-    ...shorthands.border('1px', 'solid', '#d1d1d1'), backgroundColor: '#ffffff', color: 'var(--ink-strong)', fontWeight: 600, fontSize: '13px', cursor: 'pointer',
+    height: '28px', ...shorthands.padding('0', '2px', '0', '6px'), ...shorthands.borderRadius('6px'),
+    ...shorthands.border('1px', 'solid', 'transparent'), backgroundColor: 'transparent', color: 'var(--ink-strong)', fontWeight: 600, fontSize: '13px', cursor: 'pointer',
+    ':hover': { backgroundColor: '#f3f2f1' },
     ':focus-visible': { outlineWidth: '2px', outlineStyle: 'solid', outlineColor: 'var(--blue-700)', outlineOffset: '2px' },
   },
   nav: {
-    marginLeft: 'auto', display: 'flex', alignItems: 'center', flexShrink: 0, ...shorthands.gap('4px'),
+    marginLeft: 'auto', display: 'flex', alignItems: 'center', flexShrink: 0, ...shorthands.gap('2px'),
   },
+  // Approved design "A · Minimal circles": borderless numbers, the current page a navy circle,
+  // arrows as icons only.
   page: {
-    height: '30px', minWidth: '30px', boxSizing: 'border-box', ...shorthands.padding('0'), ...shorthands.border('1px', 'solid', 'transparent'),
-    ...shorthands.borderRadius('6px'), backgroundColor: 'transparent', color: 'var(--ink-body)', fontWeight: 500, fontSize: '13px',
+    height: '32px', width: '32px', minWidth: '32px', boxSizing: 'border-box', ...shorthands.padding('0'), ...shorthands.border('0'),
+    ...shorthands.borderRadius('50%'), backgroundColor: 'transparent', color: 'var(--ink-body)', fontWeight: 500, fontSize: '13px',
     fontVariantNumeric: 'tabular-nums', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    ':hover': { backgroundColor: '#f5f5f5' },
+    transitionProperty: 'background-color', transitionDuration: '120ms',
+    ':hover': { backgroundColor: '#f3f2f1' },
     ':focus-visible': { outlineWidth: '2px', outlineStyle: 'solid', outlineColor: 'var(--blue-700)', outlineOffset: '2px' },
+    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0.01ms' },
   },
   current: {
-    backgroundColor: 'var(--blue-950)', ...shorthands.borderColor('var(--blue-950)'), color: '#ffffff', fontWeight: 600,
+    backgroundColor: 'var(--blue-950)', color: '#ffffff', fontWeight: 600,
     ':hover': { backgroundColor: 'var(--blue-950)' },
   },
   arrow: {
-    ...shorthands.borderColor('#d1d1d1'), backgroundColor: '#ffffff', color: 'var(--ink-strong)', fontWeight: 600,
-    ...shorthands.gap('4px'), ...shorthands.padding('0', '10px', '0', '6px'),
-    '& svg': { width: '16px', height: '16px', flexShrink: 0 },
-    // Still a 44px target for a finger, drawn 30px tall: the extra is invisible padding.
-    '@media (max-width: 640px)': { position: 'relative', '::after': { content: '""', position: 'absolute', left: 0, right: 0, top: '-7px', bottom: '-7px' } },
+    color: 'var(--ink-strong)',
+    '& svg': { width: '18px', height: '18px', flexShrink: 0 },
+    // Still a 44px target for a finger, drawn 32px: the extra is invisible padding.
+    '@media (max-width: 640px)': { position: 'relative', '::after': { content: '""', position: 'absolute', inset: '-6px' } },
   },
-  arrowNext: { ...shorthands.padding('0', '6px', '0', '10px') },
   arrowOff: {
-    color: '#bdbdbd', backgroundColor: '#fafafa', ...shorthands.borderColor('#ebebeb'), cursor: 'default',
-    ':hover': { backgroundColor: '#fafafa' },
+    color: '#c8c6c4', cursor: 'default',
+    ':hover': { backgroundColor: 'transparent' },
   },
   number: { '@media (max-width: 640px)': { display: 'none' } },
-  dots: { minWidth: '24px', textAlign: 'center', color: '#8a8886', '@media (max-width: 640px)': { display: 'none' } },
+  dots: { minWidth: '22px', textAlign: 'center', color: '#8a8886', '@media (max-width: 640px)': { display: 'none' } },
+  // A phone shows the current page and the count between the arrows: (3) of 6.
+  phonePage: {
+    display: 'none', alignItems: 'center', ...shorthands.gap('6px'), ...shorthands.padding('0', '4px'), whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+    '@media (max-width: 640px)': { display: 'inline-flex' },
+  },
+  phoneCurrent: {
+    width: '32px', height: '32px', ...shorthands.borderRadius('50%'), backgroundColor: 'var(--blue-950)', color: '#ffffff', fontWeight: 600,
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  },
   mark: { backgroundColor: '#fff3a3', color: 'inherit', ...shorthands.padding('0', '1px'), ...shorthands.borderRadius('2px') },
 });
 
@@ -205,8 +218,8 @@ export function Pager({ view, paging, unit, k, label, standalone = false }) {
           </select>
         </label>
         <nav ref={navRef} className={styles.nav} aria-label={label}>
-          <button type="button" className={mergeClasses(styles.page, styles.arrow, first && styles.arrowOff)} aria-disabled={first || undefined} onKeyDown={onKey} onClick={() => go(view.page - 1)}>
-            <Chevron d="M12.5 15l-5-5 5-5" />{k('paging.previous')}
+          <button type="button" className={mergeClasses(styles.page, styles.arrow, first && styles.arrowOff)} aria-label={k('paging.previous')} title={k('paging.previous')} aria-disabled={first || undefined} onKeyDown={onKey} onClick={() => go(view.page - 1)}>
+            <Chevron d="M12.5 15l-5-5 5-5" />
           </button>
           {pageList(view.page, view.pages).map((p, i) => (p === '…'
             ? <span key={`gap-${i}`} className={styles.dots} aria-hidden="true">…</span>
@@ -215,8 +228,11 @@ export function Pager({ view, paging, unit, k, label, standalone = false }) {
                 {p}
               </button>
             )))}
-          <button type="button" className={mergeClasses(styles.page, styles.arrow, styles.arrowNext, last && styles.arrowOff)} aria-disabled={last || undefined} onKeyDown={onKey} onClick={() => go(view.page + 1)}>
-            {k('paging.next')}<Chevron d="M7.5 5l5 5-5 5" />
+          <span className={styles.phonePage} aria-hidden="true">
+            <span className={styles.phoneCurrent}>{view.page}</span>{k('paging.of')} {view.pages}
+          </span>
+          <button type="button" className={mergeClasses(styles.page, styles.arrow, last && styles.arrowOff)} aria-label={k('paging.next')} title={k('paging.next')} aria-disabled={last || undefined} onKeyDown={onKey} onClick={() => go(view.page + 1)}>
+            <Chevron d="M7.5 5l5 5-5 5" />
           </button>
         </nav>
       </div>
