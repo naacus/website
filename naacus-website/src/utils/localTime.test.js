@@ -36,3 +36,10 @@ test('a session that falls on another day for the visitor carries its weekday', 
     expect(formatSessionMoment('2027-07-29', '20:00', 'en')).toBe('Fri, Jul 30, 1:00 AM');
   });
 });
+
+test('a session ending at midnight ends on the next day for the visitor too', () => {
+  const { formatEndTime } = require('../components/registration/RegistrationExtras');
+  inZone('America/Los_Angeles', () => expect(formatEndTime('20:00', '00:00', 'en', '2027-07-31')).toBe('9:00 PM'));
+  inZone('Africa/Lagos', () => expect(formatEndTime('20:00', '00:00', 'en', '2027-07-31')).toBe('Sun 5:00 AM'));
+  inZone('America/New_York', () => expect(formatEndTime('20:00', '00:00', 'en', '2027-07-31')).toBe('Sun 12:00 AM'));
+});

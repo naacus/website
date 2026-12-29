@@ -279,12 +279,20 @@ const useStyles = makeStyles({
  * A session time (Philadelphia clock time on `day`) in the visitor's own time zone. When that falls
  * on another calendar day for them, the weekday comes first: "Fri 1:00 AM".
  */
-export const formatTime = (hhmm, language, day) => {
+export const formatTime = (hhmm, language, day, shownDay = day) => {
   if (!hhmm || !day) return '';
   const moment = venueMoment(day, hhmm);
   const time = localTime(moment, language);
-  if (!otherLocalDay(moment, day)) return time;
+  if (!otherLocalDay(moment, shownDay)) return time;
   return `${new Intl.DateTimeFormat(localeOf(language), { weekday: 'short' }).format(moment)} ${time}`;
+};
+
+/** A session's end: an end at or before its start is after midnight, on the next day (8 PM–12 AM). */
+export const formatEndTime = (start, end, language, day) => {
+  if (!end || !day) return '';
+  if (!start || end > start) return formatTime(end, language, day);
+  const next = new Date(Date.UTC(...day.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) + 86400000).toISOString().slice(0, 10);
+  return formatTime(end, language, next, day);
 };
 
 /** "Thu, Jul 29, 9:00 AM": a session's day and time, both in the visitor's own time zone. */
@@ -442,7 +450,7 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
                   <li key={row.key} className={styles.row}>
                     <div className={styles.time}>
                       {formatTime(row.start, language, day)}
-                      {row.end && <span className={styles.timeEnd}>{t('registration2027.sessions.until', { time: formatTime(row.end, language, day) })}</span>}
+                      {row.end && <span className={styles.timeEnd}>{t('registration2027.sessions.until', { time: formatEndTime(row.start, row.end, language, day) })}</span>}
                     </div>
                     {row.session ? (
                       <div>

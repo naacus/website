@@ -156,3 +156,16 @@ test('a session ending at midnight ends on the next day', () => {
   assert.equal(e.sessions[0].startsAt, '2027-08-01T00:00:00.000Z');
   assert.equal(e.sessions[0].endsAt, '2027-08-01T04:00:00.000Z');
 });
+
+test('SharePoint: a session choice takes its day and time from Starts (UTC), else the old columns', async () => {
+  const { createSharePointStore } = require('../src/store/sharepoint');
+  const graph = async (path) => (path.includes('/lists/c/items?')
+    ? { value: [
+      { id: '1', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 3, AttendeePosition: 1, Starts: '2027-07-31T16:30:00Z', Day: '2027-07-30T12:00:00Z', StartTime: '10:00', Status: 'confirmed' } },
+      { id: '2', fields: { OrderNumber: 'NAACUS27-AAAA', SessionId: 4, AttendeePosition: 1, Day: '2027-08-01T12:00:00Z', StartTime: '08:00', Status: 'confirmed' } },
+    ] }
+    : { value: [] });
+  const store = createSharePointStore(graph, { siteId: 's', sessionChoicesListId: 'c' });
+  const choices = await store.getSessionChoices('NAACUS27-AAAA');
+  assert.deepEqual(choices.map((c) => [c.sessionId, c.day, c.start]), [[3, '2027-07-31', '12:30'], [4, '2027-08-01', '08:00']]);
+});
