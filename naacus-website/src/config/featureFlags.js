@@ -15,9 +15,7 @@ export const featureFlags = {
   showConvention2027Programme: false,
   showConvention2027Speakers: true,
   showConvention2027Stay: true,
-  // THE registration switch. Off: "Save the date" + "Get conference updates" everywhere.
-  // On (with registrationUrl set in src/data/convention2027.js): "Registration is open" + "Register now".
-  showConvention2027Registration: false,
+  // The registration switch is ShowRegisterButton in SharePoint (src/hooks/useRegistrationUrl.js).
   showConvention2027Venue: true,
   showConvention2027Sponsors: false,
   showConvention2027Faq: true,

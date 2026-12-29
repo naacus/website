@@ -10,6 +10,7 @@ const { createSharePointStore } = require('./store/sharepoint');
 const { createMailer } = require('./email');
 const { getCatalog } = require('./handlers/catalog');
 const { getItemPhoto } = require('./handlers/itemPhoto');
+const website = require('./handlers/website');
 const { createOrder } = require('./handlers/createOrder');
 const { handleWebhook } = require('./handlers/webhook');
 const { getOrderStatus } = require('./handlers/orderStatus');
@@ -84,6 +85,43 @@ app.http('registrationItemPhoto', {
     const result = await getItemPhoto({
       store: d.store, id: request.params.id, size: request.query.get('size'), log: (m) => context.log(m),
     });
+    if (result.status !== 200) return { status: result.status, headers: { 'Cache-Control': 'no-store' } };
+    return {
+      status: 200,
+      headers: { 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' },
+      body: result.body,
+    };
+  },
+});
+
+// The conference page's Register button (live) and its speakers and questions (read by the build).
+app.http('websiteStatus', {
+  route: 'website/status',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    const d = getDeps();
+    return reply(await website.getWebsiteStatus({ ...d, log: (m) => context.log(m) }));
+  },
+});
+
+app.http('websiteContent', {
+  route: 'website/content',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    const d = getDeps();
+    return reply(await website.getWebsiteContent({ store: d.store, log: (m) => context.log(m) }));
+  },
+});
+
+app.http('websiteSpeakerPhoto', {
+  route: 'website/speakers/{id}/photo',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    const d = getDeps();
+    const result = await website.getSpeakerPhoto({ store: d.store, id: request.params.id, log: (m) => context.log(m) });
     if (result.status !== 200) return { status: result.status, headers: { 'Cache-Control': 'no-store' } };
     return {
       status: 200,

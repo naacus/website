@@ -85,7 +85,7 @@ stored here (encrypted); the Graph client secret is also kept in Key Vault `naac
 
 | Setting | Example | Notes |
 |---|---|---|
-| `REGISTRATION_ENABLED` | `true` | Server switch. The site's buttons also need `showConvention2027Registration` in `src/config/featureFlags.js`. |
+| `REGISTRATION_ENABLED` | `true` | Server switch. The site's buttons also need `ShowRegisterButton` = Yes in Registration settings (docs/website-content.md). |
 | `STRIPE_SECRET_KEY` | `sk_test_…` | Secret |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` | Secret |
 | `GRAPH_TENANT_ID` | | Entra tenant ID (set) |
@@ -101,7 +101,7 @@ and the server takes no orders.
 
 ## 5. Test run (test mode)
 
-1. Turn on `showConvention2027Registration`, deploy, and open `/2027/register`.
+1. Open `/2027/register` from a direct link: it works while `ShowRegisterButton` is still No.
 2. Register a family. On Stripe's page, pay with card `4242 4242 4242 4242`, any future
    date, any CVC.
 3. Check the confirmation page, the email, the Orders and Attendees lists (status `paid`),

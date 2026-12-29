@@ -12,6 +12,8 @@ const { createMemoryStore } = require('../api/src/store/memory');
 const { clearEventDataCache } = require('../api/src/eventData');
 const { getCatalog } = require('../api/src/handlers/catalog');
 const { getItemPhoto } = require('../api/src/handlers/itemPhoto');
+const website = require('../api/src/handlers/website');
+const { listByKey } = require('../api/src/store/schema');
 const { createMailer } = require('../api/src/email');
 const { createOrder } = require('../api/src/handlers/createOrder');
 const { getOrderStatus } = require('../api/src/handlers/orderStatus');
@@ -49,6 +51,8 @@ const settings = {
   TermsVersion: '2027-1',
   // Pre-order date for the items: REGISTRATION_MOCK_PREORDER=2026-12-01 shows them closed, '' removes the date.
   ItemPreorderEndsOn: process.env.REGISTRATION_MOCK_PREORDER ?? '2027-06-30',
+  // The site's Register button: REGISTRATION_MOCK_BUTTON=Yes shows it, as the committee would set it.
+  ShowRegisterButton: process.env.REGISTRATION_MOCK_BUTTON || 'No',
 };
 
 // Sample prices in dollars, as the committee would type them in SharePoint.
@@ -108,6 +112,9 @@ const store = createMemoryStore({
   })),
   sessions: SESSIONS.map((row) => ({ ...row, id: String(row.id) })),
   items: ITEMS.map((row) => ({ ...row, id: String(row.id) })),
+  // The conference page's content lists, as first filled in.
+  speakers: listByKey('speakers').seed.map((row, i) => ({ ...row, id: String(i + 1) })),
+  faq: listByKey('faq').seed.map((row, i) => ({ ...row, id: String(i + 1) })),
 }, { photos: PHOTOS });
 // Seats already taken by earlier (sample) registrations: one session nearly full, one full.
 store.createSessionChoices([
@@ -230,6 +237,8 @@ module.exports = function setupRegistrationMock(app) {
     return res.set({ 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600' }).send(result.body);
   });
   app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
+  app.get('/api/website/status', async (req, res) => send(res, await website.getWebsiteStatus({ config, store, stripe, log })));
+  app.get('/api/website/content', async (req, res) => send(res, await website.getWebsiteContent({ store, log })));
 
   app.post('/api/registration/orders', async (req, res) => {
     const body = await readJson(req);

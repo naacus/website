@@ -2,7 +2,6 @@
 // Every surface (homepage, /2027, /events, announcement bar, JSON-LD, .ics) reads from here.
 // Optional blocks stay null/empty until owners supply verified content; the page renders a
 // block only when its data exists AND its readiness flag in src/config/featureFlags.js is on.
-import { featureFlags } from '../config/featureFlags';
 
 export const convention2027 = {
   id: 'upcoming-2027-convention',
@@ -51,16 +50,9 @@ export const convention2027 = {
   ],
   registration: null, // { url, opensOn, closesOn, tiers: [] }
   programme: [],
-  // Confirmed by the committee (December 2026). Names stay as written; roles and titles are translated
-  // under convention2027Page.speakers.<key>. photo: path without extension, with a .webp (320px) and a
-  // -160.webp beside it in public/images/speakers; without one the card shows its icon.
-  speakers: [
-    { key: 'keynote', name: 'Fr. Cornelius Ejiogu, S.S.J.', photo: '/images/speakers/fr-cornelius-ejiogu' },
-    { key: 'openingMass', name: 'Bishop Jerome Feudjio', photo: '/images/speakers/bishop-jerome-feudjio' },
-    { key: 'closingMass', name: 'Bishop Efren V. Esmilla', photo: '/images/speakers/bishop-efren-esmilla' },
-  ],
+  // Speakers and the FAQ come from the committee's SharePoint lists: src/data/websiteContent.json,
+  // refreshed at every build (scripts/fetch-website-content.js).
   sponsors: [],
-  faq: [],
 };
 
 const parseCalendarDate = (value) => new Date(`${value}T00:00:00Z`);
@@ -95,12 +87,12 @@ export const getConventionRegistrationUrl = (event = convention2027) => {
 };
 
 /**
- * The registration link to show visitors: only when registration is switched on
- * (featureFlags.showConvention2027Registration) AND a valid link is set. Otherwise null,
+ * The registration link to show visitors: only while the switch is on (ShowRegisterButton in
+ * SharePoint, read by src/hooks/useRegistrationUrl.js) AND a valid link is set. Otherwise null,
  * and every surface shows "Save the date" with "Get conference updates".
  */
-export const getOpenRegistrationUrl = (event = convention2027, flags = featureFlags) =>
-  (flags.showConvention2027Registration ? getConventionRegistrationUrl(event) : null);
+export const getOpenRegistrationUrl = (event = convention2027, open = false) =>
+  (open === true ? getConventionRegistrationUrl(event) : null);
 
 /** Outside links open in a new tab; the site's own pages open in place. */
 export const registrationLinkProps = (url) => (url && /^https?:/i.test(url) ? { target: '_blank', rel: 'noopener noreferrer' } : {});
@@ -166,8 +158,7 @@ export const venueAddressLine = (event = convention2027) => (event.venue
   : event.location);
 
 /** schema.org Event structured data, limited to verified fields. */
-export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '' } = {}) => {
-  const registrationUrl = getOpenRegistrationUrl(event);
+export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '', registrationUrl = null } = {}) => {
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',

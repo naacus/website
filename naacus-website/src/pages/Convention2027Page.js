@@ -7,7 +7,6 @@ import {
   buildConventionJsonLd,
   convention2027,
   getConventionPhase,
-  getOpenRegistrationUrl,
   registrationLinkProps,
   getDaysUntilConvention,
   venueAddressLine,
@@ -21,6 +20,8 @@ import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
 import ConferenceMap from '../components/conference/ConferenceMap';
 import { conferenceSlides } from '../data/conferenceSlides';
+import useRegistrationUrl from '../hooks/useRegistrationUrl';
+import websiteContent from '../data/websiteContent.json';
 
 const PAGE_URL = 'https://www.naacus.org/2027';
 const JSON_LD_ID = 'convention-2027-jsonld';
@@ -28,7 +29,6 @@ const DAY_MS = 86400000;
 const REGISTRATION_ID = 'registration';
 const UPDATES_ID = 'updates';
 const FAQ_ID = 'faq';
-const FAQ_KEYS = ['when', 'registration', 'who', 'family', 'stay', 'travel', 'updates', 'organizer'];
 // From the NAACUS 2025 conference (Sikapalens LLC): faith, the whole assembly, service, culture.
 const PAST_PHOTOS = [
   NAACUS_2025_PHOTOS.leadersSisters,
@@ -454,8 +454,21 @@ const TRAVEL_ICONS = {
 };
 // Sections of the page, in order, for the "On this page" bar.
 const SHOW_VENUE = Boolean(featureFlags.showConvention2027Venue && convention2027.venue);
-const SPEAKERS = featureFlags.showConvention2027Speakers && Array.isArray(convention2027.speakers) ? convention2027.speakers : [];
-const SHOW_FAQ = Boolean(featureFlags.showConvention2027Faq);
+// Speakers and questions: the committee's SharePoint lists, written into the page at build time.
+const SPEAKERS = featureFlags.showConvention2027Speakers && Array.isArray(websiteContent.speakers) ? websiteContent.speakers : [];
+const FAQ = Array.isArray(websiteContent.faq) ? websiteContent.faq : [];
+const SHOW_FAQ = Boolean(featureFlags.showConvention2027Faq) && FAQ.length > 0;
+// A Mass gets the Mass icon, anyone else the keynote icon.
+const speakerIcon = (person) => (/\bmass\b/i.test(person.role.en) ? 'mass' : 'keynote');
+// Emails and naacus.org addresses in an answer become links.
+const LINK_RE = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:www\.)?naacus\.org\/[\w/-]*[\w/])/g;
+function linkify(text) {
+  return text.split(LINK_RE).map((part, i) => {
+    if (i % 2 === 0) return part;
+    if (part.includes('@')) return <a key={part + i} href={`mailto:${part}`}>{part}</a>;
+    return <Link key={part + i} to={part.replace(/^(www\.)?naacus\.org/, '')}>{part}</Link>;
+  });
+}
 const STAYS = featureFlags.showConvention2027Stay && Array.isArray(convention2027.accommodation) ? convention2027.accommodation : [];
 const SECTIONS = ['why', 'programme', SPEAKERS.length && 'speakers', SHOW_VENUE && 'venue', 'registration', STAYS.length && 'stay', 'map', 'travel', SHOW_FAQ && 'faq'].filter(Boolean);
 const FACT_ICONS = {
@@ -470,7 +483,6 @@ const CardIcon = ({ name, className }) => (
   </span>
 );
 const CATEGORIES = ['adult', 'youngAdult', 'youth', 'child', 'clergy'];
-const SPEAKER_ORDER = ['openingMass', 'keynote', 'closingMass'];
 const toDate = (value) => new Date(`${value}T00:00:00`);
 // Scroll to a section and move keyboard focus there, so the next Tab continues inside it.
 // 'instant', not 'auto': index.css sets smooth scrolling on <html>, which 'auto' would follow.
@@ -493,9 +505,10 @@ function Convention2027Page() {
   const { trackConventionCTA, trackPageViewEvent } = useAnalytics();
 
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
+  const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const phase = getConventionPhase();
   const days = getDaysUntilConvention();
-  const registrationUrl = getOpenRegistrationUrl();
+  const registrationUrl = useRegistrationUrl();
   const registration = convention2027.registration || {};
   const tiers = Array.isArray(registration.tiers) ? registration.tiers : [];
   const programme = Array.isArray(convention2027.programme) ? convention2027.programme : [];
@@ -505,10 +518,10 @@ function Convention2027Page() {
     trackPageViewEvent('Convention2027Page');
   }, [trackPageViewEvent]);
 
-  // Once registration opens, the registration answer points to the Register button instead of Get updates.
+  // Once registration opens, an answer with an "once registration opens" text uses it.
   const faqAnswer = useCallback(
-    (key) => t(`convention2027Page.faq.${key}.${key === 'registration' && registrationUrl ? 'aOpen' : 'a'}`),
-    [t, registrationUrl]
+    (item) => ((registrationUrl && item.answerOpen) || item.answer)[lang],
+    [lang, registrationUrl]
   );
 
   // schema.org Event structured data for search engines.
@@ -519,17 +532,18 @@ function Convention2027Page() {
     const faqLd = {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: FAQ_KEYS.map((key) => ({
+      mainEntity: FAQ.map((item) => ({
         '@type': 'Question',
-        name: t(`convention2027Page.faq.${key}.q`),
-        acceptedAnswer: { '@type': 'Answer', text: faqAnswer(key) },
+        name: item.question[lang],
+        acceptedAnswer: { '@type': 'Answer', text: faqAnswer(item) },
       })),
     };
-    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description }), ...(SHOW_FAQ ? [faqLd] : [])]);
+    // SharePoint text goes into this script: < is escaped so no answer can close the script tag.
+    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl }), ...(SHOW_FAQ ? [faqLd] : [])]).replace(/</g, '\\u003c');
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();
-  }, [description, t, faqAnswer]);
+  }, [description, lang, faqAnswer, registrationUrl]);
 
   const icsHref = useMemo(
     () => `data:text/calendar;charset=utf-8,${encodeURIComponent(buildConventionIcs(convention2027, { url: PAGE_URL, description }))}`,
@@ -721,13 +735,13 @@ function Convention2027Page() {
             {SPEAKERS.length > 0 && (
               <div className={styles.speakers}>
                 <ul className={styles.speakerRow} aria-label={t('convention2027Page.speakers.eyebrow')}>
-                  {[...SPEAKERS].sort((a, b) => SPEAKER_ORDER.indexOf(a.key) - SPEAKER_ORDER.indexOf(b.key)).map((person) => (
-                    <li key={person.key} className={styles.speakerItem}>
+                  {SPEAKERS.map((person) => (
+                    <li key={person.id} className={styles.speakerItem}>
                       {person.photo && (
                         <img className={styles.speakerFace} src={`${person.photo}-160.webp`} width="44" height="44" alt="" decoding="async" />
                       )}
                       <span className={styles.speakerText}>
-                        <span className={styles.speakerRole}>{t(`convention2027Page.speakers.${person.key}.role`)}</span>
+                        <span className={styles.speakerRole}>{person.role[lang]}</span>
                         <span className={styles.speakerName}>{person.name}</span>
                       </span>
                     </li>
@@ -853,7 +867,7 @@ function Convention2027Page() {
             </div>
             <ul className={styles.cardGrid}>
               {SPEAKERS.map((person) => (
-                <li key={person.key} className={styles.card}>
+                <li key={person.id} className={styles.card}>
                   {person.photo ? (
                     <img
                       className={styles.speakerPhoto}
@@ -867,11 +881,11 @@ function Convention2027Page() {
                       decoding="async"
                     />
                   ) : (
-                    <CardIcon name={person.key === 'keynote' ? 'keynote' : 'mass'} className={mergeClasses(styles.icon, styles.speakerIcon)} />
+                    <CardIcon name={speakerIcon(person)} className={mergeClasses(styles.icon, styles.speakerIcon)} />
                   )}
-                  <span className={styles.cardRole}>{t(`convention2027Page.speakers.${person.key}.role`)}</span>
+                  <span className={styles.cardRole}>{person.role[lang]}</span>
                   <h3 className={styles.cardName}>{person.name}</h3>
-                  <p className={styles.cardText}>{t(`convention2027Page.speakers.${person.key}.title`)}</p>
+                  <p className={styles.cardText}>{person.title[lang]}</p>
                 </li>
               ))}
             </ul>
@@ -1044,16 +1058,13 @@ function Convention2027Page() {
             <h2 id="convention-faq-title" className={styles.h2}>{t('convention2027Page.faq.title')}</h2>
           </div>
           <div>
-            {FAQ_KEYS.map((key, index) => (
-              <details key={key} className={styles.qa} open={index === 0}>
+            {FAQ.map((item, index) => (
+              <details key={item.id} className={styles.qa} open={index === 0}>
                 <summary className={styles.question}>
-                  {t(`convention2027Page.faq.${key}.q`)}
+                  {item.question[lang]}
                   <span className={styles.sign} data-sign aria-hidden="true">+</span>
                 </summary>
-                <p className={styles.answer}>
-                  {faqAnswer(key)}
-                  {key === 'organizer' && <>{' '}<a href="mailto:info@naacus.org">info@naacus.org</a> · <Link to="/contact">{t('convention2027Page.faq.contactPage')}</Link></>}
-                </p>
+                <p className={styles.answer}>{linkify(faqAnswer(item))}</p>
               </details>
             ))}
           </div>

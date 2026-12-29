@@ -27,15 +27,43 @@ describe('getOpenRegistrationUrl (the one registration switch)', () => {
   const event = { registrationUrl: 'https://tickets.example.org/naacus-2027' };
 
   it('stays closed while the switch is off, even with a link', () => {
-    expect(getOpenRegistrationUrl(event, { showConvention2027Registration: false })).toBeNull();
+    expect(getOpenRegistrationUrl(event, false)).toBeNull();
   });
 
   it('stays closed when the switch is on but no valid link is set', () => {
-    expect(getOpenRegistrationUrl({ registrationUrl: null }, { showConvention2027Registration: true })).toBeNull();
-    expect(getOpenRegistrationUrl({ registrationUrl: 'http://insecure.example.org' }, { showConvention2027Registration: true })).toBeNull();
+    expect(getOpenRegistrationUrl({ registrationUrl: null }, true)).toBeNull();
+    expect(getOpenRegistrationUrl({ registrationUrl: 'http://insecure.example.org' }, true)).toBeNull();
   });
 
   it('opens with the switch on and a valid https link', () => {
-    expect(getOpenRegistrationUrl(event, { showConvention2027Registration: true })).toBe('https://tickets.example.org/naacus-2027');
+    expect(getOpenRegistrationUrl(event, true)).toBe('https://tickets.example.org/naacus-2027');
+  });
+});
+
+describe('conference page content (from SharePoint, written at build time)', () => {
+  const content = require('./websiteContent.json');
+  const both = (p) => Boolean(p && p.en && p.fr);
+
+  it('has speakers and questions in both languages', () => {
+    expect(content.speakers.length).toBeGreaterThan(0);
+    expect(content.faq.length).toBeGreaterThan(0);
+    content.speakers.forEach((s) => {
+      expect(s.name).toBeTruthy();
+      expect(both(s.role) && both(s.title)).toBe(true);
+    });
+    content.faq.forEach((q) => {
+      expect(both(q.question) && both(q.answer)).toBe(true);
+      expect(q.answerOpen === null || both(q.answerOpen)).toBe(true);
+    });
+  });
+
+  it('points only at speaker photos the site has', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const photos = content.speakers.map((s) => s.photo).filter(Boolean);
+    photos.forEach((photo) => expect(photo).toMatch(/^\/images\/speakers\/[a-z0-9-]+$/));
+    // Photos copied from SharePoint at build time (sp-12) are not committed.
+    const committed = photos.filter((photo) => !/\/sp-\d+$/.test(photo));
+    expect(committed.filter((photo) => !fs.existsSync(path.join(__dirname, '../../public', `${photo}.webp`)))).toEqual([]);
   });
 });

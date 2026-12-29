@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
 import { Button, Eyebrow } from '../components/ui';
-import { convention2027, formatConventionDateRange, getOpenRegistrationUrl, registrationLinkProps } from '../data/convention2027';
+import { convention2027, formatConventionDateRange, registrationLinkProps } from '../data/convention2027';
 import { eventsData } from '../data/eventsData';
 import { gatherings } from '../data/gatherings';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
 import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
+import useRegistrationUrl from '../hooks/useRegistrationUrl';
 
 const wrap = {
   maxWidth: '1264px',
@@ -174,7 +175,7 @@ export default function EventsPage() {
   const { trackPageViewEvent, trackConventionCTA } = useAnalytics();
   const [filter, setFilter] = useState('all');
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
-  const registrationUrl = getOpenRegistrationUrl();
+  const registrationUrl = useRegistrationUrl();
 
   useEffect(() => {
     trackPageViewEvent('EventsPage');

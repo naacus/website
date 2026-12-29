@@ -169,7 +169,7 @@ export default function Registration2027Page() {
   const returning = new URLSearchParams(location.search).get('cancelled') === '1' || Boolean(openCheckout());
   // The page itself always asks the server, which decides (REGISTRATION_ENABLED, the SharePoint
   // dates and prices): the committee can test it from a direct link before it opens. The
-  // site's buttons stay on "Save the date" until featureFlags.showConvention2027Registration.
+  // site's buttons stay on "Save the date" until ShowRegisterButton is Yes in SharePoint.
   useNoIndex();
 
   const [catalog, setCatalog] = useState(null);

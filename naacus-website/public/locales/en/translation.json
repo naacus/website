@@ -277,19 +277,7 @@
     "speakers": {
       "eyebrow": "Speakers & celebrants",
       "title": "Who will lead us",
-      "lede": "The keynote address and the opening and closing Masses of the NAACUS 2027 National Conference.",
-      "keynote": {
-        "role": "Keynote speaker",
-        "title": "Pastor of Our Lady of Perpetual Help, Archdiocese of Washington, and consultant for African Catholics in the United States."
-      },
-      "openingMass": {
-        "role": "Opening Mass",
-        "title": "Bishop of Saint Thomas, U.S. Virgin Islands, and episcopal liaison for African Catholics in the United States."
-      },
-      "closingMass": {
-        "role": "Closing Mass",
-        "title": "Auxiliary Bishop of Philadelphia, Archdiocese of Philadelphia."
-      }
+      "lede": "The keynote address and the opening and closing Masses of the NAACUS 2027 National Conference."
     },
     "stay": {
       "eyebrow": "Accommodation",
@@ -335,41 +323,7 @@
     },
     "faq": {
       "eyebrow": "Questions",
-      "title": "Frequently asked questions",
-      "contactPage": "contact page",
-      "when": {
-        "q": "When and where is the conference?",
-        "a": "Thursday, July 29 to Sunday, August 1, 2027, at Neumann University, 1 Neumann Drive, Aston, Pennsylvania 19014, in the Philadelphia area."
-      },
-      "registration": {
-        "q": "When does registration open, and how much does it cost?",
-        "a": "Registration opens soon. Prices are announced the day it opens. Select Get updates and we’ll email you that day.",
-        "aOpen": "Registration is open. Select Register now on this page; prices are shown on the registration form."
-      },
-      "who": {
-        "q": "Who can attend?",
-        "a": "Everyone: adults, young adults, youth (13–17) with a parent or chaperone, children (5–12) with a parent or guardian, priests, religious and seminarians."
-      },
-      "family": {
-        "q": "Can I register my whole family together?",
-        "a": "Yes. One registration covers the whole family, paid securely by card, with the confirmation by email straight away."
-      },
-      "stay": {
-        "q": "Where can I stay?",
-        "a": "In the Neumann University residence hall, at the Hampton Inn & Suites Chadds Ford, or at the Best Western Plus Concordville Hotel. All three are on the conference map, and room rates are shared when registration opens."
-      },
-      "travel": {
-        "q": "How do I get there?",
-        "a": "Philadelphia International Airport (PHL) is the nearest airport. Parking details at Neumann University will be shared before the conference."
-      },
-      "updates": {
-        "q": "What will I get if I sign up for updates?",
-        "a": "Conference news only: the day registration opens, the programme and travel information, until August 2027. Every email has an unsubscribe link."
-      },
-      "organizer": {
-        "q": "Who organizes the conference?",
-        "a": "NAACUS, the National Association of African Catholics in the United States. Questions:"
-      }
+      "title": "Frequently asked questions"
     }
   },
   "registration2027": {

@@ -1,0 +1,144 @@
+{
+  "speakers": [
+    {
+      "id": 1,
+      "name": "Bishop Jerome Feudjio",
+      "role": {
+        "en": "Opening Mass",
+        "fr": "Messe d’ouverture"
+      },
+      "title": {
+        "en": "Bishop of Saint Thomas, U.S. Virgin Islands, and episcopal liaison for African Catholics in the United States.",
+        "fr": "Évêque de Saint Thomas (îles Vierges américaines) et évêque référent pour les catholiques africains aux États-Unis."
+      },
+      "photo": "/images/speakers/bishop-jerome-feudjio"
+    },
+    {
+      "id": 2,
+      "name": "Fr. Cornelius Ejiogu, S.S.J.",
+      "role": {
+        "en": "Keynote speaker",
+        "fr": "Conférencier principal"
+      },
+      "title": {
+        "en": "Pastor of Our Lady of Perpetual Help, Archdiocese of Washington, and consultant for African Catholics in the United States.",
+        "fr": "Curé d’Our Lady of Perpetual Help, archidiocèse de Washington, et consultant pour les catholiques africains aux États-Unis."
+      },
+      "photo": "/images/speakers/fr-cornelius-ejiogu"
+    },
+    {
+      "id": 3,
+      "name": "Bishop Efren V. Esmilla",
+      "role": {
+        "en": "Closing Mass",
+        "fr": "Messe de clôture"
+      },
+      "title": {
+        "en": "Auxiliary Bishop of Philadelphia, Archdiocese of Philadelphia.",
+        "fr": "Évêque auxiliaire de Philadelphie, archidiocèse de Philadelphie."
+      },
+      "photo": "/images/speakers/bishop-efren-esmilla"
+    }
+  ],
+  "faq": [
+    {
+      "id": 1,
+      "question": {
+        "en": "When and where is the conference?",
+        "fr": "Quand et où a lieu la conférence ?"
+      },
+      "answer": {
+        "en": "Thursday, July 29 to Sunday, August 1, 2027, at Neumann University, 1 Neumann Drive, Aston, Pennsylvania 19014, in the Philadelphia area.",
+        "fr": "Du jeudi 29 juillet au dimanche 1er août 2027, à Neumann University, 1 Neumann Drive, Aston (Pennsylvanie) 19014, dans la région de Philadelphie."
+      },
+      "answerOpen": null
+    },
+    {
+      "id": 2,
+      "question": {
+        "en": "When does registration open, and how much does it cost?",
+        "fr": "Quand les inscriptions ouvrent-elles, et combien cela coûte-t-il ?"
+      },
+      "answer": {
+        "en": "Registration opens soon. Prices are announced the day it opens. Select Get updates and we’ll email you that day.",
+        "fr": "Les inscriptions ouvrent bientôt. Les tarifs seront annoncés le jour de l’ouverture. Choisissez « Recevoir les nouvelles » et nous vous écrirons ce jour-là."
+      },
+      "answerOpen": {
+        "en": "Registration is open. Select Register now on this page; prices are shown on the registration form.",
+        "fr": "Les inscriptions sont ouvertes. Choisissez « S’inscrire » sur cette page ; les tarifs figurent sur le formulaire d’inscription."
+      }
+    },
+    {
+      "id": 3,
+      "question": {
+        "en": "Who can attend?",
+        "fr": "Qui peut participer ?"
+      },
+      "answer": {
+        "en": "Everyone: adults, young adults, youth (13–17) with a parent or chaperone, children (5–12) with a parent or guardian, priests, religious and seminarians.",
+        "fr": "Tout le monde : adultes, jeunes adultes, jeunes (13–17 ans) avec un parent ou un accompagnateur, enfants (5–12 ans) avec un parent ou un tuteur, prêtres, religieux et séminaristes."
+      },
+      "answerOpen": null
+    },
+    {
+      "id": 4,
+      "question": {
+        "en": "Can I register my whole family together?",
+        "fr": "Puis-je inscrire toute ma famille en une fois ?"
+      },
+      "answer": {
+        "en": "Yes. One registration covers the whole family, paid securely by card, with the confirmation by email straight away.",
+        "fr": "Oui. Une seule inscription pour toute la famille, payée en toute sécurité par carte, avec la confirmation par e-mail tout de suite."
+      },
+      "answerOpen": null
+    },
+    {
+      "id": 5,
+      "question": {
+        "en": "Where can I stay?",
+        "fr": "Où loger ?"
+      },
+      "answer": {
+        "en": "In the Neumann University residence hall, at the Hampton Inn & Suites Chadds Ford, or at the Best Western Plus Concordville Hotel. All three are on the conference map, and room rates are shared when registration opens.",
+        "fr": "À la résidence de Neumann University, au Hampton Inn & Suites Chadds Ford ou au Best Western Plus Concordville Hotel. Les trois figurent sur le plan de la conférence ; les tarifs des chambres seront communiqués à l’ouverture des inscriptions."
+      },
+      "answerOpen": null
+    },
+    {
+      "id": 6,
+      "question": {
+        "en": "How do I get there?",
+        "fr": "Comment venir ?"
+      },
+      "answer": {
+        "en": "Philadelphia International Airport (PHL) is the nearest airport. Parking details at Neumann University will be shared before the conference.",
+        "fr": "L’aéroport le plus proche est l’aéroport international de Philadelphie (PHL). Les informations sur le stationnement à Neumann University seront communiquées avant la conférence."
+      },
+      "answerOpen": null
+    },
+    {
+      "id": 7,
+      "question": {
+        "en": "What will I get if I sign up for updates?",
+        "fr": "Que vais-je recevoir si je m’inscris aux nouvelles ?"
+      },
+      "answer": {
+        "en": "Conference news only: the day registration opens, the programme and travel information, until August 2027. Every email has an unsubscribe link.",
+        "fr": "Uniquement les nouvelles de la conférence : le jour de l’ouverture des inscriptions, le programme et les informations de voyage, jusqu’en août 2027. Chaque e-mail contient un lien de désabonnement."
+      },
+      "answerOpen": null
+    },
+    {
+      "id": 8,
+      "question": {
+        "en": "Who organizes the conference?",
+        "fr": "Qui organise la conférence ?"
+      },
+      "answer": {
+        "en": "NAACUS, the National Association of African Catholics in the United States. Questions: info@naacus.org or the contact page, naacus.org/contact.",
+        "fr": "La NAACUS, l’Association nationale des catholiques africains aux États-Unis. Questions : info@naacus.org ou la page de contact, naacus.org/contact."
+      },
+      "answerOpen": null
+    }
+  ]
+}
