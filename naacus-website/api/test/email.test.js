@@ -69,3 +69,10 @@ test('in test mode the email says so, in the subject and at the top, in both lan
   const real = buildConfirmationEmail(order, attendees, options);
   assert.equal(real.html.includes(TEXT.en.testTitle), false);
 });
+
+test('session times in the email say they are Philadelphia time, in both languages', () => {
+  const people = [{ firstName: 'Joseph', lastName: 'Okafor', type: 'adult', pass: 'full', position: 1 }];
+  const choices = [{ position: 1, day: '2027-07-30', start: '10:00', sessionTitle: 'Workshop', status: 'confirmed' }];
+  assert.ok(buildConfirmationEmail(order, people, { ...options, choices }).html.includes('Sessions chosen (Philadelphia time)'));
+  assert.ok(buildConfirmationEmail({ ...order, language: 'fr' }, people, { ...options, choices }).html.includes('Sessions choisies (heure de Philadelphie)'));
+});
