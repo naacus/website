@@ -376,7 +376,7 @@ function MembershipPage() {
   const { diocese } = place;
   const parishState = stateFor(diocese, place.state);
   const region = diocese ? regionFor(diocese, parishState, outreach?.regions) : '';
-  const placeReady = Boolean(place.parishName && diocese && (parishState || !diocese.states.length));
+  const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || parishState));
   const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'membership', region) !== 'open' ? region || 'none' : '');
 
   const chosenType = fees?.types.find((type) => type.key === formData.membershipType) || null;
@@ -405,7 +405,9 @@ function MembershipPage() {
     try {
       // Kept for the round trip to Stripe, without what the parish lookup filled in (picked again).
       // Best effort: blocked or full storage never stops the application.
-      const { parishName, parishCity, parishState, diocese, ...draft } = formData; // eslint-disable-line no-unused-vars
+      const {
+        parishName: _n, parishCity: _c, parishState: _s, diocese: _d, ...draft // eslint-disable-line no-unused-vars
+      } = formData;
       try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* not kept */ }
       const { checkoutUrl } = await joinMembership({
         ...formData,
@@ -634,6 +636,8 @@ function MembershipPage() {
 
           {notOpen && step > 0 ? (
             <div className={styles.stepBody} style={{ marginTop: '18px' }}>
+              {/* Back stays: the parish (so the region) can be changed on "About you". */}
+              <div><KitButton type="button" variant="secondary" onClick={() => setStep(1)}>{t('forms.back')}</KitButton></div>
               <NotifyPanel
                 program="membership"
                 region={notOpen === 'none' ? '' : notOpen}

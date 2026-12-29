@@ -73,9 +73,10 @@ async function checkPlace({ store, program, diocese, state, required = true, now
   const entry = given ? findDiocese(given) : null;
   if (given && !entry) return { error: 'invalid_diocese' };
   if (!entry && required) return { error: 'invalid_diocese' };
-  // A diocese over two states needs the person's choice of the two.
+  // A diocese over two states, or with none of its own (eparchies, the military archdiocese),
+  // needs the person's state.
   const place = stateFor(entry, state);
-  if (entry && entry.states.length > 1 && !place) return { error: 'choose_state' };
+  if (entry && entry.kind !== 'outside' && !place) return { error: 'choose_state' };
   const data = await loadOutreach(store, now.getTime(), log);
   const region = regionFor({ diocese: entry, state: place }, data.regions);
   if (program) {
@@ -83,6 +84,17 @@ async function checkPlace({ store, program, diocese, state, required = true, now
     if (s !== 'open') return { error: 'not_open', state: s, region };
   }
   return { diocese: entry ? entry.name : '', state: place, region };
+}
+
+/**
+ * For programs whose forms don't ask where the person is (conference registration, the newsletter):
+ * true unless the program is open nowhere today (switched off, not opened yet, or past its closing
+ * date). A program open in some regions stays open here; its regions drive the campaigns.
+ */
+async function openSomewhere({ store, program, now = new Date(), log }) {
+  if (!store) return true;
+  const data = await loadOutreach(store, now.getTime(), log);
+  return Object.values(statesByRegion(data, now)[program]).some((s) => s === 'open');
 }
 
 const bad = (error, extra = {}) => ({ status: 400, body: { error, ...extra } });
@@ -119,4 +131,5 @@ async function notifyMe({ store, body, now = new Date(), log }) {
   return SAVED;
 }
 
-module.exports = { getOutreach, notifyMe, checkPlace, loadOutreach, clearOutreachCache, statesByRegion };
+module.exports = {
+  openSomewhere, getOutreach, notifyMe, checkPlace, loadOutreach, clearOutreachCache, statesByRegion };

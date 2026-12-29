@@ -97,9 +97,12 @@ export function stateMismatch(entry, state) {
 }
 
 let outreach = null;
-/** Regions and where each program is open today; null when the API can't be reached (forms stay open). */
+let fetchedAt = 0;
+const CACHE_MS = 60 * 1000;
+/** Regions and where each program is open today (kept a minute); null when the API can't be reached (forms stay open). */
 export function fetchOutreach() {
-  if (!outreach) {
+  if (!outreach || Date.now() - fetchedAt > CACHE_MS) {
+    fetchedAt = Date.now();
     outreach = fetch('/api/outreach')
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null)

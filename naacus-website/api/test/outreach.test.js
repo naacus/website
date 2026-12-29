@@ -207,3 +207,49 @@ test('membership: the parish is required; diocese and state come from the server
   const row = store.tables.members[0];
   assert.deepEqual([row.diocese, row.parishState, row.place], ['Archdiocese of Philadelphia', 'PA', { Region: 'Northeast', ShareWithLeader: true }]);
 });
+
+test('an eparchy or the military archdiocese needs the person\'s state', async () => {
+  clearOutreachCache();
+  const store = createMemoryOutreachStore();
+  const eparchy = core.DIOCESES.find((d) => !d.states.length && d.kind !== 'outside');
+  assert.ok(eparchy, 'the list has a diocese with no state of its own');
+  assert.equal((await checkPlace({ store, diocese: eparchy.name, state: '', now: NOW })).error, 'choose_state');
+  const ok = await checkPlace({ store, diocese: eparchy.name, state: 'TX', now: NOW });
+  assert.deepEqual([ok.state, ok.region], ['TX', 'South']);
+  assert.equal((await checkPlace({ store, diocese: core.OUTSIDE_US, state: '', now: NOW })).error, undefined);
+});
+
+test('registration and the newsletter close only when the switch closes them everywhere', async () => {
+  const { openSomewhere } = require('../src/outreach/handlers');
+  const cases = [
+    [{ availability: [{ program: 'Conference 2027 registration', scope: 'Closed' }] }, 'registration', false],
+    [{ availability: [{ program: 'Newsletter', scope: 'Nationwide', opens: '2027-03-01' }] }, 'newsletter', false],
+    [{ availability: [{ program: 'Newsletter', scope: 'Regions', regions: ['West'] }] }, 'newsletter', true],
+    [{}, 'registration', true],
+  ];
+  for (const [config, program, open] of cases) {
+    clearOutreachCache();
+    assert.equal(await openSomewhere({ store: createMemoryOutreachStore(config), program, now: NOW }), open, `${program} ${JSON.stringify(config)}`);
+  }
+  assert.equal(await openSomewhere({ store: null, program: 'newsletter', now: NOW }), true);
+});
+
+test('a closed newsletter refuses sign-ups; a closed registration refuses orders', async () => {
+  const nl = require('../src/newsletter/handlers');
+  const { createMemoryNewsletterStore } = require('../src/newsletter/store');
+  clearOutreachCache();
+  const closedNl = createMemoryOutreachStore({ availability: [{ program: 'Newsletter', scope: 'Closed' }] });
+  const res = await nl.subscribe({
+    store: createMemoryNewsletterStore([]), send: async () => {}, now: () => NOW.getTime(), log: () => {}, outreachStore: closedNl,
+    body: { email: 'e@x.org', frequency: 'Weekly' },
+  });
+  assert.deepEqual([res.status, res.body.code], [409, 'not_open']);
+
+  const { createOrder } = require('../src/handlers/createOrder');
+  const { makeConfig, makeStripe, makeStore, validOrder, day } = require('./helpers');
+  clearOutreachCache();
+  const closedReg = createMemoryOutreachStore({ availability: [{ program: 'Conference 2027 registration', scope: 'Closed' }] });
+  const order = await createOrder({ config: makeConfig(), stripe: makeStripe(), store: makeStore({}), body: validOrder(), outreachStore: closedReg, now: day('2027-02-10') });
+  assert.deepEqual([order.status, order.body.code], [409, 'not_open']);
+  clearOutreachCache();
+});

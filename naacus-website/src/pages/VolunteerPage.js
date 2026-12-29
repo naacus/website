@@ -307,7 +307,7 @@ function VolunteerPage() {
   const { diocese } = place;
   const state = stateFor(diocese, place.state);
   const region = diocese ? regionFor(diocese, state, outreach?.regions) : '';
-  const placeReady = Boolean(place.parishName && diocese && (state || !diocese.states.length));
+  const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || state));
   const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'volunteer', region) !== 'open' ? region || 'none' : '');
 
   // Each step checks its own answers (the browser checks the required fields first).
@@ -573,6 +573,8 @@ function VolunteerPage() {
 
           {notOpen ? (
             <div className={styles.stepBody} style={{ marginTop: '18px' }}>
+              {/* Back stays: the parish (so the region) can be changed on "About you". */}
+              {step > 0 && <div><KitButton type="button" variant="secondary" onClick={() => setStep(0)}>{t('forms.back')}</KitButton></div>}
               <NotifyPanel
                 program="volunteer"
                 region={notOpen === 'none' ? '' : notOpen}

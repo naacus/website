@@ -12,6 +12,7 @@
 
 const crypto = require('crypto');
 const { findDiocese, stateFor } = require('../outreach/core');
+const { openSomewhere } = require('../outreach/handlers');
 const { FREQUENCIES, LANGUAGES } = require('./schema');
 
 const CONFIRM_DAYS = 7;
@@ -93,6 +94,10 @@ async function sendLink(kind, sub, { store, send, now }) {
 }
 
 async function subscribeNewsletter(body, email, deps) {
+  // The committee's outreach switch (Program availability) can close sign-ups everywhere.
+  if (!(await openSomewhere({ store: deps.outreachStore || deps.outreach, program: 'newsletter', log: deps.log }))) {
+    return { status: 409, body: { code: 'not_open' } };
+  }
   const { store, now } = deps;
   const frequency = SIGNUP_FREQUENCIES.includes(body.frequency) ? body.frequency : null;
   if (!frequency) return bad('invalid_frequency');

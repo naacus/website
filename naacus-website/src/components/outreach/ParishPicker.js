@@ -85,10 +85,9 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
   const outside = value.diocese?.kind === 'outside';
   const region = value.diocese ? regionFor(value.diocese, value.state, regions) : '';
   const regionLine = region ? ` · ${t('outreach.picker.region', { region: t(`outreach.regions.${region}`, { defaultValue: region }) })}` : '';
-  const missing = showError && !(value.parishName && (value.diocese || value.manual));
-
   // A diocese over two states (or none) when typed by hand: the state comes from a short list.
   const choices = value.manual ? stateChoices(value.diocese) : [];
+  const missing = showError && !(value.parishName && (value.diocese || value.manual) && (!choices.length || value.state));
   const stateField = choices.length > 0 && (
     <div className={`${styles.field} ${styles.full}`}>
       <label className={styles.label} htmlFor={`${id}-state`}>
