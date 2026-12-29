@@ -43,7 +43,7 @@ const SAMPLE_SETTINGS = {
 /** SharePoint rows for the committee lists, as Graph returns them (prices in dollars). */
 /** A Philadelphia day + clock time as the UTC moment stored in Starts/Ends (test fixtures). */
 function at(dayValue, hhmm) {
-  const { venueMoment, venueEnd } = require('../src/venueTime');
+  const { venueMoment } = require('../src/venueTime');
   const { sharePointDay, parseTime } = require('../src/eventData');
   const day = sharePointDay(dayValue) || dayValue;
   const time = parseTime(hhmm);
