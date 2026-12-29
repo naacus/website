@@ -8,7 +8,7 @@
 
 const { missingSettings } = require('../config');
 const { loadEventData, parsePhoto } = require('../eventData');
-const { canTakeOrders } = require('./catalog');
+const { registrationState } = require('./catalog');
 
 const CACHE_MS = 60 * 1000;
 const IMAGE = /^image\/(jpeg|png|gif|webp)$/;
@@ -64,15 +64,20 @@ async function loadWebsiteContent(store, now) {
   return data;
 }
 
-/** The Register button shows only when the committee says Yes AND registration can take orders today. */
+/**
+ * GET /api/website/status: { registerButton, registration }. registration is soon, open, closed or
+ * full, by the registration form's own rules; closed and full only once the committee has said Yes
+ * (ShowRegisterButton), so until then the site keeps "opens soon". The Register button shows only
+ * when registration is open.
+ */
 async function getWebsiteStatus({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
-  const off = { status: 200, body: { registerButton: false } };
+  const off = { status: 200, body: { registerButton: false, registration: 'soon' } };
   if (!store || missingSettings(config).length) return off;
   try {
     const event = await loadEventData(store, { now: now.getTime() });
-    // The registration form's own check (dates, prices for this period, places left).
-    const open = event.showRegisterButton && await canTakeOrders(event, store, now, { config, stripe, sendConfirmation, log });
-    return { status: 200, body: { registerButton: open } };
+    if (!event.showRegisterButton) return off;
+    const registration = await registrationState(event, store, now, { config, stripe, sendConfirmation, log });
+    return { status: 200, body: { registerButton: registration === 'open', registration } };
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);
     return off;

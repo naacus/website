@@ -189,6 +189,11 @@
       "pricesTitle": "Early-bird prices",
       "categoriesTitle": "Who can register",
       "pricesSoon": "Prices announced at opening",
+      "registrationClosed": "Closed",
+      "registrationFull": "Full",
+      "waitingList": "Waiting list",
+      "faqClosed": "Online registration is closed. Write to info@naacus.org to ask about registering at the door.",
+      "faqFull": "Registration is full. To join the waiting list, write to info@naacus.org: we’ll write to you if a place opens.",
       "categories": {
         "adult": {
           "label": "Adults",

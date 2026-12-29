@@ -84,22 +84,24 @@ function ticketTypes(event, window) {
 }
 
 /**
- * Whether the registration form can take an order today: open dates, a paid ticket priced for the
- * current period, and places left. The Register button uses this, so it never leads to a form
- * that says "not open" or "sold out".
+ * Where registration stands today, by the registration form's own rules: soon (not open yet, or
+ * no paid ticket priced for this period), open, closed (after the closing date) or full (no
+ * place left). The website uses it, so the Register button never leads to a form that says
+ * "not open" or "sold out", and /2027 says what is true once registration ends.
  */
-async function canTakeOrders(event, store, now, { config, stripe, sendConfirmation, log = () => {} } = {}) {
+async function registrationState(event, store, now, { config, stripe, sendConfirmation, log = () => {} } = {}) {
   const { state, window } = registrationWindow(event, now);
-  if (state !== 'open') return false;
-  if (!ticketTypes(event, window).types.some((type) => !type.free)) return false;
-  if (!event.capacity) return true;
+  if (state === 'closed') return 'closed';
+  if (state !== 'open') return 'soon';
+  if (!ticketTypes(event, window).types.some((type) => !type.free)) return 'soon';
+  if (!event.capacity) return 'open';
   // As the form does: abandoned unpaid orders are released (throttled) before places are counted.
   if (stripe) {
     await require('../sweep').sweepStaleOrders({ config, stripe, store, sendConfirmation, now, log })
       .catch((error) => log(`stale-order sweep failed: ${error.message}`));
   }
   const { places } = await publicCounts(store, now);
-  return event.capacity - places > 0;
+  return event.capacity - places > 0 ? 'open' : 'full';
 }
 
 async function getCatalog({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
@@ -160,5 +162,5 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
 }
 
 module.exports = {
-  canTakeOrders, getCatalog,
+  getCatalog, registrationState,
 };
