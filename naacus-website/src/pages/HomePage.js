@@ -233,11 +233,14 @@ const useStyles = makeStyles({
     '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
   },
   srOnly: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
-  daysLeft: { display: 'flex', alignItems: 'baseline', ...shorthands.gap('10px'), fontSize: '16px', fontWeight: 600 },
+  // Wraps on the narrowest phones so the seconds are never cut off.
+  daysLeft: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '10px', rowGap: '2px', fontSize: '16px', fontWeight: 600 },
   // Hours, minutes and seconds after a thin divider; fixed-width digits so nothing jumps.
   clock: {
     display: 'inline-flex', alignItems: 'baseline', ...shorthands.gap('12px'),
     ...shorthands.borderLeft('1px', 'solid', 'rgba(255, 255, 255, 0.35)'), ...shorthands.padding('0', '0', '0', '14px'), marginLeft: '4px',
+    // Narrowest phones: the clock goes on its own line, without the divider.
+    '@media (max-width: 360px)': { ...shorthands.borderLeft('0', 'none', 'transparent'), ...shorthands.padding('0'), marginLeft: '0' },
   },
   unit: { display: 'inline-flex', alignItems: 'baseline', ...shorthands.gap('3px'), fontSize: '14px', fontWeight: 500, color: 'rgba(255, 255, 255, 0.8)' },
   unitNum: { fontSize: '20px', fontWeight: 700, color: '#ffffff', fontVariantNumeric: 'tabular-nums', '@media (max-width: 768px)': { fontSize: '18px' } },
@@ -635,7 +638,10 @@ function HomePage() {
   const end = toLocalDate(convention2027.endDate);
   const timeLeft = useCountdown(conventionStartsAt());
   const daysLeft = timeLeft.days;
-  const daysShown = useCountUp(daysLeft);
+  // The count-up runs once, to the days left on arrival; after it the live figure shows.
+  const [arrivalDays] = useState(daysLeft);
+  const countedUp = useCountUp(arrivalDays);
+  const daysShown = countedUp === arrivalDays ? daysLeft : countedUp;
   // Screen readers hear the time left to the minute; the ticking digits stay visual only.
   const timeLeftText = t('conference2027.timeLeft', {
     time: [
