@@ -7,7 +7,7 @@ const { createOrder } = require('../src/handlers/createOrder');
 const { handleWebhook } = require('../src/handlers/webhook');
 const { getOrderStatus } = require('../src/handlers/orderStatus');
 const {
-  makeConfig, makeStripe, makeStore, signedEvent, validOrder, makeMailer, day, PRICE_TABLE,
+  makeConfig, makeStripe, makeStore, signedEvent, validOrder, makeMailer, day, PRICE_TABLE, at,
 } = require('./helpers');
 
 const OPEN_DAY = day('2027-02-10');
@@ -225,11 +225,11 @@ test('status: while pending, the server asks Stripe and confirms a paid session 
 
 const FRIDAY = '2027-07-30T04:00:00Z';
 const SESSIONS = [
-  { id: 1, Title: 'Morning prayer', Day: FRIDAY, StartTime: '07:30', SignUp: false },
-  { id: 11, Title: 'Marriage enrichment', Day: FRIDAY, StartTime: '14:00', SignUp: true, Capacity: 2, WaitingList: true, OpenTo: ['Adults'] },
-  { id: 12, Title: 'Youth track', Day: FRIDAY, StartTime: '14:00', SignUp: true, Capacity: 50, OpenTo: ['Youth'] },
-  { id: 13, Title: 'Liturgy workshop', Day: FRIDAY, StartTime: '14:00', SignUp: true, Capacity: 1, OpenTo: ['Adults'] },
-  { id: 14, Title: 'Evening talk', Day: FRIDAY, StartTime: '19:00', SignUp: true, OpenTo: ['Everyone'] },
+  { id: 1, Title: 'Morning prayer', Starts: at(FRIDAY, '07:30'), SignUp: false },
+  { id: 11, Title: 'Marriage enrichment', Starts: at(FRIDAY, '14:00'), SignUp: true, Capacity: 2, WaitingList: true, OpenTo: ['Adults'] },
+  { id: 12, Title: 'Youth track', Starts: at(FRIDAY, '14:00'), SignUp: true, Capacity: 50, OpenTo: ['Youth'] },
+  { id: 13, Title: 'Liturgy workshop', Starts: at(FRIDAY, '14:00'), SignUp: true, Capacity: 1, OpenTo: ['Adults'] },
+  { id: 14, Title: 'Evening talk', Starts: at(FRIDAY, '19:00'), SignUp: true, OpenTo: ['Everyone'] },
 ];
 const ITEMS = [
   { id: 21, Title: 'T-shirt', TitleFr: 'T-shirt', Price: 20, Options: 'S,M,L', StockByOption: 'S:1,M:10,L:10', MaxPerOrder: 4 },

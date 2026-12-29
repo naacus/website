@@ -61,8 +61,10 @@ const PRICES = [
   ['child', 50, 20], ['infant', 0, 0], ['clergy', 120, 48],
 ];
 
+const { venueMoment, venueEnd } = require('../api/src/venueTime');
+// Sessions as stored in SharePoint: Starts/Ends in UTC, from Philadelphia clock times.
 const s = (id, Title, Day, StartTime, EndTime, extra = {}) => ({
-  id, Title, TitleFr: extra.fr || Title, Day, StartTime, EndTime, Status: 'Published',
+  id, Title, TitleFr: extra.fr || Title, Starts: venueMoment(Day, StartTime).toISOString(), Ends: venueEnd(Day, StartTime, EndTime).toISOString(), Status: 'Published',
   OpenTo: ['Everyone'], SignUp: false, ...extra,
 });
 const THU = '2027-07-29'; const FRI = '2027-07-30'; const SAT = '2027-07-31'; const SUN = '2027-08-01';

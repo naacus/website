@@ -14,8 +14,7 @@ const { sweepStaleOrders } = require('../src/sweep');
 const { retryDelay, createGraphClient } = require('../src/graph');
 const { buildConfirmationEmail } = require('../src/email');
 const {
-  makeConfig, makeStripe, makeStore, signedEvent, validOrder, makeMailer, day,
-} = require('./helpers');
+  makeConfig, makeStripe, makeStore, signedEvent, validOrder, makeMailer, day, at } = require('./helpers');
 
 const OPEN_DAY = day('2027-02-10');
 const order = async ({ config = makeConfig(), stripe = makeStripe(), store = makeStore(), body = validOrder(), sendConfirmation } = {}) => {
@@ -113,7 +112,7 @@ test('Checkout takes only methods that settle at once', async () => {
 });
 
 test('day-pass dates and French names reach the confirmation page and the email', async () => {
-  const sessions = [{ id: 1, Title: 'Vocations', TitleFr: 'Les vocations', Day: '2027-07-30T12:00:00Z', StartTime: '11:00', SignUp: true, OpenTo: ['Adults'] }];
+  const sessions = [{ id: 1, Title: 'Vocations', TitleFr: 'Les vocations', Starts: at('2027-07-30T12:00:00Z', '11:00'), SignUp: true, OpenTo: ['Adults'] }];
   const store = makeStore({ settings: { DayPassDays: '2027-07-30,2027-07-31' }, dayPrices: { adult: 7000, youth: 3000, child: 2000 }, sessions });
   const base = validOrder({ pass: 'day', days: ['2027-07-30', '2027-07-31'] });
   const body = { ...base, payer: { ...base.payer, language: 'fr' }, attendees: base.attendees.map((a, i) => (i === 0 ? { ...a, sessions: [1] } : a)) };

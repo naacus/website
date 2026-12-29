@@ -78,14 +78,10 @@ const LISTS = [
     editedBy: 'committee',
     columns: [
       t('TitleFr'),
-      // Starts and Ends are what the website reads: date-and-time columns, kept by SharePoint in UTC
-      // and typed in the site's time zone (Eastern). Day, StartTime and EndTime are the old way,
-      // read only for a row without Starts, until they are removed.
-      { name: 'Starts', type: 'datetime', indexed: true, description: 'Day and start time, in Philadelphia (Eastern) time.' },
+      // Date-and-time columns: SharePoint keeps them in UTC; the committee types them in the site's
+      // time zone (Eastern, Philadelphia), and the website shows them in each visitor's own.
+      { name: 'Starts', type: 'datetime', required: true, indexed: true, description: 'Day and start time, in Philadelphia (Eastern) time.' },
       { name: 'Ends', type: 'datetime', description: 'End time, in Philadelphia (Eastern) time.' },
-      { name: 'Day', type: 'date', indexed: true, description: 'Old: replaced by Starts.' },
-      t('StartTime', { description: 'Old: replaced by Starts.' }),
-      t('EndTime', { description: 'Old: replaced by Ends.' }),
       t('Speaker'),
       t('Room'),
       { name: 'OpenTo', type: 'choices', choices: ['Everyone', 'Adults', 'Youth', 'Children'], default: 'Everyone' },
@@ -244,8 +240,6 @@ const LISTS = [
       n('SessionId', { indexed: true }),
       t('SessionTitle'),
       { name: 'Starts', type: 'datetime', description: 'When the session starts (stored in UTC).' },
-      { name: 'Day', type: 'date' },
-      t('StartTime'),
       t('Room'),
       { name: 'Status', type: 'choice', choices: ['held', 'confirmed', 'waiting', 'cancelled'], indexed: true },
     ],
