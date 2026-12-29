@@ -8,7 +8,7 @@ import {
   convention2027,
   getConventionPhase,
   registrationLinkProps,
-  getDaysUntilConvention,
+  conventionStartsAt,
   venueAddressLine,
 } from '../data/convention2027';
 import { featureFlags } from '../config/featureFlags';
@@ -20,6 +20,7 @@ import { isModifiedClick } from '../utils/linkClicks';
 import { ConferenceSlideControls, ConferenceSlides, useConferenceSlideshow } from '../components/conference/ConferenceSlideshow';
 import ConferenceMap from '../components/conference/ConferenceMap';
 import { conferenceSlides } from '../data/conferenceSlides';
+import useCountdown, { pad2 } from '../hooks/useCountdown';
 import useRegistrationUrl, { useRegistrationState } from '../hooks/useRegistrationUrl';
 import websiteContent from '../data/websiteContent.json';
 
@@ -177,7 +178,9 @@ const useStyles = makeStyles({
     '@media (max-width: 480px)': { fontSize: '17px', whiteSpace: 'normal' },
   },
   factNote: { fontSize: '13.5px', lineHeight: 1.35, color: 'rgba(255, 255, 255, 0.72)', whiteSpace: 'nowrap', '@media (max-width: 480px)': { whiteSpace: 'normal' } },
-  factSun: { color: 'var(--sun-300)' },
+  factSun: { color: 'var(--sun-300)', fontVariantNumeric: 'tabular-nums' },
+  factUnit: { fontFamily: 'var(--font-sans)', fontSize: '14px', fontWeight: 600, color: '#ffffff' },
+  factClock: { fontVariantNumeric: 'tabular-nums' },
   // "On this page" bar under the opening band
   // Stays under the site's sticky menu while scrolling, so every section is one click away.
   jumpBar: {
@@ -507,7 +510,7 @@ function Convention2027Page() {
   const locale = i18n.resolvedLanguage === 'fr' ? 'fr-FR' : 'en-US';
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const phase = getConventionPhase();
-  const days = getDaysUntilConvention();
+  const timeLeft = useCountdown(conventionStartsAt());
   const registrationUrl = useRegistrationUrl();
   // After the closing date, or with every place taken (once the committee opened registration),
   // each place that talks about registration says so, with the registration page's wording.
@@ -661,14 +664,8 @@ function Convention2027Page() {
     };
   });
 
-  const countdown =
-    phase === 'live'
-      ? t('convention2027Page.liveNow')
-      : phase === 'past'
-        ? t('convention2027Page.pastEvent')
-        : days === 0
-          ? t('convention2027Page.countdownToday')
-          : t('convention2027Page.revamp.countdownValue', { count: days });
+  // Once the Philadelphia opening moment has passed, wherever the visitor is: live, then past.
+  const countdown = phase === 'past' ? t('convention2027Page.pastEvent') : t('convention2027Page.liveNow');
 
   const registrationFact = registration.earlyBirdEnds
     ? {
@@ -684,11 +681,29 @@ function Convention2027Page() {
   // short line under it, so it reads on its own.
   const [whereArea, whereVenue] = t('convention2027Page.revamp.whereShort').split(' · ');
   const weekday = (date) => date.toLocaleDateString(locale, { weekday: 'long' });
-  const counting = phase === 'upcoming' && days > 0;
+  // Counts to the same moment for everyone, so the visitor's own calendar day plays no part.
+  const counting = !timeLeft.done;
+  // Screen readers hear the time left to the minute; the ticking digits stay visual only.
+  const timeLeftText = t('conference2027.timeLeft', {
+    time: [
+      t('conference2027.timeDays', { count: timeLeft.days }),
+      t('conference2027.timeHours', { count: timeLeft.hours }),
+      t('conference2027.timeMinutes', { count: timeLeft.minutes }),
+    ].join(', '),
+  });
   const facts = [
     { key: 'when', label: t('convention2027Page.factWhen'), value: `${shortDate(start)} – ${shortDate(end)}${locale === 'fr-FR' ? '' : ','} ${end.getFullYear()}`, note: `${weekday(start)} – ${weekday(end)}` },
     { key: 'where', label: t('convention2027Page.factWhere'), value: whereArea, note: whereVenue },
-    { key: 'countdown', label: t('convention2027Page.revamp.countdown'), value: counting ? String(days) : countdown, note: counting ? t('conference2027.daysToGo', { count: days }) : '', sun: true },
+    counting
+      ? {
+        key: 'countdown',
+        label: t('convention2027Page.revamp.countdown'),
+        value: <>{timeLeft.days} <span className={styles.factUnit}>{t('conference2027.countdownDays', { count: timeLeft.days })}</span></>,
+        note: <span className={styles.factClock}>{pad2(timeLeft.hours)} {t('conference2027.unitHours')} · {pad2(timeLeft.minutes)} {t('conference2027.unitMinutes')} · {pad2(timeLeft.seconds)} {t('conference2027.unitSeconds')}</span>,
+        sr: timeLeftText,
+        sun: true,
+      }
+      : { key: 'countdown', label: t('convention2027Page.revamp.countdown'), value: countdown, note: '', sun: true },
     ended
       ? {
         key: 'registration',
@@ -789,8 +804,9 @@ function Convention2027Page() {
                 </span>
                 <dt className="visually-hidden">{fact.label}</dt>
                 <dd className={styles.factText}>
-                  <span className={mergeClasses(styles.factValue, fact.sun && styles.factSun)}>{fact.value}</span>
-                  {fact.note && <span className={styles.factNote}>{fact.note}</span>}
+                  {fact.sr && <span className="visually-hidden">{fact.sr}</span>}
+                  <span className={mergeClasses(styles.factValue, fact.sun && styles.factSun)} aria-hidden={fact.sr ? 'true' : undefined}>{fact.value}</span>
+                  {fact.note && <span className={styles.factNote} aria-hidden={fact.sr ? 'true' : undefined}>{fact.note}</span>}
                 </dd>
               </div>
             ))}

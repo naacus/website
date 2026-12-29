@@ -109,6 +109,13 @@ const localDate = (value) => {
   return new Date(y, m - 1, d);
 };
 
+/**
+ * The moment the countdowns count to: the programme's opening time when set (`startsAt`, with its
+ * time zone), else midnight at the start of the opening day in Philadelphia (EDT in July), so every
+ * visitor sees the same moment wherever they are.
+ */
+export const conventionStartsAt = (event = convention2027) => event.startsAt || `${event.startDate}T00:00:00-04:00`;
+
 /** Whole calendar days from `now` until the opening day (0 on the day itself, negative after). */
 export const getDaysUntilConvention = (now = new Date(), event = convention2027) => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

@@ -50,7 +50,7 @@ test('renders the hero actions and the conference block without unsupported scal
   // Registration is switched off: the main button leads to the conference updates signup, never "Register now".
   expect(within(conference).getByRole('link', { name: /conference2027\.updatesCta/ })).toHaveAttribute('href', '/2027#updates');
   expect(within(conference).queryByRole('link', { name: 'conference2027.registerNow' })).not.toBeInTheDocument();
-  expect(within(conference).getByText(/conference2027\.daysToGo/)).toBeInTheDocument();
+  expect(within(conference).getByText(/conference2027\.timeLeft/)).toBeInTheDocument();
   expect(screen.queryByText(/thousands|10,000\+|50\+|100\+|25\+/i)).not.toBeInTheDocument();
 });
 
