@@ -198,6 +198,8 @@ const useStyles = makeStyles({
   },
   panel: {
     position: 'absolute', left: 0, right: 0, top: '100%',
+    // Short windows: the panel scrolls instead of running off the screen (room left for the top bar).
+    maxHeight: 'calc(100vh - var(--header-height) - 48px)', overflowY: 'auto', overscrollBehavior: 'contain',
     backgroundColor: '#ffffff', borderTop: '1px solid var(--line-warm)', boxShadow: '0 24px 40px -18px rgba(4,26,71,.35)',
     '@media (max-width: 1024px)': { display: 'none' },
     '@media (prefers-reduced-motion: no-preference)': {
@@ -241,8 +243,9 @@ const useStyles = makeStyles({
   cardMore: { display: 'inline-flex', alignItems: 'center', ...shorthands.gap('6px'), marginTop: '8px', color: 'var(--sun-300, #F5D76E)', fontWeight: 600, fontSize: '14px' },
   // Phone: a full-screen menu.
   sheet: {
-    // Above the floating Donate and chat buttons (1200, 1300), under the cookie banner (1400).
-    position: 'fixed', inset: 0, zIndex: 1350, backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column',
+    // Above the floating Donate and chat buttons (1200, 1300) and the cookie banner (1400): focus is
+    // kept inside the menu, so nothing on top of it may be out of keyboard reach. The banner shows again on close.
+    position: 'fixed', inset: 0, zIndex: 1450, backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column',
     '@media (min-width: 1025px)': { display: 'none' },
   },
   sheetHead: {
@@ -415,6 +418,29 @@ function Header() {
     if (focusTrigger && key) triggerRefs.current[key]?.focus();
   }, [openKey]);
 
+  // Esc closes a panel opened by hover too (focus may still be on the page); the phone menu has its own.
+  useEffect(() => {
+    if (!openKey || sheetOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') closePanel(true); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [openKey, sheetOpen, closePanel]);
+
+  // Widening the window to desktop size closes the phone menu (so its scroll lock and focus trap end).
+  useEffect(() => {
+    if (!sheetOpen || !window.matchMedia) return undefined;
+    const wide = window.matchMedia('(min-width: 1025px)');
+    const onChange = () => { if (wide.matches) setSheetOpen(false); };
+    onChange();
+    wide.addEventListener?.('change', onChange);
+    return () => wide.removeEventListener?.('change', onChange);
+  }, [sheetOpen]);
+
+  // Tabbing out of the header closes the panel (focus stays where it went).
+  const onHeaderBlur = (e) => {
+    if (openKey && e.relatedTarget && !headerRef.current?.contains(e.relatedTarget)) setOpenKey(null);
+  };
+
   const hoverOpen = (key) => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpenKey(key), openKey ? 0 : HOVER_OPEN_MS); };
   const hoverClose = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpenKey(null), HOVER_CLOSE_MS); };
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -470,7 +496,7 @@ function Header() {
   const openSection = NAV_SECTIONS.find((s) => s.key === openKey);
 
   return (
-    <header className={styles.header} ref={headerRef} onMouseLeave={openKey ? hoverClose : undefined}>
+    <header className={styles.header} ref={headerRef} onMouseLeave={openKey ? hoverClose : undefined} onBlur={onHeaderBlur}>
       <div className={styles.inner}>
         <button type="button" className={styles.brand} onClick={() => go(null, 'logo_home')} aria-label={t('header.goHome')}>
           <img src="/images/naacus-logo-160.webp" alt="" aria-hidden="true" className={styles.logo} width="40" height="50" />
