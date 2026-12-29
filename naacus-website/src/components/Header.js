@@ -390,6 +390,11 @@ function Header() {
 
   const go = (path, label) => {
     if (label) trackCTA('navigation', 'header_menu', label);
+    // A link chosen from the panel or the phone menu is about to disappear: keep keyboard users'
+    // place by moving focus to the section's button (or the menu button) first.
+    const active = document.activeElement;
+    if (openKey && panelRef.current?.contains(active)) triggerRefs.current[openKey]?.focus();
+    else if (sheetRef.current?.contains(active)) menuButtonRef.current?.focus();
     setOpenKey(null);
     setSheetOpen(false);
     // The logo and "Home" go to '/' with no section, so the service scrolls to the top.
