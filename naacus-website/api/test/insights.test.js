@@ -56,7 +56,8 @@ test('buildInsights: one row per region, open programs, open Notify me requests,
   assert.equal(south.members, 2);
   assert.equal(south.volunteers, undefined, 'a list that could not be read is left as it was');
   assert.equal(south.newsletter, 0);
-  assert.equal(south.leaders, 'Diocese of Arlington');
+  assert.equal(south.leaders, '1', 'distinct dioceses with an active leader');
+  assert.equal(rows.find((r) => r.region === 'West').leaders, '0');
   assert.equal(rows.find((r) => r.region === 'West').notifyMe, 1);
   assert.equal(rows.find((r) => r.region === 'West').openNow, 'Membership, Newsletter');
   assert.equal(buildInsights({ data: { regions: DEFAULT_REGIONS, availability: {} }, now: NOW })[0].openNow, 'All programs');
@@ -80,4 +81,11 @@ test('refreshInsights writes the rows; a count that fails is skipped, not fatal'
   assert.match(logs.join(' '), /volunteers not counted: boom/);
   assert.equal(await refreshInsights({ outreachStore: null }), 0);
   clearOutreachCache();
+});
+
+test('refreshInsights: a failed config read throws and writes nothing (stored rows kept)', async () => {
+  const outreachStore = createMemoryOutreachStore();
+  outreachStore.readConfig = async () => { throw new Error('503'); };
+  await assert.rejects(refreshInsights({ outreachStore, tallies: null, now: NOW }), /503/);
+  assert.deepEqual(outreachStore.insights, []);
 });

@@ -4,8 +4,8 @@
 // hourly membership tasks (.github/workflows/membership-tasks.yml). Counts and totals only, no
 // names of people. Raised and Gifts stay empty until donations are recorded with a region.
 
-const { PROGRAMS } = require('./core');
-const { loadOutreach, statesByRegion } = require('./handlers');
+const { PROGRAMS, regionsFrom, availabilityFrom } = require('./core');
+const { statesByRegion } = require('./handlers');
 
 const PAID = ['Active', 'Dues due', 'Lapsed'];
 
@@ -58,9 +58,9 @@ function buildInsights({ data, members, volunteers, newsletter, notify, now }) {
   const count = (tally, region) => (tally ? tally[region] || 0 : undefined);
   return Object.keys(data.regions).map((region) => {
     const openHere = Object.keys(PROGRAMS).filter((key) => open[key][region] === 'open').map((key) => PROGRAMS[key]);
-    const dioceses = [...new Set((data.leaders || [])
+    const dioceses = new Set((data.leaders || [])
       .filter((l) => l.active && l.region === region && l.diocese)
-      .map((l) => l.diocese))].sort();
+      .map((l) => l.diocese));
     return {
       region,
       openNow: openHere.length === Object.keys(PROGRAMS).length ? 'All programs' : (openHere.join(', ') || 'None'),
@@ -68,7 +68,8 @@ function buildInsights({ data, members, volunteers, newsletter, notify, now }) {
       volunteers: count(volunteers, region),
       newsletter: count(newsletter, region),
       notifyMe: notify ? notify.filter((r) => !r.told && r.region === region).length : undefined,
-      leaders: dioceses.join(', ').slice(0, 255),
+      // The column is text ("Dioceses with a leader"): the number of distinct dioceses.
+      leaders: String(dioceses.size),
       updatedAt: now.toISOString(),
     };
   });
@@ -77,7 +78,10 @@ function buildInsights({ data, members, volunteers, newsletter, notify, now }) {
 /** Reads the counts and writes the Outreach insights rows. Returns how many rows were written. */
 async function refreshInsights({ outreachStore, tallies, now = new Date(), log = () => {} }) {
   if (!outreachStore?.writeInsights) return 0;
-  const data = await loadOutreach(outreachStore, now.getTime(), log);
+  // A strict read: unlike the forms (which fall back to "everything open"), a failed read here
+  // throws, so the stored rows are kept and the hourly run reports an error.
+  const raw = await outreachStore.readConfig();
+  const data = { regions: regionsFrom(raw.regions), availability: availabilityFrom(raw.availability), leaders: raw.leaders || [] };
   const read = async (name, fn) => {
     try {
       return fn ? await fn() : null;
