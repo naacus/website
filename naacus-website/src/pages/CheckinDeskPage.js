@@ -974,14 +974,15 @@ export default function CheckinDeskPage() {
       // The list holds each person as they were before this print: that state comes back.
       const before = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
       const previous = { badgePrintedAt: p.badgePrintedAt || null, badgePrintedBy: p.badgePrintedAt ? (p.badgePrintedBy || null) : null };
+      const job = sent.printedAt && p.id in sent.printedAt ? { printedAt: sent.printedAt[p.id] } : {};
+      const startedAt = Date.now();
       try {
         // eslint-disable-next-line no-await-in-loop
-        const job = sent.printedAt && p.id in sent.printedAt ? { printedAt: sent.printedAt[p.id] } : {};
         const saved = await saveAttendee(p.id, { badgeCancelled: true, prints: before + 1, previous, ...job });
-        markPrinted({ [p.id]: fromServer(saved) });
+        if (!newerHere(p.id, startedAt)) markPrinted({ [p.id]: fromServer(saved) });
         done.push(p);
       } catch (error) {
-        if (error.attendee) markPrinted({ [p.id]: fromServer(error.attendee) });
+        if (error.attendee && !newerHere(p.id, startedAt)) markPrinted({ [p.id]: fromServer(error.attendee) });
         // Changed meanwhile (cancelled already, printed again): nothing to put back for this print.
         if (error.status !== 409) failed.push(p);
       }
@@ -1014,18 +1015,22 @@ export default function CheckinDeskPage() {
     badgePrintedAt: a.badgePrintedAt || null, badgePrintedBy: a.badgePrintedBy || null, badgePrints: a.badgePrints,
     ...Object.fromEntries([...DETAIL_KEYS, 'fullName'].filter((key) => key in a).map((key) => [key, a[key]])),
   });
+  // An answer is applied only if nothing newer was saved here for that person while it travelled
+  // (a correction saved meanwhile keeps its details and its place in "Waiting to print").
+  const newerHere = (id, startedAt) => (local.current.get(id)?.savedAt || 0) > startedAt;
   const recordPrinted = async (list) => {
     const left = [];
     for (const job of list) {
+      const startedAt = Date.now();
       try {
         // eslint-disable-next-line no-await-in-loop
         const saved = await saveAttendee(job.id, job.body);
         // The print's own time identifies it: "Put back" cancels this print and no later one.
         job.printedAt = saved.badgePrintedAt || null;
-        markPrinted({ [job.id]: fromServer(saved) });
+        if (!newerHere(job.id, startedAt)) markPrinted({ [job.id]: fromServer(saved) });
       } catch (error) {
         // Someone else changed this badge meanwhile: their state wins, nothing to record here.
-        if (error.status === 409 && error.attendee) markPrinted({ [job.id]: fromServer(error.attendee) });
+        if (error.status === 409 && error.attendee && !newerHere(job.id, startedAt)) markPrinted({ [job.id]: fromServer(error.attendee) });
         else left.push(job);
       }
     }
