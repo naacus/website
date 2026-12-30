@@ -225,29 +225,26 @@ async function sendOpenings({ outreachStore, sendMail, siteUrl, now = new Date()
     }
   };
   for (const group of groups.values()) {
-    // Told is the claim: ticked on every row before the email (the first only over the row as
-    // read, so two overlapping runs never both send), and unticked only if the email failed.
+    // Told is the claim: every row is ticked before the email, each only over the row as read
+    // (If-Match), and unticked only if the email fails. If another run changed any of the rows,
+    // that run is handling this address and program: this one keeps its ticks and sends nothing.
     // A failed untick leaves the person untold rather than emailed twice.
     const claimed = [];
-    let failed = false;
+    let taken = false;
     try {
       for (const row of group.rows) {
         // eslint-disable-next-line no-await-in-loop
-        const ok = await outreachStore.markNotifyTold(row.id, true, claimed.length ? null : row.etag);
-        if (!ok) { failed = claimed.length > 0; break; }
+        if (!(await outreachStore.markNotifyTold(row.id, true, row.etag))) { taken = true; break; }
         claimed.push(row.id);
       }
     } catch (error) {
-      failed = true;
+      report.errors += 1;
       log(`opening email claim for ${group.email.replace(/^(.).*@/, '$1…@')} failed: ${error.message}`);
-    }
-    if (claimed.length < group.rows.length) {
-      // Another run has it, or a tick failed: put back what this run ticked; the next run retries.
       // eslint-disable-next-line no-await-in-loop
-      if (claimed.length) await release(claimed);
-      if (failed) report.errors += 1;
+      await release(claimed);
       continue;
     }
+    if (taken) continue;
     try {
       // eslint-disable-next-line no-await-in-loop
       await sendMail(openingEmail(group, { siteUrl }));

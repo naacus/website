@@ -259,3 +259,32 @@ test('SharePoint store claims with If-Match and reads a 412 as taken', async () 
   assert.deepEqual(calls[0].opts.body, { Told: true });
   assert.equal(await store.markDigestSent('3', '2027-01-11', '"stale"'), false);
 });
+
+test('staggered overlapping runs send one opening email for two rows of the same person', async () => {
+  // Shared rows with versions: a tick with a stale version fails (412).
+  const rows = { 1: { v: 1, told: false }, 2: { v: 1, told: false } };
+  const shared = {
+    readConfig: async () => ({ availability: [] }),
+    markNotifyTold: async (id, told, etag) => {
+      if (etag != null && rows[id].v !== etag) return false;
+      rows[id].told = told; rows[id].v += 1; return true;
+    },
+  };
+  const row = (id) => ({ id, etag: rows[id].v, email: 'a@example.com', program: 'Membership', region: 'West', language: 'en' });
+  const snapA = [row('1'), row('2')]; // run A reads both
+  let sent = 0;
+  const sendMail = async () => { sent += 1; };
+  // Run A ticks row 1, then run B reads (row 2 only), claims and sends, then A goes on.
+  const storeA = { ...shared, listNotifyPending: async () => snapA,
+    markNotifyTold: async (id, told, etag) => {
+      const ok = await shared.markNotifyTold(id, told, etag);
+      if (id === '1' && told) {
+        await f.sendOpenings({ outreachStore: { ...shared, listNotifyPending: async () => [row('2')] }, sendMail, siteUrl: SITE });
+      }
+      return ok;
+    } };
+  await f.sendOpenings({ outreachStore: storeA, sendMail, siteUrl: SITE });
+  assert.equal(sent, 1);
+  assert.equal(rows[1].told, true);
+  assert.equal(rows[2].told, true);
+});
