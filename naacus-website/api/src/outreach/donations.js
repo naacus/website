@@ -28,7 +28,7 @@ async function placeOf(ref, outreachStore) {
 }
 
 /** checkout.session.completed / async_payment_succeeded for a donation. Safe to repeat. */
-async function recordDonation({ stripe, outreachStore, session, now = new Date() }) {
+async function recordDonation({ stripe, outreachStore, session, paidAt = null, now = new Date() }) {
   if (session.payment_status !== 'paid') return { handled: false, reason: 'not paid yet' };
   // Every failure below throws: the webhook answers 500 and Stripe sends the notice again,
   // since a saved row is never rewritten.
@@ -42,7 +42,8 @@ async function recordDonation({ stripe, outreachStore, session, now = new Date()
     amount: (Number(session.amount_total) || 0) / 100,
     state,
     region,
-    givenOn: new Date((session.created || now.getTime() / 1000) * 1000).toISOString(),
+    // When Stripe reported the payment (the signed event's time), not when checkout was opened.
+    givenOn: (paidAt || now).toISOString(),
     test: session.livemode === false,
   });
   // No Donations list yet: a 500 makes Stripe send the notice again once it exists.

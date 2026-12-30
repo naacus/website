@@ -38,7 +38,7 @@ async function handleWebhook({
       return { status: 200, body: { received: true } };
     }
     try {
-      await recordDonation({ stripe, outreachStore, session: object, now, log });
+      await recordDonation({ stripe, outreachStore, session: object, paidAt: event.created ? new Date(event.created * 1000) : null, now });
     } catch (error) {
       log(`webhook donation ${event.type} failed: ${error.message}`);
       return { status: 500, body: { code: 'retry' } };

@@ -183,11 +183,22 @@ function createOutreachStore(graph, { siteId }) {
       throw new Error(`donation ${payment} kept changing`);
     },
 
+    // Payment is unique, but a list made by hand may lack that: one row per payment is counted,
+    // with its largest refund (refundDonation updates the first matching row).
     async readDonations() {
       const list = await rows('donations');
-      return list ? list.map((f) => ({
-        region: f.Region === 'None' ? '' : f.Region || '', amount: Number(f.Amount) || 0, refunded: Number(f.Refunded) || 0, test: f.Test === true,
-      })) : null;
+      if (!list) return null;
+      const byPayment = new Map();
+      list.forEach((f) => {
+        const key = f.Payment || f.Title || Symbol('row');
+        const row = {
+          region: f.Region === 'None' ? '' : f.Region || '', amount: Number(f.Amount) || 0, refunded: Number(f.Refunded) || 0, test: f.Test === true,
+        };
+        const seen = byPayment.get(key);
+        if (!seen) byPayment.set(key, row);
+        else seen.refunded = Math.max(seen.refunded, row.refunded);
+      });
+      return [...byPayment.values()];
     },
 
     /** One row per region in Outreach insights: updated in place, added when missing. */

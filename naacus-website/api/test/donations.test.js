@@ -97,6 +97,10 @@ test('the webhook records a donation, never as an order, and asks Stripe to retr
   const ok = await handleWebhook({ ...base, outreachStore, rawBody: event('checkout.session.completed', session('donation-CA')) });
   assert.equal(ok.status, 200);
   assert.equal(outreachStore.donations[0].region, 'West');
+  assert.equal(outreachStore.donations[0].givenOn, NOW.toISOString());
+  const later = createMemoryOutreachStore();
+  await handleWebhook({ ...base, outreachStore: later, rawBody: JSON.stringify({ type: 'checkout.session.async_payment_succeeded', created: 1803100000, data: { object: session('donation') } }) });
+  assert.equal(later.donations[0].givenOn, new Date(1803100000 * 1000).toISOString());
   const expired = await handleWebhook({ ...base, outreachStore, rawBody: event('checkout.session.expired', session('donation-CA')) });
   assert.equal(expired.status, 200);
   const noList = { ...createMemoryOutreachStore(), addDonation: async () => false };
@@ -107,4 +111,21 @@ test('the webhook records a donation, never as an order, and asks Stripe to retr
   assert.equal(refund.status, 200);
   assert.equal(outreachStore.donations[0].refunded, 5);
   clearOutreachCache();
+});
+
+test('readDonations counts one row per payment, with its largest refund', async () => {
+  const { createOutreachStore } = require('../src/outreach/store');
+  const items = [
+    { Title: 'pi_1', Payment: 'pi_1', Region: 'West', Amount: 50, Refunded: 0 },
+    { Title: 'pi_1', Payment: 'pi_1', Region: 'West', Amount: 50, Refunded: 20 },
+    { Title: 'pi_2', Payment: 'pi_2', Region: 'None', Amount: 10, Test: true },
+  ];
+  const graph = async (path) => (path.includes('/lists?')
+    ? { value: [{ id: 'L1', displayName: 'Donations' }] }
+    : { value: items.map((fields, i) => ({ id: String(i), fields })) });
+  const store = createOutreachStore(graph, { siteId: 's' });
+  assert.deepEqual(await store.readDonations(), [
+    { region: 'West', amount: 50, refunded: 20, test: false },
+    { region: '', amount: 10, refunded: 0, test: true },
+  ]);
 });
