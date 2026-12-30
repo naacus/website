@@ -976,12 +976,14 @@ export default function CheckinDeskPage() {
       const previous = { badgePrintedAt: p.badgePrintedAt || null, badgePrintedBy: p.badgePrintedAt ? (p.badgePrintedBy || null) : null };
       try {
         // eslint-disable-next-line no-await-in-loop
-        const saved = await saveAttendee(p.id, { badgeCancelled: true, prints: before + 1, previous });
-        markPrinted({ [p.id]: { badgePrintedAt: saved.badgePrintedAt || null, badgePrintedBy: saved.badgePrintedBy || null, badgePrints: saved.badgePrints } });
+        const job = sent.printedAt && p.id in sent.printedAt ? { printedAt: sent.printedAt[p.id] } : {};
+        const saved = await saveAttendee(p.id, { badgeCancelled: true, prints: before + 1, previous, ...job });
+        markPrinted({ [p.id]: fromServer(saved) });
         done.push(p);
       } catch (error) {
-        if (error.attendee) markPrinted({ [p.id]: { badgePrintedAt: error.attendee.badgePrintedAt || null, badgePrintedBy: error.attendee.badgePrintedBy || null, badgePrints: error.attendee.badgePrints } });
-        failed.push(p);
+        if (error.attendee) markPrinted({ [p.id]: fromServer(error.attendee) });
+        // Changed meanwhile (cancelled already, printed again): nothing to put back for this print.
+        if (error.status !== 409) failed.push(p);
       }
     }
     if (done.length) {
@@ -991,7 +993,7 @@ export default function CheckinDeskPage() {
     }
     if (failed.length) setSaveError(true);
     // Only the confirmed ones are reported; the others keep "Didn't print? Put back" to try again.
-    setBatch(sent.key, failed.length ? { people: failed, back: done.length, backFailed: failed.length, busy: false } : { people: [], back: done.length, busy: false });
+    setBatch(sent.key, failed.length ? { people: failed, back: done.length, backFailed: failed.length, busy: false } : { people: [], back: done.length, backFailed: 0, busy: false });
   };
   const sentNote = (className, style) => batches.map((sent) => (
     <div key={sent.key} className={mergeClasses(className, styles.sentNote)} style={style} role="status">
@@ -1007,16 +1009,23 @@ export default function CheckinDeskPage() {
   ));
   // Printed but not recorded (the save failed): recorded again without printing, at most once each.
   const [unsaved, setUnsaved] = useState([]);
+  // The server's badge state and details (a correction made during printing comes back with them).
+  const fromServer = (a) => ({
+    badgePrintedAt: a.badgePrintedAt || null, badgePrintedBy: a.badgePrintedBy || null, badgePrints: a.badgePrints,
+    ...Object.fromEntries([...DETAIL_KEYS, 'fullName'].filter((key) => key in a).map((key) => [key, a[key]])),
+  });
   const recordPrinted = async (list) => {
     const left = [];
     for (const job of list) {
       try {
         // eslint-disable-next-line no-await-in-loop
         const saved = await saveAttendee(job.id, job.body);
-        markPrinted({ [job.id]: { badgePrintedAt: saved.badgePrintedAt || null, badgePrintedBy: saved.badgePrintedBy || null, badgePrints: saved.badgePrints } });
+        // The print's own time identifies it: "Put back" cancels this print and no later one.
+        job.printedAt = saved.badgePrintedAt || null;
+        markPrinted({ [job.id]: fromServer(saved) });
       } catch (error) {
         // Someone else changed this badge meanwhile: their state wins, nothing to record here.
-        if (error.status === 409 && error.attendee) markPrinted({ [job.id]: { badgePrintedAt: error.attendee.badgePrintedAt || null, badgePrintedBy: error.attendee.badgePrintedBy || null, badgePrints: error.attendee.badgePrints } });
+        if (error.status === 409 && error.attendee) markPrinted({ [job.id]: fromServer(error.attendee) });
         else left.push(job);
       }
     }
@@ -1037,7 +1046,7 @@ export default function CheckinDeskPage() {
           setUnsaved((u) => u.filter((j) => !done.includes(j)));
           if (done.length) {
             // Recorded now: "Didn't print? Put back" works for them too.
-            addBatch({ count: done.length, positions: done.map((j) => j.position).filter(Boolean), people: done.map((j) => j.person), reasons: Object.fromEntries(done.filter((j) => j.reason).map((j) => [j.id, j.reason])) });
+            addBatch({ count: done.length, positions: done.map((j) => j.position).filter(Boolean), people: done.map((j) => j.person), reasons: Object.fromEntries(done.filter((j) => j.reason).map((j) => [j.id, j.reason])), printedAt: Object.fromEntries(done.map((j) => [j.id, j.printedAt ?? null])) });
           }
           if (!left.length) setSaveError(false);
         }}
@@ -1081,7 +1090,7 @@ export default function CheckinDeskPage() {
       if (left.length) setUnsaved((u) => [...u.filter((j) => !left.some((l) => l.id === j.id)), ...left]);
       // "Didn't print? Put back" only once the saves are done, for the badges recorded.
       const recorded = todo.filter((p) => !left.some((l) => l.id === p.id));
-      addBatch({ count: todo.length, positions, people: recorded, reasons: asked });
+      addBatch({ count: todo.length, positions, people: recorded, reasons: asked, printedAt: Object.fromEntries(jobs.filter((j) => 'printedAt' in j).map((j) => [j.id, j.printedAt])) });
     } finally {
       printing.current = false;
       setIdle((n) => n + 1);

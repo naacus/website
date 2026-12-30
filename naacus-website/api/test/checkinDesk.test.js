@@ -677,3 +677,20 @@ test('putting back a reprint after a correction keeps the badge waiting', async 
   assert.equal(back.body.attendee.badgePrints, 1);
   assert.equal(back.body.attendee.badgePrintedAt, null, 'still waiting with the corrected details');
 });
+
+test('a retried "put back" never cancels a later print', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  const one = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at });
+  const cancel = { badgeCancelled: true, prints: 1, previous: { badgePrintedAt: null, badgePrintedBy: null }, printedAt: one.body.attendee.badgePrintedAt };
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: cancel, now: at + 1000 })).body.attendee.badgePrints, 0);
+  // Printed again; then the first "put back" is retried (its answer was lost).
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at + 2000 });
+  const retry = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: cancel, now: at + 3000 });
+  assert.equal(retry.status, 409);
+  const row = await store.getCheckin(first.id);
+  assert.equal(row.badgePrints, 1, 'the new badge is kept');
+  assert.ok(row.badgePrintedAt, 'and still printed');
+});

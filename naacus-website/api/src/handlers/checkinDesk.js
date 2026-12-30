@@ -213,6 +213,15 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // "prints": how many badges the desk saw before this print or cancel. A retry after a lost answer
   // finds the count already moved on and changes nothing, so one print is never counted twice.
   const seen = Number.isInteger(body?.prints) && body.prints >= 0 ? body.prints : null;
+  // A cancel names its print by the time saved for it: once that print is cancelled or followed by
+  // another, a retried cancel changes nothing (even when the count came back to the same number).
+  if (cancelsBadge && body && 'printedAt' in body && !wantsCheckin && !wantsItems) {
+    const target = body.printedAt === null || ISO_RE.test(String(body.printedAt)) ? body.printedAt : undefined;
+    const same = target === undefined ? false
+      : target === null ? !person.badgePrintedAt && seen === prints
+        : person.badgePrintedAt === target || (!person.badgePrintedAt && seen === prints);
+    if (!same) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
+  }
   if ((wantsBadge || cancelsBadge) && seen !== null && seen !== prints && !wantsCheckin && !wantsItems) {
     const done = wantsBadge ? prints === seen + 1 : prints === seen - 1;
     return done ? { status: 200, body: { attendee: shown(person) } } : { status: 409, body: { code: 'changed', attendee: shown(person) } };
