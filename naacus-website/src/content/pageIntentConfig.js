@@ -321,6 +321,20 @@ const pageIntentConfig = {
       nextStepPath: '/membership',
     },
   },
+  '/donation/thank-you': {
+    en: {
+      audience: 'Donors returning from Stripe after a gift.',
+      understanding: 'Confirms the gift was received and that Stripe emails the receipt; suggests what to do next.',
+      nextStepLabel: 'Conference 2027',
+      nextStepPath: '/2027',
+    },
+    fr: {
+      audience: 'Donateurs qui reviennent de Stripe après un don.',
+      understanding: 'Confirme que le don a bien été reçu et que Stripe envoie le reçu ; propose la suite.',
+      nextStepLabel: 'Conférence 2027',
+      nextStepPath: '/2027',
+    },
+  },
   '/membership/welcome': {
     en: {
       audience: 'New members and members who just renewed their dues.',
