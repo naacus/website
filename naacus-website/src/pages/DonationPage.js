@@ -15,6 +15,7 @@ import { NAACUS_2025_PHOTOS } from '../data/naacus2025Photos';
 
 // The optional state goes to Stripe as the payment's reference (the server reads only the region).
 const OUTSIDE = 'OUT';
+const NO_ANSWER = 'none';
 export const donationReference = (state) => (state ? `donation-${state}` : 'donation');
 
 const useStyles = makeStyles({
@@ -286,7 +287,10 @@ function DonationPage() {
     });
     handleDonateClick(label);
     if (isAllowedStripeUrl(resolvedStripeUrl)) {
-      window.open(resolvedStripeUrl, '_blank', 'noopener,noreferrer');
+      // The same reference as the Buy Button, so a gift through the plain link is recorded too.
+      const url = new URL(resolvedStripeUrl);
+      url.searchParams.set('client_reference_id', donationReference(giverState));
+      window.open(url.toString(), '_blank', 'noopener,noreferrer');
     } else {
       console.warn(`Blocked navigation to disallowed URL: ${resolvedStripeUrl}`);
     }
@@ -357,8 +361,10 @@ function DonationPage() {
                   placeholder={t('donation.initiativesPage.revamp.wherePlaceholder')}
                   value={whereOptions.find((o) => o.code === giverState)?.label || ''}
                   selectedOptions={giverState ? [giverState] : []}
-                  onOptionSelect={(e, data) => setGiverState(data.optionValue || '')}
+                  onOptionSelect={(e, data) => setGiverState(data.optionValue === NO_ANSWER ? '' : data.optionValue || '')}
                 >
+                  {/* The question is optional: this first option takes a chosen state back off. */}
+                  <Option key={NO_ANSWER} value={NO_ANSWER}>{t('donation.initiativesPage.revamp.wherePlaceholder')}</Option>
                   {whereOptions.map((o) => <Option key={o.code} value={o.code}>{o.label}</Option>)}
                 </Dropdown>
               </div>

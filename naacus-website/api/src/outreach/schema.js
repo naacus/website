@@ -109,13 +109,17 @@ const OUTREACH_LISTS = [
     displayName: 'Donations',
     description: 'Filled in by the website from Stripe’s signed payment notices: one row per gift from the Donate page. No names: those stay in Stripe. Do not edit.',
     title: 'Stripe payment',
+    titleIndexed: true,
     editedBy: 'site',
     columns: [
+      // Unique, so two notices for one payment arriving together can't add two rows.
+      t('Payment', { unique: true, description: 'Stripe payment reference (one row per payment).' }),
       t('Initiative'),
       { name: 'Amount', type: 'currency' },
       { name: 'Refunded', type: 'currency', description: 'Amount refunded in Stripe, if any.' },
       t('State', { description: 'Two-letter state the donor chose (optional); OUT = outside the U.S.' }),
-      { name: 'Region', type: 'choice', choices: [...REGION_NAMES, 'None'], indexed: true },
+      // Text, not a choice: regions the committee adds or renames are kept as they are.
+      t('Region', { indexed: true, description: 'Region from the Regions list at the time of the gift; None = outside the U.S.' }),
       { name: 'GivenOn', type: 'datetime', displayName: 'Given on' },
       { name: 'Test', type: 'boolean', description: 'A Stripe test-mode gift.' },
     ],

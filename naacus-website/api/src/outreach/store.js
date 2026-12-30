@@ -58,12 +58,10 @@ function createOutreachStore(graph, { siteId }) {
   }
 
   async function findDonation(id, payment) {
-    const filter = encodeURIComponent(`fields/Title eq '${String(payment).replace(/'/g, "''")}'`);
-    const page = await graph(`${site}/lists/${id}/items?$expand=fields($select=Title,Refunded)&$filter=${filter}&$top=1`, {
-      headers: { Prefer: 'HonorNonIndexedQueriesWarningMayFailRandomly' },
-    });
+    const filter = encodeURIComponent(`fields/Payment eq '${String(payment).replace(/'/g, "''")}'`);
+    const page = await graph(`${site}/lists/${id}/items?$expand=fields($select=Title,Payment,Refunded)&$filter=${filter}&$top=1`);
     const item = page?.value?.[0];
-    return item ? { ...item.fields, id: item.id } : null;
+    return item ? { ...item.fields, id: item.id, eTag: item.eTag || item['@odata.etag'] } : null;
   }
 
   async function rows(key) {
@@ -141,28 +139,48 @@ function createOutreachStore(graph, { siteId }) {
       const id = await idOf('donations');
       if (!id) return false;
       if (await findDonation(id, r.payment)) return true;
-      await graph(`${site}/lists/${id}/items`, {
-        method: 'POST',
-        body: {
-          fields: {
-            Title: r.payment, Initiative: r.initiative, Amount: r.amount, State: r.state,
-            ...(r.region ? { Region: r.region } : {}), GivenOn: r.givenOn, Test: r.test === true,
+      try {
+        await graph(`${site}/lists/${id}/items`, {
+          method: 'POST',
+          body: {
+            fields: {
+              Title: r.payment, Payment: r.payment, Initiative: r.initiative, Amount: r.amount, State: r.state,
+              ...(r.region ? { Region: r.region } : {}), GivenOn: r.givenOn, Test: r.test === true,
+            },
           },
-        },
-      });
+        });
+      } catch (error) {
+        // Payment is unique: another notice for this payment was saved at the same moment.
+        if (error.status === 409 || (error.status === 400 && /duplicate/i.test(`${error.detail || ''} ${error.message || ''}`))) return true;
+        throw error;
+      }
       return true;
     },
 
-    /** Records a refund on a gift; false when the payment isn't a recorded gift. */
+    /**
+     * Records a refund on a gift; false when the payment isn't a recorded gift. Refund notices can
+     * arrive out of order or together: the largest amount is kept, and a write is refused (412)
+     * if another notice changed the row since it was read, which is then read again.
+     */
     async refundDonation(payment, refunded) {
       const id = await idOf('donations');
-      const row = id ? await findDonation(id, payment) : null;
-      if (!row) return false;
-      // Refund notices can arrive out of order: keep the largest amount.
-      if (refunded > (Number(row.Refunded) || 0)) {
-        await graph(`${site}/lists/${id}/items/${row.id}/fields`, { method: 'PATCH', body: { Refunded: refunded } });
+      if (!id) return false;
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        const row = await findDonation(id, payment);
+        if (!row) return false;
+        if (!(refunded > (Number(row.Refunded) || 0))) return true;
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await graph(`${site}/lists/${id}/items/${row.id}/fields`, {
+            method: 'PATCH', body: { Refunded: refunded }, ...(row.eTag ? { headers: { 'If-Match': row.eTag } } : {}),
+          });
+          return true;
+        } catch (error) {
+          if (error.status !== 412) throw error;
+        }
       }
-      return true;
+      throw new Error(`donation ${payment} kept changing`);
     },
 
     async readDonations() {

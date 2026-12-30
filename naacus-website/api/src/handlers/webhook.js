@@ -73,6 +73,9 @@ async function handleWebhook({
         await endUnpaid(store, object, 'cancelled');
         break;
       case 'charge.refunded': {
+        // A gift from the Donate page is found from its Checkout Session first, so its refund
+        // never depends on the registration lists (and orders never on the Donations list).
+        if (await refundDonation({ stripe, outreachStore, charge: object })) break;
         const paymentIntent = typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id;
         let order = paymentIntent ? await store.findOrderByPaymentIntent(paymentIntent) : null;
         if (!order && paymentIntent) {
@@ -85,8 +88,6 @@ async function handleWebhook({
             if (!order) throw new Error(`refund for unknown order ${number}`);
           }
         }
-        // Not an order: perhaps a gift from the Donate page.
-        if (!order && await refundDonation({ outreachStore, charge: object })) break;
         if (order) {
           // Refund events can arrive out of order: keep the largest total, and a full refund is final.
           await store.changeOrder(order.number, (o) => {
