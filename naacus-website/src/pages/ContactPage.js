@@ -108,9 +108,6 @@ const useStyles = makeStyles({
 const MailIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
 );
-const WomanIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 13v8M9 18h6" /></svg>
-);
 const HelpIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17v.5" /></svg>
 );
@@ -169,12 +166,6 @@ export default function ContactPage() {
                 <a className={styles.method} href="mailto:info@naacus.org">
                   <span className={styles.icon} style={{ backgroundColor: 'var(--surface-mist)', color: 'var(--blue-700)' }}><MailIcon /></span>
                   <span><span className={styles.methodLabel}>{t('contact.generalQuestions')}</span><b className={styles.methodValue}>info@naacus.org</b></span>
-                </a>
-              </li>
-              <li>
-                <a className={styles.method} href="mailto:womenministry@naacus.org">
-                  <span className={styles.icon} style={{ backgroundColor: 'var(--leaf-50)', color: '#3d5e10' }}><WomanIcon /></span>
-                  <span><span className={styles.methodLabel}>{t('gatherings.ministry.women')}</span><b className={styles.methodValue}>womenministry@naacus.org</b></span>
                 </a>
               </li>
               <li>

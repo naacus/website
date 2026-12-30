@@ -10,14 +10,14 @@ export const gatherings = [
     frequency: 'weekly',
     // day: 'monday', // a member testimony mentions Monday; set once the Women's Ministry confirms
     mode: 'online',
-    contactEmail: 'womenministry@naacus.org',
+    contactEmail: 'info@naacus.org',
   },
   {
     id: 'womenMonthly',
     ministryId: 'women',
     frequency: 'monthly',
     mode: 'online',
-    contactEmail: 'womenministry@naacus.org',
+    contactEmail: 'info@naacus.org',
   },
 ];
 
