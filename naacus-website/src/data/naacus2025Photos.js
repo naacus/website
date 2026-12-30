@@ -33,4 +33,19 @@ export const NAACUS_2025_PHOTOS = {
   sisterDance: photo('sister-dance'),
 };
 
+/**
+ * Photos shown behind a page header under a navy shade (decorative: no alt text). Same gallery and
+ * licence; key → public/images/naacus2025/<key>.webp and <key>-640.webp.
+ */
+const band = (key) => ({ key, src: `/images/naacus2025/${key}.webp` });
+
+export const NAACUS_2025_BANDS = {
+  altarCloth: band('altar-cloth'),
+  leadersStoles: band('leaders-stoles'),
+  questionMic: band('question-mic'),
+  bannerMembers: band('banner-members'),
+  handshake: band('handshake'),
+  writingForm: band('writing-form'),
+};
+
 export default NAACUS_2025_PHOTOS;

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { makeStyles, shorthands } from '@fluentui/react-components';
 import { ChatRegular } from '@fluentui/react-icons';
 import PageWrapper from '../components/PageWrapper';
+import { NAACUS_2025_BANDS } from '../data/naacus2025Photos';
 import { Button, IconTile, Weave } from '../components/ui';
 import { trackPageView, trackFormEvent } from '../services/analyticsService';
 import { isModifiedClick } from '../utils/linkClicks';
@@ -66,7 +67,7 @@ function FeedbackPage() {
   }, []);
 
   return (
-    <PageWrapper hero={{ eyebrow: t('header.nav.feedback'), title: t('feedback.title'), lede: t('feedback.subtitle') }}>
+    <PageWrapper hero={{ eyebrow: t('header.nav.feedback'), title: t('feedback.title'), lede: t('feedback.subtitle'), backdrop: { ...NAACUS_2025_BANDS.writingForm, compact: false } }}>
       <div className={styles.grid}>
         <div className={styles.formCard}>
           <iframe

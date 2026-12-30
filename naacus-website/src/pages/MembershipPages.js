@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { makeStyles, shorthands } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
+import { usePhotoBandStyles, photoBandVars } from '../components/ui/photoBand';
+import { NAACUS_2025_BANDS } from '../data/naacus2025Photos';
 import { Button, Eyebrow, Field } from '../components/ui';
 import useNoIndex from '../components/registration/useNoIndex';
 import {
@@ -89,11 +91,11 @@ function useLinkLanguage(params) {
   }, [lang, i18n]);
 }
 
-function Title({ children, focusKey }) {
+function Title({ children, focusKey, className }) {
   const styles = useStyles();
   const ref = useRef(null);
   useEffect(() => { if (focusKey) ref.current?.focus(); }, [focusKey]);
-  return <h1 ref={ref} tabIndex={-1} className={styles.h1}>{children}</h1>;
+  return <h1 ref={ref} tabIndex={-1} className={mergeClasses(styles.h1, className)}>{children}</h1>;
 }
 
 const POLL_MS = 3000;
@@ -194,6 +196,7 @@ export function DuesPage() {
 function AskForLink({ cancelled }) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
+  const band = usePhotoBandStyles();
   const [email, setEmail] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [phase, setPhase] = useState('form');
@@ -213,12 +216,12 @@ function AskForLink({ cancelled }) {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={mergeClasses(styles.page, band.band)} style={photoBandVars(NAACUS_2025_BANDS.bannerMembers)}>
       <div className={styles.wrap}>
         <div className={styles.head}>
-          <Eyebrow>{t('membership.dues.eyebrow')}</Eyebrow>
-          <Title>{t('membership.dues.title')}</Title>
-          <p className={styles.lede}>{t('membership.dues.lede')}</p>
+          <Eyebrow className={band.onPhotoEyebrow}>{t('membership.dues.eyebrow')}</Eyebrow>
+          <Title className={band.onPhotoTitle}>{t('membership.dues.title')}</Title>
+          <p className={mergeClasses(styles.lede, band.onPhotoLede)}>{t('membership.dues.lede')}</p>
         </div>
         <form className={styles.panel} onSubmit={submit} noValidate={false}>
           {cancelled && <p className={styles.test} role="status">{t('membership.dues.cancelled')}</p>}
