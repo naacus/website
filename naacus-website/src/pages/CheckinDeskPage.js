@@ -1139,7 +1139,8 @@ export default function CheckinDeskPage() {
       const startedAt = Date.now();
       return fetchAttendees('')
         .then((rows) => {
-          if (!live) return;
+          // An answer older than the one already shown (a slow poll) is dropped.
+          if (!live || startedAt < readAt.current.queue) return;
           readAt.current.queue = startedAt;
           // The whole list is kept: an undone check-in or a badge printed elsewhere replaces older copies.
           setQueue(withLocal(rows, startedAt));
