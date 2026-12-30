@@ -643,3 +643,37 @@ test('prints: a retried save counts once; a badge corrected meanwhile stays wait
   assert.equal(back.body.attendee.badgePrints, 1);
   assert.equal(back.body.attendee.badgePrintedAt, null);
 });
+
+test('a print saved while a correction lands in between is decided again on the corrected row', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const printed = { firstName: first.firstName, lastName: first.lastName, badgeName: first.badgeName, parish: first.parish, diocese: first.diocese };
+  // The correction commits right after the print request read the row.
+  const realGet = store.getCheckin.bind(store);
+  let once = true;
+  store.getCheckin = async (id) => {
+    const row = await realGet(id);
+    if (once) { once = false; await desk.correctDetails({ store: { ...store, getCheckin: realGet }, principal: volunteer, id, body: { details: { badgeName: 'Jo' } } }); }
+    return row;
+  };
+  const res = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printed } });
+  store.getCheckin = realGet;
+  assert.equal(res.status, 200);
+  assert.equal(res.body.attendee.badgePrints, 1, 'the print counts once');
+  assert.ok(!res.body.attendee.badgePrintedAt, 'the corrected badge still waits');
+});
+
+test('putting back a reprint after a correction keeps the badge waiting', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at });
+  const second = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 1 }, now: at + 1000 });
+  await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'Jo' } }, now: at + 2000 });
+  const back = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 2, previous: { badgePrintedAt: new Date(at).toISOString(), badgePrintedBy: volunteer.email } }, now: at + 3000 });
+  assert.equal(second.body.attendee.badgePrints, 2);
+  assert.equal(back.body.attendee.badgePrints, 1);
+  assert.equal(back.body.attendee.badgePrintedAt, null, 'still waiting with the corrected details');
+});

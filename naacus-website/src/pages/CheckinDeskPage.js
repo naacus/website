@@ -341,7 +341,13 @@ const useStyles = makeStyles({
   tableOnly: { '@media (max-width: 1023px)': { display: 'none' } },
   nameCell: { fontWeight: 600 },
   cardsOnly: { '@media (min-width: 1024px)': { display: 'none' } },
-  arrCard: { ...shorthands.margin('0', '0', '14px') },
+  // Phones: one list in one frame, like the table on the computer; families follow each other,
+  // each header a row (no card per family).
+  arrFrame: {
+    backgroundColor: '#ffffff', ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('16px'), overflow: 'clip',
+    '& > section:last-child > :last-child': { ...shorthands.borderBottom('none') },
+  },
+  arrCard: { ...shorthands.margin(0) },
   arrHead: {
     display: 'flex', alignItems: 'center', ...shorthands.gap('8px'), minHeight: '56px', boxSizing: 'border-box', ...shorthands.padding('10px', '16px'),
     backgroundColor: 'var(--surface-paper)', color: 'var(--blue-950)', textDecorationLine: 'none', ...shorthands.borderBottom('1px', 'solid', 'var(--line)'),
@@ -769,10 +775,10 @@ export default function CheckinDeskPage() {
   }, [access.state, load]);
 
   // Home and the arrivals list each start with an empty search (links and Back alike).
-  useEffect(() => { setQuery(''); setKept(new Set()); }, [listView, itemsView, activityView]);
+  useEffect(() => { setQuery(''); setKept(new Set()); }, [listView, itemsView, activityView, badgesView]);
   // Home, the list and each registration only differ by their query, which the site's own
   // scroll reset ignores: each screen opens at the top.
-  useEffect(() => { window.scrollTo(0, 0); }, [listView, itemsView, activityView, number]);
+  useEffect(() => { window.scrollTo(0, 0); }, [listView, itemsView, activityView, badgesView, number]);
   // Activity: read on opening, then with the same refresh as the lists. A refresh asks only for
   // the rows since shortly before the newest one shown and merges them in; nothing is asked while
   // the screen is hidden (phone locked, another tab), and coming back refreshes at once.
@@ -822,7 +828,7 @@ export default function CheckinDeskPage() {
   // The printer setting is kept per computer, but only the Badges station prints (approved
   // stations): at Arrivals or Items nothing prints, and no print button shows.
   const [printerSaved, setPrinter] = useBadgePrinter();
-  const printsHere = !station || station === 'badges';
+  const printsHere = station === 'badges';
   // Separate stations (approved): each shows and does only its own job. No station = all of it.
   const canCheckIn = !station || station === 'arrivals';
   const showItems = !station || station === 'items';
@@ -832,14 +838,21 @@ export default function CheckinDeskPage() {
   const printerRef = useRef(printer);
   printerRef.current = printer;
   const [badgePos, setBadgePos] = useState({});
-  const [sent, setSent] = useState(null);
+  // Recent prints, newest first, each with its own "Didn't print? Put back" until it is used. They
+  // stay when another registration opens, so a jam noticed later can still be put back.
+  const [batches, setBatches] = useState([]);
+  const batchSeq = useRef(0);
+  const addBatch = (batch) => setBatches((list) => [{ key: ++batchSeq.current, ...batch }, ...list].slice(0, 3));
+  const setBatch = (key, change) => setBatches((list) => list.map((b) => (b.key === key ? { ...b, ...(typeof change === 'function' ? change(b) : change) } : b)));
   const [queue, setQueue] = useState([]);
   const printing = useRef(false);
   // Bumped when a print run ends: a full sheet that arrived meanwhile prints then.
   const [idle, setIdle] = useState(0);
-  // Printed on this computer: never printed again automatically, even before the save shows.
+  // Printed on this computer: never printed again automatically, even before the save shows. Kept
+  // by revision (badges had, details): a reprint asked for or a correction made anywhere is new.
   const printedHere = useRef(new Set());
-  useEffect(() => { setSent(null); }, [number]);
+  const revision = (p) => [p.id, Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0), ...DETAIL_KEYS.map((key) => p[key] || '')].join('|');
+  const forgetPrinted = (ids) => { printedHere.current = new Set([...printedHere.current].filter((r) => !ids.includes(r.split('|')[0]))); };
   // Arrivals: families folded on this computer (by registration number), and people ticked to print.
   const [folded, setFolded] = useState(() => {
     try { return new Set(JSON.parse(window.localStorage.getItem('naacus-checkin-folded') || '[]')); } catch { return new Set(); }
@@ -869,8 +882,7 @@ export default function CheckinDeskPage() {
   const [reprintRows, setReprintRows] = useState(new Map());
   const toggleReprints = (list, on) => setReprints((current) => {
     setReprintRows((m) => { const next = new Map(m); list.forEach((p) => (on ? next.set(p.id, p) : next.delete(p.id))); return next; });
-    // A replacement asked for again may print again, by itself too.
-    if (on) list.forEach((p) => printedHere.current.delete(p.id));
+
     if (!on) setReasons((m) => { const next = { ...m }; list.forEach((p) => delete next[p.id]); return next; });
     const next = new Set(current);
     list.forEach((p) => (on ? next.add(p.id) : next.delete(p.id)));
@@ -953,11 +965,11 @@ export default function CheckinDeskPage() {
   const printedLine = (p) => [k('badges.printedAt', { time: time(p.badgePrintedAt) }), Number(p.badgePrints) > 1 ? k('badges.prints', { count: Number(p.badgePrints) }) : '', reprints.has(p.id) && reasons[p.id] ? k('badges.reprintFor2', { reason: reasonWord(reasons[p.id]) }) : '']
     .filter(Boolean).join(' · ');
   // A print that didn't come out: those badges go back to "Waiting to print" (one badge fewer each).
-  const putBack = async () => {
-    const list = sent?.people || [];
+  const putBack = async (sent) => {
+    const list = sent.people || [];
     const done = [];
     const failed = [];
-    setSent((s0) => ({ ...s0, busy: true }));
+    setBatch(sent.key, { busy: true });
     for (const p of list) {
       // The list holds each person as they were before this print: that state comes back.
       const before = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
@@ -973,26 +985,26 @@ export default function CheckinDeskPage() {
       }
     }
     if (done.length) {
-      printedHere.current = new Set([...printedHere.current].filter((id) => !done.some((p) => p.id === id)));
+      forgetPrinted(done.map((p) => p.id));
       toggleReprints(done.filter((p) => p.badgePrintedAt), true);
-      if (sent?.reasons) setReasons((m) => ({ ...m, ...Object.fromEntries(done.filter((p) => sent.reasons[p.id]).map((p) => [p.id, sent.reasons[p.id]])) }));
+      if (sent.reasons) setReasons((m) => ({ ...m, ...Object.fromEntries(done.filter((p) => sent.reasons[p.id]).map((p) => [p.id, sent.reasons[p.id]])) }));
     }
     if (failed.length) setSaveError(true);
     // Only the confirmed ones are reported; the others keep "Didn't print? Put back" to try again.
-    setSent(failed.length ? { ...sent, people: failed, back: done.length, backFailed: failed.length } : { back: done.length });
+    setBatch(sent.key, failed.length ? { people: failed, back: done.length, backFailed: failed.length, busy: false } : { people: [], back: done.length, busy: false });
   };
-  const sentNote = (className, style) => (sent ? (
-    <div className={mergeClasses(className, styles.sentNote)} style={style} role="status">
+  const sentNote = (className, style) => batches.map((sent) => (
+    <div key={sent.key} className={mergeClasses(className, styles.sentNote)} style={style} role="status">
       {sent.backFailed
         ? <span>{[sent.back ? `✓ ${k('badges.putBackDone', { count: sent.back })}` : '', k('badges.putBackFailed', { count: sent.backFailed })].filter(Boolean).join(' ')}</span>
         : sent.back !== undefined
           ? <span>{`✓ ${k('badges.putBackDone', { count: sent.back })}`}</span>
           : <span>{`✓ ${k('badges.sent', { count: sent.count, positions: joinPositions(sent.positions) })}`}{sent.people?.length ? ` ${sent.people.map((p) => p.badgeName || p.firstName).join(', ')}` : ''}</span>}
       {(sent.backFailed || sent.back === undefined) && sent.people?.length > 0 && (
-        <button type="button" className={styles.showPeople} disabled={sent.busy} onClick={putBack}>{sent.backFailed ? k('retry') : k('badges.putBack')}</button>
+        <button type="button" className={styles.showPeople} disabled={sent.busy} onClick={() => putBack(sent)}>{sent.backFailed ? k('retry') : k('badges.putBack')}</button>
       )}
     </div>
-  ) : null);
+  ));
   // Printed but not recorded (the save failed): recorded again without printing, at most once each.
   const [unsaved, setUnsaved] = useState([]);
   const recordPrinted = async (list) => {
@@ -1014,7 +1026,24 @@ export default function CheckinDeskPage() {
   const unsavedNote = (className) => (unsaved.length ? (
     <div className={mergeClasses(className, styles.sentNote)} role="alert">
       <span>{k('badges.unsaved', { count: unsaved.length })}</span>
-      <button type="button" className={styles.showPeople} onClick={async () => { const left = await recordPrinted(unsaved); setUnsaved(left); if (!left.length) setSaveError(false); }}>{k('badges.recordOnly')}</button>
+      <button
+        type="button"
+        className={styles.showPeople}
+        onClick={async () => {
+          const tried = unsaved;
+          const left = await recordPrinted(tried);
+          const done = tried.filter((j) => !left.some((l) => l.id === j.id));
+          // Only the ones recorded now leave the list; failures added meanwhile by another print stay.
+          setUnsaved((u) => u.filter((j) => !done.includes(j)));
+          if (done.length) {
+            // Recorded now: "Didn't print? Put back" works for them too.
+            addBatch({ count: done.length, positions: done.map((j) => j.position).filter(Boolean), people: done.map((j) => j.person), reasons: Object.fromEntries(done.filter((j) => j.reason).map((j) => [j.id, j.reason])) });
+          }
+          if (!left.length) setSaveError(false);
+        }}
+      >
+        {k('badges.recordOnly')}
+      </button>
     </div>
   ) : null);
   const printRun = useCallback(async (list) => {
@@ -1023,7 +1052,7 @@ export default function CheckinDeskPage() {
     if (!todo.length || printing.current || navigator.onLine === false) return;
     printing.current = true;
     try {
-      todo.forEach((p) => printedHere.current.add(p.id));
+      todo.forEach((p) => printedHere.current.add(revision(p)));
       setReprintRows((m) => { const next = new Map(m); todo.forEach((p) => next.delete(p.id)); return next; });
       setReprints((current) => new Set([...current].filter((id) => !todo.some((p) => p.id === id))));
       // Kept for this print's saves (and for "Didn't print?"), then cleared from the list.
@@ -1046,13 +1075,13 @@ export default function CheckinDeskPage() {
         const why = asked[p.id] || (Number(p.badgePrints) > 0 && !p.badgePrintedAt ? 'details' : '');
         const printed = Object.fromEntries(DETAIL_KEYS.map((key) => [key, p[key] || '']));
         const prints = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-        return { id: p.id, body: { badgePrinted: true, prints, printed, ...(why ? { reason: why } : {}) } };
+        return { id: p.id, person: p, position: pos[p.id], reason: why, body: { badgePrinted: true, prints, printed, ...(why ? { reason: why } : {}) } };
       });
       const left = await recordPrinted(jobs);
       if (left.length) setUnsaved((u) => [...u.filter((j) => !left.some((l) => l.id === j.id)), ...left]);
       // "Didn't print? Put back" only once the saves are done, for the badges recorded.
       const recorded = todo.filter((p) => !left.some((l) => l.id === p.id));
-      setSent({ count: todo.length, positions, people: recorded, reasons: asked });
+      addBatch({ count: todo.length, positions, people: recorded, reasons: asked });
     } finally {
       printing.current = false;
       setIdle((n) => n + 1);
@@ -1112,7 +1141,8 @@ export default function CheckinDeskPage() {
         .then((rows) => {
           if (!live) return;
           readAt.current.queue = startedAt;
-          setQueue(withLocal(rows, startedAt).filter((p) => p.checkedIn && !p.badgePrintedAt && needsBadge(p)));
+          // The whole list is kept: an undone check-in or a badge printed elsewhere replaces older copies.
+          setQueue(withLocal(rows, startedAt));
         })
         .catch(() => {});
     };
@@ -1121,7 +1151,7 @@ export default function CheckinDeskPage() {
     return () => { live = false; window.clearInterval(timer); };
   }, [access.state, printer.on, withLocal]);
   // "Print when checking in": prints by itself each time a sheet is full.
-  const autoTodo = printer.on && printer.auto ? waitList.filter((p) => !printedHere.current.has(p.id)) : [];
+  const autoTodo = printer.on && printer.auto ? waitList.filter((p) => !printedHere.current.has(revision(p))) : [];
   const autoCount = autoTodo.length < sheetSize ? 0 : sheetSize + Math.floor((autoTodo.length - sheetSize) / SLOTS) * SLOTS;
   const autoKey = autoTodo.slice(0, autoCount).map((p) => p.id).join(',');
   useEffect(() => {
@@ -1173,8 +1203,6 @@ export default function CheckinDeskPage() {
           onSaved={(attendee, waiting) => {
             const { itemLines, ...fields } = attendee;
             markPrinted({ [p.id]: fields });
-            // Corrected: the new badge may print again here, by itself too.
-            printedHere.current.delete(p.id);
             setEditing(null);
             setDetailsDone({ id: p.id, text: waiting ? k('details.savedBadge', { name: attendee.badgeName || attendee.firstName }) : k('details.saved') });
           }}
@@ -1207,7 +1235,8 @@ export default function CheckinDeskPage() {
         const text = patch.checkedIn !== undefined
           ? k(patch.checkedIn ? 'activity.checkedIn' : 'activity.checkInUndone', { person: name })
           : k(patch.itemsGiven ? 'activity.itemsGiven' : 'activity.itemsUndone', { person: name });
-        const warn = patch.checkedIn === false && person.badgePrintedAt ? k('takeBack', { time: time(person.badgePrintedAt) }) : '';
+        const printedAt = saved.badgePrintedAt || person.badgePrintedAt;
+        const warn = patch.checkedIn === false && printedAt ? k('takeBack', { time: time(printedAt) }) : '';
         const inverse = Object.fromEntries(Object.keys(patch).map((key) => [key, !patch[key]]));
         offerUndo({ text, warn, run: () => update({ ...person, ...patch }, inverse, true) });
       }
@@ -1650,7 +1679,7 @@ export default function CheckinDeskPage() {
                 </div>
               </div>
             )}
-            {badgePeople.filter((p) => p.badgePrintedAt).map(badgeRow)}
+            {badgePeople.filter((p) => p.badgePrintedAt).map(badgeBlockRow)}
           </>
         )}
         {printer.on && familyAction(people)}
@@ -1995,15 +2024,15 @@ export default function CheckinDeskPage() {
     );
     // On the printing computer, everyone checked in without a badge waits here; one button prints them all.
     const picking = printer.on;
-    // Below 1024px: one card per registration, one line per person (nothing cut off or scrolled).
+    // Below 1024px: one list in one frame, a header row per registration, one line per person.
     const cards = (
       <div className={styles.cardsOnly}>
-        {groups.length ? view.rows.map((g) => {
+        {groups.length ? <div className={styles.arrFrame}>{view.rows.map((g) => {
           const all = byNumber[g.number] || g.people;
           const holder = all.find((p) => p.itemLines?.length);
           const itemsText = holder && showItems ? k('linesGiven', { given: holder.itemLines.filter((l) => l.pickedUp).length, count: holder.itemLines.length }) : '';
           return (
-            <section key={g.number} className={mergeClasses(styles.card, styles.arrCard)} aria-label={`${g.number} · ${all[0].fullName}`}>
+            <section key={g.number} className={styles.arrCard} aria-label={`${g.number} · ${all[0].fullName}`}>
               <div className={styles.arrHeadRow}>
                 {foldButton(g, all)}
                 <Link className={mergeClasses(styles.arrHead, styles.arrHeadLink)} to={`${CHECKIN_PATH}?r=${g.number}`}>
@@ -2052,8 +2081,10 @@ export default function CheckinDeskPage() {
               ))}
             </section>
           );
-        }) : <p className={mergeClasses(styles.card, styles.empty)}>{k('empty')}</p>}
-        <Pager view={view} paging={arrivalsPaging} unit="registrations" k={k} label={k('paging.pages')} standalone />
+        })}
+          {/* The page bar is the frame's last row, as on Items. */}
+          <Pager view={view} paging={arrivalsPaging} unit="registrations" k={k} label={k('paging.pages')} />
+        </div> : <p className={mergeClasses(styles.card, styles.empty)}>{k('empty')}</p>}
       </div>
     );
     return (

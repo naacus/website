@@ -14,9 +14,8 @@ const useStyles = makeStyles({
   // the screen while the rows scroll, with a soft shadow once rows pass under it.
   pager: {
     position: 'sticky', bottom: 0, zIndex: 2, backgroundColor: '#ffffff',
-    // One slim row; it wraps only where the table is too narrow for it (Activity's column), so Next
-    // is never cut off.
-    display: 'flex', flexWrap: 'wrap', alignItems: 'center', ...shorthands.gap('8px', '20px'),
+    // Always one slim row: with many pages the numbers fold into "…" (see pageList) instead of wrapping.
+    display: 'flex', flexWrap: 'nowrap', alignItems: 'center', ...shorthands.gap('8px', '16px'),
     ...shorthands.padding('6px', '12px'), ...shorthands.borderTop('1px', 'solid', 'var(--line)'),
     fontSize: '13px', color: 'var(--ink-muted)', transitionProperty: 'box-shadow', transitionDuration: '150ms',
     '@media (max-width: 760px)': { bottom: PHONE_TABS },
@@ -30,7 +29,7 @@ const useStyles = makeStyles({
     fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0,
     '& b': { color: 'var(--ink-strong)', fontWeight: 600 },
   },
-  unit: { '@media (max-width: 640px)': { display: 'none' } },
+  srOnly: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' },
   per: {
     display: 'inline-flex', alignItems: 'center', ...shorthands.gap('8px'), whiteSpace: 'nowrap',
     '@media (max-width: 640px)': { display: 'none' },
@@ -132,11 +131,15 @@ export function usePaging(resetKey) {
 }
 
 /** Page buttons to show: first, last, and the pages around the current one; '…' for the gaps. */
-export function pageList(page, pages) {
-  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
-  const keep = new Set([1, pages, page - 1, page, page + 1]);
-  if (page <= 3) [2, 3, 4].forEach((p) => keep.add(p));
-  if (page >= pages - 2) [pages - 3, pages - 2, pages - 1].forEach((p) => keep.add(p));
+export function pageList(page, pages, slots = 7) {
+  if (pages <= slots) return Array.from({ length: pages }, (_, i) => i + 1);
+  // slots 7: 1 … 4 5 6 … 12; slots 5 (narrow bar): 1 … 5 … 12.
+  const near = slots >= 7 ? 1 : 0;
+  const edge = slots >= 7 ? 4 : 3;
+  const keep = new Set([1, pages]);
+  for (let d = -near; d <= near; d += 1) keep.add(page + d);
+  if (page <= edge - 1) for (let p = 2; p <= edge; p += 1) keep.add(p);
+  if (page >= pages - edge + 2) for (let p = pages - edge + 1; p < pages; p += 1) keep.add(p);
   const out = [];
   [...keep].filter((p) => p >= 1 && p <= pages).sort((a, b) => a - b).forEach((p) => {
     if (out.length && p - out[out.length - 1] > 1) out.push('…');
@@ -182,6 +185,16 @@ export function Pager({ view, paging, unit, k, label, standalone = false }) {
   const styles = useStyles();
   const [sentinel, stuck] = useStuck();
   const navRef = useRef(null);
+  // A narrow bar (Activity's column, a small tablet) shows fewer numbers, so it stays on one line.
+  const barRef = useRef(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(() => setNarrow(el.clientWidth < 520));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [view.total]);
   const refocus = useRef(false);
   // A page number that had the focus may not be in the new list (1 … 4 5 6 … 12): the focus moves
   // to the new current page, so the arrow keys keep working.
@@ -206,14 +219,14 @@ export function Pager({ view, paging, unit, k, label, standalone = false }) {
   const last = view.page === view.pages;
   return (
     <>
-      <div className={mergeClasses(styles.pager, stuck && styles.stuck, standalone && styles.standalone)}>
+      <div ref={barRef} className={mergeClasses(styles.pager, stuck && styles.stuck, standalone && styles.standalone)}>
+        {/* Numbers only (approved): "1–25 of 150" and "25 ▾"; the words stay for screen readers. */}
         <span className={styles.sum} aria-live="polite">
           <b>{k('paging.range', { from: view.from, to: view.to })}</b> {k('paging.of')} <b>{view.total}</b>
-          <span className={styles.unit}> {k(`paging.units.${unit}`, { count: view.total })}</span>
+          <span className={styles.srOnly}> {k(`paging.units.${unit}`, { count: view.total })}</span>
         </span>
         <label className={styles.per}>
-          {k('paging.rowsPerPage')}
-          <select className={styles.select} value={paging.perPage} onChange={(e) => paging.setPerPage(Number(e.target.value))}>
+          <select className={styles.select} aria-label={k('paging.rowsPerPage')} value={paging.perPage} onChange={(e) => paging.setPerPage(Number(e.target.value))}>
             {PER_PAGE_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
@@ -221,7 +234,7 @@ export function Pager({ view, paging, unit, k, label, standalone = false }) {
           <button type="button" className={mergeClasses(styles.page, styles.arrow, first && styles.arrowOff)} aria-label={k('paging.previous')} title={k('paging.previous')} aria-disabled={first || undefined} onKeyDown={onKey} onClick={() => go(view.page - 1)}>
             <Chevron d="M12.5 15l-5-5 5-5" />
           </button>
-          {pageList(view.page, view.pages).map((p, i) => (p === '…'
+          {pageList(view.page, view.pages, narrow ? 5 : 7).map((p, i) => (p === '…'
             ? <span key={`gap-${i}`} className={styles.dots} aria-hidden="true">…</span>
             : (
               <button key={p} type="button" className={mergeClasses(styles.page, styles.number, p === view.page && styles.current)} aria-label={k('paging.pageOf', { page: p, pages: view.pages })} data-page={p} aria-current={p === view.page ? 'page' : undefined} onKeyDown={onKey} onClick={() => go(p)}>

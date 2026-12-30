@@ -107,10 +107,11 @@ const CSS = `
 :is(#badge-print, .bp-preview) .bp-hd b { display: block; font-size: 10.5pt; }
 :is(#badge-print, .bp-preview) .bp-hd span { display: block; font-size: 8.6pt; color: #4a5170; margin-top: 1pt; }
 :is(#badge-print, .bp-preview) .bp-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 ${IN(22 / 120 - SAFE + 0.06)}; min-width: 0; }
-:is(#badge-print, .bp-preview) .bp-name { font-family: var(--font-serif, Georgia, serif); font-weight: 700; font-size: 49.5pt; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#badge-print, .bp-preview) .bp-name { font-family: var(--font-serif, Georgia, serif); font-weight: 700; font-size: 49.5pt; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
 :is(#badge-print, .bp-preview) .bp-name.bp-long { font-size: 36pt; }
-:is(#badge-print, .bp-preview) .bp-full { font-size: 14.25pt; font-weight: 600; margin-top: 6pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(#badge-print, .bp-preview) .bp-where { font-size: 10.5pt; color: #4a5170; margin-top: 3pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#badge-print, .bp-preview) .bp-full { font-size: 14.25pt; font-weight: 600; margin-top: 6pt; white-space: nowrap; line-height: 1.15; }
+:is(#badge-print, .bp-preview) .bp-where { font-size: 10.5pt; color: #4a5170; margin-top: 3pt; white-space: nowrap; line-height: 1.15; }
+:is(#badge-print, .bp-preview) .bp-wrap { white-space: normal; overflow-wrap: anywhere; }
 :is(#badge-print, .bp-preview) .bp-band { border-radius: 4pt; height: ${IN(56 / 120)}; display: flex; align-items: center; justify-content: space-between; gap: 8pt; padding: 0 ${IN(0.12)}; flex-shrink: 0; }
 :is(#badge-print, .bp-preview) .bp-band b { font-size: 15.75pt; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 :is(#badge-print, .bp-preview) .bp-band span { font-size: 10.5pt; font-weight: 600; text-align: right; white-space: pre-line; line-height: 1.15; }
@@ -211,6 +212,26 @@ const waitForImages = (node) => Promise.all([...node.querySelectorAll('img')].ma
   ? Promise.resolve()
   : new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; }))));
 
+// Names are never cut: each line shrinks until it fits the badge's width, down to a floor; a name
+// still too long then wraps onto the next line.
+const FIT = [['.bp-name', 22], ['.bp-full', 10], ['.bp-where', 8.5]];
+export function fitBadges(root) {
+  root.querySelectorAll('.bp-mid').forEach((mid) => {
+    FIT.forEach(([selector, floor]) => {
+      const el = mid.querySelector(selector);
+      if (!el) return;
+      el.classList.remove('bp-wrap');
+      el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize) * 0.75; // px → pt
+      while (el.scrollWidth > el.clientWidth + 1 && size > floor) {
+        size = Math.max(floor, size - 1.5);
+        el.style.fontSize = `${size}pt`;
+      }
+      if (el.scrollWidth > el.clientWidth + 1) el.classList.add('bp-wrap');
+    });
+  });
+}
+
 function addStyle() {
   if (document.getElementById('badge-print-style')) return;
   const style = document.createElement('style');
@@ -228,17 +249,27 @@ export function BadgePreview({ person, label }) {
     i18n.loadLanguages(['en', 'fr']).then(() => { if (live) setReady(true); });
     return () => { live = false; };
   }, []);
+  const box = React.useRef(null);
+  React.useLayoutEffect(() => { if (ready && box.current) fitBadges(box.current); });
   if (!ready) return null;
   const tEn = i18n.getFixedT('en');
   const tFr = i18n.getFixedT('fr');
   return (
-    <div className="bp-preview" role="img" aria-label={label}>
+    <div ref={box} className="bp-preview" role="img" aria-label={label}>
       <Badge badge={badgeFor(person, tEn, tFr)} index="preview" event={tEn('checkin2027.badges.card.event')} when={tEn('checkin2027.badges.card.when')} />
     </div>
   );
 }
 
-async function printPages(pages) {
+// One print at a time (badges and test pages): each keeps its sheet until its print has finished.
+let printChain = Promise.resolve();
+function printPages(pages) {
+  const run = printChain.then(() => printPagesNow(pages));
+  printChain = run.catch(() => {});
+  return run;
+}
+
+async function printPagesNow(pages) {
   await i18n.loadLanguages(['en', 'fr']);
   const tEn = i18n.getFixedT('en');
   addStyle();
@@ -254,6 +285,10 @@ async function printPages(pages) {
   flushSync(() => root.render(<Sheets pages={pages} event={tEn('checkin2027.badges.card.event')} when={tEn('checkin2027.badges.card.when')} />));
   await waitForImages(host);
   if (document.fonts?.ready) await document.fonts.ready;
+  // The sheet is hidden on screen: shown off-screen for a moment so the names can be measured.
+  host.style.cssText = 'display:block;position:fixed;left:-10000px;top:0;visibility:hidden';
+  fitBadges(host);
+  host.style.cssText = '';
   // Chrome opened with --kiosk-printing prints straight away; otherwise the print window opens.
   try {
     window.print();

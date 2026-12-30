@@ -177,7 +177,25 @@ const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
 // The row as the desk sees it: the store's version tag stays on the server.
 const shown = ({ etag, ...person }) => person;
 
-async function updateAttendee({ store, principal, id, body, now = Date.now(), log }) {
+async function updateAttendee(args) {
+  const { body } = args;
+  const badgeOnly = (body?.badgePrinted === true || body?.badgeCancelled === true)
+    && typeof body?.checkedIn !== 'boolean' && typeof body?.itemsGiven !== 'boolean';
+  if (!badgeOnly) return updateAttendeeOnce(args);
+  // A print or cancel is saved only on the row it was decided from: if a correction or another
+  // print landed in between, it is decided again on the latest row (the print itself still counts).
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      return await updateAttendeeOnce({ ...args, conditional: true });
+    } catch (error) {
+      if (error.status !== 412) throw error;
+    }
+  }
+  return { status: 409, body: { code: 'changed' } };
+}
+
+async function updateAttendeeOnce({ store, principal, id, body, now = Date.now(), log, conditional = false }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   if (!/^[A-Za-z0-9-]{1,40}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
@@ -232,7 +250,10 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
     const prev = body?.previous && typeof body.previous === 'object' ? body.previous : null;
     const prevAt = prev && (prev.badgePrintedAt === null || ISO_RE.test(String(prev.badgePrintedAt))) ? prev.badgePrintedAt : undefined;
     const prevBy = prev && (prev.badgePrintedBy === null || EMAIL_RE.test(String(prev.badgePrintedBy))) ? prev.badgePrintedBy : undefined;
-    if (prevAt !== undefined && prevBy !== undefined) {
+    if (!person.badgePrintedAt && prints > 1) {
+      // Already back in "Waiting to print" (details corrected since): it stays there, one badge fewer.
+      Object.assign(patch, { badgePrints: prints - 1 });
+    } else if (prevAt !== undefined && prevBy !== undefined) {
       Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: prints > 1 ? prevAt : null, badgePrintedBy: prints > 1 && prevAt ? prevBy : null });
     } else {
       Object.assign(patch, prints > 1 ? { badgePrints: prints - 1 } : { badgePrintedAt: null, badgePrintedBy: null, badgePrints: 0 });
@@ -261,7 +282,7 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
       throw error;
     }
   }
-  if (Object.keys(patch).length) await store.updateCheckin(id, patch);
+  if (Object.keys(patch).length) await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {});
   const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
   if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log);
   if (wantsBadge) {
