@@ -26,6 +26,7 @@ const { createMembershipStore } = require('./members/store');
 const { createMembershipMailer } = require('./members/emails');
 const outreach = require('./outreach/handlers');
 const { newsletterDeps } = require('./newsletter/deps');
+const { refreshInsights, graphTallies } = require('./outreach/insights');
 const { createOutreachStore } = require('./outreach/store');
 
 let deps = null;
@@ -52,6 +53,8 @@ function getDeps() {
       : async () => { throw new Error('newsletter mail not configured'); },
     // Outreach lists sit on the website content site (next to Speakers), found by display name.
     outreachStore: graph && config.graph.siteId ? createOutreachStore(graph, { siteId: config.graph.siteId }) : null,
+    // For the hourly Outreach insights counts (outreach/insights.js).
+    graph,
     membershipStore: graph && config.membership.membersListId ? createMembershipStore(graph, config.membership) : null,
     sendMembershipMail: graph && config.membership.from
       ? createMembershipMailer(graph, { ...config.membership, siteUrl: config.siteUrl, testMode: isTestMode(config) })
@@ -349,7 +352,20 @@ membershipRoute('volunteerApply', 'volunteer/applications', ['POST'], formLimite
 membershipRoute('membershipTasks', 'membership/tasks', ['POST'], null, (r, body, d) => {
   if (!d.config.membership.tasksKey) return { status: 503, body: { code: 'unavailable' } };
   if (!members.tasksKeyMatches(d.config.membership.tasksKey, r.headers.get('x-tasks-key'))) return { status: 401, body: { code: 'unauthorized' } };
-  return members.runTasks(d);
+  return members.runTasks(d).then(async (res) => {
+    // Then the Outreach insights counts (one row per region); a failure is counted, never fatal.
+    if (res.status !== 200) return res;
+    const deps = getDeps();
+    try {
+      const insights = await refreshInsights({
+        outreachStore: deps.outreachStore, tallies: deps.graph ? graphTallies(deps.graph, d.config) : null, now: d.now, log: d.log,
+      });
+      return { ...res, body: { ...res.body, insights } };
+    } catch (error) {
+      d.log(`insights refresh failed: ${error.message}`);
+      return { ...res, body: { ...res.body, insights: 0, errors: (res.body.errors || 0) + 1 } };
+    }
+  });
 });
 
 // ---- Outreach by region: where each program is open, and "Notify me" ----
