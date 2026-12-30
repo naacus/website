@@ -300,7 +300,6 @@ public/
 ├── index.html                 # HTML shell (SPA entry)
 ├── manifest.json              # PWA manifest
 ├── robots.txt                 # Search engine directives
-├── backend-api-contract.html  # API contract documentation
 ├── favicon.ico                # Favicon
 ├── *.png                      # Favicon variants (Android, Apple, 16x16, 32x32, 512x512)
 ├── icons/                     # App icons

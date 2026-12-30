@@ -8,7 +8,7 @@ export const ministriesData = [
     iconKey: 'advocacy',
     title: 'Advocacy Ministry',
     description: 'Promoting social justice and advocating for African communities in the United States.',
-    email: 'advocacy@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'To Be Announced',
     mission: 'NAACUS Advocacy Ministry seeks to inform the NAACUS membership and community-at-large of issues of social justice and human dignity concerning our communities and people of African descent all over the world.',
     fullDescription: `NAACUS Advocacy Ministry consists of NAACUS family members in the United States including parents, young adults, married, single, children, clergy and religious, US citizens and immigrants.
@@ -45,7 +45,7 @@ Modus Operandi:
     iconKey: 'women',
     title: "Women's Ministry",
     description: 'Empowering women through retreats, workshops, and fellowship activities.',
-    email: 'womenministry@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Mrs. Ifeoma (Ify) Uzoh-Anigbogu',
     mission: 'The mission of NAACUS Women\'s Ministry is to promote relevant pastoral care, spiritual growth, love, and evangelization focused on African Catholic families in the United States.',
     fullDescription: `The NAACUS Women's ministry was created as a space for Catholic women who identify with the African diaspora to convene and grow together, spiritually and socially. Membership is open to all Catholic women, who as individuals or groups are registered members of NAACUS. As a national organization, programming is normally offered virtually.
@@ -85,7 +85,7 @@ Goals and Objectives:
     iconKey: 'youth',
     title: 'Youth Ministry',
     description: 'Nurturing young Catholics through faith formation, activities, and leadership development.',
-    email: 'youthministry@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Dr. Juliet Njoku',
     mission: 'Creating a space for individuals age 13-18 of the Catholic faith who identify with the African diaspora to meet, grow together spiritually and socially.',
     fullDescription: `The NAACUS Youth ministry was created as a space for individuals age 13-18 of the Catholic faith who identify with the African diaspora to meet, greet, and grow together spiritually and socially. This effort is aimed at keeping NAACUS connected to our youths in high schools and colleges. As a national organization, programming is normally offered virtually.
@@ -115,7 +115,7 @@ To assist in getting our Youth actively involved in the practice of their Cathol
     iconKey: 'youngAdults',
     title: 'Young Adults Ministry',
     description: 'Supporting young adults (ages 19-39) in their spiritual journey and community life.',
-    email: 'youngadultministry@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Mrs. Maame Apenteng Schmidt',
     mission: 'Creating a space for young men and women of faith who identify with the African diaspora to convene and grow together, spiritually and socially.',
     fullDescription: `The NAACUS Young Adults ministry was created as a space for young men and women of faith who identify with the African diaspora to convene and grow together, spiritually and socially. As a national organization, programming is normally offered virtually. The ministry meets on a monthly basis via conference call and welcomes all people from across the NAACUS network, especially individuals aged 19-39 who are committed to helping young people of the faith. 
@@ -153,7 +153,7 @@ To assist in becoming a well-rounded citizen and having a better lifestyle, the 
     iconKey: 'men',
     title: "Men's Ministry",
     description: 'Building brotherhood and strengthening faith among African Catholic men.',
-    email: 'menministry@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Open Position',
     mission: 'Creating a community of African Catholic men dedicated to strengthening their faith and serving their families and communities.',
     fullDescription: `The Men's Ministry is dedicated to building brotherhood and strengthening faith among African Catholic men in the United States. This ministry provides a space for men to grow spiritually, support one another, and serve their families and communities with Christ's model of servant leadership.
@@ -182,7 +182,7 @@ For more information about Men's Ministry opportunities and events, please conta
     iconKey: 'disabilities',
     title: 'Ministry for People with Disabilities',
     description: 'Creating inclusive opportunities for full participation in church life.',
-    email: 'disabilities@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Ms. Nkafu Amingwa',
     mission: 'Ensuring full inclusion and participation of people with disabilities in the life and mission of NAACUS.',
     fullDescription: `NAACUS Ministry for People with Disabilities is dedicated to creating an inclusive and welcoming community for people with disabilities within NAACUS. We believe that every person, regardless of ability, has the right to fully participate in the spiritual life of our faith community.
@@ -213,7 +213,7 @@ We are committed to removing barriers to participation and creating a truly incl
     iconKey: 'outreach',
     title: 'Outreach Ministry',
     description: 'Extending the love of Christ through service to our communities.',
-    email: 'outreach@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Dr. Florence Njoyi',
     mission: 'Serving the spiritual and material needs of African Catholics and our broader communities.',
     fullDescription: `NAACUS Outreach Ministry is dedicated to extending the love of Christ to those in need and building stronger connections with our communities. This ministry coordinates charitable works, community service, and pastoral outreach programs.
@@ -241,7 +241,7 @@ The Outreach Ministry believes in living out the Gospel message through actions 
     iconKey: 'resources',
     title: 'Resource Ministry',
     description: 'Providing educational materials and resources for spiritual growth.',
-    email: 'resources@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'To Be Announced',
     mission: 'Providing quality resources to support spiritual growth, education, and formation.',
     fullDescription: `NAACUS Resource Ministry is committed to collecting, developing, and distributing educational and spiritual resources that support the mission of NAACUS and the faith development of our members.
@@ -297,7 +297,7 @@ We believe in the principle of faithful stewardship - using the resources entrus
     iconKey: 'liturgy',
     title: 'Liturgy Ministry',
     description: 'Enhancing worship experiences through meaningful liturgical celebrations rooted in our Catholic faith and African heritage.',
-    email: 'liturgy@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Mrs. Uche Ezechukwu',
     mission: 'To foster vibrant and reverent liturgical celebrations that honor our Catholic faith while incorporating the rich cultural expressions of the African diaspora.',
     fullDescription: `The NAACUS Liturgy Ministry is dedicated to enhancing the worship experience of African Catholics in the United States through meaningful liturgical celebrations that are rooted in our Catholic faith and enriched by our African heritage.
@@ -328,7 +328,7 @@ The Liturgy Ministry works to ensure that our worship services are prayerful, pa
     iconKey: 'media',
     title: 'Media Ministry',
     description: 'Communicating the NAACUS story through digital content, social media, and multimedia production.',
-    email: 'media@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Mary Monney',
     mission: 'To amplify the voice and witness of NAACUS through creative media, digital storytelling, and effective communications across all platforms.',
     fullDescription: `NAACUS Media Ministry is dedicated to telling the story of African Catholics in the United States through compelling digital content and communications. The ministry manages social media presence, produces multimedia content, and ensures that the NAACUS message reaches our communities across platforms.
@@ -359,7 +359,7 @@ By equipping NAACUS with strong media tools, we connect our communities, share o
     iconKey: 'fundraising',
     title: 'Fundraising Ministry',
     description: 'Mobilizing resources to support the mission and programs of NAACUS.',
-    email: 'fundraising@naacus.org',
+    email: 'info@naacus.org',
     coordinator: 'Stella Bello (Fundraising Coordinator)',
     mission: 'To generate the financial resources needed to sustain and grow the mission of NAACUS through creative fundraising initiatives and community generosity.',
     fullDescription: `NAACUS Fundraising Ministry is dedicated to mobilizing the financial resources necessary to sustain and advance the mission of NAACUS. This ministry organizes fundraising campaigns, events, and initiatives that engage the community and inspire generous giving.
