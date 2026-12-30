@@ -70,12 +70,17 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     },
     async getCheckin(id) {
       const person = [...attendees.values()].flat().find((p) => `${p.orderNumber}-${p.position}` === id);
-      return person ? checkinRow(person) : null;
+      return person ? { ...checkinRow(person), etag: String(person.version || 0) } : null;
     },
-    async updateCheckin(id, patch) {
+    /** ifMatch: the etag read with getCheckin; a row changed since is a 412, like SharePoint. */
+    async updateCheckin(id, patch, { ifMatch } = {}) {
       const person = [...attendees.values()].flat().find((p) => `${p.orderNumber}-${p.position}` === id);
       if (!person) throw new Error('attendee not found');
+      if (ifMatch !== undefined && ifMatch !== String(person.version || 0)) {
+        throw Object.assign(new Error('changed'), { status: 412 });
+      }
       Object.assign(person, patch);
+      person.version = (person.version || 0) + 1;
       return checkinRow(person);
     },
     async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },

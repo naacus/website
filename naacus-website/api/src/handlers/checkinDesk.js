@@ -171,6 +171,11 @@ async function listAttendees({ store, principal, number = '', now }) {
  * volunteer are saved each time. reason (a reprint only): lost, damaged, details, printing or other.
  */
 const REPRINT_REASONS = ['lost', 'damaged', 'details', 'printing', 'other'];
+const PRINTED_FIELDS = ['firstName', 'lastName', 'badgeName', 'parish', 'diocese'];
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
+// The row as the desk sees it: the store's version tag stays on the server.
+const shown = ({ etag, ...person }) => person;
 
 async function updateAttendee({ store, principal, id, body, now = Date.now(), log }) {
   const no = await refuse({ store, principal, now });
@@ -186,6 +191,14 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
   const person = await store.getCheckin(id);
   const order = person && await store.getOrder(person.orderNumber);
   if (!person || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
+  const prints = Number(person.badgePrints) || (person.badgePrintedAt ? 1 : 0);
+  // "prints": how many badges the desk saw before this print or cancel. A retry after a lost answer
+  // finds the count already moved on and changes nothing, so one print is never counted twice.
+  const seen = Number.isInteger(body?.prints) && body.prints >= 0 ? body.prints : null;
+  if ((wantsBadge || cancelsBadge) && seen !== null && seen !== prints && !wantsCheckin && !wantsItems) {
+    const done = wantsBadge ? prints === seen + 1 : prints === seen - 1;
+    return done ? { status: 200, body: { attendee: shown(person) } } : { status: 409, body: { code: 'changed', attendee: shown(person) } };
+  }
 
   const patch = {};
   if (wantsItems && !person.itemsToHandOut) {
@@ -208,10 +221,22 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
   }
   // The last print's time and volunteer, and how many badges the person has had (reprints included).
-  const prints = Number(person.badgePrints) || (person.badgePrintedAt ? 1 : 0);
-  if (wantsBadge) Object.assign(patch, { badgePrintedAt: at, badgePrintedBy: principal.email, badgePrints: prints + 1 });
+  // "printed": the details on the badge that came out. Corrected meanwhile, the print counts but
+  // the badge stays in "Waiting to print" with the new details.
+  const printed = body?.printed && typeof body.printed === 'object' ? body.printed : null;
+  const stale = printed && PRINTED_FIELDS.some((f) => f in printed && String(printed[f] ?? '') !== String(person[f] ?? ''));
+  if (wantsBadge) Object.assign(patch, stale ? { badgePrints: prints + 1 } : { badgePrintedAt: at, badgePrintedBy: principal.email, badgePrints: prints + 1 });
   if (cancelsBadge && prints > 0) {
-    Object.assign(patch, prints > 1 ? { badgePrints: prints - 1 } : { badgePrintedAt: null, badgePrintedBy: null, badgePrints: 0 });
+    // "previous": the badge's state before the print that failed (time and volunteer, or none), so
+    // a failed replacement goes back to waiting instead of looking printed.
+    const prev = body?.previous && typeof body.previous === 'object' ? body.previous : null;
+    const prevAt = prev && (prev.badgePrintedAt === null || ISO_RE.test(String(prev.badgePrintedAt))) ? prev.badgePrintedAt : undefined;
+    const prevBy = prev && (prev.badgePrintedBy === null || EMAIL_RE.test(String(prev.badgePrintedBy))) ? prev.badgePrintedBy : undefined;
+    if (prevAt !== undefined && prevBy !== undefined) {
+      Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: prints > 1 ? prevAt : null, badgePrintedBy: prints > 1 && prevAt ? prevBy : null });
+    } else {
+      Object.assign(patch, prints > 1 ? { badgePrints: prints - 1 } : { badgePrintedAt: null, badgePrintedBy: null, badgePrints: 0 });
+    }
   }
   let linesChanged = 0;
   if (wantsItems) {
@@ -252,14 +277,15 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
   if (wantsItems) {
     // A line saved meanwhile by another volunteer wins: the flag ends on what the lines say.
     const synced = await syncItemsSummary(store, person.orderNumber, principal, at);
-    if (synced?.id === person.id) return { status: 200, body: { attendee: { ...person, ...patch, ...synced } } };
+    if (synced?.id === person.id) return { status: 200, body: { attendee: shown({ ...person, ...patch, ...synced }) } };
   }
-  return { status: 200, body: { attendee: { ...person, ...patch } } };
+  return { status: 200, body: { attendee: shown({ ...person, ...patch }) } };
 }
 
 // Details a volunteer may correct at the desk (approved "correct details"): never the type, pass,
 // age group, email or payment, which change the price or the badge colour.
-const DETAIL_FIELDS = { firstName: 60, lastName: 60, badgeName: 20, parish: 80, diocese: 80 };
+// Same limits as registration (validation.js).
+const DETAIL_FIELDS = { firstName: 60, lastName: 60, badgeName: 30, parish: 80, diocese: 80 };
 const DETAIL_LABELS = { firstName: 'First name', lastName: 'Last name', badgeName: 'Badge name', parish: 'Parish', diocese: 'Diocese' };
 const cleanText = (value) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim() : null);
 
@@ -290,23 +316,41 @@ async function correctDetails({ store, principal, id, body, now = Date.now(), lo
     if (value !== (person[field] || '')) patch[field] = value;
   });
   if (Object.keys(errors).length) return { status: 400, body: { code: 'invalid', errors } };
-  if (!Object.keys(patch).length) return { status: 200, body: { attendee: person, changed: [] } };
+  if (!Object.keys(patch).length) return { status: 200, body: { attendee: shown(person), changed: [] } };
   const before = body?.before && typeof body.before === 'object' ? body.before : {};
   const moved = Object.keys(patch).filter((field) => field in before && (before[field] || '') !== (person[field] || ''));
-  if (moved.length) return { status: 409, body: { code: 'changed', attendee: person } };
+  if (moved.length) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
 
   const changes = Object.keys(patch).map((field) => `${DETAIL_LABELS[field]}: ${person[field] || '—'} → ${patch[field]}`);
   if (patch.firstName !== undefined || patch.lastName !== undefined) {
     patch.fullName = `${patch.firstName ?? person.firstName ?? ''} ${patch.lastName ?? person.lastName ?? ''}`.trim();
   }
   if (person.badgePrintedAt) Object.assign(patch, { badgePrintedAt: null, badgePrintedBy: null, badgePrints: Number(person.badgePrints) || 1 });
-  await store.updateCheckin(id, patch);
+  try {
+    // Saved only if the row is still the one read: two corrections at once never overwrite each other.
+    await store.updateCheckin(id, patch, { ifMatch: person.etag });
+  } catch (error) {
+    if (error.status !== 412) throw error;
+    const latest = await store.getCheckin(id);
+    return { status: 409, body: { code: 'changed', attendee: latest ? shown(latest) : shown(person) } };
+  }
   const at = new Date(now).toISOString();
-  await record(store, {
-    at, by: principal.email, orderNumber: person.orderNumber, person: patch.fullName || person.fullName || '',
-    item: changes.join(' · ').slice(0, 255), action: 'detailsCorrected',
-  }, log);
-  return { status: 200, body: { attendee: { ...person, ...patch }, changed: Object.keys(DETAIL_FIELDS).filter((f) => f in patch) } };
+  // Every change is kept whole: as many Activity rows as needed, each within the 255-character column.
+  const entries = [];
+  changes.forEach((change) => {
+    const text = change.slice(0, 255);
+    const last = entries[entries.length - 1];
+    if (last && last.length + 3 + text.length <= 255) entries[entries.length - 1] = `${last} · ${text}`;
+    else entries.push(text);
+  });
+  for (const item of entries) {
+    // eslint-disable-next-line no-await-in-loop
+    await record(store, {
+      at, by: principal.email, orderNumber: person.orderNumber, person: patch.fullName || person.fullName || '',
+      item, action: 'detailsCorrected',
+    }, log);
+  }
+  return { status: 200, body: { attendee: shown({ ...person, ...patch }), changed: Object.keys(DETAIL_FIELDS).filter((f) => f in patch) } };
 }
 
 /** POST /api/checkin/items/{id} with { pickedUp: boolean }: one item line handed out, or not. */

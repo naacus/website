@@ -838,7 +838,12 @@
         "cancel": "Cancel"
       },
       "reprintFor2": "Reprint: {{reason}}",
-      "reason": "Reason: {{reason}}"
+      "reason": "Reason: {{reason}}",
+      "unsaved_one": "{{count}} printed badge isn’t recorded yet.",
+      "unsaved_other": "{{count}} printed badges aren’t recorded yet.",
+      "recordOnly": "Record without printing",
+      "putBackFailed_one": "{{count}} badge couldn’t be put back.",
+      "putBackFailed_other": "{{count}} badges couldn’t be put back."
     },
     "undo": "Undo",
     "takeBack": "Badge printed at {{time}}: take it back.",

@@ -570,7 +570,7 @@ test('correcting details: empty names, too long a badge name and changes made me
   const empty = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { firstName: '   ' } } });
   assert.equal(empty.status, 400);
   assert.equal(empty.body.errors.firstName, 'required');
-  const long = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'A'.repeat(21) } } });
+  const long = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'A'.repeat(31) } } });
   assert.equal(long.body.errors.badgeName, 'too_long');
   const meanwhile = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { parish: 'St. Paul' }, before: { parish: 'Somewhere else' } } });
   assert.equal(meanwhile.status, 409);
@@ -590,4 +590,56 @@ test('a reprint keeps its reason in Activity; a first print or an unknown reason
   await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, reason: 'stolen<script>' }, now: at + 2000 });
   const rows = (await desk.listActivity({ store, principal: volunteer, now: at + 60000 })).body.activity;
   assert.deepEqual(rows.map((r) => [r.action, r.item || '']), [['badgeReprinted', ''], ['badgeReprinted', 'lost'], ['badgePrinted', '']]);
+});
+
+test('two corrections at once: the second, based on the same read, is refused with the latest', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  // Both read the row before either writes.
+  const realGet = store.getCheckin.bind(store);
+  const snapshot = await realGet(first.id);
+  store.getCheckin = async () => ({ ...snapshot });
+  const a = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { parish: 'St. Paul' } } });
+  const b = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { parish: 'St. Peter' } } });
+  store.getCheckin = realGet;
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 409);
+  assert.equal((await realGet(first.id)).parish, 'St. Paul', 'the first correction is kept');
+  assert.equal(b.body.attendee.etag, undefined, 'the version tag stays on the server');
+});
+
+test('a long correction keeps every change whole in Activity', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const details = { firstName: 'F'.repeat(60), lastName: 'L'.repeat(60), parish: 'P'.repeat(80), diocese: 'D'.repeat(80) };
+  assert.equal((await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details } })).status, 200);
+  const rows = (await desk.listActivity({ store, principal: volunteer, now: Date.now() + 60000 })).body.activity.filter((r) => r.action === 'detailsCorrected');
+  assert.ok(rows.length > 1, 'split over several rows');
+  assert.ok(rows.every((r) => r.item.length <= 255));
+  const all = rows.map((r) => r.item).join(' · ');
+  ['F'.repeat(60), 'L'.repeat(60), 'P'.repeat(80), 'D'.repeat(80)].forEach((v) => assert.ok(all.includes(`→ ${v}`)));
+});
+
+test('prints: a retried save counts once; a badge corrected meanwhile stays waiting; a cancel restores the state before', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  const one = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at });
+  const again = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at + 1000 });
+  assert.equal(one.body.attendee.badgePrints, 1);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.attendee.badgePrints, 1, 'the retry is not a second badge');
+  // Corrected after the badge was printed with the old details: the print counts, the badge waits.
+  const printed = { firstName: first.firstName, lastName: first.lastName, badgeName: first.badgeName, parish: first.parish, diocese: first.diocese };
+  await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'Jo' } }, now: at + 2000 });
+  const old = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 1, printed }, now: at + 3000 });
+  assert.equal(old.body.attendee.badgePrints, 2);
+  assert.equal(old.body.attendee.badgePrintedAt, null, 'still waiting with the new details');
+  // That failed replacement is cancelled: back to waiting, not to a print with old details.
+  const back = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 2, previous: { badgePrintedAt: null, badgePrintedBy: null } }, now: at + 4000 });
+  assert.equal(back.body.attendee.badgePrints, 1);
+  assert.equal(back.body.attendee.badgePrintedAt, null);
 });

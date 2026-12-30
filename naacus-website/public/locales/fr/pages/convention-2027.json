@@ -838,7 +838,12 @@
         "cancel": "Annuler"
       },
       "reprintFor2": "Réimpression : {{reason}}",
-      "reason": "Motif : {{reason}}"
+      "reason": "Motif : {{reason}}",
+      "unsaved_one": "{{count}} badge imprimé n’est pas encore enregistré.",
+      "unsaved_other": "{{count}} badges imprimés ne sont pas encore enregistrés.",
+      "recordOnly": "Enregistrer sans imprimer",
+      "putBackFailed_one": "{{count}} badge n’a pas pu être remis dans la liste.",
+      "putBackFailed_other": "{{count}} badges n’ont pas pu être remis dans la liste."
     },
     "undo": "Annuler",
     "takeBack": "Badge imprimé à {{time}} : reprenez-le.",

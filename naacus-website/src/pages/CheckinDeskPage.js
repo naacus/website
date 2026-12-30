@@ -509,21 +509,32 @@ function Switch({ on, label, onChange, busy, locked }) {
 // Correct details (approved mockup): names, name on the badge, parish, diocese. Changed fields are
 // outlined with the old value under them; Save only when something changed.
 const DETAIL_KEYS = ['firstName', 'lastName', 'badgeName', 'parish', 'diocese'];
-const DETAIL_MAX = { firstName: 60, lastName: 60, badgeName: 20, parish: 80, diocese: 80 };
+// Same limits as registration.
+const DETAIL_MAX = { firstName: 60, lastName: 60, badgeName: 30, parish: 80, diocese: 80 };
 function DetailsForm({ person, k, styles, online, side, onCancel, onSaved, onLatest }) {
   const pick = (p) => Object.fromEntries(DETAIL_KEYS.map((key) => [key, p[key] || '']));
   const [base, setBase] = useState(() => pick(person));
   const [draft, setDraft] = useState(() => pick(person));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  // The diocese field's own text: typed but not on the list, it never saves as an empty diocese.
+  const [dioText, setDioText] = useState(null);
+  const dioUnresolved = dioText !== null && dioText.trim() !== '' && !draft.diocese;
+  const [dioTried, setDioTried] = useState(false);
   const first = useRef(null);
   useEffect(() => { first.current?.focus(); }, []);
   const tidy = (v) => v.replace(/\s+/g, ' ').trim();
   const changed = DETAIL_KEYS.filter((key) => tidy(draft[key]) !== base[key]);
-  const ready = online && !busy && changed.length > 0 && tidy(draft.firstName) && tidy(draft.lastName);
+  // A diocese typed but not on the list lets Save run, which then points to the field.
+  const ready = online && !busy && (changed.length > 0 || dioUnresolved) && tidy(draft.firstName) && tidy(draft.lastName);
   const set = (key) => (e) => setDraft((d) => ({ ...d, [key]: e.target.value }));
   const save = async (e) => {
     e.preventDefault();
+    if (dioUnresolved) {
+      setDioTried(true);
+      window.setTimeout(() => document.getElementById(`df-${person.id}-diocese`)?.focus(), 0);
+      return;
+    }
     if (!ready) return;
     setBusy(true);
     setNote('');
@@ -571,7 +582,7 @@ function DetailsForm({ person, k, styles, online, side, onCancel, onSaved, onLat
         {field('badgeName')}
         {field('parish')}
         <div className={mergeClasses(styles.dfField, styles.dfCombo, changed.includes('diocese') && styles.dfPicked)}>
-          <DiocesePicker id={`df-${person.id}-diocese`} label={k('details.diocese')} value={draft.diocese} onChange={(entry) => setDraft((d) => ({ ...d, diocese: entry?.name || '' }))} />
+          <DiocesePicker id={`df-${person.id}-diocese`} label={k('details.diocese')} value={draft.diocese} onText={setDioText} showError={dioUnresolved && dioTried} onChange={(entry) => setDraft((d) => ({ ...d, diocese: entry?.name || '' }))} />
           {changed.includes('diocese') && <span className={styles.dfWas}>{k('details.was', { value: base.diocese || '—' })}</span>}
         </div>
         <p className={styles.dfNote}>{k('details.helpDesk')}</p>
@@ -615,7 +626,10 @@ export default function CheckinDeskPage() {
   const [everyone, setEveryone] = useState(null);
   const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get('view') === 'badges' ? 'waiting' : 'desk'));
   // This device's station (approved): one at a time; null until chosen (today's screens).
-  const [station, setStationState] = useState(() => (STATIONS.includes(localStorage.getItem(STATION_KEY)) ? localStorage.getItem(STATION_KEY) : null));
+  const [station, setStationState] = useState(() => {
+    // Storage blocked (private mode, policy): the station is asked again, nothing breaks.
+    try { const saved = window.localStorage.getItem(STATION_KEY); return STATIONS.includes(saved) ? saved : null; } catch { return null; }
+  });
   const [stationOpen, setStationOpen] = useState(false);
   const [stationPick, setStationPick] = useState('arrivals');
   const [kept, setKept] = useState(new Set());
@@ -689,6 +703,8 @@ export default function CheckinDeskPage() {
 
   // Each load has a number: an answer for an earlier screen (or an older refresh) is dropped.
   const loadSeq = useRef(0);
+  // When each list was last read: the waiting line takes each person from the freshest one.
+  const readAt = useRef({ people: 0, everyone: 0, queue: 0 });
   // Switches changed on this phone: kept over a refresh that started before they were saved.
   const local = useRef(new Map());
   // Item lines changed here, by line id: each line keeps its own state, so two switches saved at
@@ -717,6 +733,7 @@ export default function CheckinDeskPage() {
     try {
       const rows = await fetchAttendees(number);
       if (seq !== loadSeq.current) return;
+      readAt.current.people = startedAt;
       setPeople(withLocal(rows, startedAt));
       setLoadError(false);
       setUpdatedAt(new Date().toISOString());
@@ -818,6 +835,8 @@ export default function CheckinDeskPage() {
   const [sent, setSent] = useState(null);
   const [queue, setQueue] = useState([]);
   const printing = useRef(false);
+  // Bumped when a print run ends: a full sheet that arrived meanwhile prints then.
+  const [idle, setIdle] = useState(0);
   // Printed on this computer: never printed again automatically, even before the save shows.
   const printedHere = useRef(new Set());
   useEffect(() => { setSent(null); }, [number]);
@@ -830,16 +849,28 @@ export default function CheckinDeskPage() {
     try { window.localStorage.setItem('naacus-checkin-folded', JSON.stringify([...next])); } catch { /* private mode */ }
   };
 
-  const markPrinted = useCallback((fields) => {
+  // Badge and details changes made here go through the same overlay as the switches: a refresh
+  // that started before them never brings back the old state. pending: shown, not yet saved.
+  const markPrinted = useCallback((fields, pending = false) => {
+    Object.entries(fields).forEach(([id, f]) => {
+      const mine = local.current.get(id);
+      local.current.set(id, { fields: { ...(mine?.fields || {}), ...f }, savedAt: pending ? null : Date.now() });
+    });
     const apply = (rows) => (rows ? rows.map((p) => (fields[p.id] ? { ...p, ...fields[p.id] } : p)) : rows);
     setPeople(apply);
     setEveryone(apply);
-    setQueue((q) => q.filter((p) => !fields[p.id]));
+    setQueue(apply);
+    setReprintRows((m) => { const next = new Map(m); next.forEach((p, id) => { if (fields[id]) next.set(id, { ...p, ...fields[id] }); }); return next; });
   }, []);
   // One button per family: print the badges still to print, or reprint them all once all are printed.
   // Arrivals: reprints wait in the same list as new badges, so several families print on one sheet.
   const [reprints, setReprints] = useState(new Set());
+  // The people queued for a reprint, kept here: scanning another registration doesn't lose them.
+  const [reprintRows, setReprintRows] = useState(new Map());
   const toggleReprints = (list, on) => setReprints((current) => {
+    setReprintRows((m) => { const next = new Map(m); list.forEach((p) => (on ? next.set(p.id, p) : next.delete(p.id))); return next; });
+    // A replacement asked for again may print again, by itself too.
+    if (on) list.forEach((p) => printedHere.current.delete(p.id));
     if (!on) setReasons((m) => { const next = { ...m }; list.forEach((p) => delete next[p.id]); return next; });
     const next = new Set(current);
     list.forEach((p) => (on ? next.add(p.id) : next.delete(p.id)));
@@ -924,34 +955,66 @@ export default function CheckinDeskPage() {
   // A print that didn't come out: those badges go back to "Waiting to print" (one badge fewer each).
   const putBack = async () => {
     const list = sent?.people || [];
-    setSent({ back: list.length });
-    setReprints((current) => new Set([...current, ...list.map((p) => p.id)]));
-    if (sent?.reasons) setReasons((m) => ({ ...m, ...Object.fromEntries(list.filter((p) => sent.reasons[p.id]).map((p) => [p.id, sent.reasons[p.id]])) }));
-    const fields = {};
-    // Shown at once as before this print (the list holds each person as they were); the server answer follows.
-    list.forEach((p) => {
-      const before = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-      fields[p.id] = before > 0 ? { badgePrints: before } : { badgePrintedAt: null, badgePrintedBy: null, badgePrints: 0 };
-    });
-    markPrinted(fields);
+    const done = [];
+    const failed = [];
+    setSent((s0) => ({ ...s0, busy: true }));
     for (const p of list) {
+      // The list holds each person as they were before this print: that state comes back.
+      const before = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
+      const previous = { badgePrintedAt: p.badgePrintedAt || null, badgePrintedBy: p.badgePrintedAt ? (p.badgePrintedBy || null) : null };
       try {
         // eslint-disable-next-line no-await-in-loop
-        const saved = await saveAttendee(p.id, { badgeCancelled: true });
+        const saved = await saveAttendee(p.id, { badgeCancelled: true, prints: before + 1, previous });
         markPrinted({ [p.id]: { badgePrintedAt: saved.badgePrintedAt || null, badgePrintedBy: saved.badgePrintedBy || null, badgePrints: saved.badgePrints } });
-      } catch {
-        setSaveError(true);
+        done.push(p);
+      } catch (error) {
+        if (error.attendee) markPrinted({ [p.id]: { badgePrintedAt: error.attendee.badgePrintedAt || null, badgePrintedBy: error.attendee.badgePrintedBy || null, badgePrints: error.attendee.badgePrints } });
+        failed.push(p);
       }
     }
+    if (done.length) {
+      printedHere.current = new Set([...printedHere.current].filter((id) => !done.some((p) => p.id === id)));
+      toggleReprints(done.filter((p) => p.badgePrintedAt), true);
+      if (sent?.reasons) setReasons((m) => ({ ...m, ...Object.fromEntries(done.filter((p) => sent.reasons[p.id]).map((p) => [p.id, sent.reasons[p.id]])) }));
+    }
+    if (failed.length) setSaveError(true);
+    // Only the confirmed ones are reported; the others keep "Didn't print? Put back" to try again.
+    setSent(failed.length ? { ...sent, people: failed, back: done.length, backFailed: failed.length } : { back: done.length });
   };
   const sentNote = (className, style) => (sent ? (
     <div className={mergeClasses(className, styles.sentNote)} style={style} role="status">
-      {sent.back
-        ? <span>{`✓ ${k('badges.putBackDone', { count: sent.back })}`}</span>
-        : <span>{`✓ ${k('badges.sent', { count: sent.count, positions: joinPositions(sent.positions) })}`}{sent.people?.length ? ` ${sent.people.map((p) => p.badgeName || p.firstName).join(', ')}` : ''}</span>}
-      {!sent.back && sent.people?.length > 0 && (
-        <button type="button" className={styles.showPeople} onClick={putBack}>{k('badges.putBack')}</button>
+      {sent.backFailed
+        ? <span>{[sent.back ? `✓ ${k('badges.putBackDone', { count: sent.back })}` : '', k('badges.putBackFailed', { count: sent.backFailed })].filter(Boolean).join(' ')}</span>
+        : sent.back !== undefined
+          ? <span>{`✓ ${k('badges.putBackDone', { count: sent.back })}`}</span>
+          : <span>{`✓ ${k('badges.sent', { count: sent.count, positions: joinPositions(sent.positions) })}`}{sent.people?.length ? ` ${sent.people.map((p) => p.badgeName || p.firstName).join(', ')}` : ''}</span>}
+      {(sent.backFailed || sent.back === undefined) && sent.people?.length > 0 && (
+        <button type="button" className={styles.showPeople} disabled={sent.busy} onClick={putBack}>{sent.backFailed ? k('retry') : k('badges.putBack')}</button>
       )}
+    </div>
+  ) : null);
+  // Printed but not recorded (the save failed): recorded again without printing, at most once each.
+  const [unsaved, setUnsaved] = useState([]);
+  const recordPrinted = async (list) => {
+    const left = [];
+    for (const job of list) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const saved = await saveAttendee(job.id, job.body);
+        markPrinted({ [job.id]: { badgePrintedAt: saved.badgePrintedAt || null, badgePrintedBy: saved.badgePrintedBy || null, badgePrints: saved.badgePrints } });
+      } catch (error) {
+        // Someone else changed this badge meanwhile: their state wins, nothing to record here.
+        if (error.status === 409 && error.attendee) markPrinted({ [job.id]: { badgePrintedAt: error.attendee.badgePrintedAt || null, badgePrintedBy: error.attendee.badgePrintedBy || null, badgePrints: error.attendee.badgePrints } });
+        else left.push(job);
+      }
+    }
+    if (left.length) setSaveError(true);
+    return left;
+  };
+  const unsavedNote = (className) => (unsaved.length ? (
+    <div className={mergeClasses(className, styles.sentNote)} role="alert">
+      <span>{k('badges.unsaved', { count: unsaved.length })}</span>
+      <button type="button" className={styles.showPeople} onClick={async () => { const left = await recordPrinted(unsaved); setUnsaved(left); if (!left.length) setSaveError(false); }}>{k('badges.recordOnly')}</button>
     </div>
   ) : null);
   const printRun = useCallback(async (list) => {
@@ -960,13 +1023,12 @@ export default function CheckinDeskPage() {
     printing.current = true;
     try {
       todo.forEach((p) => printedHere.current.add(p.id));
+      setReprintRows((m) => { const next = new Map(m); todo.forEach((p) => next.delete(p.id)); return next; });
       setReprints((current) => new Set([...current].filter((id) => !todo.some((p) => p.id === id))));
       // Kept for this print's saves (and for "Didn't print?"), then cleared from the list.
       const asked = { ...reasonsRef.current };
       setReasons((m) => { const next = { ...m }; todo.forEach((p) => delete next[p.id]); return next; });
-      const { positions } = await printBadges(todo, printerRef.current.next);
-      // The next print starts a fresh sheet again: badges of one print always follow each other.
-      setPrinter({ next: 1 });
+      const { positions } = await printBadges(todo, 1);
       const at = new Date().toISOString();
       const fields = {};
       const pos = {};
@@ -976,24 +1038,25 @@ export default function CheckinDeskPage() {
         pos[p.id] = positions[i];
       });
       setBadgePos((b) => ({ ...b, ...pos }));
-      markPrinted(fields);
-      setSent({ count: todo.length, positions, people: todo, reasons: asked });
-      // Saved one by one: one that fails stays in "Waiting to print" (and isn't printed again by itself).
-      for (const p of todo) {
-        try {
-          // eslint-disable-next-line no-await-in-loop
-          // A badge back in the list after "Correct details" is a reprint for wrong details.
-          const why = asked[p.id] || (Number(p.badgePrints) > 0 && !p.badgePrintedAt ? 'details' : '');
-          const saved = await saveAttendee(p.id, why ? { badgePrinted: true, reason: why } : { badgePrinted: true });
-          markPrinted({ [p.id]: { badgePrintedAt: saved.badgePrintedAt, badgePrintedBy: saved.badgePrintedBy || null, badgePrints: saved.badgePrints } });
-        } catch {
-          setSaveError(true);
-        }
-      }
+      markPrinted(fields, true);
+      // Each save says how many badges the person had and which details are on the badge printed:
+      // a retry never counts twice, and a correction made meanwhile keeps the new badge waiting.
+      const jobs = todo.map((p) => {
+        const why = asked[p.id] || (Number(p.badgePrints) > 0 && !p.badgePrintedAt ? 'details' : '');
+        const printed = Object.fromEntries(DETAIL_KEYS.map((key) => [key, p[key] || '']));
+        const prints = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
+        return { id: p.id, body: { badgePrinted: true, prints, printed, ...(why ? { reason: why } : {}) } };
+      });
+      const left = await recordPrinted(jobs);
+      if (left.length) setUnsaved((u) => [...u.filter((j) => !left.some((l) => l.id === j.id)), ...left]);
+      // "Didn't print? Put back" only once the saves are done, for the badges recorded.
+      const recorded = todo.filter((p) => !left.some((l) => l.id === p.id));
+      setSent({ count: todo.length, positions, people: recorded, reasons: asked });
     } finally {
       printing.current = false;
+      setIdle((n) => n + 1);
     }
-  }, [access.email, markPrinted, setPrinter]);
+  }, [access.email, markPrinted]); // eslint-disable-line react-hooks/exhaustive-deps
   const printRunRef = useRef(printRun);
   const reasonsRef = useRef(reasons);
   reasonsRef.current = reasons;
@@ -1001,14 +1064,20 @@ export default function CheckinDeskPage() {
   // Waiting to print: everyone checked in without a badge (from any phone) plus the reprints added
   // here, a family's badges next to each other.
   const waitList = (() => {
-    const byId = new Map(queue.map((p) => [p.id, p]));
-    [...(everyone || []), ...(people || [])].forEach((p) => { if (byId.has(p.id) || reprints.has(p.id) || !p.badgePrintedAt) byId.set(p.id, p); });
+    // Oldest read first, so the freshest copy of each person wins (a stale search list never hides
+    // someone the printer poll just saw checked in).
+    const sources = [[reprintRows, 0], [everyone, readAt.current.everyone], [queue, readAt.current.queue], [people, readAt.current.people]]
+      .map(([rows, at]) => [rows instanceof Map ? [...rows.values()] : rows || [], at])
+      .sort((a, b) => a[1] - b[1]);
+    const byId = new Map();
+    sources.forEach(([rows]) => rows.forEach((p) => { if (byId.has(p.id) || reprints.has(p.id) || !p.badgePrintedAt) byId.set(p.id, p); }));
     return [...byId.values()]
       .filter((p) => printable(p) && (!p.badgePrintedAt || reprints.has(p.id)))
       .sort((a, b) => String(a.orderNumber).localeCompare(String(b.orderNumber)) || String(a.id).localeCompare(String(b.id)));
   })();
   // Full sheets only by default: the first one from the chosen position, then 6 a sheet.
-  const sheetSize = SLOTS - printer.next + 1;
+  // Every print starts at position 1 of a fresh sheet (approved): a full sheet is always 6.
+  const sheetSize = SLOTS;
   const fullCount = waitList.length < sheetSize ? 0 : sheetSize + Math.floor((waitList.length - sheetSize) / SLOTS) * SLOTS;
   const [fewAsk, setFewAsk] = useState(false);
   useEffect(() => { if (fullCount) setFewAsk(false); }, [fullCount]);
@@ -1035,20 +1104,27 @@ export default function CheckinDeskPage() {
   useEffect(() => {
     if (access.state !== 'ready' || !printer.on) { setQueue([]); return undefined; }
     let live = true;
-    const read = () => fetchAttendees('')
-      .then((rows) => { if (live) setQueue(rows.filter((p) => p.checkedIn && !p.badgePrintedAt && needsBadge(p))); })
-      .catch(() => {});
+    const read = () => {
+      const startedAt = Date.now();
+      return fetchAttendees('')
+        .then((rows) => {
+          if (!live) return;
+          readAt.current.queue = startedAt;
+          setQueue(withLocal(rows, startedAt).filter((p) => p.checkedIn && !p.badgePrintedAt && needsBadge(p)));
+        })
+        .catch(() => {});
+    };
     read();
     const timer = window.setInterval(() => { if (navigator.onLine !== false) read(); }, PRINT_POLL_MS);
     return () => { live = false; window.clearInterval(timer); };
-  }, [access.state, printer.on]);
+  }, [access.state, printer.on, withLocal]);
   // "Print when checking in": prints by itself each time a sheet is full.
   const autoTodo = printer.on && printer.auto ? waitList.filter((p) => !printedHere.current.has(p.id)) : [];
   const autoCount = autoTodo.length < sheetSize ? 0 : sheetSize + Math.floor((autoTodo.length - sheetSize) / SLOTS) * SLOTS;
   const autoKey = autoTodo.slice(0, autoCount).map((p) => p.id).join(',');
   useEffect(() => {
-    if (autoKey) printRunRef.current(autoTodo.slice(0, autoCount));
-  }, [autoKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (autoKey && !printing.current) printRunRef.current(autoTodo.slice(0, autoCount));
+  }, [autoKey, idle]); // eslint-disable-line react-hooks/exhaustive-deps
   const joinPositions = (list) => (list.length < 2 ? String(list[0] ?? '')
     : `${list.slice(0, -1).join(', ')} ${k('badges.and')} ${list[list.length - 1]}`);
 
@@ -1095,6 +1171,8 @@ export default function CheckinDeskPage() {
           onSaved={(attendee, waiting) => {
             const { itemLines, ...fields } = attendee;
             markPrinted({ [p.id]: fields });
+            // Corrected: the new badge may print again here, by itself too.
+            printedHere.current.delete(p.id);
             setEditing(null);
             setDetailsDone({ id: p.id, text: waiting ? k('details.savedBadge', { name: attendee.badgeName || attendee.firstName }) : k('details.saved') });
           }}
@@ -1118,7 +1196,10 @@ export default function CheckinDeskPage() {
       // Merged, not replaced: the answer doesn't carry the item lines.
       const { itemLines, ...fields } = saved;
       local.current.set(person.id, { fields, savedAt: Date.now() });
-      if (isUndo) setUndo(null);
+      if (isUndo && patch.checkedIn === false && saved.badgePrintedAt) {
+        // Printed during the undo window: the volunteer is told to take the badge back.
+        offerUndo({ text: k('activity.checkInUndone', { person: person.fullName }), warn: k('takeBack', { time: time(saved.badgePrintedAt) }), run: null });
+      } else if (isUndo) setUndo(null);
       else {
         const name = person.fullName;
         const text = patch.checkedIn !== undefined
@@ -1181,7 +1262,8 @@ export default function CheckinDeskPage() {
   const loadEveryone = () => {
     if (everyone || everyoneLoading.current) return;
     everyoneLoading.current = true;
-    fetchAttendees('').then(setEveryone).catch(() => {}).finally(() => { everyoneLoading.current = false; });
+    const startedAt = Date.now();
+    fetchAttendees('').then((rows) => { readAt.current.everyone = startedAt; setEveryone(withLocal(rows, startedAt)); }).catch(() => {}).finally(() => { everyoneLoading.current = false; });
   };
 
   const typeName = (p) => t(`registration2027.types.${p.type}.name`, { defaultValue: p.type || '' });
@@ -1207,14 +1289,14 @@ export default function CheckinDeskPage() {
     }
   }, [station, listView, badgesView, itemsView, navigate]);
   const chooseStation = (next) => {
-    localStorage.setItem(STATION_KEY, next);
+    try { window.localStorage.setItem(STATION_KEY, next); } catch { /* storage blocked: kept for this page */ }
+    const firstChoice = !station;
     setStationState(next);
     setStationOpen(false);
-    if (next === 'badges') {
-      setPrinter({ on: true });
-      setTab('waiting');
-      navigate(`${CHECKIN_PATH}?view=badges`);
-    } else navigate(CHECKIN_PATH);
+    if (next === 'badges') { setPrinter({ on: true }); setTab('waiting'); }
+    // A scanned registration (?r=) stays open after the first choice of station.
+    if (firstChoice && number) return;
+    navigate(next === 'badges' ? `${CHECKIN_PATH}?view=badges` : CHECKIN_PATH);
   };
   useEffect(() => {
     if (!stationOpen) return undefined;
@@ -1244,7 +1326,26 @@ export default function CheckinDeskPage() {
       <p className={styles.stationLead}>{k('stations.lead')}</p>
       <div className={styles.stationGrid} role="radiogroup" aria-label={k('stations.title')}>
         {STATIONS.map((key) => (
-          <button key={key} type="button" role="radio" aria-checked={stationPick === key} className={mergeClasses(styles.stationOpt, stationPick === key && styles.stationOptOn)} onClick={() => setStationPick(key)}>
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={stationPick === key}
+            tabIndex={stationPick === key ? 0 : -1}
+            className={mergeClasses(styles.stationOpt, stationPick === key && styles.stationOptOn)}
+            onClick={() => setStationPick(key)}
+            onKeyDown={(e) => {
+              // Radio group keys: arrows move and choose, Home/End go to the ends.
+              const at = STATIONS.indexOf(key);
+              const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: STATIONS.length - 1 }[e.key];
+              if (to === undefined) return;
+              e.preventDefault();
+              const nextKey = STATIONS[(to + STATIONS.length) % STATIONS.length];
+              setStationPick(nextKey);
+              e.currentTarget.parentElement.querySelector(`[data-station="${nextKey}"]`)?.focus();
+            }}
+            data-station={key}
+          >
             <span className={styles.stationOptName}>{k(`stations.${key}.name`)}</span>
             {k(`stations.${key}.text`)}
           </button>
@@ -1590,6 +1691,7 @@ export default function CheckinDeskPage() {
         </div>
         {printer.on && waitList.length > 0 && <div className={styles.badgeSent}>{printControl(false)}</div>}
         {fewConfirm()}
+        {unsavedNote(styles.badgeSent)}
         {sentNote(styles.badgeSent)}
         {waitingHere && <p className={styles.badgeInfo} role="status">{k('badges.noPrinter')}</p>}
         <div className={styles.belowCol}>
@@ -1619,23 +1721,7 @@ export default function CheckinDeskPage() {
               <div><p className={styles.rowName}>{k('badges.printer.auto')}</p><p className={styles.rowSub}>{k('badges.printer.autoHelp')}</p></div>
               <Switch on={printer.auto} label={k('badges.printer.auto')} onChange={(auto) => setPrinter({ auto })} />
             </div>
-            <h3 className={mergeClasses(styles.section, 'checkin-sans')} id="badge-sheet-title">{k('badges.printer.sheet')}</h3>
-            <div className={styles.sheetGrid} role="group" aria-labelledby="badge-sheet-title">
-              {Array.from({ length: SLOTS }, (_, i) => i + 1).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={n === printer.next}
-                  className={mergeClasses(styles.slot, n < printer.next && styles.slotUsed, n === printer.next && styles.slotNext)}
-                  onClick={() => setPrinter({ next: n })}
-                >
-                  {n === printer.next ? `${n} · ${k('badges.printer.next')}` : n}
-                </button>
-              ))}
-            </div>
-            <p className={styles.printerHelp}>{k('badges.printer.sheetHelp')}</p>
             <div className={styles.printerButtons}>
-              <Button variant="secondary" onClick={() => setPrinter({ next: 1 })}>{k('badges.printer.newSheet')}</Button>
               <Button variant="secondary" onClick={() => printTest()}>{k('badges.printer.test')}</Button>
             </div>
             {waitList.length > 0 && (
@@ -1650,6 +1736,7 @@ export default function CheckinDeskPage() {
             )}
           </>
         )}
+        {unsavedNote(styles.printerHelp)}
         {sentNote(styles.printerHelp, { paddingBottom: 16 })}
       </div>
     );
@@ -1990,6 +2077,7 @@ export default function CheckinDeskPage() {
           </div>
         </div>
         {fewConfirm()}
+        {unsavedNote(styles.badgeSent)}
         {sentNote(styles.badgeSent, { margin: '-4px 0 12px' })}
         {query.trim() && <p className={styles.updated} role="status" style={{ margin: '-8px 0 12px' }}>{k('paging.match', { count: groups.length, unit: k('paging.units.registrations', { count: groups.length }) })}</p>}
         {cards}
@@ -2119,7 +2207,7 @@ export default function CheckinDeskPage() {
             {undo.text}
             {undo.warn && <span className={styles.undoWarn}>{undo.warn}</span>}
           </span>
-          <button type="button" className={styles.undoBtn} onClick={() => { const { run } = undo; setUndo(null); clearTimeout(undoTimer.current); run(); }}>{k('undo')}</button>
+          {undo.run && <button type="button" className={styles.undoBtn} onClick={() => { const { run } = undo; setUndo(null); clearTimeout(undoTimer.current); run(); }}>{k('undo')}</button>}
         </div>
       )}
       {scanning && <CheckinScanner onFound={found} onFail={failed} onClose={closeScan} onSearch={searchInstead} />}

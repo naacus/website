@@ -328,13 +328,14 @@ function createSharePointStore(graph, lists) {
         if (error.status === 404) return null;
         throw error;
       });
-      return item ? { id: item.id, ...fromFields(item.fields, CHECKIN_COLUMNS) } : null;
+      return item ? { id: item.id, ...fromFields(item.fields, CHECKIN_COLUMNS), etag: item.eTag || item['@odata.etag'] } : null;
     },
-    async updateCheckin(id, patch) {
+    /** ifMatch: the etag read with getCheckin; SharePoint answers 412 when the row changed since. */
+    async updateCheckin(id, patch, { ifMatch } = {}) {
       const fields = {};
       Object.entries(patch).forEach(([key, value]) => { fields[CHECKIN_COLUMNS[key]] = value; });
       // Saved once SharePoint takes the PATCH: success doesn't depend on reading the row again.
-      await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields });
+      await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields, ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
     },
     async listPaidOrderNumbers() {
       const items = await findItems(ordersPath, "fields/Status eq 'paid'", 'Title');

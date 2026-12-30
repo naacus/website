@@ -92,9 +92,8 @@ const CSS = `
 .bp-preview { width: 4in; height: 3in; transform: scale(0.8); transform-origin: top left; margin: 0 -0.8in -0.6in 0; box-shadow: 0 6px 18px rgba(4, 26, 71, 0.15); }
 @media screen { #badge-print { display: none; } }
 @media print {
-  @page { size: letter; margin: 0; }
-  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-  body > *:not(#badge-print) { display: none !important; }
+  body:has(> #badge-print) { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body:has(> #badge-print) > *:not(#badge-print) { display: none !important; }
   #badge-print { display: block; }
 }
 #badge-print, #badge-print *, .bp-preview, .bp-preview * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -247,14 +246,22 @@ async function printPages(pages) {
   const host = document.createElement('div');
   host.id = 'badge-print';
   document.body.appendChild(host);
+  // The sheet's page size and margins hold only while badges print: ordinary printing is untouched.
+  const page = document.createElement('style');
+  page.textContent = '@media print { @page { size: letter; margin: 0; } html { margin: 0 !important; padding: 0 !important; } }';
+  document.head.appendChild(page);
   const root = createRoot(host);
   flushSync(() => root.render(<Sheets pages={pages} event={tEn('checkin2027.badges.card.event')} when={tEn('checkin2027.badges.card.when')} />));
   await waitForImages(host);
   if (document.fonts?.ready) await document.fonts.ready;
   // Chrome opened with --kiosk-printing prints straight away; otherwise the print window opens.
-  window.print();
-  root.unmount();
-  host.remove();
+  try {
+    window.print();
+  } finally {
+    root.unmount();
+    host.remove();
+    page.remove();
+  }
 }
 
 /**
