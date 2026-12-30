@@ -2,7 +2,7 @@
 
 // Outreach insights: one row per region in the SharePoint list of that name, refreshed by the
 // hourly membership tasks (.github/workflows/membership-tasks.yml). Counts and totals only, no
-// names of people. Raised and Gifts stay empty until donations are recorded with a region.
+// names of people. Raised and Gifts come from the Donations list (gifts from the Donate page).
 
 const { PROGRAMS, regionsFrom, availabilityFrom } = require('./core');
 const { statesByRegion } = require('./handlers');
@@ -53,7 +53,7 @@ function graphTallies(graph, config) {
 }
 
 /** The insight rows, one per region of the committee's Regions list. Pure: easy to test. */
-function buildInsights({ data, members, volunteers, newsletter, notify, now }) {
+function buildInsights({ data, members, volunteers, newsletter, notify, donations, now }) {
   const open = statesByRegion(data, now);
   const count = (tally, region) => (tally ? tally[region] || 0 : undefined);
   return Object.keys(data.regions).map((region) => {
@@ -61,6 +61,8 @@ function buildInsights({ data, members, volunteers, newsletter, notify, now }) {
     const dioceses = new Set((data.leaders || [])
       .filter((l) => l.active && l.region === region && l.diocese)
       .map((l) => l.diocese));
+    // Real gifts only (no test mode); Raised is net of refunds; a fully refunded gift isn't counted.
+    const gifts = donations ? donations.filter((d) => !d.test && d.region === region && d.amount - d.refunded > 0) : null;
     return {
       region,
       openNow: openHere.length === Object.keys(PROGRAMS).length ? 'All programs' : (openHere.join(', ') || 'None'),
@@ -70,6 +72,8 @@ function buildInsights({ data, members, volunteers, newsletter, notify, now }) {
       notifyMe: notify ? notify.filter((r) => !r.told && r.region === region).length : undefined,
       // The column is text ("Dioceses with a leader"): the number of distinct dioceses.
       leaders: String(dioceses.size),
+      raised: gifts ? Math.round(gifts.reduce((sum, d) => sum + d.amount - d.refunded, 0) * 100) / 100 : undefined,
+      gifts: gifts ? gifts.length : undefined,
       updatedAt: now.toISOString(),
     };
   });
@@ -90,13 +94,14 @@ async function refreshInsights({ outreachStore, tallies, now = new Date(), log =
       return null;
     }
   };
-  const [members, volunteers, newsletter, notify] = await Promise.all([
+  const [members, volunteers, newsletter, notify, donations] = await Promise.all([
     read('members', tallies?.members),
     read('volunteers', tallies?.volunteers),
     read('newsletter', tallies?.newsletter),
     read('notify me', () => outreachStore.readNotify()),
+    read('donations', outreachStore.readDonations ? () => outreachStore.readDonations() : null),
   ]);
-  const records = buildInsights({ data, members, volunteers, newsletter, notify, now });
+  const records = buildInsights({ data, members, volunteers, newsletter, notify, donations, now });
   const written = await outreachStore.writeInsights(records);
   return written ? records.length : 0;
 }

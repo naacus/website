@@ -3,6 +3,7 @@
 const { markPaidFromSession } = require('./payment');
 const { releaseOrder } = require('./createOrder');
 const { recordAccounting } = require('../accounting');
+const { isDonation, recordDonation, refundDonation } = require('../outreach/donations');
 
 /**
  * POST /api/registration/stripe-webhook: the only place an order becomes paid, expired or
@@ -19,6 +20,7 @@ async function endUnpaid(store, object, status) {
 
 async function handleWebhook({
   config, stripe, store, sendConfirmation, rawBody, signature, now = new Date(), log = () => {}, onMembershipPaid = null,
+  outreachStore = null,
 }) {
   if (!config.stripe.webhookSecret) return { status: 503, body: { code: 'unavailable' } };
   let event;
@@ -30,6 +32,19 @@ async function handleWebhook({
   }
 
   const object = event.data?.object || {};
+  // Gifts from the Donate page's Buy Buttons (reference "donation…"): recorded in Donations only.
+  if (isDonation(object)) {
+    if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+      return { status: 200, body: { received: true } };
+    }
+    try {
+      await recordDonation({ stripe, outreachStore, session: object, now, log });
+    } catch (error) {
+      log(`webhook donation ${event.type} failed: ${error.message}`);
+      return { status: 500, body: { code: 'retry' } };
+    }
+    return { status: 200, body: { received: true } };
+  }
   // Membership sessions share the Stripe account and this address; they never touch orders.
   if (object.metadata?.kind === 'membership') {
     if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
@@ -70,6 +85,8 @@ async function handleWebhook({
             if (!order) throw new Error(`refund for unknown order ${number}`);
           }
         }
+        // Not an order: perhaps a gift from the Donate page.
+        if (!order && await refundDonation({ outreachStore, charge: object })) break;
         if (order) {
           // Refund events can arrive out of order: keep the largest total, and a full refund is final.
           await store.changeOrder(order.number, (o) => {

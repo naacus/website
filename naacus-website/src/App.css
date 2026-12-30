@@ -382,3 +382,8 @@ select:focus-visible {
 .App .page-content:has(.form-photo-band) {
   overflow-x: clip;
 }
+
+/* A page hero with a photo backdrop: the page's first card overlaps it, so the body starts flush. */
+.App .page-hero-backdrop + .page-content {
+  padding-top: 0;
+}

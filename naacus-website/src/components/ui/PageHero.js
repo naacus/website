@@ -124,6 +124,30 @@ const useStyles = makeStyles({
   aside: {
     position: 'relative',
   },
+  // backdrop: a photo behind the whole hero under a navy shade, compact, with room at the bottom for
+  // the page's first card to overlap it (the same treatment as the Membership and Volunteer forms).
+  backdrop: {
+    backgroundColor: 'var(--blue-950)',
+    borderBottomStyle: 'none',
+    backgroundImage: 'linear-gradient(90deg, rgba(4,26,71,.95) 0%, rgba(4,26,71,.82) 45%, rgba(4,26,71,.35) 100%), var(--hero-photo)',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center 35%',
+    '@media (max-width: 768px)': {
+      backgroundImage: 'linear-gradient(180deg, rgba(4,26,71,.95) 0%, rgba(4,26,71,.85) 55%, rgba(4,26,71,.55) 100%), var(--hero-photo-sm)',
+    },
+  },
+  backdropInner: {
+    ...shorthands.padding('20px', '32px', '84px'),
+    '@media (max-width: 960px)': { ...shorthands.padding('14px', '20px', '72px') },
+  },
+  backdropText: { ...shorthands.gap('10px') },
+  onPhoto: { color: 'rgba(255,255,255,.88)' },
+  onPhotoLink: { color: 'rgba(255,255,255,.88)', ':hover': { color: '#ffffff' } },
+  onPhotoEyebrow: { color: '#B9E07A' },
+  onPhotoTitle: { color: '#ffffff', fontSize: '42px', '@media (max-width: 960px)': { fontSize: '30px' } },
+  onPhotoLede: { color: 'rgba(255,255,255,.92)', fontSize: '17px', '@media (max-width: 960px)': { fontSize: '15.5px' } },
+  desktopOnly: { '@media (max-width: 768px)': { display: 'none' } },
+  phoneOnly: { display: 'none', '@media (max-width: 768px)': { display: 'block' } },
 });
 
 function HeroBack({ className }) {
@@ -150,6 +174,8 @@ function HeroBack({ className }) {
  * crumbs:  [{ label, to }] trail between Home and the current page (current page = crumb, else eyebrow, else title)
  * photo:   image URL; photoAlt describes it (empty string when decorative)
  * aside:   element shown in place of a photo (e.g. a facts card); neither → text-only hero
+ * backdrop: { src } photo behind the whole hero (compact; the page's first card overlaps it);
+ *           phoneLede: shorter lede shown on phones instead of lede
  */
 export default function PageHero({
   id = 'page-title',
@@ -162,6 +188,8 @@ export default function PageHero({
   photoAlt = '',
   photoPosition,
   aside,
+  backdrop,
+  phoneLede,
   children,
   className,
 }) {
@@ -169,31 +197,43 @@ export default function PageHero({
   const styles = useStyles();
   const current = crumb || eyebrow || title;
   const hasMedia = Boolean(photo || aside);
+  const photoVars = backdrop
+    ? { '--hero-photo': `url(${backdrop.src})`, '--hero-photo-sm': `url(${backdrop.src.replace(/\.webp$/, '-640.webp')})` }
+    : undefined;
 
   return (
-    <section className={mergeClasses(styles.hero, 'page-hero', className)} aria-labelledby={id}>
-      <svg aria-hidden="true" focusable="false" className={styles.rings} viewBox="0 0 400 400">
-        <g fill="none" stroke="#E6E1D3" strokeWidth="1.5">
-          {[60, 110, 160, 198].map((r) => <circle key={r} cx="200" cy="200" r={r} />)}
-        </g>
-      </svg>
-      <div className={mergeClasses(styles.inner, !hasMedia && styles.innerTextOnly)}>
-        <div className={styles.text}>
-          <nav aria-label={t('header.breadcrumb')} className={styles.crumb}>
+    <section
+      className={mergeClasses(styles.hero, 'page-hero', backdrop && styles.backdrop, backdrop && 'page-hero-backdrop', className)}
+      style={photoVars}
+      aria-labelledby={id}
+    >
+      {!backdrop && (
+        <svg aria-hidden="true" focusable="false" className={styles.rings} viewBox="0 0 400 400">
+          <g fill="none" stroke="#E6E1D3" strokeWidth="1.5">
+            {[60, 110, 160, 198].map((r) => <circle key={r} cx="200" cy="200" r={r} />)}
+          </g>
+        </svg>
+      )}
+      <div className={mergeClasses(styles.inner, !hasMedia && styles.innerTextOnly, backdrop && styles.backdropInner)}>
+        <div className={mergeClasses(styles.text, backdrop && styles.backdropText)}>
+          <nav aria-label={t('header.breadcrumb')} className={mergeClasses(styles.crumb, backdrop && styles.onPhoto)}>
             <ol className={styles.crumbList}>
-              <li><Link to="/" className={styles.crumbLink}>{t('header.nav.home')}</Link></li>
+              <li><Link to="/" className={mergeClasses(styles.crumbLink, backdrop && styles.onPhotoLink)}>{t('header.nav.home')}</Link></li>
               {crumbs.map((c) => (
                 <li key={c.to}>
                   <span aria-hidden="true">/ </span>
-                  <Link to={c.to} className={styles.crumbLink}>{c.label}</Link>
+                  <Link to={c.to} className={mergeClasses(styles.crumbLink, backdrop && styles.onPhotoLink)}>{c.label}</Link>
                 </li>
               ))}
               <li aria-current="page"><span aria-hidden="true">/ </span>{current}</li>
             </ol>
           </nav>
-          {eyebrow ? <Eyebrow className={styles.eyebrow}>{eyebrow}</Eyebrow> : null}
-          <h1 id={id} className={mergeClasses(styles.title, 'page-hero-title')}>{title}</h1>
-          {lede ? <p className={mergeClasses(styles.lede, 'page-hero-lede')}>{lede}</p> : null}
+          {eyebrow ? <Eyebrow className={mergeClasses(styles.eyebrow, backdrop && styles.onPhotoEyebrow)}>{eyebrow}</Eyebrow> : null}
+          <h1 id={id} className={mergeClasses(styles.title, 'page-hero-title', backdrop && styles.onPhotoTitle)}>{title}</h1>
+          {lede ? (
+            <p className={mergeClasses(styles.lede, 'page-hero-lede', backdrop && styles.onPhotoLede, phoneLede && styles.desktopOnly)}>{lede}</p>
+          ) : null}
+          {phoneLede ? <p className={mergeClasses(styles.lede, 'page-hero-lede', backdrop && styles.onPhotoLede, styles.phoneOnly)}>{phoneLede}</p> : null}
           {children ? <div className={styles.actions}>{children}</div> : null}
         </div>
         {photo ? (

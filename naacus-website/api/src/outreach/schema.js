@@ -104,6 +104,22 @@ const OUTREACH_LISTS = [
       { name: 'UpdatedAt', type: 'datetime', displayName: 'Updated at' },
     ],
   },
+  {
+    key: 'donations',
+    displayName: 'Donations',
+    description: 'Filled in by the website from Stripe’s signed payment notices: one row per gift from the Donate page. No names: those stay in Stripe. Do not edit.',
+    title: 'Stripe payment',
+    editedBy: 'site',
+    columns: [
+      t('Initiative'),
+      { name: 'Amount', type: 'currency' },
+      { name: 'Refunded', type: 'currency', description: 'Amount refunded in Stripe, if any.' },
+      t('State', { description: 'Two-letter state the donor chose (optional); OUT = outside the U.S.' }),
+      { name: 'Region', type: 'choice', choices: [...REGION_NAMES, 'None'], indexed: true },
+      { name: 'GivenOn', type: 'datetime', displayName: 'Given on' },
+      { name: 'Test', type: 'boolean', description: 'A Stripe test-mode gift.' },
+    ],
+  },
 ];
 
 const outreachListByKey = (key) => OUTREACH_LISTS.find((list) => list.key === key);
