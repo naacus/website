@@ -708,3 +708,25 @@ test('two Badges computers printing the same person: both prints count; a print 
   assert.equal(mixed.status, 400);
   assert.equal(mixed.body.code, 'mixed');
 });
+
+test('print IDs: a retried print counts once, a retried put back is acknowledged, and an old put back never touches a newer print, even after a correction', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  const A = 'aaaaaaaa-1111', B = 'bbbbbbbb-2222';
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: A }, now: at });
+  const again = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: A }, now: at + 600000 });
+  assert.equal(again.body.attendee.badgePrints, 1, 'same ID: counted once, even 10 minutes later');
+  const cancelA = { badgeCancelled: true, prints: 1, printId: A, previous: { badgePrintedAt: null, badgePrintedBy: null, badgePrintId: '' } };
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: cancelA, now: at + 1000 })).body.attendee.badgePrints, 0);
+  const retry1 = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: cancelA, now: at + 2000 });
+  assert.equal(retry1.status, 200, 'a put back already done is acknowledged');
+  assert.equal(retry1.body.attendee.badgePrints, 0);
+  // Printed again (B), details corrected, then the old put back is retried once more.
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: B }, now: at + 3000 });
+  await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'Jo' } }, now: at + 4000 });
+  const retry2 = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: cancelA, now: at + 5000 });
+  assert.equal(retry2.status, 409);
+  assert.equal((await store.getCheckin(first.id)).badgePrints, 1, 'print B is kept');
+});

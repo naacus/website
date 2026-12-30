@@ -173,6 +173,9 @@ async function listAttendees({ store, principal, number = '', now }) {
 const REPRINT_REASONS = ['lost', 'damaged', 'details', 'printing', 'other'];
 const PRINTED_FIELDS = ['firstName', 'lastName', 'badgeName', 'parish', 'diocese'];
 const RETRY_MS = 2 * 60 * 1000;
+const PRINT_ID_RE = /^[A-Za-z0-9-]{8,40}$/;
+// BadgePrintId holds "current~lastCancelled": the print now on record, and the last one put back.
+const printIds = (value) => { const [current = '', cancelled = ''] = String(value || '').split('~'); return { current, cancelled }; };
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
 // The row as the desk sees it: the store's version tag stays on the server.
@@ -217,9 +220,17 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // "prints": how many badges the desk saw before this print or cancel. A retry after a lost answer
   // finds the count already moved on and changes nothing, so one print is never counted twice.
   const seen = Number.isInteger(body?.prints) && body.prints >= 0 ? body.prints : null;
-  // A cancel names its print by the time saved for it: once that print is cancelled or followed by
-  // another, a retried cancel changes nothing (even when the count came back to the same number).
-  if (cancelsBadge && body && 'printedAt' in body && !wantsCheckin && !wantsItems) {
+  // With a print ID (this desk's prints): a retried print is recognised by its ID, and a cancel
+  // applies only to the print it names; a retry of a cancel already done is acknowledged.
+  const printId = PRINT_ID_RE.test(String(body?.printId || '')) ? body.printId : '';
+  const ids = printIds(person.badgePrintId);
+  if (printId && wantsBadge && ids.current === printId) return { status: 200, body: { attendee: shown(person) } };
+  if (printId && cancelsBadge) {
+    if (ids.cancelled === printId) return { status: 200, body: { attendee: shown(person) } };
+    if (ids.current !== printId) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
+  }
+  // Without one (an older page): a cancel names its print by the time saved for it.
+  if (!printId && cancelsBadge && body && 'printedAt' in body && !wantsCheckin && !wantsItems) {
     const target = body.printedAt === null || ISO_RE.test(String(body.printedAt)) ? body.printedAt : undefined;
     const same = target === undefined ? false
       : target === null ? !person.badgePrintedAt && seen === prints
@@ -229,8 +240,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // A retry is the same volunteer's own print, saved moments ago; another computer printing the same
   // person counts as a print of its own.
   const ownRecent = person.badgePrintedBy === principal.email && person.badgePrintedAt && now - Date.parse(person.badgePrintedAt) < RETRY_MS;
-  const otherPrint = wantsBadge && seen !== null && prints === seen + 1 && !ownRecent;
-  if ((wantsBadge || cancelsBadge) && seen !== null && seen !== prints && !otherPrint) {
+  const otherPrint = wantsBadge && seen !== null && prints === seen + 1 && (!ownRecent || Boolean(printId));
+  if ((wantsBadge || cancelsBadge) && seen !== null && seen !== prints && !otherPrint && !(printId && cancelsBadge)) {
     const done = wantsBadge ? prints === seen + 1 : prints === seen - 1;
     return done ? { status: 200, body: { attendee: shown(person) } } : { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }
@@ -261,6 +272,12 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   const printed = body?.printed && typeof body.printed === 'object' ? body.printed : null;
   const stale = printed && PRINTED_FIELDS.some((f) => f in printed && String(printed[f] ?? '') !== String(person[f] ?? ''));
   if (wantsBadge) Object.assign(patch, stale ? { badgePrints: prints + 1 } : { badgePrintedAt: at, badgePrintedBy: principal.email, badgePrints: prints + 1 });
+  if (wantsBadge && printId) patch.badgePrintId = printId;
+  if (cancelsBadge && printId && prints > 0) {
+    // The print before it becomes the one on record again; this one is remembered as put back.
+    const before = PRINT_ID_RE.test(String(body?.previous?.badgePrintId || '')) ? body.previous.badgePrintId : '';
+    patch.badgePrintId = `${before}~${printId}`;
+  }
   if (cancelsBadge && prints > 0) {
     // "previous": the badge's state before the print that failed (time and volunteer, or none), so
     // a failed replacement goes back to waiting instead of looking printed.

@@ -242,6 +242,8 @@ const LISTS = [
       { name: 'BadgePrintedAt', displayName: 'Badge printed at', type: 'datetime' },
       { name: 'BadgePrintedBy', displayName: 'Badge printed by', type: 'text' },
       { name: 'BadgePrints', displayName: 'Badges printed', type: 'number' },
+      // The last print's own ID ("current~last cancelled"): retries and "put back" name their print.
+      { name: 'BadgePrintId', displayName: 'Badge print ID', type: 'text' },
       // Accounting, written by the site once paid. View: "Fees by ticket".
       { name: 'TicketPrice', displayName: 'Ticket price', type: 'currency', description: 'What this ticket cost, at list price.' },
       { name: 'PricePeriod', displayName: 'Price period', type: 'choice', choices: ['Early-bird', 'Regular', 'Late'] },

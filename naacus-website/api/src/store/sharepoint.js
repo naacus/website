@@ -112,6 +112,7 @@ const CHECKIN_COLUMNS = {
   badgePrintedAt: 'BadgePrintedAt',
   badgePrintedBy: 'BadgePrintedBy',
   badgePrints: 'BadgePrints',
+  badgePrintId: 'BadgePrintId',
 };
 
 const toFields = (record, columns) => {

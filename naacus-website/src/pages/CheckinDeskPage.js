@@ -17,6 +17,7 @@ import {
 
 // A badge prints only once the person is checked in.
 const printable = (p) => Boolean(p.checkedIn) && needsBadge(p);
+const newPrintId = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 
 // The check-in app for volunteers (approved mockups "Check-in as an app" and "scan, tick, done"):
 // its own bar, no site header or footer, installable. /2027/checkin is the home screen (scan,
@@ -973,8 +974,8 @@ export default function CheckinDeskPage() {
     for (const p of list) {
       // The list holds each person as they were before this print: that state comes back.
       const before = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-      const previous = { badgePrintedAt: p.badgePrintedAt || null, badgePrintedBy: p.badgePrintedAt ? (p.badgePrintedBy || null) : null };
-      const job = sent.printedAt && p.id in sent.printedAt ? { printedAt: sent.printedAt[p.id] } : {};
+      const previous = { badgePrintedAt: p.badgePrintedAt || null, badgePrintedBy: p.badgePrintedAt ? (p.badgePrintedBy || null) : null, badgePrintId: String(p.badgePrintId || '').split('~')[0] };
+      const job = sent.printIds?.[p.id] ? { printId: sent.printIds[p.id] } : sent.printedAt && p.id in sent.printedAt ? { printedAt: sent.printedAt[p.id] } : {};
       const startedAt = Date.now();
       try {
         // eslint-disable-next-line no-await-in-loop
@@ -1051,7 +1052,7 @@ export default function CheckinDeskPage() {
           setUnsaved((u) => u.filter((j) => !done.includes(j)));
           if (done.length) {
             // Recorded now: "Didn't print? Put back" works for them too.
-            addBatch({ count: done.length, positions: done.map((j) => j.position).filter(Boolean), people: done.map((j) => j.person), reasons: Object.fromEntries(done.filter((j) => j.reason).map((j) => [j.id, j.reason])), printedAt: Object.fromEntries(done.map((j) => [j.id, j.printedAt ?? null])) });
+            addBatch({ count: done.length, positions: done.map((j) => j.position).filter(Boolean), people: done.map((j) => j.person), reasons: Object.fromEntries(done.filter((j) => j.reason).map((j) => [j.id, j.reason])), printedAt: Object.fromEntries(done.map((j) => [j.id, j.printedAt ?? null])), printIds: Object.fromEntries(done.map((j) => [j.id, j.printId])) });
           }
           if (!left.length) setSaveError(false);
         }}
@@ -1089,13 +1090,15 @@ export default function CheckinDeskPage() {
         const why = asked[p.id] || (Number(p.badgePrints) > 0 && !p.badgePrintedAt ? 'details' : '');
         const printed = Object.fromEntries(DETAIL_KEYS.map((key) => [key, p[key] || '']));
         const prints = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-        return { id: p.id, person: p, position: pos[p.id], reason: why, body: { badgePrinted: true, prints, printed, ...(why ? { reason: why } : {}) } };
+        // Each print has its own ID: a retry is recognised, and "Put back" cancels this print only.
+        const printId = newPrintId();
+        return { id: p.id, person: p, position: pos[p.id], reason: why, printId, body: { badgePrinted: true, prints, printed, printId, ...(why ? { reason: why } : {}) } };
       });
       const left = await recordPrinted(jobs);
       if (left.length) setUnsaved((u) => [...u.filter((j) => !left.some((l) => l.id === j.id)), ...left]);
       // "Didn't print? Put back" only once the saves are done, for the badges recorded.
       const recorded = todo.filter((p) => !left.some((l) => l.id === p.id));
-      addBatch({ count: todo.length, positions, people: recorded, reasons: asked, printedAt: Object.fromEntries(jobs.filter((j) => 'printedAt' in j).map((j) => [j.id, j.printedAt])) });
+      addBatch({ count: todo.length, positions, people: recorded, reasons: asked, printedAt: Object.fromEntries(jobs.filter((j) => 'printedAt' in j).map((j) => [j.id, j.printedAt])), printIds: Object.fromEntries(jobs.map((j) => [j.id, j.printId])) });
     } finally {
       printing.current = false;
       setIdle((n) => n + 1);
