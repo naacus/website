@@ -151,7 +151,7 @@ test('a list without the new columns yet keeps the application and only logs it'
 // ---- SharePoint ----
 
 test('the outreach lists are valid SharePoint columns, seeded with every program and the Census regions', () => {
-  OUTREACH_LISTS.forEach((list) => list.columns.forEach((c) => assert.ok(graphColumn(c), `${list.displayName}.${c.name}`)));
+  OUTREACH_LISTS.forEach((list) => list.columns.forEach((c) => assert.ok(graphColumn(c, (name) => `id-${name}`), `${list.displayName}.${c.name}`)));
   const programs = OUTREACH_LISTS.find((l) => l.key === 'programAvailability');
   assert.deepEqual(programs.seed.map((r) => r.Title), Object.values(core.PROGRAMS));
   const regions = OUTREACH_LISTS.find((l) => l.key === 'outreachRegions');
@@ -163,7 +163,7 @@ test('the Graph store finds the lists by name and reads the committee\'s choices
   const graph = async (path, opts = {}) => {
     calls.push([opts.method || 'GET', path]);
     if (path.includes('/lists?')) return { value: [{ id: 'L1', displayName: 'Program availability' }, { id: 'L2', displayName: 'Regions' }] };
-    if (path.includes('/lists/L1/items')) return { value: [{ id: '1', fields: { Title: 'Volunteer applications', Scope: 'Regions', Regions: ['South'] } }] };
+    if (path.includes('/lists/L1/items')) return { value: [{ id: '1', fields: { Title: 'Volunteer applications', Scope: 'Regions', Regions: [{ LookupId: 3, LookupValue: 'South' }] } }] };
     if (path.includes('/lists/L2/items')) return { value: [] };
     throw new Error(`unexpected ${path}`);
   };
@@ -292,4 +292,36 @@ test('Notify me rows added twice at the same moment are counted once', async () 
     { program: 'Volunteer applications', region: 'West', told: false },
     { program: 'Membership', region: '', told: false },
   ]);
+});
+
+test('region columns look up the Regions list, and a lookup is added once that list exists', async () => {
+  const leaders = OUTREACH_LISTS.find((l) => l.key === 'diocesanLeaders').columns.find((c) => c.name === 'Region');
+  assert.deepEqual(graphColumn(leaders, (name) => (name === 'Regions' ? 'R' : null)).lookup, { listId: 'R', columnName: 'Title', allowMultipleValues: false });
+  assert.equal(graphColumn(leaders), null);
+  const { provision } = require('../scripts/provision-sharepoint');
+  const posts = [];
+  const graph = async (path, opts = {}) => {
+    if (opts.method === 'POST') { posts.push([path, opts.body]); return { id: `new-${opts.body.displayName}` }; }
+    if (path.startsWith('/sites/naacus.sharepoint.com:')) return { id: 'S', displayName: 'Site', webUrl: 'u' };
+    if (path.includes('/lists?')) return { value: [] };
+    return { value: [] };
+  };
+  const lists = OUTREACH_LISTS.filter((l) => ['programAvailability', 'outreachRegions'].includes(l.key)).map(({ seed, ...l }) => l);
+  await provision(graph, 'https://naacus.sharepoint.com/sites/X', { lists, log: () => {} });
+  const created = posts.find(([p, b]) => p.endsWith('/lists') && b.displayName === 'Program availability')[1];
+  assert.ok(!created.columns.some((c) => c.name === 'Regions'), 'not in the first create (Regions comes later)');
+  const lookup = posts.find(([p, b]) => p.includes('/new-Program availability/columns') && b.name === 'Regions')[1];
+  assert.deepEqual(lookup.lookup, { listId: 'new-Regions', columnName: 'Title', allowMultipleValues: true });
+});
+
+test('a leader\'s region (one lookup, given by id) is read as its name', async () => {
+  const graph = async (path) => {
+    if (path.includes('/lists?')) return { value: [{ id: 'L2', displayName: 'Regions' }, { id: 'L3', displayName: 'Diocesan leaders' }] };
+    if (path.includes('/lists/L2/items')) return { value: [{ id: '4', fields: { Title: 'West', States: 'CA' } }] };
+    if (path.includes('/lists/L3/items')) return { value: [{ id: '9', fields: { Title: 'A leader', RegionLookupId: '4' } }] };
+    return { value: [] };
+  };
+  const { createOutreachStore } = require('../src/outreach/store');
+  const cfg = await createOutreachStore(graph, { siteId: 'S' }).readConfig();
+  assert.equal(cfg.leaders[0].region, 'West');
 });

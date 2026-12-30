@@ -25,7 +25,8 @@ const OUTREACH_LISTS = [
     editedBy: 'committee',
     columns: [
       { name: 'Scope', type: 'choice', choices: SCOPES, default: 'Nationwide', required: true },
-      { name: 'Regions', type: 'choices', choices: REGION_NAMES, description: 'Used only when Scope is Regions.' },
+      // From the Regions list, so a region the committee adds there can be picked here too.
+      { name: 'Regions', type: 'lookup', list: 'Regions', multiple: true, description: 'Used only when Scope is Regions.' },
       { name: 'Opens', type: 'date' },
       { name: 'Closes', type: 'date' },
       { name: 'Notes', type: 'note' },
@@ -52,7 +53,7 @@ const OUTREACH_LISTS = [
     editedBy: 'committee',
     columns: [
       t('Diocese', { description: 'Exactly as on the website’s diocese list. Empty for a regional coordinator.' }),
-      { name: 'Region', type: 'choice', choices: REGION_NAMES, required: true },
+      { name: 'Region', type: 'lookup', list: 'Regions', required: true },
       { name: 'Role', type: 'choice', choices: ROLES, default: 'Diocesan leader' },
       t('Account', { displayName: 'NAACUS account' }),
       { name: 'Since', type: 'date' },
@@ -68,7 +69,7 @@ const OUTREACH_LISTS = [
     editedBy: 'committee',
     columns: [
       { name: 'Scope', type: 'choice', choices: ['Nationwide', 'Regions'], default: 'Nationwide', required: true },
-      { name: 'Regions', type: 'choices', choices: REGION_NAMES },
+      { name: 'Regions', type: 'lookup', list: 'Regions', multiple: true },
       { name: 'Goal', type: 'currency', check: notNegative('Goal', "A goal can't be negative.") },
       { name: 'Starts', type: 'date', required: true },
       { name: 'Ends', type: 'date', required: true },
