@@ -21,9 +21,18 @@ i18n
     },
 
     detection: {
-      order: ['localStorage', 'navigator'],
+      // ?lang=fr in an email link wins, then the visitor's earlier choice, then the browser's language.
+      order: ['querystring', 'localStorage', 'navigator'],
+      lookupQuerystring: 'lang',
       caches: ['localStorage'],
     },
   });
+
+// The page's language follows the language shown, so screen readers and translators read it right.
+const setPageLang = (lng) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = String(lng || 'en').startsWith('fr') ? 'fr' : 'en';
+};
+setPageLang(i18n.resolvedLanguage || i18n.language);
+i18n.on('languageChanged', setPageLang);
 
 export default i18n;

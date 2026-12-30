@@ -30,7 +30,10 @@ const regionNames = (value) => asList(value).map((v) => (v && typeof v === 'obje
 const PARSE = {
   availability: (f) => ({ program: f.Title, scope: f.Scope, regions: regionNames(f.Regions), opens: f.Opens, closes: f.Closes }),
   regions: (f) => ({ name: f.Title, states: f.States }),
-  leaders: (f, regionById = {}) => ({ name: f.Title, diocese: f.Diocese, region: regionNames(f.Region)[0] || regionById[f.RegionLookupId], role: f.Role, active: f.Active !== false }),
+  leaders: (f, regionById = {}) => ({
+    id: f.id, name: f.Title, diocese: f.Diocese, region: regionNames(f.Region)[0] || regionById[f.RegionLookupId], role: f.Role,
+    active: f.Active !== false, account: f.Account || '', language: f.Language === 'fr' ? 'fr' : 'en', lastDigest: f.LastDigest || '', etag: f.eTagOfRow || null,
+  }),
   campaigns: (f) => ({ name: f.Title, scope: f.Scope, regions: regionNames(f.Regions), goal: Number(f.Goal) || 0, starts: f.Starts, ends: f.Ends }),
 };
 
@@ -69,6 +72,16 @@ function createOutreachStore(graph, { siteId }) {
     return item ? { ...item.fields, id: item.id, eTag: item.eTag || item['@odata.etag'] } : null;
   }
 
+  async function patchIfUnchanged(url, body, etag) {
+    try {
+      await graph(url, { method: 'PATCH', body, ...(etag ? { headers: { 'If-Match': etag } } : {}) });
+      return true;
+    } catch (error) {
+      if (error.status === 412) return false;
+      throw error;
+    }
+  }
+
   async function rows(key) {
     const id = await idOf(key);
     if (!id) return null;
@@ -77,7 +90,7 @@ function createOutreachStore(graph, { siteId }) {
     while (next) {
       // eslint-disable-next-line no-await-in-loop
       const page = await graph(next);
-      out.push(...(page?.value || []).map((item) => ({ ...item.fields, id: item.id })));
+      out.push(...(page?.value || []).map((item) => ({ ...item.fields, id: item.id, eTagOfRow: item.eTag || item['@odata.etag'] || null })));
       next = page?.['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
     }
     return out;
@@ -138,6 +151,30 @@ function createOutreachStore(graph, { siteId }) {
         seen.add(key);
         return true;
       }).map((f) => ({ program: f.Program, region: f.Region === 'None' ? '' : f.Region, told: f.Told === true }));
+    },
+
+    /** Notify me rows not yet told, with their id, address and language (for the opening email). */
+    async listNotifyPending() {
+      const list = await rows('notify');
+      if (!list) return [];
+      return list.filter((f) => f.Told !== true && f.Title).map((f) => ({
+        id: f.id, etag: f.eTagOfRow || null, email: String(f.Title).toLowerCase(), program: f.Program, region: f.Region === 'None' ? '' : f.Region || '', language: f.Language === 'fr' ? 'fr' : 'en',
+      }));
+    },
+
+    /**
+     * Sets Told on a Notify me row. With etag, only if nobody changed the row since it was read:
+     * false when another run got there first (412).
+     */
+    async markNotifyTold(itemId, told = true, etag = null) {
+      const id = await idOf('notify');
+      return patchIfUnchanged(`${site}/lists/${id}/items/${encodeURIComponent(itemId)}/fields`, { Told: told }, etag);
+    },
+
+    /** Claims a leader's digest week (Diocesan leaders.LastDigest), only over the row as read: false = another run did. */
+    async markDigestSent(itemId, week, etag = null) {
+      const id = await idOf('leaders');
+      return patchIfUnchanged(`${site}/lists/${id}/items/${encodeURIComponent(itemId)}/fields`, { LastDigest: week }, etag);
     },
 
     /** Adds a gift (once per Stripe payment: a repeated notice changes nothing). False = no list. */
@@ -241,7 +278,13 @@ function createMemoryOutreachStore(config = {}) {
     },
     async addNotify(r) { notify.push({ ...r }); return true; },
     async hasNotify(email, program) { return notify.some((n) => n.email === email && n.program === program); },
-    async readNotify() { return notify.map((n) => ({ program: n.program, region: n.region || '', told: false })); },
+    async readNotify() { return notify.map((n) => ({ program: n.program, region: n.region || '', told: n.told === true })); },
+    async listNotifyPending() {
+      return notify.map((n, i) => ({ ...n, id: n.id || String(i + 1) })).filter((n) => !n.told)
+        .map((n) => ({ id: n.id, email: n.email, program: n.program, region: n.region || '', language: n.language === 'fr' ? 'fr' : 'en' }));
+    },
+    async markNotifyTold(itemId, told = true) { notify.forEach((n, i) => { if ((n.id || String(i + 1)) === itemId) n.told = told; }); return true; },
+    async markDigestSent(itemId, week) { (config.leaders || []).forEach((l) => { if (l.id === itemId) l.lastDigest = week; }); return true; },
     async writeInsights(records) { insights = records.map((r) => ({ ...r })); return true; },
     donations,
     async addDonation(r) { if (!donations.some((d) => d.payment === r.payment)) donations.push({ ...r, refunded: 0 }); return true; },
