@@ -38,7 +38,8 @@ export async function fetchAttendees(number = '') {
 export async function saveAttendee(id, patch) {
   const { status, body } = await call(`/api/checkin/attendees/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(patch) });
   if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status, attendee: body.attendee });
-  return body.attendee;
+  // "changed" (false: someone else had already saved it) rides along without joining the row's fields.
+  return Object.defineProperty({ ...body.attendee }, 'changed', { value: body.changed !== false, enumerable: false });
 }
 
 /** Corrects a person's details; a 409 carries the latest (someone changed them meanwhile). */

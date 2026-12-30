@@ -743,3 +743,13 @@ test('a late print retry after its put back changes nothing', async () => {
   assert.equal(late.body.attendee.badgePrints, 0, 'still waiting to print');
   assert.ok(!late.body.attendee.badgePrintedAt);
 });
+
+test('a switch already saved by someone else reports changed: false (no Undo offered)', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const one = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true } });
+  const two = await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: true } });
+  assert.equal(one.body.changed, true);
+  assert.equal(two.body.changed, false);
+});

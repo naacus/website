@@ -318,6 +318,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     }
   }
   if (Object.keys(patch).length) await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {});
+  // Whether this request changed a switch: already saved by someone else, there is nothing to undo.
+  const switched = patch.checkedIn !== undefined || patch.itemsGiven !== undefined || linesChanged > 0;
   const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
   if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log);
   if (wantsBadge) {
@@ -333,9 +335,9 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   if (wantsItems) {
     // A line saved meanwhile by another volunteer wins: the flag ends on what the lines say.
     const synced = await syncItemsSummary(store, person.orderNumber, principal, at);
-    if (synced?.id === person.id) return { status: 200, body: { attendee: shown({ ...person, ...patch, ...synced }) } };
+    if (synced?.id === person.id) return { status: 200, body: { attendee: shown({ ...person, ...patch, ...synced }), changed: switched } };
   }
-  return { status: 200, body: { attendee: shown({ ...person, ...patch }) } };
+  return { status: 200, body: { attendee: shown({ ...person, ...patch }), changed: switched } };
 }
 
 // Details a volunteer may correct at the desk (approved "correct details"): never the type, pass,
@@ -435,7 +437,7 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
   } catch {
     attendee = null;
   }
-  return { status: 200, body: { line: itemLine(saved), attendee } };
+  return { status: 200, body: { line: itemLine(saved), attendee, changed } };
 }
 
 /**

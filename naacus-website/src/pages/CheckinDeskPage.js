@@ -1258,7 +1258,8 @@ export default function CheckinDeskPage() {
         const printedAt = saved.badgePrintedAt || person.badgePrintedAt;
         const warn = patch.checkedIn === false && printedAt ? k('takeBack', { time: time(printedAt) }) : '';
         const inverse = Object.fromEntries(Object.keys(patch).map((key) => [key, !patch[key]]));
-        offerUndo({ text, warn, run: () => update({ ...person, ...patch }, inverse, true) });
+        // Already saved by another volunteer: the note shows, without an Undo that would clear theirs.
+        offerUndo({ text, warn, run: saved.changed ? () => update({ ...person, ...patch }, inverse, true) : null });
       }
       setPeople(replace((p) => {
         const row = { ...p, ...fields };
@@ -1291,13 +1292,13 @@ export default function CheckinDeskPage() {
     localLines.current.set(line.id, { fields: optimistic, savedAt: null });
     setLine(optimistic);
     try {
-      const { line: saved } = await saveItemLine(line.id, pickedUp);
+      const { line: saved, changed } = await saveItemLine(line.id, pickedUp);
       const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt, pickedUpBy: saved.pickedUpBy || null };
       localLines.current.set(line.id, { fields, savedAt: Date.now() });
       setLine(fields);
       const item = `${line.quantity} × ${line.label}`;
       if (isUndo) setUndo(null);
-      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: () => updateLine(holder, { ...line, ...fields }, !pickedUp, true) });
+      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true) });
     } catch (error) {
       localLines.current.delete(line.id);
       setLine({ pickedUp: line.pickedUp, pickedUpAt: line.pickedUpAt, pickedUpBy: line.pickedUpBy || null });
