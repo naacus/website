@@ -81,10 +81,11 @@ that every column the server writes exists there.
 the site: prices, fees and goals can't be negative; session capacity is at least 1; a Title is
 unique where the site expects one row (Program availability, Regions, Membership settings,
 Membership fees; not Registration settings, which has one `CheckinVolunteer` row per volunteer).
-The script adds these. Row checks that compare two columns (dates in order, prices going up) can't
-be set through Graph: the script prints them as "Set by hand", to enter in **List settings ›
-Validation settings**. Changing columns needs the app raised to `fullcontrol` on the site for the
-run, then set back to `write` (see sharepoint-admin.md).
+The script makes Titles unique. Microsoft Graph can neither set nor read checks, so the script
+lists each one as "Check by hand": column checks go in the column's settings › **Column
+Validation**, row checks (dates in order, prices going up) in **List settings › Validation
+settings**. Formulas use the column names SharePoint shows, such as `[Early-bird price]`. Changing
+columns needs the app raised to `fullcontrol` on the site for the run (see sharepoint-admin.md).
 
 ## 4. Azure app settings
 
