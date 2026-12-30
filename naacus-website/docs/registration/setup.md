@@ -77,6 +77,15 @@ cd api && node scripts/provision-sharepoint.js --site https://<tenant>.sharepoin
 The lists and their columns are defined once in `api/src/store/schema.js`; the tests check
 that every column the server writes exists there.
 
+**Checks on the committee's lists.** Lists the committee edits carry checks so a typo can't break
+the site: prices, fees and goals can't be negative; session capacity is at least 1; a Title is
+unique where the site expects one row (Program availability, Regions, Membership settings,
+Membership fees; not Registration settings, which has one `CheckinVolunteer` row per volunteer).
+The script adds these. Row checks that compare two columns (dates in order, prices going up) can't
+be set through Graph: the script prints them as "Set by hand", to enter in **List settings ›
+Validation settings**. Changing columns needs the app raised to `fullcontrol` on the site for the
+run, then set back to `write` (see sharepoint-admin.md).
+
 ## 4. Azure app settings
 
 Static Web App → Settings → Environment variables (Production). On the Free plan, secrets are

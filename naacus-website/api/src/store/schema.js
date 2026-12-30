@@ -15,6 +15,17 @@ const WEBSITE_STATUS = ['Draft', 'Published'];
 const TICKET_TYPES = ['adult', 'senior', 'young_adult', 'youth', 'child', 'infant', 'clergy'];
 
 const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
+
+/** A check ({ formula, message }) in Graph's form. Formulas name columns by their display name. */
+const columnValidation = ({ formula, message }) => ({
+  formula, defaultLanguage: 'en-US', descriptions: [{ languageTag: 'en-US', description: message }],
+});
+
+/** Column checks used by the committee's lists: blank is always allowed. */
+const notNegative = (display, message) => ({ formula: `=OR(ISBLANK([${display}]),[${display}]>=0)`, message });
+
+const PRICE_MESSAGE = "A price can't be negative.";
+
 const n = (name, extra = {}) => ({ name, type: 'number', ...extra });
 
 const LISTS = [
@@ -43,6 +54,11 @@ const LISTS = [
   },
   {
     key: 'ticketPrices',
+    // Set by hand (Graph can't): List settings › Validation settings.
+    rowCheck: {
+      formula: '=AND(OR(ISBLANK([EarlyBirdPrice]),ISBLANK([RegularPrice]),[EarlyBirdPrice]<=[RegularPrice]),OR(ISBLANK([RegularPrice]),ISBLANK([LatePrice]),[RegularPrice]<=[LatePrice]))',
+      message: 'Prices must go up: early-bird, then regular, then late.',
+    },
     displayName: 'Ticket prices',
     description: 'One row per ticket type. Prices in US dollars; leave a price empty to not sell that ticket in that period.',
     title: 'Ticket name in English',
@@ -52,10 +68,10 @@ const LISTS = [
       t('TitleFr'),
       t('WhoEn'),
       t('WhoFr'),
-      { name: 'EarlyBirdPrice', type: 'currency' },
-      { name: 'RegularPrice', type: 'currency' },
-      { name: 'LatePrice', type: 'currency' },
-      { name: 'DayPassPrice', type: 'currency' },
+      { name: 'EarlyBirdPrice', type: 'currency', check: notNegative('EarlyBirdPrice', PRICE_MESSAGE) },
+      { name: 'RegularPrice', type: 'currency', check: notNegative('RegularPrice', PRICE_MESSAGE) },
+      { name: 'LatePrice', type: 'currency', check: notNegative('LatePrice', PRICE_MESSAGE) },
+      { name: 'DayPassPrice', type: 'currency', check: notNegative('DayPassPrice', PRICE_MESSAGE) },
       { name: 'CountsAsAdult', type: 'boolean' },
       n('SortOrder'),
       { name: 'Status', type: 'choice', choices: PUBLISH_STATUS, default: 'Draft' },
@@ -72,6 +88,7 @@ const LISTS = [
   },
   {
     key: 'sessions',
+    rowCheck: { formula: '=OR(ISBLANK([Ends]),[Ends]>[Starts])', message: 'The end must be after the start.' },
     displayName: 'Sessions',
     description: 'The conference schedule. One row per session. Sessions with the same day and start time become “choose one”.',
     title: 'Session title in English',
@@ -86,7 +103,7 @@ const LISTS = [
       t('Room'),
       { name: 'OpenTo', type: 'choices', choices: ['Everyone', 'Adults', 'Youth', 'Children'], default: 'Everyone' },
       { name: 'SignUp', type: 'boolean', description: 'No for Masses, prayer, keynotes and meals (shown as “Everyone · no sign-up”).' },
-      n('Capacity', { description: 'Empty = no limit' }),
+      n('Capacity', { description: 'Empty = no limit', check: { formula: '=OR(ISBLANK([Capacity]),[Capacity]>=1)', message: 'Capacity must be at least 1, or left empty.' } }),
       { name: 'WaitingList', type: 'boolean' },
       { name: 'DescriptionEn', type: 'note' },
       { name: 'DescriptionFr', type: 'note' },
@@ -103,7 +120,7 @@ const LISTS = [
       t('TitleFr'),
       { name: 'DescriptionEn', type: 'note' },
       { name: 'DescriptionFr', type: 'note' },
-      { name: 'Price', type: 'currency', required: true },
+      { name: 'Price', type: 'currency', required: true, check: notNegative('Price', PRICE_MESSAGE) },
       t('Options', { description: 'Sizes or options, comma-separated (S,M,L,XL). Empty = no options.' }),
       { name: 'SalesEnd', type: 'date', description: 'Optional. Last day to pre-order this item, if earlier than ItemPreorderEndsOn in Registration settings.' },
       n('SortOrder'),
@@ -293,6 +310,8 @@ function graphColumn(col) {
     ...(col.indexed ? { indexed: true } : {}),
     // SharePoint refuses a second row with the same value (the column must be indexed).
     ...(col.unique ? { indexed: true, enforceUniqueValues: true } : {}),
+    // A check SharePoint runs on every save; the message shows under the field.
+    ...(col.check ? { validation: columnValidation(col.check) } : {}),
   };
   switch (col.type) {
     case 'text': return { ...base, text: { maxLength: 255 } };
@@ -318,4 +337,4 @@ function graphColumn(col) {
 
 const listByKey = (key) => LISTS.find((list) => list.key === key);
 
-module.exports = { LISTS, graphColumn, listByKey, ORDER_STATUS, PUBLISH_STATUS, TICKET_TYPES };
+module.exports = { LISTS, graphColumn, columnValidation, notNegative, listByKey, ORDER_STATUS, PUBLISH_STATUS, TICKET_TYPES };

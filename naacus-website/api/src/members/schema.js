@@ -12,7 +12,9 @@ const LANGUAGES = ['en', 'fr'];
 const REGION_NAMES = ['Northeast', 'Midwest', 'South', 'West'];
 
 const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
+const { notNegative } = require('../store/schema');
 const note = (name, extra = {}) => ({ name, type: 'note', ...extra });
+const FEE_MESSAGE = "A fee can't be negative.";
 
 const DUES_PERIODS = ['12 months', 'Calendar year'];
 const FIRST_YEAR_DUES = ['Paid at joining', 'Included in registration fee'];
@@ -20,6 +22,7 @@ const FIRST_YEAR_DUES = ['Paid at joining', 'Included in registration fee'];
 const MEMBERSHIP_LISTS = [
   {
     key: 'membershipSettings',
+    titleUnique: true,
     displayName: 'Membership settings',
     description: 'Edited by the committee. How membership dues work. One row per setting; change Value only.',
     title: 'Setting name (do not change)',
@@ -36,13 +39,14 @@ const MEMBERSHIP_LISTS = [
   },
   {
     key: 'membershipFees',
+    titleUnique: true,
     displayName: 'Membership fees',
     description: 'Edited by the committee. One row per membership type. Annual dues empty = no dues for that type. Only Published rows show on the website.',
     title: 'Membership type (Individual, Group 2 to 100, Group more than 100)',
     editedBy: 'committee',
     columns: [
-      { name: 'RegistrationFee', type: 'currency', displayName: 'Registration fee', required: true },
-      { name: 'AnnualDues', type: 'currency', displayName: 'Annual dues' },
+      { name: 'RegistrationFee', type: 'currency', displayName: 'Registration fee', required: true, check: notNegative('Registration fee', FEE_MESSAGE) },
+      { name: 'AnnualDues', type: 'currency', displayName: 'Annual dues', check: notNegative('Annual dues', FEE_MESSAGE) },
       { name: 'Status', type: 'choice', choices: ['Draft', 'Published'], default: 'Draft' },
     ],
     seed: [

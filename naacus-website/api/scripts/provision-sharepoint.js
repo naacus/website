@@ -24,7 +24,7 @@
  *     node scripts/provision-sharepoint.js --site … --newsletter
  */
 
-const { LISTS, graphColumn } = require('../src/store/schema');
+const { LISTS, graphColumn, columnValidation } = require('../src/store/schema');
 const { NEWSLETTER_LISTS } = require('../src/newsletter/schema');
 const { MEMBERSHIP_LISTS } = require('../src/members/schema');
 const { OUTREACH_LISTS } = require('../src/outreach/schema');
@@ -62,7 +62,7 @@ async function getAll(graph, path) {
 
 async function provision(graph, siteUrl, { dryRun = false, log = console.log, lists: LISTS = REGISTRATION_LISTS } = {}) {
   const { host, path } = parseSite(siteUrl);
-  const report = { created: [], columnsAdded: [], seeded: [], warnings: [], env: {} };
+  const report = { created: [], columnsAdded: [], checksAdded: [], seeded: [], warnings: [], env: {} };
 
   if (dryRun) {
     log(`Dry run for ${host}${path}: nothing is sent.\n`);
@@ -70,8 +70,10 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       log(`${list.displayName}  (${list.editedBy === 'committee' ? 'edited by the committee' : 'filled in by the site'})`);
       log(`  Title = ${list.title}${list.titleIndexed ? ' (indexed)' : ''}`);
       for (const col of list.columns) {
-        log(`  ${col.name}: ${col.type}${col.choices ? ` [${col.choices.join(', ')}]` : ''}${col.indexed ? ' (indexed)' : ''}${col.required ? ' (required)' : ''}`);
+        log(`  ${col.name}: ${col.type}${col.choices ? ` [${col.choices.join(', ')}]` : ''}${col.indexed ? ' (indexed)' : ''}${col.required ? ' (required)' : ''}${col.check ? ` (check: ${col.check.formula})` : ''}`);
       }
+      if (list.titleUnique) log('  Title: unique');
+      if (list.rowCheck) log(`  Row check (by hand): ${list.rowCheck.formula}`);
       if (list.seed) log(`  + ${list.seed.length} starting rows`);
       log('');
     }
@@ -114,6 +116,32 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
         report.columnsAdded.push(`${list.displayName}.${col.name}`);
         log(`Added column: ${list.displayName} › ${col.name}`);
       }
+    }
+
+    // Checks: put on columns that already exist (new ones get them when they are made), a unique
+    // Title, and the list's row check, which Graph can't set: that one is done by hand.
+    const withCheck = list.columns.filter((col) => col.check);
+    if (!isNew && withCheck.length) {
+      const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,validation`);
+      for (const col of withCheck) {
+        const current = cols.find((c) => c.name === col.name);
+        if (!current || current.validation?.formula === col.check.formula) continue;
+        await graph(`/sites/${site.id}/lists/${found.id}/columns/${current.id}`, { method: 'PATCH', body: { validation: columnValidation(col.check) } });
+        report.checksAdded.push(`${list.displayName}.${col.name}`);
+        log(`Check added: ${list.displayName} › ${col.name}`);
+      }
+    }
+    if (list.titleUnique) {
+      const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,enforceUniqueValues`);
+      const title = cols.find((c) => c.name === 'Title');
+      if (title && !title.enforceUniqueValues) {
+        await graph(`/sites/${site.id}/lists/${found.id}/columns/${title.id}`, { method: 'PATCH', body: { indexed: true, enforceUniqueValues: true } });
+        report.checksAdded.push(`${list.displayName}.Title (unique)`);
+        log(`Unique: ${list.displayName} › Title`);
+      }
+    }
+    if (list.rowCheck) {
+      report.warnings.push(`Set by hand in SharePoint: ${list.displayName} › List settings › Validation settings › formula ${list.rowCheck.formula} › message "${list.rowCheck.message}"`);
     }
 
     if (list.titleIndexed) {
@@ -192,6 +220,7 @@ async function main() {
   console.log('\nDone.');
   if (report.created.length) console.log(`Lists created: ${report.created.join(', ')}`);
   if (report.columnsAdded.length) console.log(`Columns added: ${report.columnsAdded.join(', ')}`);
+  if (report.checksAdded.length) console.log(`Checks added: ${report.checksAdded.join(', ')}`);
   report.warnings.forEach((w) => console.log(`Note: ${w}`));
   console.log('\nAzure app settings for the website (these are IDs, not secrets):');
   for (const [k, v] of Object.entries(report.env)) console.log(`${k}=${v}`);
