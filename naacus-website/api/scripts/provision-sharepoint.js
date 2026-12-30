@@ -24,7 +24,7 @@
  *     node scripts/provision-sharepoint.js --site … --newsletter
  */
 
-const { LISTS, graphColumn, columnValidation } = require('../src/store/schema');
+const { LISTS, graphColumn } = require('../src/store/schema');
 const { NEWSLETTER_LISTS } = require('../src/newsletter/schema');
 const { MEMBERSHIP_LISTS } = require('../src/members/schema');
 const { OUTREACH_LISTS } = require('../src/outreach/schema');
@@ -118,21 +118,10 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       }
     }
 
-    // Checks: put on columns that already exist (new ones get them when they are made), a unique
-    // Title, and the list's row check, which Graph can't set: that one is done by hand.
-    const withCheck = list.columns.filter((col) => col.check);
-    if (!isNew && withCheck.length) {
-      const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,validation`);
-      for (const col of withCheck) {
-        const current = cols.find((c) => c.name === col.name);
-        if (!current) continue;
-        // Up to date only if the formula and the English message both match.
-        const message = (current.validation?.descriptions || []).find((d) => d.languageTag === 'en-US')?.displayName;
-        if (current.validation?.formula === col.check.formula && message === col.check.message) continue;
-        await graph(`/sites/${site.id}/lists/${found.id}/columns/${current.id}`, { method: 'PATCH', body: { validation: columnValidation(col.check) } });
-        report.checksAdded.push(`${list.displayName}.${col.name}`);
-        log(`Check added: ${list.displayName} › ${col.name}`);
-      }
+    // Checks: Graph can neither set nor read them, so each one is listed to set or compare by hand
+    // (column settings › Column Validation; list settings › Validation settings).
+    for (const col of list.columns.filter((c) => c.check)) {
+      report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › column ${col.displayName || col.name} › Column Validation › formula ${col.check.formula} › message "${col.check.message}"`);
     }
     if (list.titleUnique) {
       const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,enforceUniqueValues`);
@@ -144,7 +133,7 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       }
     }
     if (list.rowCheck) {
-      report.warnings.push(`Set by hand in SharePoint: ${list.displayName} › List settings › Validation settings › formula ${list.rowCheck.formula} › message "${list.rowCheck.message}"`);
+      report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › List settings › Validation settings › formula ${list.rowCheck.formula} › message "${list.rowCheck.message}"`);
     }
 
     if (list.titleIndexed) {

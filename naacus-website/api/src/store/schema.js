@@ -16,10 +16,8 @@ const TICKET_TYPES = ['adult', 'senior', 'young_adult', 'youth', 'child', 'infan
 
 const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
 
-/** A check ({ formula, message }) in Graph's form. Formulas name columns by their display name. */
-const columnValidation = ({ formula, message }) => ({
-  formula, defaultLanguage: 'en-US', descriptions: [{ languageTag: 'en-US', displayName: message }],
-});
+// A check is { formula, message }. Formulas name columns by the name SharePoint shows (displayName).
+// Graph can't set checks, so the setup script lists any missing one to add by hand.
 
 /** Column checks used by the committee's lists: blank is always allowed. */
 const notNegative = (display, message) => ({ formula: `=OR(ISBLANK([${display}]),[${display}]>=0)`, message });
@@ -54,10 +52,9 @@ const LISTS = [
   },
   {
     key: 'ticketPrices',
-    // Set by hand (Graph can't): List settings › Validation settings.
     rowCheck: {
       // Each pair is compared when both are filled in (early-bird with late too, if regular is empty).
-      formula: '=AND(OR(ISBLANK([EarlyBirdPrice]),ISBLANK([RegularPrice]),[EarlyBirdPrice]<=[RegularPrice]),OR(ISBLANK([RegularPrice]),ISBLANK([LatePrice]),[RegularPrice]<=[LatePrice]),OR(ISBLANK([EarlyBirdPrice]),ISBLANK([LatePrice]),[EarlyBirdPrice]<=[LatePrice]))',
+      formula: '=AND(OR(ISBLANK([Early-bird price]),ISBLANK([Regular price]),[Early-bird price]<=[Regular price]),OR(ISBLANK([Regular price]),ISBLANK([Late price]),[Regular price]<=[Late price]),OR(ISBLANK([Early-bird price]),ISBLANK([Late price]),[Early-bird price]<=[Late price]))',
       message: 'Prices must go up: early-bird, then regular, then late.',
     },
     displayName: 'Ticket prices',
@@ -69,10 +66,10 @@ const LISTS = [
       t('TitleFr'),
       t('WhoEn'),
       t('WhoFr'),
-      { name: 'EarlyBirdPrice', type: 'currency', check: notNegative('EarlyBirdPrice', PRICE_MESSAGE) },
-      { name: 'RegularPrice', type: 'currency', check: notNegative('RegularPrice', PRICE_MESSAGE) },
-      { name: 'LatePrice', type: 'currency', check: notNegative('LatePrice', PRICE_MESSAGE) },
-      { name: 'DayPassPrice', type: 'currency', check: notNegative('DayPassPrice', PRICE_MESSAGE) },
+      { name: 'EarlyBirdPrice', displayName: 'Early-bird price', type: 'currency', check: notNegative('Early-bird price', PRICE_MESSAGE) },
+      { name: 'RegularPrice', displayName: 'Regular price', type: 'currency', check: notNegative('Regular price', PRICE_MESSAGE) },
+      { name: 'LatePrice', displayName: 'Late price', type: 'currency', check: notNegative('Late price', PRICE_MESSAGE) },
+      { name: 'DayPassPrice', displayName: 'Day pass price', type: 'currency', check: notNegative('Day pass price', PRICE_MESSAGE) },
       { name: 'CountsAsAdult', type: 'boolean' },
       n('SortOrder'),
       { name: 'Status', type: 'choice', choices: PUBLISH_STATUS, default: 'Draft' },
@@ -311,8 +308,6 @@ function graphColumn(col) {
     ...(col.indexed ? { indexed: true } : {}),
     // SharePoint refuses a second row with the same value (the column must be indexed).
     ...(col.unique ? { indexed: true, enforceUniqueValues: true } : {}),
-    // A check SharePoint runs on every save; the message shows under the field.
-    ...(col.check ? { validation: columnValidation(col.check) } : {}),
   };
   switch (col.type) {
     case 'text': return { ...base, text: { maxLength: 255 } };
@@ -338,4 +333,4 @@ function graphColumn(col) {
 
 const listByKey = (key) => LISTS.find((list) => list.key === key);
 
-module.exports = { LISTS, graphColumn, columnValidation, notNegative, listByKey, ORDER_STATUS, PUBLISH_STATUS, TICKET_TYPES };
+module.exports = { LISTS, graphColumn, notNegative, listByKey, ORDER_STATUS, PUBLISH_STATUS, TICKET_TYPES };
