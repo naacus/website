@@ -105,7 +105,8 @@ async function notifyMe({ store, body, now = new Date(), log }) {
   if (typeof body.website === 'string' && body.website.trim()) return SAVED;
   const email = cleanEmail(body.email);
   if (!email) return bad('invalid_email');
-  const program = Object.prototype.hasOwnProperty.call(PROGRAMS, body.program) ? body.program : null;
+  // Only the programs whose forms offer Notify me, and that get the opening email (followups.js).
+  const program = ['membership', 'volunteer'].includes(body.program) ? body.program : null;
   if (!program) return bad('invalid_program');
   const place = await checkPlace({ store, diocese: body.diocese, state: body.state, now, log });
   if (place.error) return bad(place.error);

@@ -51,7 +51,7 @@ test('a failed email leaves the row untold for the next run', async () => {
   const store = notifyStore(null, [{ id: '1', email: 'a@example.com', program: 'Membership', region: 'West', language: 'en' }]);
   const report = await f.sendOpenings({ outreachStore: store, sendMail: async () => { throw new Error('mail down'); }, siteUrl: SITE });
   assert.deepEqual(report, { openings: 0, errors: 1 });
-  assert.equal(store.notify[0].told, undefined);
+  assert.notEqual(store.notify[0].told, true); // claim put back for the next run
 });
 
 test('closed or not-yet programs send nothing', async () => {
@@ -201,4 +201,61 @@ test('the mailer sends the attachment', async () => {
   await send('prepared', msg);
   assert.equal(calls[0].message.attachments[0].name, 'naacus-new-people-2027-01-11.csv');
   assert.equal(calls[0].message.toRecipients[0].emailAddress.address, 'l@example.com');
+});
+
+// ---- review fixes: claims, roles, programs ----
+
+test('another run that already claimed the row means no second opening email', async () => {
+  const store = notifyStore(null, [{ id: '1', email: 'a@example.com', program: 'Membership', region: 'West', language: 'en' }]);
+  store.markNotifyTold = async () => false; // 412: changed since read
+  const report = await f.sendOpenings({ outreachStore: store, sendMail: async () => assert.fail('no email'), siteUrl: SITE });
+  assert.deepEqual(report, { openings: 0, errors: 0 });
+});
+
+test('Told is ticked before the email, so a failure after sending never resends', async () => {
+  const store = notifyStore(null, [{ id: '1', email: 'a@example.com', program: 'Membership', region: 'West', language: 'en' }]);
+  const order = [];
+  const mark = store.markNotifyTold.bind(store);
+  store.markNotifyTold = async (id, told, etag) => { order.push(`told:${told}`); return mark(id, told, etag); };
+  await f.sendOpenings({ outreachStore: store, sendMail: async () => { order.push('email'); }, siteUrl: SITE });
+  assert.deepEqual(order, ['told:true', 'email']);
+});
+
+test('a row with no role gets no digest', async () => {
+  const { leaders, outreachStore, membershipStore } = digestSetup();
+  leaders[0].role = '';
+  const report = await f.sendDigests({ outreachStore, membershipStore, sendMail: async () => assert.fail('no email'), now: new Date('2027-01-11T14:00:00Z') });
+  assert.deepEqual(report, { digests: 0, errors: 0 });
+});
+
+test('a digest week claimed by another run is not sent again', async () => {
+  const { outreachStore, membershipStore } = digestSetup();
+  outreachStore.markDigestSent = async () => false;
+  const report = await f.sendDigests({ outreachStore, membershipStore, sendMail: async () => assert.fail('no email'), now: new Date('2027-01-11T14:00:00Z') });
+  assert.deepEqual(report, { digests: 0, errors: 0 });
+});
+
+test('Notify me takes only membership and volunteer', async () => {
+  const { notifyMe, clearOutreachCache } = require('../src/outreach/handlers');
+  clearOutreachCache();
+  const store = createMemoryOutreachStore({ availability: [{ program: 'Newsletter', scope: 'Regions', regions: ['South'] }] });
+  const res = await notifyMe({ store, body: { email: 'a@example.com', program: 'newsletter', diocese: 'Archdiocese of Chicago' } });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error, 'invalid_program');
+});
+
+test('SharePoint store claims with If-Match and reads a 412 as taken', async () => {
+  const { createOutreachStore } = require('../src/outreach/store');
+  const calls = [];
+  const graph = async (url, opts = {}) => {
+    if (url.includes('/lists?')) return { value: [{ id: 'L1', displayName: 'Notify me' }, { id: 'L2', displayName: 'Diocesan leaders' }] };
+    calls.push({ url, opts });
+    if (opts.headers?.['If-Match'] === '"stale"') throw Object.assign(new Error('changed'), { status: 412 });
+    return {};
+  };
+  const store = createOutreachStore(graph, { siteId: 'site' });
+  assert.equal(await store.markNotifyTold('5', true, '"v1"'), true);
+  assert.equal(calls[0].opts.headers['If-Match'], '"v1"');
+  assert.deepEqual(calls[0].opts.body, { Told: true });
+  assert.equal(await store.markDigestSent('3', '2027-01-11', '"stale"'), false);
 });

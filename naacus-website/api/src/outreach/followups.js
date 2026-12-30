@@ -211,21 +211,52 @@ async function sendOpenings({ outreachStore, sendMail, siteUrl, now = new Date()
     if (!NOTIFY_PROGRAMS.includes(program) || !EMAIL_RE.test(row.email)) return;
     if (programState(rules[program], row.region, now) !== 'open') return;
     const key = `${row.email}|${program}`;
-    if (!groups.has(key)) groups.set(key, { ...row, program, ids: [] });
-    groups.get(key).ids.push(row.id);
+    if (!groups.has(key)) groups.set(key, { ...row, program, rows: [] });
+    groups.get(key).rows.push(row);
   });
+  const release = async (ids) => {
+    for (const id of ids) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        await outreachStore.markNotifyTold(id, false);
+      } catch (error) {
+        log(`Told left ticked on a Notify me row after a failure: ${error.message}`);
+      }
+    }
+  };
   for (const group of groups.values()) {
+    // Told is the claim: ticked on every row before the email (the first only over the row as
+    // read, so two overlapping runs never both send), and unticked only if the email failed.
+    // A failed untick leaves the person untold rather than emailed twice.
+    const claimed = [];
+    let failed = false;
+    try {
+      for (const row of group.rows) {
+        // eslint-disable-next-line no-await-in-loop
+        const ok = await outreachStore.markNotifyTold(row.id, true, claimed.length ? null : row.etag);
+        if (!ok) { failed = claimed.length > 0; break; }
+        claimed.push(row.id);
+      }
+    } catch (error) {
+      failed = true;
+      log(`opening email claim for ${group.email.replace(/^(.).*@/, '$1…@')} failed: ${error.message}`);
+    }
+    if (claimed.length < group.rows.length) {
+      // Another run has it, or a tick failed: put back what this run ticked; the next run retries.
+      // eslint-disable-next-line no-await-in-loop
+      if (claimed.length) await release(claimed);
+      if (failed) report.errors += 1;
+      continue;
+    }
     try {
       // eslint-disable-next-line no-await-in-loop
       await sendMail(openingEmail(group, { siteUrl }));
-      for (const id of group.ids) {
-        // eslint-disable-next-line no-await-in-loop
-        await outreachStore.markNotifyTold(id);
-      }
       report.openings += 1;
     } catch (error) {
       report.errors += 1;
       log(`opening email for ${group.email.replace(/^(.).*@/, '$1…@')} (${group.program}) failed: ${error.message}`);
+      // eslint-disable-next-line no-await-in-loop
+      await release(claimed);
     }
   }
   return report;
@@ -258,7 +289,8 @@ async function sendDigests({ outreachStore, membershipStore, sendMail, now = new
   if (!outreachStore?.markDigestSent || !membershipStore?.listShared) return report;
   const { leaders } = await outreachStore.readConfig();
   const { week, from } = digestWeek(now);
-  const due = (leaders || []).filter((l) => l.active && (l.role || 'Diocesan leader') === 'Diocesan leader'
+  // Only rows marked Diocesan leader: a row with no role gets nobody's details.
+  const due = (leaders || []).filter((l) => l.active && l.role === 'Diocesan leader'
     && l.diocese && EMAIL_RE.test(l.account || '') && l.id && String(l.lastDigest || '') < week);
   if (!due.length) return report;
   const shared = (await membershipStore.listShared()).filter((p) => {
@@ -269,9 +301,10 @@ async function sendDigests({ outreachStore, membershipStore, sendMail, now = new
     try {
       const people = shared.filter((p) => fold(p.diocese) === fold(leader.diocese))
         .sort((a, b) => String(b.on).localeCompare(String(a.on))); // newest first
-      // The week is recorded first: a failure after that loses one digest, never sends it twice.
+      // The week is claimed first, over the row as read: another run that claimed it wins, and a
+      // failure after the claim loses one digest, never sends it twice.
       // eslint-disable-next-line no-await-in-loop
-      await outreachStore.markDigestSent(leader.id, week);
+      if (!(await outreachStore.markDigestSent(leader.id, week, leader.etag))) continue;
       if (people.length) {
         // eslint-disable-next-line no-await-in-loop
         await sendMail(digestEmail(leader, people, week));
@@ -285,4 +318,4 @@ async function sendDigests({ outreachStore, membershipStore, sendMail, now = new
   return report;
 }
 
-module.exports = { sendOpenings, sendDigests, openingEmail, digestEmail, digestCsv, digestWeek, eastern, LISTED, TEXT };
+module.exports = { NOTIFY_PROGRAMS, sendOpenings, sendDigests, openingEmail, digestEmail, digestCsv, digestWeek, eastern, LISTED, TEXT };

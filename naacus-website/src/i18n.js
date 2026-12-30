@@ -21,7 +21,9 @@ i18n
     },
 
     detection: {
-      order: ['localStorage', 'navigator'],
+      // ?lang=fr in an email link wins, then the visitor's earlier choice, then the browser's language.
+      order: ['querystring', 'localStorage', 'navigator'],
+      lookupQuerystring: 'lang',
       caches: ['localStorage'],
     },
   });
