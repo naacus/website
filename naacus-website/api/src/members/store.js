@@ -212,6 +212,39 @@ function createMembershipStore(graph, cfg) {
     createVolunteer: (record) => volunteers.create(record),
     listAcceptedVolunteers: () => volunteers.query(`fields/Status eq 'Accepted'`),
     updateVolunteer: (id, changes) => volunteers.update(id, changes),
+    // People who agreed to share with their diocesan leader, for the weekly digest. Paid members
+    // (by JoinedOn) and volunteers (by SubmittedOn, except "Not now"); Status is indexed, the rest
+    // is checked here.
+    listShared: async () => {
+      const read = async (listId, select, filter) => {
+        const out = [];
+        let next = `/sites/${encodeURIComponent(cfg.siteId)}/lists/${encodeURIComponent(listId)}/items?$expand=fields($select=${select})&$filter=${encodeURIComponent(filter)}&$top=200`;
+        while (next) {
+          // eslint-disable-next-line no-await-in-loop
+          const page = await graph(next);
+          out.push(...(page?.value || []).map((item) => item.fields || {}));
+          next = page?.['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+        }
+        return out.filter((f) => f.ShareWithLeader === true);
+      };
+      const paid = ['Active', 'Dues due', 'Lapsed'].map((st) => `fields/Status eq ${literal(st)}`).join(' or ');
+      const [m, v] = await Promise.all([
+        read(cfg.membersListId, 'FirstName,LastName,GroupName,Email,Phone,ParishName,ParishCity,Diocese,JoinedOn,TestMode,ShareWithLeader', paid),
+        cfg.volunteersListId
+          ? read(cfg.volunteersListId, 'FirstName,LastName,Email,Phone,Parish,City,Diocese,SubmittedOn,ShareWithLeader', ['New', 'Contacted', 'Accepted'].map((st) => `fields/Status eq ${literal(st)}`).join(' or '))
+          : [],
+      ]);
+      return [
+        ...m.filter((f) => f.TestMode !== true).map((f) => ({
+          kind: 'member', name: [f.FirstName, f.LastName].filter(Boolean).join(' ') + (f.GroupName ? ` · ${f.GroupName}` : ''),
+          email: f.Email || '', phone: f.Phone || '', parish: f.ParishName || '', city: f.ParishCity || '', diocese: f.Diocese || '', on: f.JoinedOn || '',
+        })),
+        ...v.map((f) => ({
+          kind: 'volunteer', name: [f.FirstName, f.LastName].filter(Boolean).join(' '),
+          email: f.Email || '', phone: f.Phone || '', parish: f.Parish || '', city: f.City || '', diocese: f.Diocese || '', on: f.SubmittedOn || '',
+        })),
+      ];
+    },
     // Outreach columns (Region, ShareWithLeader, and Diocese on volunteers), written after the row
     // exists and kept out of the column maps: a list where they haven't been added yet still works.
     tagPlace: (table, id, fields) => graph(
@@ -273,6 +306,20 @@ function createMemoryMembershipStore({ fees = [], settings = [], members = [], p
     async createVolunteer(record) { return add('volunteers', record); },
     async listAcceptedVolunteers() { return volunteers.filter((r) => r.status === 'Accepted').map(copy('volunteers')); },
     async updateVolunteer(id, changes) { patch('volunteers', id, changes); },
+    async listShared() {
+      const paid = ['Active', 'Dues due', 'Lapsed'];
+      const share = (r) => (r.place ? r.place.ShareWithLeader : r.shareWithLeader) === true;
+      return [
+        ...members.filter((r) => paid.includes(r.status) && !r.testMode && share(r)).map((r) => ({
+          kind: 'member', name: `${r.firstName || ''} ${r.lastName || ''}`.trim() + (r.groupName ? ` · ${r.groupName}` : ''),
+          email: r.email || '', phone: r.phone || '', parish: r.parishName || '', city: r.parishCity || '', diocese: r.place?.Diocese || r.diocese || '', on: r.joinedOn || '',
+        })),
+        ...volunteers.filter((r) => r.status !== 'Not now' && share(r)).map((r) => ({
+          kind: 'volunteer', name: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
+          email: r.email || '', phone: r.phone || '', parish: r.place?.Parish || r.parish || '', city: r.city || '', diocese: r.place?.Diocese || r.diocese || '', on: r.submittedOn || '',
+        })),
+      ];
+    },
     async tagPlace(table, id, fields) {
       const row = tables[table].find((r) => r.id === id);
       if (row) row.place = placeFields(fields);

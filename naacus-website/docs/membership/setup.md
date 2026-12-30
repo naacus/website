@@ -40,6 +40,16 @@ payments to the same webhook address; the API tells them apart (`metadata.kind =
 header `x-tasks-key`. Add the repository secret **MEMBERSHIP_TASKS_KEY** with the same value as
 the app setting. Without it the job does nothing.
 
+Each run also refreshes Outreach insights and sends the outreach follow-ups (`api/src/outreach/followups.js`):
+
+- **Now open in your region**: once to each Notify me row whose program is open in its region, in the
+  person's language; Told is then ticked.
+- **Weekly digest**: from Monday 8 a.m. Eastern, each active diocesan leader (Diocesan leaders: role
+  Diocesan leader, a Diocese, an email in NAACUS account) gets the members and volunteers of the 7 days
+  before that Monday, in their diocese, who ticked "Share with my diocesan leader". The Language column
+  picks English or French; **Last digest** records the week (written before sending), so a week is never
+  sent twice. No new people, no email. Both columns are created by `provision-sharepoint.js --outreach`.
+
 ## 4. Existing members (before switching over)
 
 The dues page sends links only to people in the **Members** list. Before announcing it, the

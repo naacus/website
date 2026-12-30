@@ -1,0 +1,150 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const f = require('../src/outreach/followups');
+const { createMemoryOutreachStore } = require('../src/outreach/store');
+const { createMemoryMembershipStore } = require('../src/members/store');
+
+const SITE = 'https://www.naacus.org';
+const STP = 'Archdiocese of St. Paul and Minneapolis';
+
+// ---- E1: "Now open in your region" ----
+
+function notifyStore(availability, rows) {
+  const store = createMemoryOutreachStore({ availability });
+  rows.forEach((r) => store.notify.push(r));
+  return store;
+}
+
+test('opening email goes once to each person whose program opened in their region, then Told is ticked', async () => {
+  const store = notifyStore([{ program: 'Membership', scope: 'Regions', regions: ['Midwest'] }], [
+    { id: '1', email: 'a@example.com', program: 'Membership', region: 'Midwest', language: 'en' },
+    { id: '2', email: 'a@example.com', program: 'Membership', region: 'Midwest', language: 'en' }, // same person twice
+    { id: '3', email: 'b@example.com', program: 'Membership', region: 'South', language: 'en' }, // not open there
+    { id: '4', email: 'c@example.com', program: 'Membership', region: 'Midwest', language: 'fr', told: true }, // already told
+  ]);
+  const sent = [];
+  const report = await f.sendOpenings({ outreachStore: store, sendMail: async (msg) => sent.push(msg), siteUrl: SITE });
+  assert.deepEqual(report, { openings: 1, errors: 0 });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'a@example.com');
+  assert.equal(sent[0].subject, 'Membership is now open in the Midwest');
+  assert.match(sent[0].html, /href="https:\/\/www\.naacus\.org\/membership\?lang=en"/);
+  assert.deepEqual(store.notify.map((n) => n.told === true), [true, true, false, true]);
+  // A second run sends nothing.
+  assert.deepEqual(await f.sendOpenings({ outreachStore: store, sendMail: async (msg) => sent.push(msg), siteUrl: SITE }), { openings: 0, errors: 0 });
+});
+
+test('opening email in French, for volunteers, with the French region name', async () => {
+  const store = notifyStore([{ program: 'Volunteer applications', scope: 'Nationwide' }], [
+    { id: '1', email: 'v@example.com', program: 'Volunteer applications', region: 'Northeast', language: 'fr' },
+  ]);
+  const sent = [];
+  await f.sendOpenings({ outreachStore: store, sendMail: async (msg) => sent.push(msg), siteUrl: SITE });
+  assert.equal(sent[0].subject, 'Les candidatures de bénévoles sont maintenant ouvertes dans la région Nord-Est');
+  assert.match(sent[0].html, /Devenir bénévole/);
+  assert.match(sent[0].html, /volunteer\?lang=fr/);
+});
+
+test('a failed email leaves the row untold for the next run', async () => {
+  const store = notifyStore(null, [{ id: '1', email: 'a@example.com', program: 'Membership', region: 'West', language: 'en' }]);
+  const report = await f.sendOpenings({ outreachStore: store, sendMail: async () => { throw new Error('mail down'); }, siteUrl: SITE });
+  assert.deepEqual(report, { openings: 0, errors: 1 });
+  assert.equal(store.notify[0].told, undefined);
+});
+
+test('closed or not-yet programs send nothing', async () => {
+  const store = notifyStore([{ program: 'Membership', scope: 'Nationwide', opens: '2099-01-01' }], [
+    { id: '1', email: 'a@example.com', program: 'Membership', region: 'West', language: 'en' },
+  ]);
+  const report = await f.sendOpenings({ outreachStore: store, sendMail: async () => assert.fail('no email'), siteUrl: SITE });
+  assert.equal(report.openings, 0);
+});
+
+// ---- E2: the weekly digest ----
+
+test('digest week: Monday 8 a.m. Eastern starts a new week', () => {
+  // Monday 2027-01-11, 7 a.m. Eastern (12:00 UTC): still last week's digest.
+  assert.deepEqual(f.digestWeek(new Date('2027-01-11T12:00:00Z')), { week: '2027-01-04', from: '2026-12-28' });
+  // 9 a.m. Eastern: this week's.
+  assert.deepEqual(f.digestWeek(new Date('2027-01-11T14:00:00Z')), { week: '2027-01-11', from: '2027-01-04' });
+  // Thursday: still this week's (a late run still sends it).
+  assert.deepEqual(f.digestWeek(new Date('2027-01-14T20:00:00Z')), { week: '2027-01-11', from: '2027-01-04' });
+});
+
+function digestSetup() {
+  const leaders = [
+    { id: '7', name: 'Leader One', diocese: STP, role: 'Diocesan leader', active: true, account: 'leader@example.com', language: 'en', lastDigest: '' },
+    { id: '8', name: 'Coordinator', diocese: '', role: 'Regional coordinator', active: true, account: 'coord@example.com' },
+    { id: '9', name: 'Former', diocese: STP, role: 'Diocesan leader', active: false, account: 'old@example.com' },
+  ];
+  const outreachStore = createMemoryOutreachStore({ leaders });
+  const membershipStore = createMemoryMembershipStore({
+    members: [
+      { status: 'Active', firstName: 'Ada', lastName: 'One', email: 'ada@example.com', phone: '555-0100', parishName: 'Saint Peter', parishCity: 'Saint Paul', diocese: STP, joinedOn: '2027-01-06T15:00:00Z', shareWithLeader: true },
+      { status: 'Active', firstName: 'No', lastName: 'Consent', email: 'no@example.com', diocese: STP, joinedOn: '2027-01-06T15:00:00Z', shareWithLeader: false },
+      { status: 'Active', firstName: 'Test', lastName: 'Row', email: 't@example.com', diocese: STP, joinedOn: '2027-01-06T15:00:00Z', shareWithLeader: true, testMode: true },
+      { status: 'Awaiting payment', firstName: 'Un', lastName: 'Paid', email: 'u@example.com', diocese: STP, joinedOn: '2027-01-06T15:00:00Z', shareWithLeader: true },
+      { status: 'Active', firstName: 'Last', lastName: 'Week', email: 'lw@example.com', diocese: STP, joinedOn: '2027-01-02T15:00:00Z', shareWithLeader: true },
+      { status: 'Active', firstName: 'Other', lastName: 'Diocese', email: 'od@example.com', diocese: 'Diocese of Winona-Rochester', joinedOn: '2027-01-06T15:00:00Z', shareWithLeader: true },
+    ],
+    volunteers: [
+      { status: 'New', firstName: 'Vic', lastName: 'Two', email: 'vic@example.com', city: 'Minneapolis', place: { Diocese: STP, Parish: 'Ascension', ShareWithLeader: true }, submittedOn: '2027-01-08T15:00:00Z' },
+    ],
+  });
+  return { leaders, outreachStore, membershipStore };
+}
+
+test('digest lists only new people in the leader’s diocese who agreed to share, once per week', async () => {
+  const { leaders, outreachStore, membershipStore } = digestSetup();
+  const now = new Date('2027-01-11T14:00:00Z'); // Monday 9 a.m. Eastern
+  const sent = [];
+  const report = await f.sendDigests({ outreachStore, membershipStore, sendMail: async (m) => sent.push(m), now });
+  assert.deepEqual(report, { digests: 1, errors: 0 });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'leader@example.com');
+  assert.equal(sent[0].subject, `2 new people in the ${STP}`);
+  assert.match(sent[0].html, /Ada One/);
+  assert.match(sent[0].html, /Vic Two/);
+  ['No Consent', 'Test Row', 'Un Paid', 'Last Week', 'Other Diocese'].forEach((n) => assert.doesNotMatch(sent[0].html, new RegExp(n)));
+  assert.equal(leaders[0].lastDigest, '2027-01-11');
+  // The same week again: nothing.
+  assert.deepEqual(await f.sendDigests({ outreachStore, membershipStore, sendMail: async (m) => sent.push(m), now }), { digests: 0, errors: 0 });
+  assert.equal(sent.length, 1);
+});
+
+test('a quiet week sends no email but records the week', async () => {
+  const { leaders, outreachStore, membershipStore } = digestSetup();
+  const sent = [];
+  await f.sendDigests({ outreachStore, membershipStore, sendMail: async (m) => sent.push(m), now: new Date('2027-02-15T14:00:00Z') });
+  assert.equal(sent.length, 0);
+  assert.equal(leaders[0].lastDigest, '2027-02-15');
+});
+
+test('digest in French', () => {
+  const msg = f.digestEmail({ name: 'Leader One', diocese: STP, account: 'l@example.com', language: 'fr' }, [
+    { kind: 'member', name: 'Ada One', email: 'ada@example.com', phone: '', parish: 'Saint Peter', city: 'Saint Paul' },
+  ]);
+  assert.equal(msg.subject, `1 nouvelle personne dans l’archidiocèse de St. Paul and Minneapolis`);
+  assert.match(msg.html, /Ces personnes de l’archidiocèse de St\. Paul and Minneapolis/);
+  assert.match(msg.html, /Nouveau membre/);
+  assert.match(msg.html, /responsable diocésain NAACUS de l’archidiocèse/);
+});
+
+test('names in the digest are escaped', () => {
+  const msg = f.digestEmail({ name: 'L', diocese: STP, account: 'l@example.com' }, [
+    { kind: 'volunteer', name: '<b>x</b>', email: 'x@example.com', phone: '', parish: '', city: '' },
+  ]);
+  assert.doesNotMatch(msg.html, /<b>x<\/b>/);
+  assert.match(msg.html, /&lt;b&gt;x&lt;\/b&gt;/);
+});
+
+test('the digest is never sent when its week can’t be recorded', async () => {
+  const { outreachStore, membershipStore } = digestSetup();
+  outreachStore.markDigestSent = async () => { throw new Error('no LastDigest column'); };
+  const sent = [];
+  const report = await f.sendDigests({ outreachStore, membershipStore, sendMail: async (m) => sent.push(m), now: new Date('2027-01-11T14:00:00Z') });
+  assert.deepEqual(report, { digests: 0, errors: 1 });
+  assert.equal(sent.length, 0);
+});

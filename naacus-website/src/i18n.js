@@ -26,4 +26,11 @@ i18n
     },
   });
 
+// The page's language follows the language shown, so screen readers and translators read it right.
+const setPageLang = (lng) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = String(lng || 'en').startsWith('fr') ? 'fr' : 'en';
+};
+setPageLang(i18n.resolvedLanguage || i18n.language);
+i18n.on('languageChanged', setPageLang);
+
 export default i18n;

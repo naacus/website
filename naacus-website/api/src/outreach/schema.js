@@ -58,6 +58,8 @@ const OUTREACH_LISTS = [
       t('Account', { displayName: 'NAACUS account' }),
       { name: 'Since', type: 'date' },
       { name: 'Active', type: 'boolean', description: 'Untick when the person steps down; keep the row.' },
+      { name: 'Language', type: 'choice', choices: LANGUAGES, default: 'en', description: 'Language of the weekly digest: en = English, fr = French.' },
+      t('LastDigest', { displayName: 'Last digest', description: 'Filled in by the website: the Monday of the last weekly digest. Do not edit.' }),
     ],
   },
   {

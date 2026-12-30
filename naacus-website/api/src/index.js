@@ -27,6 +27,7 @@ const { createMembershipMailer } = require('./members/emails');
 const outreach = require('./outreach/handlers');
 const { newsletterDeps } = require('./newsletter/deps');
 const { refreshInsights, graphTallies } = require('./outreach/insights');
+const { sendOpenings, sendDigests } = require('./outreach/followups');
 const { createOutreachStore } = require('./outreach/store');
 
 let deps = null;
@@ -360,11 +361,28 @@ membershipRoute('membershipTasks', 'membership/tasks', ['POST'], null, (r, body,
       const insights = await refreshInsights({
         outreachStore: deps.outreachStore, tallies: deps.graph ? graphTallies(deps.graph, d.config) : null, now: d.now, log: d.log,
       });
-      return { ...res, body: { ...res.body, insights } };
+      Object.assign(res.body, { insights });
     } catch (error) {
       d.log(`insights refresh failed: ${error.message}`);
-      return { ...res, body: { ...res.body, insights: 0, errors: (res.body.errors || 0) + 1 } };
+      Object.assign(res.body, { insights: 0, errors: (res.body.errors || 0) + 1 });
     }
+    // Outreach follow-ups: "Now open in your region" and the Monday digest to diocesan leaders.
+    const sendMail = (message) => d.send('prepared', message);
+    for (const [name, step] of [
+      ['opening emails', () => sendOpenings({ outreachStore: deps.outreachStore, sendMail, siteUrl: d.config.siteUrl, now: d.now, log: d.log })],
+      ['weekly digests', () => sendDigests({ outreachStore: deps.outreachStore, membershipStore: d.store, sendMail, now: d.now, log: d.log })],
+    ]) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const out = await step();
+        res.body.errors = (res.body.errors || 0) + out.errors;
+        Object.entries(out).forEach(([k, v]) => { if (k !== 'errors') res.body[k] = v; });
+      } catch (error) {
+        d.log(`${name} failed: ${error.message}`);
+        res.body.errors = (res.body.errors || 0) + 1;
+      }
+    }
+    return res;
   });
 });
 

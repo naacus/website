@@ -30,7 +30,10 @@ const regionNames = (value) => asList(value).map((v) => (v && typeof v === 'obje
 const PARSE = {
   availability: (f) => ({ program: f.Title, scope: f.Scope, regions: regionNames(f.Regions), opens: f.Opens, closes: f.Closes }),
   regions: (f) => ({ name: f.Title, states: f.States }),
-  leaders: (f, regionById = {}) => ({ name: f.Title, diocese: f.Diocese, region: regionNames(f.Region)[0] || regionById[f.RegionLookupId], role: f.Role, active: f.Active !== false }),
+  leaders: (f, regionById = {}) => ({
+    id: f.id, name: f.Title, diocese: f.Diocese, region: regionNames(f.Region)[0] || regionById[f.RegionLookupId], role: f.Role,
+    active: f.Active !== false, account: f.Account || '', language: f.Language === 'fr' ? 'fr' : 'en', lastDigest: f.LastDigest || '',
+  }),
   campaigns: (f) => ({ name: f.Title, scope: f.Scope, regions: regionNames(f.Regions), goal: Number(f.Goal) || 0, starts: f.Starts, ends: f.Ends }),
 };
 
@@ -140,6 +143,27 @@ function createOutreachStore(graph, { siteId }) {
       }).map((f) => ({ program: f.Program, region: f.Region === 'None' ? '' : f.Region, told: f.Told === true }));
     },
 
+    /** Notify me rows not yet told, with their id, address and language (for the opening email). */
+    async listNotifyPending() {
+      const list = await rows('notify');
+      if (!list) return [];
+      return list.filter((f) => f.Told !== true && f.Title).map((f) => ({
+        id: f.id, email: String(f.Title).toLowerCase(), program: f.Program, region: f.Region === 'None' ? '' : f.Region || '', language: f.Language === 'fr' ? 'fr' : 'en',
+      }));
+    },
+
+    /** Ticks Told on a Notify me row once its opening email has gone. */
+    async markNotifyTold(itemId) {
+      const id = await idOf('notify');
+      await graph(`${site}/lists/${id}/items/${encodeURIComponent(itemId)}/fields`, { method: 'PATCH', body: { Told: true } });
+    },
+
+    /** Records the Monday of the weekly digest sent to a diocesan leader (Diocesan leaders.LastDigest). */
+    async markDigestSent(itemId, week) {
+      const id = await idOf('leaders');
+      await graph(`${site}/lists/${id}/items/${encodeURIComponent(itemId)}/fields`, { method: 'PATCH', body: { LastDigest: week } });
+    },
+
     /** Adds a gift (once per Stripe payment: a repeated notice changes nothing). False = no list. */
     async addDonation(r) {
       const id = await idOf('donations');
@@ -241,7 +265,13 @@ function createMemoryOutreachStore(config = {}) {
     },
     async addNotify(r) { notify.push({ ...r }); return true; },
     async hasNotify(email, program) { return notify.some((n) => n.email === email && n.program === program); },
-    async readNotify() { return notify.map((n) => ({ program: n.program, region: n.region || '', told: false })); },
+    async readNotify() { return notify.map((n) => ({ program: n.program, region: n.region || '', told: n.told === true })); },
+    async listNotifyPending() {
+      return notify.map((n, i) => ({ ...n, id: n.id || String(i + 1) })).filter((n) => !n.told)
+        .map((n) => ({ id: n.id, email: n.email, program: n.program, region: n.region || '', language: n.language === 'fr' ? 'fr' : 'en' }));
+    },
+    async markNotifyTold(itemId) { notify.forEach((n, i) => { if ((n.id || String(i + 1)) === itemId) n.told = true; }); },
+    async markDigestSent(itemId, week) { (config.leaders || []).forEach((l) => { if (l.id === itemId) l.lastDigest = week; }); },
     async writeInsights(records) { insights = records.map((r) => ({ ...r })); return true; },
     donations,
     async addDonation(r) { if (!donations.some((d) => d.payment === r.payment)) donations.push({ ...r, refunded: 0 }); return true; },

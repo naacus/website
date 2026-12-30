@@ -156,6 +156,8 @@ async function membershipReceipt(member, payment, { testMode, replyTo }) {
 }
 
 function build(kind, data, { siteUrl, testMode }) {
+  // An email built elsewhere (outreach follow-ups): { to, subject, html }.
+  if (kind === 'prepared') return { to: data.to, subject: data.subject, html: data.html };
   const lang = langOf(data.member?.language || data.volunteer?.language);
   const t = TEXT[lang];
   const top = testMode ? testBox(t) : '';
