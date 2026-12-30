@@ -172,6 +172,7 @@ async function listAttendees({ store, principal, number = '', now }) {
  */
 const REPRINT_REASONS = ['lost', 'damaged', 'details', 'printing', 'other'];
 const PRINTED_FIELDS = ['firstName', 'lastName', 'badgeName', 'parish', 'diocese'];
+const RETRY_MS = 2 * 60 * 1000;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
 // The row as the desk sees it: the store's version tag stays on the server.
@@ -179,9 +180,12 @@ const shown = ({ etag, ...person }) => person;
 
 async function updateAttendee(args) {
   const { body } = args;
-  const badgeOnly = (body?.badgePrinted === true || body?.badgeCancelled === true)
-    && typeof body?.checkedIn !== 'boolean' && typeof body?.itemsGiven !== 'boolean';
-  if (!badgeOnly) return updateAttendeeOnce(args);
+  const badge = body?.badgePrinted === true || body?.badgeCancelled === true;
+  // Prints and cancels travel alone, so each is version-checked; mixed with a switch they are refused.
+  if (badge && (typeof body?.checkedIn === 'boolean' || typeof body?.itemsGiven === 'boolean')) {
+    return { status: 400, body: { code: 'mixed' } };
+  }
+  if (!badge) return updateAttendeeOnce(args);
   // A print or cancel is saved only on the row it was decided from: if a correction or another
   // print landed in between, it is decided again on the latest row (the print itself still counts).
   for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -222,7 +226,11 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
         : person.badgePrintedAt === target || (!person.badgePrintedAt && seen === prints);
     if (!same) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }
-  if ((wantsBadge || cancelsBadge) && seen !== null && seen !== prints && !wantsCheckin && !wantsItems) {
+  // A retry is the same volunteer's own print, saved moments ago; another computer printing the same
+  // person counts as a print of its own.
+  const ownRecent = person.badgePrintedBy === principal.email && person.badgePrintedAt && now - Date.parse(person.badgePrintedAt) < RETRY_MS;
+  const otherPrint = wantsBadge && seen !== null && prints === seen + 1 && !ownRecent;
+  if ((wantsBadge || cancelsBadge) && seen !== null && seen !== prints && !otherPrint) {
     const done = wantsBadge ? prints === seen + 1 : prints === seen - 1;
     return done ? { status: 200, body: { attendee: shown(person) } } : { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }

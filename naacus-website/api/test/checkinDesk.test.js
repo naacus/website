@@ -694,3 +694,17 @@ test('a retried "put back" never cancels a later print', async () => {
   assert.equal(row.badgePrints, 1, 'the new badge is kept');
   assert.ok(row.badgePrintedAt, 'and still printed');
 });
+
+test('two Badges computers printing the same person: both prints count; a print mixed with a switch is refused', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  const other = { email: 'a@x.org' };
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at });
+  const second = await desk.updateAttendee({ store, principal: other, id: first.id, body: { badgePrinted: true, prints: 0 }, now: at + 5000 });
+  assert.equal(second.body.attendee.badgePrints, 2, 'the other computer printed one too');
+  const mixed = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, checkedIn: true } });
+  assert.equal(mixed.status, 400);
+  assert.equal(mixed.body.code, 'mixed');
+});
