@@ -11,6 +11,7 @@ const NAMES = {
   campaigns: 'Fundraising campaigns',
   notify: 'Notify me',
   insights: 'Outreach insights',
+  donations: 'Donations',
 };
 
 const LIST_IDS_MS = 10 * 60 * 1000;
@@ -54,6 +55,13 @@ function createOutreachStore(graph, { siteId }) {
 
   async function idOf(key) {
     return (await listIds())[NAMES[key]] || null;
+  }
+
+  async function findDonation(id, payment) {
+    const filter = encodeURIComponent(`fields/Payment eq '${String(payment).replace(/'/g, "''")}'`);
+    const page = await graph(`${site}/lists/${id}/items?$expand=fields($select=Title,Payment,Refunded)&$filter=${filter}&$top=1`);
+    const item = page?.value?.[0];
+    return item ? { ...item.fields, id: item.id, eTag: item.eTag || item['@odata.etag'] } : null;
   }
 
   async function rows(key) {
@@ -126,6 +134,73 @@ function createOutreachStore(graph, { siteId }) {
       }).map((f) => ({ program: f.Program, region: f.Region === 'None' ? '' : f.Region, told: f.Told === true }));
     },
 
+    /** Adds a gift (once per Stripe payment: a repeated notice changes nothing). False = no list. */
+    async addDonation(r) {
+      const id = await idOf('donations');
+      if (!id) return false;
+      if (await findDonation(id, r.payment)) return true;
+      try {
+        await graph(`${site}/lists/${id}/items`, {
+          method: 'POST',
+          body: {
+            fields: {
+              Title: r.payment, Payment: r.payment, Initiative: r.initiative, Amount: r.amount, State: r.state,
+              ...(r.region ? { Region: r.region } : {}), GivenOn: r.givenOn, Test: r.test === true,
+            },
+          },
+        });
+      } catch (error) {
+        // Payment is unique: another notice for this payment was saved at the same moment.
+        if (error.status === 409 || (error.status === 400 && /duplicate/i.test(`${error.detail || ''} ${error.message || ''}`))) return true;
+        throw error;
+      }
+      return true;
+    },
+
+    /**
+     * Records a refund on a gift; false when the payment isn't a recorded gift, null with no list. Refund notices can
+     * arrive out of order or together: the largest amount is kept, and a write is refused (412)
+     * if another notice changed the row since it was read, which is then read again.
+     */
+    async refundDonation(payment, refunded) {
+      const id = await idOf('donations');
+      if (!id) return null; // no list (not "not a gift"): the caller retries
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        const row = await findDonation(id, payment);
+        if (!row) return false;
+        if (!(refunded > (Number(row.Refunded) || 0))) return true;
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await graph(`${site}/lists/${id}/items/${row.id}/fields`, {
+            method: 'PATCH', body: { Refunded: refunded }, ...(row.eTag ? { headers: { 'If-Match': row.eTag } } : {}),
+          });
+          return true;
+        } catch (error) {
+          if (error.status !== 412) throw error;
+        }
+      }
+      throw new Error(`donation ${payment} kept changing`);
+    },
+
+    // Payment is unique, but a list made by hand may lack that: one row per payment is counted,
+    // with its largest refund (refundDonation updates the first matching row).
+    async readDonations() {
+      const list = await rows('donations');
+      if (!list) return null;
+      const byPayment = new Map();
+      list.forEach((f) => {
+        const key = f.Payment || f.Title || Symbol('row');
+        const row = {
+          region: f.Region === 'None' ? '' : f.Region || '', amount: Number(f.Amount) || 0, refunded: Number(f.Refunded) || 0, test: f.Test === true,
+        };
+        const seen = byPayment.get(key);
+        if (!seen) byPayment.set(key, row);
+        else seen.refunded = Math.max(seen.refunded, row.refunded);
+      });
+      return [...byPayment.values()];
+    },
+
     /** One row per region in Outreach insights: updated in place, added when missing. */
     async writeInsights(records) {
       const id = await idOf('insights');
@@ -150,6 +225,7 @@ function createOutreachStore(graph, { siteId }) {
 /** Same methods, in memory: tests and the local server. `config` = what readConfig answers. */
 function createMemoryOutreachStore(config = {}) {
   const notify = [];
+  const donations = [];
   let insights = [];
   return {
     notify,
@@ -161,6 +237,15 @@ function createMemoryOutreachStore(config = {}) {
     async hasNotify(email, program) { return notify.some((n) => n.email === email && n.program === program); },
     async readNotify() { return notify.map((n) => ({ program: n.program, region: n.region || '', told: false })); },
     async writeInsights(records) { insights = records.map((r) => ({ ...r })); return true; },
+    donations,
+    async addDonation(r) { if (!donations.some((d) => d.payment === r.payment)) donations.push({ ...r, refunded: 0 }); return true; },
+    async refundDonation(payment, refunded) {
+      const row = donations.find((d) => d.payment === payment);
+      if (!row) return false;
+      row.refunded = Math.max(row.refunded, refunded);
+      return true;
+    },
+    async readDonations() { return donations.map((d) => ({ region: d.region === 'None' ? '' : d.region || '', amount: d.amount, refunded: d.refunded, test: d.test === true })); },
   };
 }
 

@@ -112,6 +112,8 @@ function makeStripe({ promo = null, paidSessions = {}, failCheckout = false, exp
         async retrieve(id) {
           return paidSessions[id] || { id, payment_status: 'unpaid', metadata: {} };
         },
+        // The session behind a refunded payment (none here: registration refunds go to the orders).
+        async list() { return { data: [] }; },
         async expire(id) {
           if (expireFails) throw new Error('session is complete');
           calls.expired.push(id);

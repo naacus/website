@@ -3,6 +3,7 @@
 const { markPaidFromSession } = require('./payment');
 const { releaseOrder } = require('./createOrder');
 const { recordAccounting } = require('../accounting');
+const { isDonation, recordDonation, refundDonation, REF_RE } = require('../outreach/donations');
 
 /**
  * POST /api/registration/stripe-webhook: the only place an order becomes paid, expired or
@@ -19,6 +20,7 @@ async function endUnpaid(store, object, status) {
 
 async function handleWebhook({
   config, stripe, store, sendConfirmation, rawBody, signature, now = new Date(), log = () => {}, onMembershipPaid = null,
+  outreachStore = null,
 }) {
   if (!config.stripe.webhookSecret) return { status: 503, body: { code: 'unavailable' } };
   let event;
@@ -30,6 +32,20 @@ async function handleWebhook({
   }
 
   const object = event.data?.object || {};
+  // Gifts through the Donate page's payment links: recorded in Donations only.
+  const donationLinks = config.stripe.donationLinks || [];
+  if (isDonation(object, donationLinks)) {
+    if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+      return { status: 200, body: { received: true } };
+    }
+    try {
+      await recordDonation({ stripe, outreachStore, session: object, paidAt: event.created ? new Date(event.created * 1000) : null, now });
+    } catch (error) {
+      log(`webhook donation ${event.type} failed: ${error.message}`);
+      return { status: 500, body: { code: 'retry' } };
+    }
+    return { status: 200, body: { received: true } };
+  }
   // Membership sessions share the Stripe account and this address; they never touch orders.
   if (object.metadata?.kind === 'membership') {
     if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
@@ -42,6 +58,11 @@ async function handleWebhook({
       log(`webhook membership ${event.type} failed: ${error.message}`);
       return { status: 500, body: { code: 'retry' } };
     }
+    return { status: 200, body: { received: true } };
+  }
+  // A Donate-page reference on a payment that isn't a recorded gift (gifts not switched on yet, or
+  // another link): never a registration order, so it isn't looked up as one.
+  if (REF_RE.test(object.client_reference_id || '') && !object.metadata?.registrationNumber) {
     return { status: 200, body: { received: true } };
   }
   try {
@@ -58,6 +79,9 @@ async function handleWebhook({
         await endUnpaid(store, object, 'cancelled');
         break;
       case 'charge.refunded': {
+        // A gift from the Donate page is found from its Checkout Session first, so its refund
+        // never depends on the registration lists (and orders never on the Donations list).
+        if (await refundDonation({ stripe, outreachStore, charge: object, links: donationLinks })) break;
         const paymentIntent = typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id;
         let order = paymentIntent ? await store.findOrderByPaymentIntent(paymentIntent) : null;
         if (!order && paymentIntent) {

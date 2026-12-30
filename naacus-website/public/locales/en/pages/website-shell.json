@@ -238,6 +238,10 @@
       "membershipWelcome": {
         "title": "Welcome | NAACUS Membership",
         "description": "Your NAACUS membership is confirmed."
+      },
+      "donationThanks": {
+        "title": "Thank you | NAACUS",
+        "description": "Your generosity supports the mission of NAACUS."
       }
     }
   },

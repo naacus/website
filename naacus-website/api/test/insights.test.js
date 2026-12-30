@@ -62,7 +62,8 @@ test('buildInsights: one row per region, open programs, open Notify me requests,
   assert.equal(rows.find((r) => r.region === 'West').openNow, 'Membership, Newsletter');
   assert.equal(buildInsights({ data: { regions: DEFAULT_REGIONS, availability: {} }, now: NOW })[0].openNow, 'All programs');
   assert.equal(south.updatedAt, NOW.toISOString());
-  assert.ok(!('raised' in south) && !('gifts' in south), 'no donation figures are invented');
+  assert.equal(south.raised, undefined, 'no Donations list read: no figures are invented');
+  assert.equal(south.gifts, undefined);
 });
 
 test('refreshInsights writes the rows; a count that fails is skipped, not fatal', async () => {
@@ -88,4 +89,17 @@ test('refreshInsights: a failed config read throws and writes nothing (stored ro
   outreachStore.readConfig = async () => { throw new Error('503'); };
   await assert.rejects(refreshInsights({ outreachStore, tallies: null, now: NOW }), /503/);
   assert.deepEqual(outreachStore.insights, []);
+});
+
+test('buildInsights: Raised (net of refunds) and Gifts per region; test and fully refunded gifts left out', () => {
+  const data = { regions: DEFAULT_REGIONS, availability: {} };
+  const donations = [
+    { region: 'South', amount: 50, refunded: 0, test: false },
+    { region: 'South', amount: 25.5, refunded: 5, test: false },
+    { region: 'South', amount: 40, refunded: 40, test: false },
+    { region: 'South', amount: 999, refunded: 0, test: true },
+    { region: '', amount: 10, refunded: 0, test: false },
+  ];
+  const south = buildInsights({ data, donations, now: NOW }).find((r) => r.region === 'South');
+  assert.deepEqual([south.raised, south.gifts], [70.5, 2]);
 });

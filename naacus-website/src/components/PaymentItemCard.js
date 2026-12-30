@@ -15,6 +15,7 @@ function PaymentItemCard({
   fallbackButtonText,
   onFallbackClick,
   onBuyButtonClick,
+  clientReferenceId,
   hideDetailsWhenStripe = false,
   hideTitleWhenStripe = true,
   showAmountLabel = false,
@@ -49,6 +50,7 @@ function PaymentItemCard({
         fallbackButtonText={fallbackButtonText}
         onFallbackClick={onFallbackClick}
         onBuyButtonClick={onBuyButtonClick}
+        clientReferenceId={clientReferenceId}
       />
       {showDescription && descriptionAfterAction && (
         <Text as="p" className={descriptionClassName}>{item.description}</Text>
