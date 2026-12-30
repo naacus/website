@@ -1014,7 +1014,7 @@ export default function CheckinDeskPage() {
   // The server's badge state and details (a correction made during printing comes back with them).
   const fromServer = (a) => ({
     badgePrintedAt: a.badgePrintedAt || null, badgePrintedBy: a.badgePrintedBy || null, badgePrints: a.badgePrints,
-    ...Object.fromEntries([...DETAIL_KEYS, 'fullName'].filter((key) => key in a).map((key) => [key, a[key]])),
+    ...Object.fromEntries([...DETAIL_KEYS, 'fullName', 'badgePrintId'].filter((key) => key in a).map((key) => [key, a[key]])),
   });
   // An answer is applied only if nothing newer was saved here for that person while it travelled
   // (a correction saved meanwhile keeps its details and its place in "Waiting to print").
@@ -1077,9 +1077,12 @@ export default function CheckinDeskPage() {
       const at = new Date().toISOString();
       const fields = {};
       const pos = {};
+      // Each print has its own ID: a retry is recognised, and "Put back" cancels this print only.
+      // Shown at once, so a reprint right after knows which print it follows.
+      const ids = Object.fromEntries(todo.map((p) => [p.id, newPrintId()]));
       todo.forEach((p, i) => {
         const before = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-        fields[p.id] = { badgePrintedAt: at, badgePrintedBy: access.email || null, badgePrints: before + 1 };
+        fields[p.id] = { badgePrintedAt: at, badgePrintedBy: access.email || null, badgePrints: before + 1, badgePrintId: ids[p.id] };
         pos[p.id] = positions[i];
       });
       setBadgePos((b) => ({ ...b, ...pos }));
@@ -1090,8 +1093,7 @@ export default function CheckinDeskPage() {
         const why = asked[p.id] || (Number(p.badgePrints) > 0 && !p.badgePrintedAt ? 'details' : '');
         const printed = Object.fromEntries(DETAIL_KEYS.map((key) => [key, p[key] || '']));
         const prints = Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-        // Each print has its own ID: a retry is recognised, and "Put back" cancels this print only.
-        const printId = newPrintId();
+        const printId = ids[p.id];
         return { id: p.id, person: p, position: pos[p.id], reason: why, printId, body: { badgePrinted: true, prints, printed, printId, ...(why ? { reason: why } : {}) } };
       });
       const left = await recordPrinted(jobs);

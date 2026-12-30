@@ -224,7 +224,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // applies only to the print it names; a retry of a cancel already done is acknowledged.
   const printId = PRINT_ID_RE.test(String(body?.printId || '')) ? body.printId : '';
   const ids = printIds(person.badgePrintId);
-  if (printId && wantsBadge && ids.current === printId) return { status: 200, body: { attendee: shown(person) } };
+  // A print already on record, or already put back, is never recorded again by a late retry.
+  if (printId && wantsBadge && (ids.current === printId || ids.cancelled === printId)) return { status: 200, body: { attendee: shown(person) } };
   if (printId && cancelsBadge) {
     if (ids.cancelled === printId) return { status: 200, body: { attendee: shown(person) } };
     if (ids.current !== printId) return { status: 409, body: { code: 'changed', attendee: shown(person) } };

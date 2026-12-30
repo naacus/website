@@ -730,3 +730,16 @@ test('print IDs: a retried print counts once, a retried put back is acknowledged
   assert.equal(retry2.status, 409);
   assert.equal((await store.getCheckin(first.id)).badgePrints, 1, 'print B is kept');
 });
+
+test('a late print retry after its put back changes nothing', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const A = 'aaaaaaaa-3333';
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: A } });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 1, printId: A, previous: { badgePrintedAt: null, badgePrintedBy: null, badgePrintId: '' } } });
+  const late = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: A } });
+  assert.equal(late.status, 200);
+  assert.equal(late.body.attendee.badgePrints, 0, 'still waiting to print');
+  assert.ok(!late.body.attendee.badgePrintedAt);
+});
