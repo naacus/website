@@ -43,3 +43,23 @@ test('setup puts checks on existing columns, makes Title unique, and leaves the 
   assert.deepEqual(patches[1][2], { indexed: true, enforceUniqueValues: true });
   assert.match(report.warnings.join(' '), /Validation settings .*\[Ends\]>=\[Starts\]/);
 });
+
+test('setup skips a check already up to date, and fixes one whose message differs', async () => {
+  const goal = "A goal can't be negative.";
+  const run = async (description) => {
+    const calls = [];
+    const graph = async (path, opts = {}) => {
+      calls.push([opts.method || 'GET', path]);
+      if (path.startsWith('/sites/naacus.sharepoint.com:')) return { id: 'S', displayName: 'Site', webUrl: 'u' };
+      if (path.includes('/lists?')) return { value: [{ id: 'L', displayName: 'Fundraising campaigns' }] };
+      if (path.includes('/columns?')) {
+        return { value: [{ id: 'cG', name: 'Goal', validation: { formula: '=OR(ISBLANK([Goal]),[Goal]>=0)', descriptions: [{ languageTag: 'en-US', displayName: description }] } }, ...['Title', 'Scope', 'Regions', 'Starts', 'Ends'].map((name) => ({ id: name, name }))] };
+      }
+      return {};
+    };
+    await provision(graph, 'https://naacus.sharepoint.com/sites/X', { lists: [OUTREACH_LISTS.find((l) => l.key === 'fundraisingCampaigns')], log: () => {} });
+    return calls.filter(([m]) => m === 'PATCH').length;
+  };
+  assert.equal(await run(goal), 0);
+  assert.equal(await run('old message'), 1);
+});

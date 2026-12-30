@@ -125,7 +125,10 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,validation`);
       for (const col of withCheck) {
         const current = cols.find((c) => c.name === col.name);
-        if (!current || current.validation?.formula === col.check.formula) continue;
+        if (!current) continue;
+        // Up to date only if the formula and the English message both match.
+        const message = (current.validation?.descriptions || []).find((d) => d.languageTag === 'en-US')?.displayName;
+        if (current.validation?.formula === col.check.formula && message === col.check.message) continue;
         await graph(`/sites/${site.id}/lists/${found.id}/columns/${current.id}`, { method: 'PATCH', body: { validation: columnValidation(col.check) } });
         report.checksAdded.push(`${list.displayName}.${col.name}`);
         log(`Check added: ${list.displayName} › ${col.name}`);
