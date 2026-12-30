@@ -1,15 +1,17 @@
-name: Membership tasks (hourly)
+name: Membership tasks (manual)
 
-# Once an hour, asks the website to do its membership chores (naacus-website/api/src/members/handlers.js runTasks):
+# Asks the website to do its membership chores (naacus-website/api/src/members/handlers.js runTasks):
 # dues reminder emails, member statuses (Dues due, Lapsed) and the volunteer welcome email when the
-# committee sets Status to Accepted. Each step is recorded in SharePoint, so a repeated run sends nothing twice.
+# committee sets Status to Accepted, plus Outreach insights and the outreach follow-up emails. Each step is
+# recorded in SharePoint, so a repeated run sends nothing twice.
+#
+# The hourly run comes from the Power Automate flow "NAACUS website hourly tasks" (GitHub's schedule ran
+# hours late). This workflow stays for a manual run: Actions > Membership tasks > Run workflow.
 #
 # Needs the repository secret MEMBERSHIP_TASKS_KEY, with the same value as the Static Web App's
 # application setting of the same name. Without it, the job skips (and says so in its summary).
 
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions: {}
