@@ -13,6 +13,8 @@ const { brandedEmail, escapeHtml } = require('../emailBrand');
 const KEY_OF = Object.fromEntries(Object.entries(PROGRAMS).map(([key, title]) => [title, key]));
 const NOTIFY_PROGRAMS = ['membership', 'volunteer'];
 const DIGEST_HOUR = 8; // Monday, 8 a.m. Eastern
+// More people than this: the email lists the most recent and attaches everyone as a CSV file.
+const LISTED = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const REGION_FR = { Northeast: 'Nord-Est', Midwest: 'Midwest', South: 'Sud', West: 'Ouest' };
@@ -51,6 +53,13 @@ const TEXT = {
       volunteer: 'Volunteer',
       note: 'Please reach out with a personal welcome. They can withdraw their consent at any time; if someone asks, tell the committee at info@naacus.org. Keep this list private and don’t forward it.',
       why: (d) => `You receive this because you are the NAACUS diocesan leader for the ${d}. To stop, write to info@naacus.org`,
+      members: 'New members',
+      volunteers: 'Volunteers',
+      recent: (n) => `Here are the ${LISTED} most recent. All ${n} are in the attached file, which opens in Excel or Google Sheets.`,
+      noteFile: 'Please reach out with a personal welcome. They can withdraw their consent at any time; if someone asks, tell the committee at info@naacus.org. Keep this list and the file private, and don’t forward them.',
+      file: (week) => `naacus-new-people-${week}.csv`,
+      fileLine: (n) => `${n} people · CSV, opens in Excel or Google Sheets`,
+      columns: ['Type', 'Name', 'Email', 'Phone', 'Parish', 'City', 'Date'],
     },
   },
   fr: {
@@ -86,6 +95,13 @@ const TEXT = {
       volunteer: 'Bénévole',
       note: 'Merci de leur adresser un mot d’accueil personnel. Elles peuvent retirer leur accord à tout moment ; si quelqu’un le demande, prévenez le comité à info@naacus.org. Gardez cette liste confidentielle et ne la transférez pas.',
       why: (d) => `Vous recevez ce message en tant que responsable diocésain NAACUS ${frOf(d)}. Pour ne plus le recevoir, écrivez à info@naacus.org`,
+      members: 'Nouveaux membres',
+      volunteers: 'Bénévoles',
+      recent: (n) => `Voici les ${LISTED} plus récentes. Les ${n} figurent dans le fichier joint, qui s’ouvre avec Excel ou Google Sheets.`,
+      noteFile: 'Merci de leur adresser un mot d’accueil personnel. Elles peuvent retirer leur accord à tout moment ; si quelqu’un le demande, prévenez le comité à info@naacus.org. Gardez cette liste et le fichier confidentiels et ne les transférez pas.',
+      file: (week) => `naacus-nouvelles-personnes-${week}.csv`,
+      fileLine: (n) => `${n} personnes · CSV, s’ouvre avec Excel ou Google Sheets`,
+      columns: ['Type', 'Nom', 'Courriel', 'Téléphone', 'Paroisse', 'Ville', 'Date'],
     },
   },
 };
@@ -125,12 +141,37 @@ function openingEmail({ email, program, region, language }, { siteUrl }) {
   return { to: email, subject: p.subject(r), html: brandedEmail({ lang, title: t.title, body, recipient: email }) };
 }
 
-/** E2: one leader's digest. people = [{ kind, name, email, phone, parish, city }]. */
-function digestEmail(leader, people) {
+// One CSV cell: quoted, and a leading = + - @ (a spreadsheet formula) defused with an apostrophe.
+const csvCell = (value) => {
+  let v = String(value ?? '').replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t]/.test(v) && !/^\+?[\d\s().-]+$/.test(v)) v = `'${v}`;
+  return `"${v.replace(/"/g, '""')}"`;
+};
+const dayOf = (on) => (on ? eastern(new Date(on)).date : '');
+
+/** Everyone in the digest as a CSV file (UTF-8 with BOM, so Excel shows accents): { name, contentType, contentBytes }. */
+function digestCsv(people, t, week) {
+  const lines = [t.columns, ...people.map((p) => [p.kind === 'member' ? t.member : t.volunteer, p.name, p.email, p.phone, p.parish, p.city, dayOf(p.on)])]
+    .map((row) => row.map(csvCell).join(','));
+  return {
+    '@odata.type': '#microsoft.graph.fileAttachment',
+    name: t.file(week),
+    contentType: 'text/csv',
+    contentBytes: Buffer.from(`\uFEFF${lines.join('\r\n')}\r\n`, 'utf8').toString('base64'),
+  };
+}
+
+/**
+ * E2: one leader's digest. people = [{ kind, name, email, phone, parish, city, on }], newest first.
+ * Up to LISTED people are all in the email; more: the totals, the LISTED most recent, and a CSV of everyone.
+ */
+function digestEmail(leader, people, week = '') {
   const lang = langOf(leader.language);
   const t = TEXT[lang].digest;
   const n = people.length;
-  const rows = people.map((p) => {
+  const many = n > LISTED;
+  const shown = many ? people.slice(0, LISTED) : people;
+  const rows = shown.map((p) => {
     const tag = p.kind === 'member'
       ? `<span style="display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:#e6f4ea;color:#1e6b34;font-size:12px;font-weight:bold;vertical-align:middle">${escapeHtml(t.member)}</span>`
       : `<span style="display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:#e8eefb;color:#0047b9;font-size:12px;font-weight:bold;vertical-align:middle">${escapeHtml(t.volunteer)}</span>`;
@@ -139,12 +180,19 @@ function digestEmail(leader, people) {
     return `<div style="border-top:1px solid #edf0f5;padding:12px 0"><div style="font-weight:bold;color:#041a47">${escapeHtml(p.name)}${tag}</div>`
       + (contact ? `<div style="font-size:15px">${contact}</div>` : '') + (place ? `<div style="font-size:15px">${place}</div>` : '') + '</div>';
   }).join('');
+  const box = (count, label) => `<td width="50%" style="border:1px solid #edf0f5;border-radius:10px;padding:8px 12px;font-size:13px;color:#5b6078"><div style="font-size:22px;font-weight:bold;color:#041a47">${count}</div>${escapeHtml(label)}</td>`;
+  const totals = many
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="8" style="margin:0 0 8px;border-collapse:separate"><tr>${box(people.filter((p) => p.kind === 'member').length, t.members)}${box(people.filter((p) => p.kind !== 'member').length, t.volunteers)}</tr></table>`
+      + para(escapeHtml(t.recent(n)))
+      + `<div style="border:1px solid #d5d8e0;border-radius:10px;padding:10px 12px;margin:0 0 16px;background:#fafbfd"><span style="display:inline-block;margin-right:8px;padding:3px 6px;border-radius:4px;background:#1e6b34;color:#ffffff;font-size:10px;font-weight:bold;vertical-align:middle">CSV</span><b style="color:#041a47">${escapeHtml(t.file(week))}</b><br><span style="font-size:13px;color:#5b6078">${escapeHtml(t.fileLine(n))}</span></div>`
+    : '';
   const body = heading(t.heading(n)) + para(escapeHtml(t.hello(leader.name))) + para(escapeHtml(t.intro(leader.diocese)))
-    + rows + para(escapeHtml(t.note), 'margin-top:12px;color:#5b6078;font-size:14px') + para(escapeHtml(TEXT[lang].team), 'margin:0');
+    + totals + rows + para(escapeHtml(many ? t.noteFile : t.note), 'margin-top:12px;color:#5b6078;font-size:14px') + para(escapeHtml(TEXT[lang].team), 'margin:0');
   return {
     to: leader.account,
     subject: t.subject(n, leader.diocese),
     html: brandedEmail({ lang, title: t.title, body, footer: escapeHtml(t.why(leader.diocese)), recipient: leader.account }),
+    ...(many ? { attachments: [digestCsv(people, t, week)] } : {}),
   };
 }
 
@@ -220,13 +268,13 @@ async function sendDigests({ outreachStore, membershipStore, sendMail, now = new
   for (const leader of due) {
     try {
       const people = shared.filter((p) => fold(p.diocese) === fold(leader.diocese))
-        .sort((a, b) => String(a.on).localeCompare(String(b.on)));
+        .sort((a, b) => String(b.on).localeCompare(String(a.on))); // newest first
       // The week is recorded first: a failure after that loses one digest, never sends it twice.
       // eslint-disable-next-line no-await-in-loop
       await outreachStore.markDigestSent(leader.id, week);
       if (people.length) {
         // eslint-disable-next-line no-await-in-loop
-        await sendMail(digestEmail(leader, people));
+        await sendMail(digestEmail(leader, people, week));
         report.digests += 1;
       }
     } catch (error) {
@@ -237,4 +285,4 @@ async function sendDigests({ outreachStore, membershipStore, sendMail, now = new
   return report;
 }
 
-module.exports = { sendOpenings, sendDigests, openingEmail, digestEmail, digestWeek, eastern, TEXT };
+module.exports = { sendOpenings, sendDigests, openingEmail, digestEmail, digestCsv, digestWeek, eastern, LISTED, TEXT };

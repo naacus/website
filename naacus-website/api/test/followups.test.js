@@ -148,3 +148,57 @@ test('the digest is never sent when its week can’t be recorded', async () => {
   assert.deepEqual(report, { digests: 0, errors: 1 });
   assert.equal(sent.length, 0);
 });
+
+// ---- more than 10 people: the 10 most recent in the email, everyone in a CSV file ----
+
+const many = (count) => Array.from({ length: count }, (_, i) => ({
+  kind: i % 4 === 3 ? 'volunteer' : 'member', name: `Person ${i + 1}`, email: `p${i + 1}@example.com`, phone: i === 0 ? '+1 555-0100' : '',
+  parish: 'Notre-Dame', city: 'Saint Paul', on: new Date(Date.UTC(2027, 0, 10, 15) - i * 3600000).toISOString(),
+}));
+const csvOf = (msg) => Buffer.from(msg.attachments[0].contentBytes, 'base64').toString('utf8');
+
+test('10 people: all in the email, no file', () => {
+  const msg = f.digestEmail({ name: 'L', diocese: STP, account: 'l@example.com' }, many(10), '2027-01-11');
+  assert.equal(msg.attachments, undefined);
+  assert.match(msg.html, /Person 10/);
+});
+
+test('more than 10: totals, the 10 most recent, and everyone in the CSV', () => {
+  const msg = f.digestEmail({ name: 'L', diocese: STP, account: 'l@example.com' }, many(100), '2027-01-11');
+  assert.equal(msg.subject, `100 new people in the ${STP}`);
+  assert.match(msg.html, />75<\/div>New members/);
+  assert.match(msg.html, />25<\/div>Volunteers/);
+  assert.match(msg.html, /All 100 are in the attached file/);
+  assert.match(msg.html, /Person 10</);
+  assert.doesNotMatch(msg.html, /Person 11</);
+  const [att] = msg.attachments;
+  assert.equal(att.name, 'naacus-new-people-2027-01-11.csv');
+  assert.equal(att.contentType, 'text/csv');
+  const csv = csvOf(msg);
+  assert.ok(csv.startsWith('\uFEFF"Type","Name","Email","Phone","Parish","City","Date"\r\n'));
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 101);
+  assert.equal(lines[1], '"New member","Person 1","p1@example.com","+1 555-0100","Notre-Dame","Saint Paul","2027-01-10"');
+});
+
+test('the CSV in French, and formulas defused', () => {
+  const people = many(11);
+  people[1].name = '=HYPERLINK("http://x")';
+  const msg = f.digestEmail({ name: 'L', diocese: STP, account: 'l@example.com', language: 'fr' }, people, '2027-01-11');
+  assert.equal(msg.attachments[0].name, 'naacus-nouvelles-personnes-2027-01-11.csv');
+  const csv = csvOf(msg);
+  assert.ok(csv.includes('"Type","Nom","Courriel","Téléphone","Paroisse","Ville","Date"'));
+  assert.ok(csv.includes('"Nouveau membre","Person 1"'));
+  assert.ok(csv.includes(`"'=HYPERLINK(""http://x"")"`));
+  assert.match(msg.html, /Les 11 figurent dans le fichier joint/);
+});
+
+test('the mailer sends the attachment', async () => {
+  const { createMembershipMailer } = require('../src/members/emails');
+  const calls = [];
+  const send = createMembershipMailer(async (url, opts) => { calls.push(opts.body); return {}; }, { from: 'conference@naacus.org', replyTo: 'info@naacus.org', siteUrl: SITE });
+  const msg = f.digestEmail({ name: 'L', diocese: STP, account: 'l@example.com' }, many(12), '2027-01-11');
+  await send('prepared', msg);
+  assert.equal(calls[0].message.attachments[0].name, 'naacus-new-people-2027-01-11.csv');
+  assert.equal(calls[0].message.toRecipients[0].emailAddress.address, 'l@example.com');
+});

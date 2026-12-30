@@ -48,7 +48,8 @@ Each run also refreshes Outreach insights and sends the outreach follow-ups (`ap
   Diocesan leader, a Diocese, an email in NAACUS account) gets the members and volunteers of the 7 days
   before that Monday, in their diocese, who ticked "Share with my diocesan leader". The Language column
   picks English or French; **Last digest** records the week (written before sending), so a week is never
-  sent twice. No new people, no email. Both columns are created by `provision-sharepoint.js --outreach`.
+  sent twice. No new people, no email. Over 10 people, the email shows the totals and the 10 most
+  recent, and attaches everyone as a CSV file (UTF-8, opens in Excel or Google Sheets). Both columns are created by `provision-sharepoint.js --outreach`.
 
 ## 4. Existing members (before switching over)
 

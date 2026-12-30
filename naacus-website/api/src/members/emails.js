@@ -157,7 +157,7 @@ async function membershipReceipt(member, payment, { testMode, replyTo }) {
 
 function build(kind, data, { siteUrl, testMode }) {
   // An email built elsewhere (outreach follow-ups): { to, subject, html }.
-  if (kind === 'prepared') return { to: data.to, subject: data.subject, html: data.html };
+  if (kind === 'prepared') return { to: data.to, subject: data.subject, html: data.html, attachments: data.attachments };
   const lang = langOf(data.member?.language || data.volunteer?.language);
   const t = TEXT[lang];
   const top = testMode ? testBox(t) : '';
@@ -216,7 +216,7 @@ function build(kind, data, { siteUrl, testMode }) {
 function createMembershipMailer(graph, { from, replyTo, siteUrl, testMode = false }) {
   return async function send(kind, data) {
     const message = build(kind, data, { siteUrl, testMode });
-    const attachments = [];
+    const attachments = [...(message.attachments || [])];
     if ((kind === 'welcome' || kind === 'renewed') && data.payment) {
       const receipt = await membershipReceipt(data.member, data.payment, { testMode, replyTo });
       attachments.push({ '@odata.type': '#microsoft.graph.fileAttachment', name: receipt.name, contentType: 'application/pdf', contentBytes: receipt.body.toString('base64') });
