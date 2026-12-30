@@ -70,7 +70,7 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       log(`${list.displayName}  (${list.editedBy === 'committee' ? 'edited by the committee' : 'filled in by the site'})`);
       log(`  Title = ${list.title}${list.titleIndexed ? ' (indexed)' : ''}`);
       for (const col of list.columns) {
-        log(`  ${col.name}: ${col.type}${col.choices ? ` [${col.choices.join(', ')}]` : ''}${col.indexed ? ' (indexed)' : ''}${col.required ? ' (required)' : ''}${col.check ? ` (check: ${col.check.formula})` : ''}`);
+        log(`  ${col.name}: ${col.type}${col.list ? ` → ${col.list}${col.multiple ? ' (several)' : ''}` : ''}${col.choices ? ` [${col.choices.join(', ')}]` : ''}${col.indexed ? ' (indexed)' : ''}${col.required ? ' (required)' : ''}${col.check ? ` (check: ${col.check.formula})` : ''}`);
       }
       if (list.titleUnique) log('  Title: unique');
       if (list.rowCheck) log(`  Row check (by hand): ${list.rowCheck.formula}`);
@@ -85,6 +85,9 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
   report.env.SHAREPOINT_SITE_ID = site.id;
 
   const existing = await getAll(graph, `/sites/${site.id}/lists?$select=id,displayName,name&$top=200`);
+  // Lookup columns point at another list, which may come later in LISTS: they're added at the end.
+  const isLookup = (col) => col.type === 'lookup';
+  const listIds = new Map(existing.map((l) => [l.displayName, l.id]));
 
   for (const list of LISTS) {
     let found = existing.find((l) => l.displayName === list.displayName);
@@ -96,18 +99,18 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
           displayName: list.displayName,
           description: `${list.description} Title = ${list.title}.`,
           list: { template: 'genericList' },
-          columns: list.columns.map(graphColumn).filter(Boolean),
+          columns: list.columns.filter((col) => !isLookup(col)).map((col) => graphColumn(col)).filter(Boolean),
         },
       });
       isNew = true;
-      list.columns.filter((col) => !graphColumn(col)).forEach((col) => report.warnings.push(`Add by hand in SharePoint: ${list.displayName} › ${col.name} (${col.type} column)`));
+      list.columns.filter((col) => !isLookup(col) && !graphColumn(col)).forEach((col) => report.warnings.push(`Add by hand in SharePoint: ${list.displayName} › ${col.name} (${col.type} column)`));
       report.created.push(list.displayName);
       log(`Created list: ${list.displayName}`);
     } else {
       const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,displayName`);
       const names = new Set(cols.map((c) => c.name));
       for (const col of list.columns) {
-        if (names.has(col.name)) continue;
+        if (names.has(col.name) || isLookup(col)) continue;
         if (!graphColumn(col)) {
           report.warnings.push(`Add by hand in SharePoint: ${list.displayName} › ${col.name} (${col.type} column)`);
           continue;
@@ -175,6 +178,22 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
     }
 
     report.env[envName(list.key)] = found.id;
+    listIds.set(list.displayName, found.id);
+  }
+
+  for (const list of LISTS.filter((l) => l.columns.some(isLookup))) {
+    const id = listIds.get(list.displayName);
+    const names = new Set((await getAll(graph, `/sites/${site.id}/lists/${id}/columns?$select=name`)).map((c) => c.name));
+    for (const col of list.columns.filter((c) => isLookup(c) && !names.has(c.name))) {
+      const body = graphColumn(col, (name) => listIds.get(name) || null);
+      if (!body) {
+        report.warnings.push(`Add by hand in SharePoint: ${list.displayName} › ${col.name} (lookup to the ${col.list} list, which is missing)`);
+        continue;
+      }
+      await graph(`/sites/${site.id}/lists/${id}/columns`, { method: 'POST', body });
+      report.columnsAdded.push(`${list.displayName}.${col.name}`);
+      log(`Added column: ${list.displayName} › ${col.name} (from the ${col.list} list)`);
+    }
   }
   return report;
 }

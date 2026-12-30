@@ -298,8 +298,12 @@ const LISTS = [
   },
 ];
 
-/** Microsoft Graph columnDefinition for one column of the schema (null: add it by hand). */
-function graphColumn(col) {
+/**
+ * Microsoft Graph columnDefinition for one column of the schema (null: add it by hand).
+ * A lookup column points at another list on the same site: `listIdOf(displayName)` gives its id
+ * (without it, or if that list is missing, the column is left for later).
+ */
+function graphColumn(col, listIdOf = () => null) {
   const base = {
     name: col.name,
     displayName: col.displayName || col.name,
@@ -325,6 +329,10 @@ function graphColumn(col) {
         choice: { choices: col.choices, displayAs: col.type === 'choices' ? 'checkBoxes' : 'dropDownMenu', allowTextEntry: false },
         ...(col.default ? { defaultValue: { value: col.default } } : {}),
       };
+    case 'lookup': {
+      const listId = listIdOf(col.list);
+      return listId ? { ...base, lookup: { listId, columnName: 'Title', allowMultipleValues: !!col.multiple } } : null;
+    }
     case 'image': return null;
     default:
       throw new Error(`unknown column type ${col.type} for ${col.name}`);

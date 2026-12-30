@@ -21,12 +21,17 @@ const asList = (value) => {
   return value === undefined || value === null || value === '' ? [] : [value];
 };
 
+// Region columns look up the Regions list: Graph gives several as [{ LookupId, LookupValue }], but
+// one only as <Name>LookupId (matched to the Regions rows by id). Plain names (older choice columns,
+// the in-memory store) read the same way.
+const regionNames = (value) => asList(value).map((v) => (v && typeof v === 'object' ? v.LookupValue : v)).filter(Boolean);
+
 /** SharePoint rows → plain records the rules in core.js read. */
 const PARSE = {
-  availability: (f) => ({ program: f.Title, scope: f.Scope, regions: asList(f.Regions), opens: f.Opens, closes: f.Closes }),
+  availability: (f) => ({ program: f.Title, scope: f.Scope, regions: regionNames(f.Regions), opens: f.Opens, closes: f.Closes }),
   regions: (f) => ({ name: f.Title, states: f.States }),
-  leaders: (f) => ({ name: f.Title, diocese: f.Diocese, region: f.Region, role: f.Role, active: f.Active !== false }),
-  campaigns: (f) => ({ name: f.Title, scope: f.Scope, regions: asList(f.Regions), goal: Number(f.Goal) || 0, starts: f.Starts, ends: f.Ends }),
+  leaders: (f, regionById = {}) => ({ name: f.Title, diocese: f.Diocese, region: regionNames(f.Region)[0] || regionById[f.RegionLookupId], role: f.Role, active: f.Active !== false }),
+  campaigns: (f) => ({ name: f.Title, scope: f.Scope, regions: regionNames(f.Regions), goal: Number(f.Goal) || 0, starts: f.Starts, ends: f.Ends }),
 };
 
 function createOutreachStore(graph, { siteId }) {
@@ -83,7 +88,8 @@ function createOutreachStore(graph, { siteId }) {
       const [availability, regions, leaders, campaigns] = await Promise.all(
         ['availability', 'regions', 'leaders', 'campaigns'].map((key) => rows(key)),
       );
-      const parse = (key, list) => (list ? list.map(PARSE[key]) : null);
+      const regionById = Object.fromEntries((regions || []).map((r) => [String(r.id), r.Title]));
+      const parse = (key, list) => (list ? list.map((f) => PARSE[key](f, regionById)) : null);
       return {
         availability: parse('availability', availability),
         regions: parse('regions', regions),
