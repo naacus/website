@@ -34,6 +34,24 @@ const useStyles = makeStyles({
     display: 'flex', flexDirection: 'column', gap: '10px',
   },
   consent: { alignItems: 'flex-start' },
+  open: {
+    display: 'flex', gap: '10px', alignItems: 'flex-start', margin: 0,
+    ...shorthands.padding('12px', '14px'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: '#E6F4EA', color: '#1E6B34', fontWeight: 600, lineHeight: 1.45,
+  },
+  tick: {
+    flexShrink: 0, width: '22px', height: '22px', ...shorthands.borderRadius('50%'),
+    backgroundColor: '#1E6B34', color: '#FFFFFF', fontSize: '13px',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  },
+  summary: {
+    display: 'flex', flexWrap: 'wrap', gap: '4px 8px', alignItems: 'baseline', margin: 0,
+    ...shorthands.padding('10px', '14px'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: '#F5F7FC', color: tokens.colorNeutralForeground2,
+    '& b': { color: 'var(--blue-950, #041A47)' },
+  },
 });
 
 /** Where each program is open: { regions, programs, opens }, or null (then everything stays open). */
@@ -49,6 +67,40 @@ export function useOutreach() {
 
 /** 'open' unless the committee's switches say otherwise for this region. */
 export const programStateFor = (outreach, program, region) => (outreach?.programs?.[program]?.[region || ''] || 'open');
+
+/** Step 1's opening line: why the parish comes first. */
+export function RegionIntro({ program }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  return <p className={styles.body}>{t(`outreach.regionFirst.intro.${program}`)}</p>;
+}
+
+/** Step 1's answer when the program is open where the parish is (nothing outside the U.S.: no region). */
+export function RegionOpen({ program, region }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  if (!region) return null;
+  return (
+    <p className={styles.open} role="status">
+      <span className={styles.tick} aria-hidden="true">✓</span>
+      {t(`outreach.regionFirst.open.${program}`, { region: t(`outreach.regions.${region}`, { defaultValue: region }) })}
+    </p>
+  );
+}
+
+/** "Parish: St. Mary · Saint Paul, 55101  Change" at the top of the steps after the parish. */
+export function ParishSummary({ place, onChange }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const where = [place.city, place.zip].filter(Boolean).join(', ');
+  return (
+    <p className={styles.summary}>
+      <span>{t('outreach.regionFirst.parish')}</span>
+      <b>{[place.parishName, where].filter(Boolean).join(' · ')}</b>
+      <KitButton type="button" variant="link" onClick={onChange}>{t('outreach.regionFirst.change')}</KitButton>
+    </p>
+  );
+}
 
 /** "Volunteer applications are not open in the West yet": the form's submit is replaced by this. */
 export function NotifyPanel({ program, region, diocese, state, email, language, focusOnShow = false }) {

@@ -21,7 +21,7 @@ import {
   FormBand, StepHeader, StepNav, ChipGroup, MoreSection,
 } from '../components/forms/StepForm';
 import {
-  NotifyPanel, ShareWithLeader, useOutreach, programStateFor,
+  NotifyPanel, ShareWithLeader, useOutreach, programStateFor, RegionIntro, RegionOpen, ParishSummary,
 } from '../components/outreach/OutreachParts';
 import { regionFor, stateFor } from '../services/outreach';
 
@@ -309,6 +309,9 @@ function VolunteerPage() {
   const region = diocese ? regionFor(diocese, state, outreach?.regions) : '';
   const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || state));
   const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'volunteer', region) !== 'open' ? region || 'none' : '');
+  // Found closed after step 1 (the switches loaded late, or changed): back to step 1, which offers
+  // Notify me; the answers already typed are kept.
+  useEffect(() => { if (notOpen && step > 0) setStep(0); }, [notOpen, step]);
 
   // Each step checks its own answers (the browser checks the required fields first).
   const handleSubmit = async (e) => {
@@ -320,10 +323,12 @@ function VolunteerPage() {
         document.getElementById('volunteer-place')?.scrollIntoView({ block: 'center' });
         return;
       }
+      if (notOpen) return;
       setStep(1);
       return;
     }
-    if (step === 1) {
+    if (step === 1) { setStep(2); return; }
+    if (step === 2) {
       const errors = {
         volunteerInterests: formData.volunteerInterests.length ? '' : t('forms.chooseOne'),
         availability: formData.availability.length ? '' : t('forms.chooseOne'),
@@ -331,7 +336,7 @@ function VolunteerPage() {
       };
       setChipErrors(errors);
       if (Object.values(errors).some(Boolean)) return;
-      setStep(2);
+      setStep(3);
       return;
     }
     if (!formData.emergencyRelationship) {
@@ -364,7 +369,8 @@ function VolunteerPage() {
         choose_state: t('outreach.parish.error'),
         too_many_requests: t('membership.join.errors.busy'),
       };
-      if (err.code === 'not_open') { setClosedRegion(err.region || 'none'); return; }
+      // Closed since the parish was checked: back to step 1, which offers Notify me.
+      if (err.code === 'not_open') { setClosedRegion(err.region || 'none'); setStep(0); return; }
       setError(messages[err.code] || t('membership.join.errors.unavailable'));
     } finally {
       setIsSubmitting(false);
@@ -396,7 +402,7 @@ function VolunteerPage() {
   }
 
   const R = <span className={styles.required}>{t('volunteer.required')}</span>;
-  const stepTitles = [t('forms.volunteer.step1'), t('forms.volunteer.step2'), t('forms.volunteer.step3')];
+  const stepTitles = [t('outreach.regionFirst.title'), t('forms.volunteer.step1'), t('forms.volunteer.step2'), t('forms.volunteer.step3')];
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
 
   return (
@@ -427,10 +433,27 @@ function VolunteerPage() {
             <label htmlFor="volunteer-website">Website</label>
             <input id="volunteer-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
           </div>
-          <StepHeader step={step} total={3} title={stepTitles[step]} id="volunteer-step-title" />
+          <StepHeader step={step} total={4} title={stepTitles[step]} id="volunteer-step-title" />
 
           {step === 0 && (
+            <div className={styles.stepBody}>
+              <RegionIntro program="volunteer" />
+              <div id="volunteer-place">
+                <ParishPicker
+                  id="volunteer-parish"
+                  value={place}
+                  regions={outreach?.regions}
+                  showError={placeError}
+                  onChange={(next) => { setPlace(next); setPlaceError(false); setClosedRegion(''); }}
+                />
+              </div>
+              {placeReady && !notOpen && <RegionOpen program="volunteer" region={region} />}
+            </div>
+          )}
+
+          {step === 1 && (
             <div className={styles.formGrid}>
+              <div className={styles.formFieldFull}><ParishSummary place={place} onChange={() => setStep(0)} /></div>
               <div className={styles.formField}>
                 <label className={styles.label} htmlFor="v-first">{t('volunteer.firstName')} {R}</label>
                 <Input id="v-first" required autoComplete="given-name" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} />
@@ -447,19 +470,10 @@ function VolunteerPage() {
                 <label className={styles.label} htmlFor="v-phone">{t('volunteer.phone')} {R}</label>
                 <Input id="v-phone" type="tel" required autoComplete="tel" value={formData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} />
               </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`} id="volunteer-place">
-                <ParishPicker
-                  id="volunteer-parish"
-                  value={place}
-                  regions={outreach?.regions}
-                  showError={placeError}
-                  onChange={(next) => { setPlace(next); setPlaceError(false); setClosedRegion(''); }}
-                />
-              </div>
             </div>
           )}
 
-          {step === 1 && (
+          {step === 2 && (
             <div className={styles.stepBody}>
               <ChipGroup
                 legend={t('volunteer.areasOfInterest')}
@@ -512,7 +526,7 @@ function VolunteerPage() {
             </div>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <div className={styles.stepBody}>
               <div className={styles.formField}>
                 <label className={styles.label} htmlFor="v-why">{t('volunteer.whyVolunteer')} {R}</label>
@@ -571,10 +585,9 @@ function VolunteerPage() {
             </div>
           )}
 
-          {notOpen ? (
+          {notOpen && step === 0 ? (
+            // Not open where the parish is: only Notify me; changing the parish is in the picker above.
             <div className={styles.stepBody} style={{ marginTop: '18px' }}>
-              {/* Back stays: the parish (so the region) can be changed on "About you". */}
-              {step > 0 && <div><KitButton type="button" variant="secondary" onClick={() => setStep(0)}>{t('forms.back')}</KitButton></div>}
               <NotifyPanel
                 program="volunteer"
                 region={notOpen === 'none' ? '' : notOpen}
@@ -588,8 +601,8 @@ function VolunteerPage() {
           ) : (
             <StepNav step={step} onBack={() => setStep((n) => Math.max(0, n - 1))}>
               <KitButton type="submit" variant="primary" disabled={isSubmitting}>
-                {step < 2 && t('forms.continue')}
-                {step === 2 && (isSubmitting ? t('volunteer.submitting') : t('volunteer.submitButton'))}
+                {step < 3 && t('forms.continue')}
+                {step === 3 && (isSubmitting ? t('volunteer.submitting') : t('volunteer.submitButton'))}
               </KitButton>
             </StepNav>
           )}
