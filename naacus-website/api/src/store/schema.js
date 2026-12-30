@@ -18,7 +18,7 @@ const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
 
 /** A check ({ formula, message }) in Graph's form. Formulas name columns by their display name. */
 const columnValidation = ({ formula, message }) => ({
-  formula, defaultLanguage: 'en-US', descriptions: [{ languageTag: 'en-US', description: message }],
+  formula, defaultLanguage: 'en-US', descriptions: [{ languageTag: 'en-US', displayName: message }],
 });
 
 /** Column checks used by the committee's lists: blank is always allowed. */
@@ -56,7 +56,8 @@ const LISTS = [
     key: 'ticketPrices',
     // Set by hand (Graph can't): List settings › Validation settings.
     rowCheck: {
-      formula: '=AND(OR(ISBLANK([EarlyBirdPrice]),ISBLANK([RegularPrice]),[EarlyBirdPrice]<=[RegularPrice]),OR(ISBLANK([RegularPrice]),ISBLANK([LatePrice]),[RegularPrice]<=[LatePrice]))',
+      // Each pair is compared when both are filled in (early-bird with late too, if regular is empty).
+      formula: '=AND(OR(ISBLANK([EarlyBirdPrice]),ISBLANK([RegularPrice]),[EarlyBirdPrice]<=[RegularPrice]),OR(ISBLANK([RegularPrice]),ISBLANK([LatePrice]),[RegularPrice]<=[LatePrice]),OR(ISBLANK([EarlyBirdPrice]),ISBLANK([LatePrice]),[EarlyBirdPrice]<=[LatePrice]))',
       message: 'Prices must go up: early-bird, then regular, then late.',
     },
     displayName: 'Ticket prices',

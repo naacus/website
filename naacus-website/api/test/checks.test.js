@@ -10,7 +10,7 @@ const { provision } = require('../scripts/provision-sharepoint');
 test('a column check becomes a Graph validation with its message', () => {
   const price = LISTS.find((l) => l.key === 'items').columns.find((c) => c.name === 'Price');
   assert.deepEqual(graphColumn(price).validation, {
-    formula: '=OR(ISBLANK([Price]),[Price]>=0)', defaultLanguage: 'en-US', descriptions: [{ languageTag: 'en-US', description: "A price can't be negative." }],
+    formula: '=OR(ISBLANK([Price]),[Price]>=0)', defaultLanguage: 'en-US', descriptions: [{ languageTag: 'en-US', displayName: "A price can't be negative." }],
   });
 });
 
@@ -21,6 +21,7 @@ test('the agreed checks are on the committee lists (Registration settings stays 
   ['programAvailability', 'outreachRegions', 'membershipSettings', 'membershipFees'].forEach((k) => assert.equal(by(k).titleUnique, true, k));
   ['ticketPrices', 'sessions', 'programAvailability', 'fundraisingCampaigns'].forEach((k) => assert.ok(by(k).rowCheck?.formula, k));
   assert.equal(by('ticketPrices').columns.filter((c) => c.check).length, 4);
+  assert.match(by('ticketPrices').rowCheck.formula, /\[EarlyBirdPrice\]<=\[LatePrice\]/);
   // Every list made by the site is left alone.
   all.filter((l) => l.editedBy === 'site').forEach((l) => assert.ok(!l.rowCheck && !l.titleUnique && !l.columns.some((c) => c.check), l.key));
 });
