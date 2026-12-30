@@ -12,10 +12,13 @@ const ROLES = ['Diocesan leader', 'Regional coordinator'];
 const LANGUAGES = ['en', 'fr'];
 
 const t = (name, extra = {}) => ({ name, type: 'text', ...extra });
+const { notNegative } = require('../store/schema');
 
 const OUTREACH_LISTS = [
   {
     key: 'programAvailability',
+    titleUnique: true,
+    rowCheck: { formula: '=OR(ISBLANK([Opens]),ISBLANK([Closes]),[Closes]>=[Opens])', message: 'The closing date must be on or after the opening date.' },
     displayName: 'Program availability',
     description: 'Edited by the committee. Where each program is open. Nationwide = everywhere; Regions = only the regions ticked; Closed = nowhere. Opens and Closes are optional (Philadelphia dates).',
     title: 'Program (do not change)',
@@ -31,6 +34,7 @@ const OUTREACH_LISTS = [
   },
   {
     key: 'outreachRegions',
+    titleUnique: true,
     displayName: 'Regions',
     description: 'Edited by the committee. The regions and their states (two-letter codes, separated by commas). Starts as the four U.S. Census regions.',
     title: 'Region name',
@@ -57,6 +61,7 @@ const OUTREACH_LISTS = [
   },
   {
     key: 'fundraisingCampaigns',
+    rowCheck: { formula: '=[Ends]>=[Starts]', message: 'The end date must be on or after the start date.' },
     displayName: 'Fundraising campaigns',
     description: 'Edited by the committee. Gifts made between Starts and Ends from the regions chosen (or everywhere) count toward the goal.',
     title: 'Campaign name',
@@ -64,7 +69,7 @@ const OUTREACH_LISTS = [
     columns: [
       { name: 'Scope', type: 'choice', choices: ['Nationwide', 'Regions'], default: 'Nationwide', required: true },
       { name: 'Regions', type: 'choices', choices: REGION_NAMES },
-      { name: 'Goal', type: 'currency' },
+      { name: 'Goal', type: 'currency', check: notNegative('Goal', "A goal can't be negative.") },
       { name: 'Starts', type: 'date', required: true },
       { name: 'Ends', type: 'date', required: true },
     ],
