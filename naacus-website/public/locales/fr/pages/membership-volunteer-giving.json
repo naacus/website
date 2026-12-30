@@ -574,6 +574,20 @@
           "text": "Écrivez à info@naacus.org."
         }
       }
+    },
+    "thanks": {
+      "crumb": "Merci",
+      "title": "Merci pour votre don",
+      "lede": "Votre générosité soutient la mission de la NAACUS.",
+      "received": "Votre don a bien été reçu.",
+      "receipt": "Stripe envoie votre reçu à l'adresse courriel indiquée lors du paiement.",
+      "next": "Et maintenant ?",
+      "newsletterTitle": "Recevoir le bulletin",
+      "newsletterText": "Nouvelles et événements, en anglais ou en français",
+      "memberTitle": "Devenir membre",
+      "memberText": "Rejoignez la NAACUS et sa mission",
+      "home": "Retour à l'accueil",
+      "again": "Faire un autre don"
     }
   },
   "outreach": {

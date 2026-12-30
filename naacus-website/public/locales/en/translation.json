@@ -2276,7 +2276,21 @@
     "email": "Email Address",
     "paymentSuccess": "Thank you! Your donation is being processed.",
     "bitcoin": "Bitcoin/Crypto",
-    "demoDisclaimer": "Demo only: please do not enter real payment information."
+    "demoDisclaimer": "Demo only: please do not enter real payment information.",
+    "thanks": {
+      "crumb": "Thank you",
+      "title": "Thank you for your gift",
+      "lede": "Your generosity supports the mission of NAACUS.",
+      "received": "Your gift was received.",
+      "receipt": "Stripe emails your receipt to the address you gave at checkout.",
+      "next": "What's next",
+      "newsletterTitle": "Get the newsletter",
+      "newsletterText": "News and events, in English or French",
+      "memberTitle": "Become a member",
+      "memberText": "Join NAACUS and its mission",
+      "home": "Back to the home page",
+      "again": "Give again"
+    }
   },
   "outreach": {
     "picker": {
@@ -2937,6 +2951,10 @@
       "membershipWelcome": {
         "title": "Welcome | NAACUS Membership",
         "description": "Your NAACUS membership is confirmed."
+      },
+      "donationThanks": {
+        "title": "Thank you | NAACUS",
+        "description": "Your generosity supports the mission of NAACUS."
       }
     }
   },

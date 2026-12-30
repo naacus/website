@@ -238,6 +238,10 @@
       "membershipWelcome": {
         "title": "Bienvenue | Adhésion NAACUS",
         "description": "Votre adhésion à la NAACUS est confirmée."
+      },
+      "donationThanks": {
+        "title": "Merci | NAACUS",
+        "description": "Votre générosité soutient la mission de la NAACUS."
       }
     }
   },

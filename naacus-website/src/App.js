@@ -26,6 +26,7 @@ import { NewsletterConfirmPage, NewsletterManagePage } from './pages/NewsletterP
 import ContactPage from './pages/ContactPage';
 import PrivacyPage from './pages/PrivacyPage';
 import DonationPage from './pages/DonationPage';
+import DonationThanksPage from './pages/DonationThanksPage';
 import DuesRegistrationPage from './pages/DuesRegistrationPage';
 import { MembershipWelcomePage } from './pages/MembershipPages';
 import FAQPage from './pages/FAQPage';
@@ -69,6 +70,7 @@ const routeMetaKeys = {
   '/privacy': 'meta.routes.privacy',
   '/volunteer': 'meta.routes.volunteer',
   '/donation': 'meta.routes.donation',
+  '/donation/thank-you': 'meta.routes.donationThanks',
   '/prayer-library': 'meta.routes.prayerLibrary',
   '/newsletters': 'meta.routes.newsletters',
   '/faq': 'meta.routes.faq',
@@ -165,6 +167,7 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/donation" element={<DonationPage />} />
+          <Route path="/donation/thank-you" element={<DonationThanksPage />} />
           <Route path="/dues-registration" element={<DuesRegistrationPage />} />
           <Route path="/2025" element={<Event2025Page />} />
           <Route path="/2027" element={<Convention2027Page />} />
