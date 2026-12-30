@@ -378,6 +378,9 @@ function MembershipPage() {
   const region = diocese ? regionFor(diocese, parishState, outreach?.regions) : '';
   const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || parishState));
   const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'membership', region) !== 'open' ? region || 'none' : '');
+  // Found closed after step 1 (the switches loaded late, or changed): back to step 1, which offers
+  // Notify me; the answers already typed are kept.
+  useEffect(() => { if (notOpen && step > 0) setStep(0); }, [notOpen, step]);
 
   const chosenType = fees?.types.find((type) => type.key === formData.membershipType) || null;
   const lang = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';

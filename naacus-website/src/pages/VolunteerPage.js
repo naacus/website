@@ -309,6 +309,9 @@ function VolunteerPage() {
   const region = diocese ? regionFor(diocese, state, outreach?.regions) : '';
   const placeReady = Boolean(place.parishName && diocese && (diocese.kind === 'outside' || state));
   const notOpen = closedRegion || (placeReady && programStateFor(outreach, 'volunteer', region) !== 'open' ? region || 'none' : '');
+  // Found closed after step 1 (the switches loaded late, or changed): back to step 1, which offers
+  // Notify me; the answers already typed are kept.
+  useEffect(() => { if (notOpen && step > 0) setStep(0); }, [notOpen, step]);
 
   // Each step checks its own answers (the browser checks the required fields first).
   const handleSubmit = async (e) => {
