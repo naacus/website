@@ -119,9 +119,20 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
     }
 
     // Checks: Graph can neither set nor read them, so each one is listed to set or compare by hand
-    // (column settings › Column Validation; list settings › Validation settings).
-    for (const col of list.columns.filter((c) => c.check)) {
-      report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › column ${col.displayName || col.name} › Column Validation › formula ${col.check.formula} › message "${col.check.message}"`);
+    // (column settings › Column Validation; list settings › Validation settings). Formulas are
+    // printed with the names this site shows, which can differ from the schema on older lists.
+    const checks = list.columns.filter((c) => c.check);
+    let rename = (formula) => formula;
+    if (checks.length || list.rowCheck) {
+      const live = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=name,displayName`);
+      const pairs = list.columns
+        .map((c) => [c.displayName || c.name, live.find((l) => l.name === c.name)?.displayName])
+        .filter(([want, shown]) => shown && shown !== want);
+      rename = (formula) => pairs.reduce((f, [want, shown]) => f.split(`[${want}]`).join(`[${shown}]`), formula);
+      for (const col of checks) {
+        const shown = live.find((l) => l.name === col.name)?.displayName || col.displayName || col.name;
+        report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › column ${shown} › Column Validation › formula ${rename(col.check.formula)} › message "${col.check.message}"`);
+      }
     }
     if (list.titleUnique) {
       const cols = await getAll(graph, `/sites/${site.id}/lists/${found.id}/columns?$select=id,name,enforceUniqueValues`);
@@ -133,7 +144,7 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       }
     }
     if (list.rowCheck) {
-      report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › List settings › Validation settings › formula ${list.rowCheck.formula} › message "${list.rowCheck.message}"`);
+      report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › List settings › Validation settings › formula ${rename(list.rowCheck.formula)} › message "${list.rowCheck.message}"`);
     }
 
     if (list.titleIndexed) {
