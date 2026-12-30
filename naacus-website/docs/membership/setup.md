@@ -36,9 +36,14 @@ payments to the same webhook address; the API tells them apart (`metadata.kind =
 
 ## 3. Hourly job
 
-`.github/workflows/membership-tasks.yml` calls `POST /api/membership/tasks` every hour with the
-header `x-tasks-key`. Add the repository secret **MEMBERSHIP_TASKS_KEY** with the same value as
-the app setting. Without it the job does nothing.
+The Power Automate flow **NAACUS website hourly tasks** (scheduled, every hour, one run at a time)
+calls `POST /api/membership/tasks` with the header `x-tasks-key` = the app setting
+**MEMBERSHIP_TASKS_KEY** (HTTP action: retry None, timeout 4 minutes, Secure inputs on). If the key
+changes, paste the new value into the flow and save.
+
+For a manual run, use GitHub: Actions > Membership tasks > Run workflow
+(`.github/workflows/membership-tasks.yml`, needs the repository secret **MEMBERSHIP_TASKS_KEY** with the
+same value). GitHub's own schedule was removed because it ran hours late.
 
 Each run also refreshes Outreach insights and sends the outreach follow-ups (`api/src/outreach/followups.js`):
 
