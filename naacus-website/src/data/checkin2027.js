@@ -41,6 +41,13 @@ export async function saveAttendee(id, patch) {
   return body.attendee;
 }
 
+/** Corrects a person's details; a 409 carries the latest (someone changed them meanwhile). */
+export async function saveDetails(id, details, before) {
+  const { status, body } = await call(`/api/checkin/attendees/${encodeURIComponent(id)}/details`, { method: 'POST', body: JSON.stringify({ details, before }) });
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status, attendee: body.attendee });
+  return body;
+}
+
 /**
  * The Check-in log, newest first: { available, activity, truncated, full } (available false: the
  * list isn't set up). after: only rows from that time on (full false: merge them in).

@@ -23,7 +23,7 @@ const useStyles = makeStyles({
  * value: the official name chosen ('' = none). onChange(entry | null): entry = { name, states, kind }.
  * showError: the form was sent without a diocese. region: shown under the field once chosen.
  */
-function DiocesePicker({ id, value, onChange, required = false, showError = false, region = '' }) {
+function DiocesePicker({ id, value, onChange, required = false, showError = false, region = '', label = '' }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const autoId = useId();
@@ -62,7 +62,7 @@ function DiocesePicker({ id, value, onChange, required = false, showError = fals
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={inputId}>
-        {t('outreach.picker.label')}
+        {label || t('outreach.picker.label')}
         {required && <span className={styles.required} aria-hidden="true"> *</span>}
       </label>
       <Combobox

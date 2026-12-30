@@ -238,6 +238,10 @@ const LISTS = [
       { name: 'CheckedInBy', displayName: 'Checked in by', type: 'text' },
       { name: 'ItemsGivenAt', displayName: 'Items given at', type: 'datetime' },
       { name: 'ItemsGivenBy', displayName: 'Items given by', type: 'text' },
+      // Written by the desk computer that prints badges (www.naacus.org/2027/checkin): when, and by whom.
+      { name: 'BadgePrintedAt', displayName: 'Badge printed at', type: 'datetime' },
+      { name: 'BadgePrintedBy', displayName: 'Badge printed by', type: 'text' },
+      { name: 'BadgePrints', displayName: 'Badges printed', type: 'number' },
       // Accounting, written by the site once paid. View: "Fees by ticket".
       { name: 'TicketPrice', displayName: 'Ticket price', type: 'currency', description: 'What this ticket cost, at list price.' },
       { name: 'PricePeriod', displayName: 'Price period', type: 'choice', choices: ['Early-bird', 'Regular', 'Late'] },
@@ -290,7 +294,7 @@ const LISTS = [
     columns: [
       { name: 'At', type: 'datetime', indexed: true },
       t('By', { indexed: true }),
-      { name: 'Action', type: 'choice', choices: ['checkedIn', 'checkInUndone', 'itemHandedOut', 'itemUndone', 'itemsGiven', 'itemsUndone'] },
+      { name: 'Action', type: 'choice', choices: ['checkedIn', 'checkInUndone', 'itemHandedOut', 'itemUndone', 'itemsGiven', 'itemsUndone', 'badgePrinted', 'badgeReprinted', 'badgeCancelled', 'detailsCorrected'] },
       t('OrderNumber', { indexed: true }),
       t('Person'),
       t('Item'),

@@ -80,6 +80,40 @@ test('checking in records the time and the volunteer; unticking clears them', as
   assert.equal(off.body.attendee.checkedInAt, null);
 });
 
+test('a printed badge records the time and the volunteer, again on a reprint; false or nothing is refused', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  const printed = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true }, now: at });
+  assert.equal(printed.status, 200);
+  assert.equal(printed.body.attendee.badgePrintedAt, '2027-07-29T13:42:00.000Z');
+  assert.equal(printed.body.attendee.badgePrintedBy, 'helper@naacus.org');
+  assert.ok(!printed.body.attendee.checkedIn, 'printing does not check the person in');
+  const again = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true }, now: at + 60000 });
+  assert.equal(again.body.attendee.badgePrintedAt, '2027-07-29T13:43:00.000Z');
+  assert.equal(printed.body.attendee.badgePrints, 1);
+  assert.equal(again.body.attendee.badgePrints, 2, 'a reprint counts one more badge');
+  const logged = await desk.listActivity({ store, principal: volunteer, now: at + 120000 });
+  assert.deepEqual(logged.body.activity.map((r) => r.action), ['badgeReprinted', 'badgePrinted'], 'both prints are in Activity, newest first');
+  // A print that didn't come out takes one badge back; the last one goes back to unprinted.
+  const back = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true }, now: at + 180000 });
+  assert.equal(back.body.attendee.badgePrints, 1);
+  assert.equal(back.body.attendee.badgePrintedAt, '2027-07-29T13:43:00.000Z');
+  const none = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true }, now: at + 240000 });
+  assert.equal(none.body.attendee.badgePrints, 0);
+  assert.equal(none.body.attendee.badgePrintedAt, null);
+  const after = await desk.listActivity({ store, principal: volunteer, now: at + 300000 });
+  assert.deepEqual(after.body.activity.slice(0, 2).map((r) => r.action), ['badgeCancelled', 'badgeCancelled']);
+  const nothing = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true }, now: at + 360000 });
+  assert.equal(nothing.status, 200, 'cancelling with no badge printed changes nothing');
+  assert.equal((await desk.listActivity({ store, principal: volunteer, now: at + 400000 })).body.activity.length, 4);
+  const listed = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.id === first.id);
+  assert.equal(listed.badgePrintedAt, null, 'both prints were cancelled: back to unprinted in the list too');
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: false } })).status, 400);
+  assert.equal((await desk.updateAttendee({ store, principal: { email: 'someone@gmail.com' }, id: first.id, body: { badgePrinted: true } })).status, 403);
+});
+
 test('items given only where there are items; strangers and unpaid people can\'t be changed', async () => {
   const store = deskStore();
   const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
@@ -503,4 +537,57 @@ test('activity: a switch saved during a read is topped up at the next read', asy
   hold = false;
   const next = await desk.listActivity({ store, principal: volunteer, now: t0 + 21000 });
   assert.equal(next.body.activity.length, 2);
+});
+
+test('details corrected at the desk: only names, badge name, parish, diocese; logged old → new; a printed badge waits again', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true }, now: at });
+  const res = await desk.correctDetails({
+    store, principal: volunteer, id: first.id, now: at + 60000,
+    body: { details: { lastName: '  Mbala  ', badgeName: 'Jo', type: 'clergy', email: 'x@y.org' }, before: { lastName: first.lastName, badgeName: first.badgeName } },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.attendee.lastName, 'Mbala', 'spaces trimmed');
+  assert.equal(res.body.attendee.badgeName, 'Jo');
+  assert.equal(res.body.attendee.fullName, `${first.firstName} Mbala`);
+  assert.equal(res.body.attendee.type, first.type, 'type is never changed here');
+  assert.equal(res.body.attendee.email, first.email, 'email is never changed here');
+  assert.equal(res.body.attendee.badgePrintedAt, null, 'the printed badge goes back to waiting');
+  assert.equal(res.body.attendee.badgePrints, 1, 'its count is kept: the next print is a reprint');
+  const logged = (await desk.listActivity({ store, principal: volunteer, now: at + 120000 })).body.activity[0];
+  assert.equal(logged.action, 'detailsCorrected');
+  assert.match(logged.item, /Last name: .* → Mbala/);
+  assert.match(logged.item, /Badge name: .* → Jo/);
+});
+
+test('correcting details: empty names, too long a badge name and changes made meanwhile are refused', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const empty = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { firstName: '   ' } } });
+  assert.equal(empty.status, 400);
+  assert.equal(empty.body.errors.firstName, 'required');
+  const long = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'A'.repeat(21) } } });
+  assert.equal(long.body.errors.badgeName, 'too_long');
+  const meanwhile = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { parish: 'St. Paul' }, before: { parish: 'Somewhere else' } } });
+  assert.equal(meanwhile.status, 409);
+  assert.equal(meanwhile.body.attendee.parish, first.parish, 'the latest comes back');
+  const same = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { parish: first.parish || '' } } });
+  assert.deepEqual(same.body.changed, [], 'nothing changed, nothing saved');
+  assert.equal((await desk.correctDetails({ store, principal: { email: 'someone@gmail.com' }, id: first.id, body: { details: { parish: 'X' } } })).status, 403);
+});
+
+test('a reprint keeps its reason in Activity; a first print or an unknown reason keeps none', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const at = Date.parse('2027-07-29T13:42:00Z');
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, reason: 'lost' }, now: at });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, reason: 'lost' }, now: at + 1000 });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, reason: 'stolen<script>' }, now: at + 2000 });
+  const rows = (await desk.listActivity({ store, principal: volunteer, now: at + 60000 })).body.activity;
+  assert.deepEqual(rows.map((r) => [r.action, r.item || '']), [['badgeReprinted', ''], ['badgeReprinted', 'lost'], ['badgePrinted', '']]);
 });

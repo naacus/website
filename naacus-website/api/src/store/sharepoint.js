@@ -109,6 +109,9 @@ const CHECKIN_COLUMNS = {
   itemsGiven: 'ItemsGiven',
   itemsGivenAt: 'ItemsGivenAt',
   itemsGivenBy: 'ItemsGivenBy',
+  badgePrintedAt: 'BadgePrintedAt',
+  badgePrintedBy: 'BadgePrintedBy',
+  badgePrints: 'BadgePrints',
 };
 
 const toFields = (record, columns) => {

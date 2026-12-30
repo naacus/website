@@ -68,6 +68,10 @@ const SUMMARY = {
   itemUndone: (e) => `Hand-out undone: ${e.item}`,
   itemsGiven: (e) => `Items given: ${e.person}`,
   itemsUndone: (e) => `Items given undone: ${e.person}`,
+  badgePrinted: (e) => `Badge printed: ${e.person}`,
+  badgeReprinted: (e) => `Badge reprinted: ${e.person}`,
+  badgeCancelled: (e) => `Print cancelled: ${e.person}`,
+  detailsCorrected: (e) => `Details corrected: ${e.person}`,
 };
 
 /**
@@ -161,14 +165,23 @@ async function listAttendees({ store, principal, number = '', now }) {
   return { status: 200, body: { attendees: withItems(people.filter((p) => paid.has(p.orderNumber)), items) } };
 }
 
-/** POST /api/checkin/attendees/{id} with { checkedIn?: boolean, itemsGiven?: boolean }. */
+/**
+ * POST /api/checkin/attendees/{id} with { checkedIn?: boolean, itemsGiven?: boolean, badgePrinted?: true }.
+ * badgePrinted: the desk computer printed this person's badge (again, for a reprint): the time and
+ * volunteer are saved each time. reason (a reprint only): lost, damaged, details, printing or other.
+ */
+const REPRINT_REASONS = ['lost', 'damaged', 'details', 'printing', 'other'];
+
 async function updateAttendee({ store, principal, id, body, now = Date.now(), log }) {
   const no = await refuse({ store, principal, now });
   if (no) return no;
   if (!/^[A-Za-z0-9-]{1,40}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
   const wantsCheckin = typeof body?.checkedIn === 'boolean';
   const wantsItems = typeof body?.itemsGiven === 'boolean';
-  if (!wantsCheckin && !wantsItems) return { status: 400, body: { code: 'nothing_to_change' } };
+  const wantsBadge = body?.badgePrinted === true;
+  // A print that didn't come out (jam, wrong sheet): one badge fewer, and none at all goes back to unprinted.
+  const cancelsBadge = body?.badgeCancelled === true;
+  if (!wantsCheckin && !wantsItems && !wantsBadge && !cancelsBadge) return { status: 400, body: { code: 'nothing_to_change' } };
 
   const person = await store.getCheckin(id);
   const order = person && await store.getOrder(person.orderNumber);
@@ -193,6 +206,12 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
     Object.assign(patch, body.itemsGiven
       ? { itemsGiven: true, itemsGivenAt: at, itemsGivenBy: principal.email }
       : { itemsGiven: false, itemsGivenAt: null, itemsGivenBy: null });
+  }
+  // The last print's time and volunteer, and how many badges the person has had (reprints included).
+  const prints = Number(person.badgePrints) || (person.badgePrintedAt ? 1 : 0);
+  if (wantsBadge) Object.assign(patch, { badgePrintedAt: at, badgePrintedBy: principal.email, badgePrints: prints + 1 });
+  if (cancelsBadge && prints > 0) {
+    Object.assign(patch, prints > 1 ? { badgePrints: prints - 1 } : { badgePrintedAt: null, badgePrintedBy: null, badgePrints: 0 });
   }
   let linesChanged = 0;
   if (wantsItems) {
@@ -220,6 +239,12 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
   if (Object.keys(patch).length) await store.updateCheckin(id, patch);
   const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
   if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log);
+  if (wantsBadge) {
+    // A reprint keeps its reason (approved list); anything else is ignored.
+    const reason = prints && REPRINT_REASONS.includes(body?.reason) ? body.reason : '';
+    await record(store, { ...entry, action: prints ? 'badgeReprinted' : 'badgePrinted', ...(reason ? { item: reason } : {}) }, log);
+  }
+  if (cancelsBadge && prints > 0) await record(store, { ...entry, action: 'badgeCancelled' }, log);
   // Logged when the flag or any line changed: lines can change with the flag already as asked.
   if (wantsItems && (patch.itemsGiven !== undefined || linesChanged)) {
     await record(store, { ...entry, action: body.itemsGiven ? 'itemsGiven' : 'itemsUndone', item: patch.itemsToHandOut || person.itemsToHandOut || '' }, log);
@@ -230,6 +255,58 @@ async function updateAttendee({ store, principal, id, body, now = Date.now(), lo
     if (synced?.id === person.id) return { status: 200, body: { attendee: { ...person, ...patch, ...synced } } };
   }
   return { status: 200, body: { attendee: { ...person, ...patch } } };
+}
+
+// Details a volunteer may correct at the desk (approved "correct details"): never the type, pass,
+// age group, email or payment, which change the price or the badge colour.
+const DETAIL_FIELDS = { firstName: 60, lastName: 60, badgeName: 20, parish: 80, diocese: 80 };
+const DETAIL_LABELS = { firstName: 'First name', lastName: 'Last name', badgeName: 'Badge name', parish: 'Parish', diocese: 'Diocese' };
+const cleanText = (value) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim() : null);
+
+/**
+ * POST /api/checkin/attendees/{id}/details with { details: {firstName?, lastName?, badgeName?,
+ * parish?, diocese?}, before: {...} }: corrects them, logged old → new. "before" is what the
+ * volunteer saw: a field someone else changed meanwhile is a 409 with the latest. A printed badge
+ * goes back to "Waiting to print" (its count is kept, so the next print is a reprint).
+ */
+async function correctDetails({ store, principal, id, body, now = Date.now(), log }) {
+  const no = await refuse({ store, principal, now });
+  if (no) return no;
+  if (!/^[A-Za-z0-9-]{1,40}$/.test(String(id || ''))) return { status: 400, body: { code: 'invalid_id' } };
+  const details = body?.details && typeof body.details === 'object' ? body.details : null;
+  if (!details) return { status: 400, body: { code: 'nothing_to_change' } };
+  const person = await store.getCheckin(id);
+  const order = person && await store.getOrder(person.orderNumber);
+  if (!person || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
+
+  const patch = {};
+  const errors = {};
+  Object.entries(DETAIL_FIELDS).forEach(([field, max]) => {
+    if (!(field in details)) return;
+    const value = cleanText(details[field]);
+    if (value === null) { errors[field] = 'invalid'; return; }
+    if (!value && (field === 'firstName' || field === 'lastName')) { errors[field] = 'required'; return; }
+    if (value.length > max) { errors[field] = 'too_long'; return; }
+    if (value !== (person[field] || '')) patch[field] = value;
+  });
+  if (Object.keys(errors).length) return { status: 400, body: { code: 'invalid', errors } };
+  if (!Object.keys(patch).length) return { status: 200, body: { attendee: person, changed: [] } };
+  const before = body?.before && typeof body.before === 'object' ? body.before : {};
+  const moved = Object.keys(patch).filter((field) => field in before && (before[field] || '') !== (person[field] || ''));
+  if (moved.length) return { status: 409, body: { code: 'changed', attendee: person } };
+
+  const changes = Object.keys(patch).map((field) => `${DETAIL_LABELS[field]}: ${person[field] || '—'} → ${patch[field]}`);
+  if (patch.firstName !== undefined || patch.lastName !== undefined) {
+    patch.fullName = `${patch.firstName ?? person.firstName ?? ''} ${patch.lastName ?? person.lastName ?? ''}`.trim();
+  }
+  if (person.badgePrintedAt) Object.assign(patch, { badgePrintedAt: null, badgePrintedBy: null, badgePrints: Number(person.badgePrints) || 1 });
+  await store.updateCheckin(id, patch);
+  const at = new Date(now).toISOString();
+  await record(store, {
+    at, by: principal.email, orderNumber: person.orderNumber, person: patch.fullName || person.fullName || '',
+    item: changes.join(' · ').slice(0, 255), action: 'detailsCorrected',
+  }, log);
+  return { status: 200, body: { attendee: { ...person, ...patch }, changed: Object.keys(DETAIL_FIELDS).filter((f) => f in patch) } };
 }
 
 /** POST /api/checkin/items/{id} with { pickedUp: boolean }: one item line handed out, or not. */
@@ -352,5 +429,5 @@ const clearVolunteerCache = (store) => volunteerCache.delete(store);
 
 module.exports = {
   record,
-  principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, updateItemLine, listActivity, clearVolunteerCache, VOLUNTEER_SETTING,
+  principalOf, volunteersOf, withItems, whoAmI, listAttendees, updateAttendee, correctDetails, updateItemLine, listActivity, clearVolunteerCache, VOLUNTEER_SETTING,
 };
