@@ -128,7 +128,9 @@ async function provision(graph, siteUrl, { dryRun = false, log = console.log, li
       const pairs = list.columns
         .map((c) => [c.displayName || c.name, live.find((l) => l.name === c.name)?.displayName])
         .filter(([want, shown]) => shown && shown !== want);
-      rename = (formula) => pairs.reduce((f, [want, shown]) => f.split(`[${want}]`).join(`[${shown}]`), formula);
+      // One pass over the original [references], so a name put in is never replaced again.
+      const shownFor = new Map(pairs);
+      rename = (formula) => formula.replace(/\[([^\]]+)\]/g, (ref, name) => (shownFor.has(name) ? `[${shownFor.get(name)}]` : ref));
       for (const col of checks) {
         const shown = live.find((l) => l.name === col.name)?.displayName || col.displayName || col.name;
         report.warnings.push(`Check by hand in SharePoint: ${list.displayName} › column ${shown} › Column Validation › formula ${rename(col.check.formula)} › message "${col.check.message}"`);

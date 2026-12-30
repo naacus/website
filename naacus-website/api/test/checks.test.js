@@ -65,3 +65,17 @@ test('formulas are printed with the names an older list still shows', async () =
   assert.match(text, /Validation settings .*\[EarlyBirdPrice\]<=\[LatePrice\]/);
   assert.doesNotMatch(text, /Early-bird price/);
 });
+
+test('swapped shown names are each replaced once', async () => {
+  const shown = { EarlyBirdPrice: 'Regular price', RegularPrice: 'Early-bird price', LatePrice: 'Late price', DayPassPrice: 'Day pass price' };
+  const graph = async (path) => {
+    if (path.startsWith('/sites/naacus.sharepoint.com:')) return { id: 'S', displayName: 'Site', webUrl: 'u' };
+    if (path.includes('/lists?')) return { value: [{ id: 'L', displayName: 'Ticket prices' }] };
+    if (path.includes('/columns?')) return { value: [{ id: 'cT', name: 'Title', displayName: 'Title' }, ...Object.entries(shown).map(([name, displayName]) => ({ id: name, name, displayName }))] };
+    return {};
+  };
+  const report = await provision(graph, 'https://naacus.sharepoint.com/sites/X', { lists: [{ ...LISTS.find((l) => l.key === 'ticketPrices'), seed: undefined }], log: () => {} });
+  const row = report.warnings.find((w) => w.includes('Validation settings'));
+  assert.match(row, /\[Regular price\]<=\[Early-bird price\]/);
+  assert.doesNotMatch(row, /\[Regular price\]<=\[Regular price\]|\[Early-bird price\]<=\[Early-bird price\]/);
+});
