@@ -158,13 +158,13 @@ function createOutreachStore(graph, { siteId }) {
     },
 
     /**
-     * Records a refund on a gift; false when the payment isn't a recorded gift. Refund notices can
+     * Records a refund on a gift; false when the payment isn't a recorded gift, null with no list. Refund notices can
      * arrive out of order or together: the largest amount is kept, and a write is refused (412)
      * if another notice changed the row since it was read, which is then read again.
      */
     async refundDonation(payment, refunded) {
       const id = await idOf('donations');
-      if (!id) return false;
+      if (!id) return null; // no list (not "not a gift"): the caller retries
       for (let attempt = 0; attempt < 6; attempt += 1) {
         // eslint-disable-next-line no-await-in-loop
         const row = await findDonation(id, payment);

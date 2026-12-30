@@ -75,6 +75,9 @@ test('refundDonation keeps the largest refund; other payments are not gifts; an 
   // A recorded gift whose link has since been replaced still gets its refund.
   assert.equal(await refundDonation({ stripe, outreachStore, links: ['plink_newer'], charge: { payment_intent: 'pi_1', amount_refunded: 3000 } }), true);
   assert.equal(outreachStore.donations[0].refunded, 30);
+  // No Donations list: retried, never taken as "not a gift".
+  const noList = { ...createMemoryOutreachStore(), refundDonation: async () => null };
+  await assert.rejects(refundDonation({ stripe, outreachStore: noList, links: ['plink_newer'], charge: { payment_intent: 'pi_1', amount_refunded: 1 } }), /list missing/);
   // An old link's payment with no row is not a gift.
   assert.equal(await refundDonation({ stripe, outreachStore, links: ['plink_newer'], charge: { payment_intent: 'pi_gone', amount_refunded: 1 } }), false);
   clearOutreachCache();

@@ -74,7 +74,10 @@ async function refundDonation({ stripe, outreachStore, charge, links = [] }) {
   if (!outreachStore?.refundDonation) throw new Error('Donations store not available');
   const refunded = (Number(charge.amount_refunded) || 0) / 100;
   const payment = paymentOf(charge);
-  if (await outreachStore.refundDonation(payment, refunded)) return true;
+  const done = await outreachStore.refundDonation(payment, refunded);
+  // No Donations list: retry later (a gift's refund must not be lost); registration refunds never get here.
+  if (done === null) throw new Error('Donations list missing');
+  if (done) return true;
   if (!current) return false;
   await recordDonation({
     stripe, outreachStore, session, paidAt: charge.created ? new Date(charge.created * 1000) : null,
