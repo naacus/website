@@ -88,6 +88,9 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
   // A diocese over two states (or none) when typed by hand: the state comes from a short list.
   const choices = value.manual ? stateChoices(value.diocese) : [];
   const missing = showError && !(value.parishName && (value.diocese || value.manual) && (!choices.length || value.state));
+  // The error goes on the field to fix: the parish list once there is one, else the search.
+  const listShown = Boolean(parishes && parishes.length > 0);
+  const errorId = `${id}-error`;
   const stateField = choices.length > 0 && (
     <div className={`${styles.field} ${styles.full}`}>
       <label className={styles.label} htmlFor={`${id}-state`}>
@@ -186,7 +189,8 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
           <Input
             id={`${id}-search`}
             value={query}
-            aria-invalid={missing || undefined}
+            aria-invalid={(missing && !listShown) || undefined}
+            aria-describedby={missing && !listShown ? errorId : undefined}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (query.trim() && !searching) search(); } }}
           />
@@ -202,6 +206,8 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
             id={`${id}-list`}
             value=""
             selectedOptions={parishId ? [parishId] : []}
+            aria-invalid={(missing && listShown) || undefined}
+            aria-describedby={missing && listShown ? errorId : undefined}
             onOptionSelect={(e, data) => choose(data.optionValue)}
           >
             {parishes.map((p) => (
@@ -213,7 +219,7 @@ function ParishPicker({ id, value, onChange, regions, showError = false }) {
       {parishes && parishes.length === 0 && !searching && (
         <span className={styles.error} role="alert">{t('outreach.parish.none')}</span>
       )}
-      {missing && <span className={styles.error} role="alert">{t('outreach.parish.error')}</span>}
+      {missing && <span className={styles.error} id={errorId} role="alert">{t('outreach.parish.error')}</span>}
       <div className={styles.linkRow}>
         <KitButton type="button" variant="link" onClick={typeIt}>{t('outreach.parish.notListed')}</KitButton>
       </div>
