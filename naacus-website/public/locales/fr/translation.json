@@ -2336,6 +2336,19 @@
       "city": "Ville",
       "zip": "Code postal",
       "error": "Choisissez votre paroisse."
+    },
+    "regionFirst": {
+      "title": "Où se trouve votre paroisse ?",
+      "intro": {
+        "volunteer": "Le bénévolat ouvre région par région. Trouvez d’abord votre paroisse : nous vous dirons tout de suite si vous pouvez postuler.",
+        "membership": "L’adhésion ouvre région par région. Trouvez d’abord votre paroisse : nous vous dirons tout de suite si vous pouvez adhérer."
+      },
+      "open": {
+        "volunteer": "Les candidatures de bénévoles sont ouvertes dans la région {{region}}.",
+        "membership": "L’adhésion est ouverte dans la région {{region}}."
+      },
+      "parish": "Paroisse :",
+      "change": "Modifier"
     }
   },
   "forms": {

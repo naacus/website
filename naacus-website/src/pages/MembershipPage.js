@@ -22,7 +22,7 @@ import {
 } from '../components/forms/StepForm';
 import { Button as KitButton } from '../components/ui';
 import {
-  NotifyPanel, ShareWithLeader, useOutreach, programStateFor,
+  NotifyPanel, ShareWithLeader, useOutreach, programStateFor, RegionIntro, RegionOpen, ParishSummary,
 } from '../components/outreach/OutreachParts';
 import { regionFor, stateFor } from '../services/outreach';
 import { fetchMembershipFees, formatMoney, joinMembership } from '../services/membershipApi';
@@ -280,7 +280,7 @@ function MembershipPage() {
       const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
       if (saved && typeof saved === 'object') {
         setFormData((prev) => ({ ...prev, ...saved }));
-        if (saved.firstName) setStep(1); // The parish is picked again, on "About you".
+        // Step 1 (the parish) is answered again; the rest comes back as typed.
       }
     } catch {
       // A damaged or blocked draft is ignored.
@@ -384,22 +384,24 @@ function MembershipPage() {
 
   const chooseType = (key) => {
     setFormData((prev) => ({ ...prev, membershipType: key }));
-    setStep(0);
+    // Straight to "Choose your membership" once the parish is known and open; else the parish first.
+    setStep(placeReady && !notOpen ? 1 : 0);
     document.getElementById('membership-form')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
   // Each step checks its own answers (the browser checks the required fields first).
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!chosenType) return;
-    if (step === 0) { setStep(1); return; }
     if (!placeReady || !place.city.trim()) {
-      setStep(1);
+      setStep(0);
       setPlaceError(true);
       document.getElementById('membership-place')?.scrollIntoView({ block: 'center' });
       return;
     }
+    if (step === 0) { if (!notOpen) setStep(1); return; }
+    if (!chosenType) return;
     if (step === 1) { setStep(2); return; }
+    if (step === 2) { setStep(3); return; }
     setIsSubmitting(true);
     setError(null);
     try {
@@ -430,13 +432,14 @@ function MembershipPage() {
         choose_state: t('outreach.parish.error'),
       };
       setIsSubmitting(false);
-      if (err.code === 'not_open') { setClosedRegion(err.region || 'none'); return; }
+      // Closed since the parish was checked: back to step 1, which offers Notify me.
+      if (err.code === 'not_open') { setClosedRegion(err.region || 'none'); setStep(0); return; }
       setError(messages[err.code] || t('membership.join.errors.unavailable'));
     }
   };
 
   const R = <span className={styles.required}>{t('membership.required')}</span>;
-  const stepTitles = [t('forms.membership.step1'), t('forms.membership.step2'), t('forms.membership.step3')];
+  const stepTitles = [t('outreach.regionFirst.title'), t('forms.membership.step1'), t('forms.membership.step2'), t('forms.membership.step3')];
   const isGroup = formData.membershipType === 'group_small' || formData.membershipType === 'group_large';
 
   return (
@@ -466,9 +469,25 @@ function MembershipPage() {
             <label htmlFor="membership-website">Website</label>
             <input id="membership-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
           </div>
-          <StepHeader step={step} total={3} title={stepTitles[step]} id="membership-step-title" />
+          <StepHeader step={step} total={4} title={stepTitles[step]} id="membership-step-title" />
 
           {step === 0 && (
+            <div className={styles.stepBody}>
+              <RegionIntro program="membership" />
+              <div id="membership-place">
+                <ParishPicker
+                  id="membership-parish"
+                  value={place}
+                  regions={outreach?.regions}
+                  showError={placeError}
+                  onChange={(next) => { setPlace(next); setPlaceError(false); setClosedRegion(''); }}
+                />
+              </div>
+              {placeReady && !notOpen && <RegionOpen program="membership" region={region} />}
+            </div>
+          )}
+
+          {step === 1 && (
             <div className={styles.stepBody}>
               {fees && <MembershipTypeChoice compact show="choice" fees={fees} value={formData.membershipType} onChange={(key) => handleInputChange('membershipType', key)} />}
               {!fees && !feesFailed && <Spinner size="small" label={t('membership.join.loading')} />}
@@ -488,8 +507,9 @@ function MembershipPage() {
             </div>
           )}
 
-          {step === 1 && (
+          {step === 2 && (
             <div className={styles.formGrid}>
+              <div className={styles.formFieldFull}><ParishSummary place={place} onChange={() => setStep(0)} /></div>
               <div className={styles.formField}>
                 <label className={styles.label} htmlFor="m-first">{t('membership.firstName')} {R}</label>
                 <Input id="m-first" required autoComplete="given-name" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} />
@@ -506,19 +526,10 @@ function MembershipPage() {
                 <label className={styles.label} htmlFor="m-phone">{t('membership.phone')} {R}</label>
                 <Input id="m-phone" type="tel" required autoComplete="tel" value={formData.phone} onChange={(e) => handleInputChange('phone', e.target.value)} />
               </div>
-              <div className={`${styles.formField} ${styles.formFieldFull}`} id="membership-place">
-                <ParishPicker
-                  id="membership-parish"
-                  value={place}
-                  regions={outreach?.regions}
-                  showError={placeError}
-                  onChange={(next) => { setPlace(next); setPlaceError(false); setClosedRegion(''); }}
-                />
-              </div>
             </div>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <div className={styles.stepBody}>
               <MembershipTypeChoice show="summary" fees={fees} value={formData.membershipType} onChange={() => {}} />
               <MoreSection label={t('forms.membership.more')}>
@@ -634,10 +645,9 @@ function MembershipPage() {
             </div>
           )}
 
-          {notOpen && step > 0 ? (
+          {notOpen && step === 0 ? (
+            // Not open where the parish is: only Notify me; changing the parish is in the picker above.
             <div className={styles.stepBody} style={{ marginTop: '18px' }}>
-              {/* Back stays: the parish (so the region) can be changed on "About you". */}
-              <div><KitButton type="button" variant="secondary" onClick={() => setStep(1)}>{t('forms.back')}</KitButton></div>
               <NotifyPanel
                 program="membership"
                 region={notOpen === 'none' ? '' : notOpen}
@@ -651,15 +661,15 @@ function MembershipPage() {
           ) : (
             <>
               <StepNav step={step} onBack={() => setStep((n) => Math.max(0, n - 1))}>
-                <KitButton type="submit" variant="primary" disabled={isSubmitting || !chosenType}>
-                  {step < 2 && t('forms.continue')}
-                  {step === 2 && (isSubmitting
+                <KitButton type="submit" variant="primary" disabled={isSubmitting || (step > 0 && !chosenType)}>
+                  {step < 3 && t('forms.continue')}
+                  {step === 3 && (isSubmitting
                     ? t('membership.join.opening')
                     : t('membership.join.payButton', { amount: formatMoney(chosenType.todayCents, lang) }))}
                 </KitButton>
               </StepNav>
-              {step === 2 && <Text className={styles.payNote}>{t('membership.join.payNote')}</Text>}
-              {step === 2 && fees?.testMode && (
+              {step === 3 && <Text className={styles.payNote}>{t('membership.join.payNote')}</Text>}
+              {step === 3 && fees?.testMode && (
                 <div className={styles.testNotice} role="note">
                   <b>{t('membership.join.testNotice.title')}</b> {t('membership.join.testNotice.text')}
                 </div>

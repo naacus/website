@@ -634,6 +634,19 @@
       "city": "City",
       "zip": "ZIP code",
       "error": "Choose your parish."
+    },
+    "regionFirst": {
+      "title": "Where is your parish?",
+      "intro": {
+        "volunteer": "Volunteering opens region by region. Find your parish first: we’ll tell you right away if you can apply.",
+        "membership": "Membership opens region by region. Find your parish first: we’ll tell you right away if you can join."
+      },
+      "open": {
+        "volunteer": "Volunteer applications are open in the {{region}}.",
+        "membership": "Membership is open in the {{region}}."
+      },
+      "parish": "Parish:",
+      "change": "Change"
     }
   },
   "forms": {
