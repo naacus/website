@@ -1019,7 +1019,8 @@ export default function CheckinDeskPage() {
   ) : null);
   const printRun = useCallback(async (list) => {
     const todo = list.filter(printable);
-    if (!todo.length || printing.current) return;
+    // Offline nothing prints: a badge that came out could not be recorded.
+    if (!todo.length || printing.current || navigator.onLine === false) return;
     printing.current = true;
     try {
       todo.forEach((p) => printedHere.current.add(p.id));
@@ -1082,7 +1083,8 @@ export default function CheckinDeskPage() {
   const [fewAsk, setFewAsk] = useState(false);
   useEffect(() => { if (fullCount) setFewAsk(false); }, [fullCount]);
   const printControl = (inline) => {
-    if (!printer.on || !waitList.length) return null;
+    // Offline: no print button (the offline banner says why); it comes back with the connection.
+    if (!printer.on || !waitList.length || !online) return null;
     const count = waitList.length;
     const line = (
       <span className={inline ? styles.waitPrint : mergeClasses(styles.waitPrint, styles.waitBlock)}>
@@ -1094,9 +1096,9 @@ export default function CheckinDeskPage() {
     );
     return line;
   };
-  const fewConfirm = () => (printer.on && fewAsk && !fullCount && waitList.length > 0 ? (
-    <div className={styles.fewBox} role="alertdialog" aria-label={k('badges.printNow', { count: waitList.length })}>
-      <p className={styles.fewText}>{k('badges.fewAsk', { count: waitList.length, empty: k('badges.fewEmpty', { count: sheetSize - waitList.length }) })}</p>
+  const fewConfirm = () => (printer.on && online && fewAsk && !fullCount && waitList.length > 0 ? (
+    <div className={styles.fewBox} role="group" aria-label={k('badges.printNow', { count: waitList.length })}>
+      <p className={styles.fewText} aria-live="polite">{k('badges.fewAsk', { count: waitList.length, empty: k('badges.fewEmpty', { count: sheetSize - waitList.length }) })}</p>
       <Button variant="secondary" onClick={() => setFewAsk(false)}>{k('badges.wait')}</Button>
       <Button onClick={() => { setFewAsk(false); printRun(waitList); }}>{k('badges.printAnyway')}</Button>
     </div>
@@ -1123,8 +1125,8 @@ export default function CheckinDeskPage() {
   const autoCount = autoTodo.length < sheetSize ? 0 : sheetSize + Math.floor((autoTodo.length - sheetSize) / SLOTS) * SLOTS;
   const autoKey = autoTodo.slice(0, autoCount).map((p) => p.id).join(',');
   useEffect(() => {
-    if (autoKey && !printing.current) printRunRef.current(autoTodo.slice(0, autoCount));
-  }, [autoKey, idle]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (autoKey && online && !printing.current) printRunRef.current(autoTodo.slice(0, autoCount));
+  }, [autoKey, idle, online]); // eslint-disable-line react-hooks/exhaustive-deps
   const joinPositions = (list) => (list.length < 2 ? String(list[0] ?? '')
     : `${list.slice(0, -1).join(', ')} ${k('badges.and')} ${list[list.length - 1]}`);
 
