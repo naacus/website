@@ -71,7 +71,7 @@ export function badgeFor(p, tEn, tFr) {
   const days = daysOf(p);
   const left = kind === 'day' ? tEn('checkin2027.badges.card.dayPass') : tEn(`checkin2027.badges.roles.${kind}`);
   const right = kind === 'day'
-    ? [dayText(days, 'en-US', days.length === 1), dayText(days, 'fr-FR', days.length === 1)].filter(Boolean).join(' · ')
+    ? [dayText(days, 'en-US', days.length === 1), dayText(days, 'fr-FR', days.length === 1)].filter(Boolean).join('\n')
     : tFr(`checkin2027.badges.roles.${kind}`);
   return {
     id: p.id,
@@ -85,6 +85,9 @@ export function badgeFor(p, tEn, tFr) {
 }
 
 const IN = (n) => `${n}in`;
+// Safe to cut: a plain ivory border of 1/8 in on every badge, so a cut or perforation up to 1/8 in
+// off never shows another badge's colour; cut marks sit in the sheet margins, outside the badges.
+const SAFE = 0.125;
 const CSS = `
 .bp-preview { width: 4in; height: 3in; transform: scale(0.8); transform-origin: top left; margin: 0 -0.8in -0.6in 0; box-shadow: 0 6px 18px rgba(4, 26, 71, 0.15); }
 @media screen { #badge-print { display: none; } }
@@ -98,20 +101,21 @@ const CSS = `
 :is(#badge-print, .bp-preview) .bp-page { position: relative; width: 8.5in; height: 11in; overflow: hidden; break-after: page; page-break-after: always; }
 :is(#badge-print, .bp-preview) .bp-page:last-child { break-after: auto; page-break-after: auto; }
 :is(#badge-print, .bp-preview) .bp-slot { position: absolute; width: 4in; height: 3in; }
-:is(#badge-print, .bp-preview) .bp-badge { width: 100%; height: 100%; display: flex; flex-direction: column; background: #FAF7EF; color: #041A47; overflow: hidden; font-family: 'Inter Variable', Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
-:is(#badge-print, .bp-preview) .bp-wax { display: block; width: 100%; height: ${IN(14 / 120)}; flex-shrink: 0; margin-top: ${IN(30 / 120)}; }
-:is(#badge-print, .bp-preview) .bp-hd { display: flex; align-items: center; gap: ${IN(12 / 120)}; padding: ${IN(12 / 120)} ${IN(22 / 120)} 0; }
+:is(#badge-print, .bp-preview) .bp-badge { width: 100%; height: 100%; display: flex; flex-direction: column; padding: ${IN(SAFE)}; background: #FAF7EF; color: #041A47; overflow: hidden; font-family: 'Inter Variable', Inter, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+:is(#badge-print, .bp-preview) .bp-wax { display: block; width: 100%; height: ${IN(14 / 120)}; flex-shrink: 0; margin-top: ${IN(30 / 120 - SAFE)}; border-radius: 2pt; }
+:is(#badge-print, .bp-preview) .bp-hd { display: flex; align-items: center; gap: ${IN(12 / 120)}; padding: ${IN(12 / 120)} ${IN(22 / 120 - SAFE + 0.06)} 0; }
 :is(#badge-print, .bp-preview) .bp-hd img { width: ${IN(40 / 120)}; height: ${IN(50 / 120)}; object-fit: contain; }
 :is(#badge-print, .bp-preview) .bp-hd b { display: block; font-size: 10.5pt; }
 :is(#badge-print, .bp-preview) .bp-hd span { display: block; font-size: 8.6pt; color: #4a5170; margin-top: 1pt; }
-:is(#badge-print, .bp-preview) .bp-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 ${IN(22 / 120)}; min-width: 0; }
+:is(#badge-print, .bp-preview) .bp-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 ${IN(22 / 120 - SAFE + 0.06)}; min-width: 0; }
 :is(#badge-print, .bp-preview) .bp-name { font-family: var(--font-serif, Georgia, serif); font-weight: 700; font-size: 49.5pt; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(#badge-print, .bp-preview) .bp-name.bp-long { font-size: 36pt; }
 :is(#badge-print, .bp-preview) .bp-full { font-size: 14.25pt; font-weight: 600; margin-top: 6pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(#badge-print, .bp-preview) .bp-where { font-size: 10.5pt; color: #4a5170; margin-top: 3pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(#badge-print, .bp-preview) .bp-band { height: ${IN(56 / 120)}; display: flex; align-items: center; justify-content: space-between; gap: 8pt; padding: 0 ${IN(22 / 120)}; flex-shrink: 0; }
+:is(#badge-print, .bp-preview) .bp-band { border-radius: 4pt; height: ${IN(56 / 120)}; display: flex; align-items: center; justify-content: space-between; gap: 8pt; padding: 0 ${IN(0.12)}; flex-shrink: 0; }
 :is(#badge-print, .bp-preview) .bp-band b { font-size: 15.75pt; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-:is(#badge-print, .bp-preview) .bp-band span { font-size: 10.5pt; font-weight: 600; text-align: right; }
+:is(#badge-print, .bp-preview) .bp-band span { font-size: 10.5pt; font-weight: 600; text-align: right; white-space: pre-line; line-height: 1.15; }
+:is(#badge-print) .bp-cut { position: absolute; background: #8a90a6; }
 :is(#badge-print, .bp-preview) .bp-test { width: 100%; height: 100%; border: 1pt dashed #5B6078; display: flex; align-items: center; justify-content: center; font: 700 40pt Georgia, serif; color: #5B6078; }
 `;
 
@@ -170,10 +174,31 @@ export function layout(count, next) {
   return { places, after: position };
 }
 
+// Short lines in the margins at every cut: 3 columns of cuts (0.25, 4.25, 8.25 in) and 4 rows
+// (1, 4, 7, 10 in). They never touch a badge.
+function CutMarks() {
+  const len = 0.18;
+  const gap = 0.06;
+  const xs = [0.25, 4.25, 8.25];
+  const ys = [1, 4, 7, 10];
+  const line = (style, key) => <div key={key} className="bp-cut" style={style} />;
+  return [
+    ...xs.flatMap((x) => [
+      line({ left: IN(x - 0.0035), top: IN(1 - gap - len), width: '0.5pt', height: IN(len) }, `t${x}`),
+      line({ left: IN(x - 0.0035), top: IN(10 + gap), width: '0.5pt', height: IN(len) }, `b${x}`),
+    ]),
+    ...ys.flatMap((y) => [
+      line({ top: IN(y - 0.0035), left: IN(0.25 - gap - 0.15), width: IN(0.15), height: '0.5pt' }, `l${y}`),
+      line({ top: IN(y - 0.0035), left: IN(8.25 + gap), width: IN(0.15), height: '0.5pt' }, `r${y}`),
+    ]),
+  ];
+}
+
 function Sheets({ pages, event, when }) {
   return pages.map((slots, p) => (
     // eslint-disable-next-line react/no-array-index-key
     <div className="bp-page" key={p}>
+      <CutMarks />
       {slots.map((s) => (
         <div className="bp-slot" key={s.position} style={slotStyle(s.position)}>
           {s.badge ? <Badge badge={s.badge} index={`${p}-${s.position}`} event={event} when={when} /> : <div className="bp-test">{s.position}</div>}

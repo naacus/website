@@ -23,9 +23,9 @@ test('a badge shows the badge name, full name, parish and diocese, and the band 
 test('a day pass prints the day in English and French', () => {
   const one = badgeFor({ type: 'adult', pass: 'day', days: '2027-07-30', firstName: 'Marie' }, tEn, tFr);
   expect(one.left).toBe('Day pass');
-  expect(one.right).toBe('Fri, July 30 · ven. 30 juillet');
+  expect(one.right).toBe('Fri, July 30\nven. 30 juillet');
   const two = badgeFor({ type: 'adult', pass: 'day', days: ['2027-07-31', '2027-08-01'], firstName: 'Marie' }, tEn, tFr);
-  expect(two.right).toBe('Sat, Jul 31 & Sun, Aug 1 · sam. 31 juil. & dim. 1 août');
+  expect(two.right).toBe('Sat, Jul 31 & Sun, Aug 1\nsam. 31 juil. & dim. 1 août');
 });
 
 test('badges fill the sheet from the next position, then go on to a new sheet', () => {
