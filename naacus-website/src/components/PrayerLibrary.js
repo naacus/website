@@ -8,9 +8,12 @@ import {
   DialogTitle,
   makeStyles,
   shorthands,
+  mergeClasses,
 } from '@fluentui/react-components';
 import { Dismiss24Regular } from '@fluentui/react-icons';
 import { getAfricanCountries, getPrayerTypes, getPrayerVideos } from '../data/prayerLibraryData';
+import { usePhotoBandStyles, photoBandVars } from '../components/ui/photoBand';
+import { NAACUS_2025_BANDS } from '../data/naacus2025Photos';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { Button, Eyebrow, Weave } from './ui';
 
@@ -188,6 +191,7 @@ const youTubeEmbed = (url) => {
 function PrayerLibrary() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const band = usePhotoBandStyles();
   const { trackCTA } = useAnalytics();
   const [filterPrayer, setFilterPrayer] = useState('all');
   const [filterLanguage, setFilterLanguage] = useState('all');
@@ -234,7 +238,7 @@ function PrayerLibrary() {
 
   return (
     <>
-      <section className={styles.hero} aria-labelledby="page-title">
+      <section className={mergeClasses(styles.hero, band.band)} style={photoBandVars(NAACUS_2025_BANDS.altarCloth)} aria-labelledby="page-title">
         <div className={styles.heroInner}>
           <Eyebrow as="span" tone="light">{t('prayerLibrary.heroEyebrow')}</Eyebrow>
           <h1 id="page-title" className={styles.h1}>{t('prayerLibrary.revamp.title')}</h1>

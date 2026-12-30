@@ -5,6 +5,8 @@ import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components
 import { ChatHelpRegular, PeopleAddRegular } from '@fluentui/react-icons';
 import { Button, Card, Eyebrow, Field, IconTile } from '../components/ui';
 import { faqData, faqCategories } from '../data/faqData';
+import { usePhotoBandStyles, photoBandVars } from '../components/ui/photoBand';
+import { NAACUS_2025_BANDS } from '../data/naacus2025Photos';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { getSearchQueryFromUrl } from '../utils/highlightUtils';
 import { isModifiedClick } from '../utils/linkClicks';
@@ -46,6 +48,8 @@ const useStyles = makeStyles({
     ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
   chipOn: { backgroundColor: 'var(--blue-950)', color: '#ffffff', ...shorthands.borderColor('var(--blue-950)') },
+  // On the header photo the chosen chip is sunburst yellow, like the Leadership page's chosen button.
+  chipOnPhoto: { backgroundColor: 'var(--sun-300, #FFF687)', color: 'var(--blue-950)', ...shorthands.borderColor('var(--sun-300, #FFF687)') },
 
   body: { ...shorthands.padding('72px', '0', '96px'), overflow: 'visible', '@media (max-width: 768px)': { ...shorthands.padding('48px', '0', '64px') } },
   grid: {
@@ -116,6 +120,7 @@ function Highlight({ text, query, className }) {
 function FAQPage() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const band = usePhotoBandStyles();
   const navigate = useNavigate();
   const { trackCTA } = useAnalytics();
   const [searchParams] = useSearchParams();
@@ -169,18 +174,18 @@ function FAQPage() {
 
   return (
     <>
-      <section className={styles.hero} aria-labelledby="page-title">
+      <section className={mergeClasses(styles.hero, band.band)} style={photoBandVars(NAACUS_2025_BANDS.questionMic)} aria-labelledby="page-title">
         <div className={styles.heroInner}>
-          <nav className={styles.crumbs} aria-label={t('header.breadcrumb')}>
+          <nav className={mergeClasses(styles.crumbs, band.onPhotoLinks)} aria-label={t('header.breadcrumb')}>
             <ol>
               <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
               <li aria-current="page">{t('header.nav.faq')}</li>
             </ol>
           </nav>
-          <Eyebrow as="span">{t('header.nav.faq')}</Eyebrow>
-          <h1 id="page-title" className={styles.h1}>{t('faq.title')}</h1>
-          <p className={styles.lede}>{t('faq.subtitle')}</p>
-          <div className={styles.tools}>
+          <Eyebrow as="span" className={band.onPhotoEyebrow}>{t('header.nav.faq')}</Eyebrow>
+          <h1 id="page-title" className={mergeClasses(styles.h1, band.onPhotoTitle)}>{t('faq.title')}</h1>
+          <p className={mergeClasses(styles.lede, band.onPhotoLede)}>{t('faq.subtitle')}</p>
+          <div className={mergeClasses(styles.tools, band.onPhotoLabels)}>
             <Field
               label={t('faq.revamp.searchLabel')}
               type="search"
@@ -188,13 +193,13 @@ function FAQPage() {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
             />
-            <div className={styles.chips} role="group" aria-label={t('faq.filterByCategory')}>
+            <div className={mergeClasses(styles.chips, band.onPhotoFocus)} role="group" aria-label={t('faq.filterByCategory')}>
               {[null, ...categories].map((category) => (
                 <button
                   key={category || 'all'}
                   type="button"
                   aria-pressed={selectedCategory === category}
-                  className={mergeClasses(styles.chip, selectedCategory === category && styles.chipOn)}
+                  className={mergeClasses(styles.chip, selectedCategory === category && styles.chipOn, selectedCategory === category && styles.chipOnPhoto)}
                   onClick={() => {
                     setSelectedCategory(category);
                     trackCTA('faq', 'category_filter', category || 'all');

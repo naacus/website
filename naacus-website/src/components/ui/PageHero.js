@@ -142,10 +142,13 @@ const useStyles = makeStyles({
   },
   backdropText: { ...shorthands.gap('10px') },
   onPhoto: { color: 'rgba(255,255,255,.88)' },
-  onPhotoLink: { color: 'rgba(255,255,255,.88)', ':hover': { color: '#ffffff' } },
+  onPhotoLink: { color: 'rgba(255,255,255,.88)', ':hover': { color: '#ffffff' }, ':focus-visible': { outlineColor: '#FFF687' } },
   onPhotoEyebrow: { color: '#B9E07A' },
-  onPhotoTitle: { color: '#ffffff', fontSize: '42px', '@media (max-width: 960px)': { fontSize: '30px' } },
-  onPhotoLede: { color: 'rgba(255,255,255,.92)', fontSize: '17px', '@media (max-width: 960px)': { fontSize: '15.5px' } },
+  onPhotoTitle: { color: '#ffffff' },
+  onPhotoLede: { color: 'rgba(255,255,255,.92)' },
+  // The compact backdrop also tightens the title and lede.
+  compactTitle: { fontSize: '42px', '@media (max-width: 960px)': { fontSize: '30px' } },
+  compactLede: { fontSize: '17px', '@media (max-width: 960px)': { fontSize: '15.5px' } },
   desktopOnly: { '@media (max-width: 768px)': { display: 'none' } },
   phoneOnly: { display: 'none', '@media (max-width: 768px)': { display: 'block' } },
 });
@@ -175,6 +178,7 @@ function HeroBack({ className }) {
  * photo:   image URL; photoAlt describes it (empty string when decorative)
  * aside:   element shown in place of a photo (e.g. a facts card); neither → text-only hero
  * backdrop: { src } photo behind the whole hero (compact; the page's first card overlaps it);
+ *           { src, compact: false } keeps the usual size and spacing, with the photo behind;
  *           phoneLede: shorter lede shown on phones instead of lede
  */
 export default function PageHero({
@@ -197,13 +201,14 @@ export default function PageHero({
   const styles = useStyles();
   const current = crumb || eyebrow || title;
   const hasMedia = Boolean(photo || aside);
+  const compact = Boolean(backdrop) && backdrop.compact !== false;
   const photoVars = backdrop
     ? { '--hero-photo': `url(${backdrop.src})`, '--hero-photo-sm': `url(${backdrop.src.replace(/\.webp$/, '-640.webp')})` }
     : undefined;
 
   return (
     <section
-      className={mergeClasses(styles.hero, 'page-hero', backdrop && styles.backdrop, backdrop && 'page-hero-backdrop', className)}
+      className={mergeClasses(styles.hero, 'page-hero', backdrop && styles.backdrop, compact && 'page-hero-backdrop', className)}
       style={photoVars}
       aria-labelledby={id}
     >
@@ -214,8 +219,8 @@ export default function PageHero({
           </g>
         </svg>
       )}
-      <div className={mergeClasses(styles.inner, !hasMedia && styles.innerTextOnly, backdrop && styles.backdropInner)}>
-        <div className={mergeClasses(styles.text, backdrop && styles.backdropText)}>
+      <div className={mergeClasses(styles.inner, !hasMedia && styles.innerTextOnly, compact && styles.backdropInner)}>
+        <div className={mergeClasses(styles.text, compact && styles.backdropText)}>
           <nav aria-label={t('header.breadcrumb')} className={mergeClasses(styles.crumb, backdrop && styles.onPhoto)}>
             <ol className={styles.crumbList}>
               <li><Link to="/" className={mergeClasses(styles.crumbLink, backdrop && styles.onPhotoLink)}>{t('header.nav.home')}</Link></li>
@@ -229,11 +234,11 @@ export default function PageHero({
             </ol>
           </nav>
           {eyebrow ? <Eyebrow className={mergeClasses(styles.eyebrow, backdrop && styles.onPhotoEyebrow)}>{eyebrow}</Eyebrow> : null}
-          <h1 id={id} className={mergeClasses(styles.title, 'page-hero-title', backdrop && styles.onPhotoTitle)}>{title}</h1>
+          <h1 id={id} className={mergeClasses(styles.title, 'page-hero-title', backdrop && styles.onPhotoTitle, compact && styles.compactTitle)}>{title}</h1>
           {lede ? (
-            <p className={mergeClasses(styles.lede, 'page-hero-lede', backdrop && styles.onPhotoLede, phoneLede && styles.desktopOnly)}>{lede}</p>
+            <p className={mergeClasses(styles.lede, 'page-hero-lede', backdrop && styles.onPhotoLede, compact && styles.compactLede, phoneLede && styles.desktopOnly)}>{lede}</p>
           ) : null}
-          {phoneLede ? <p className={mergeClasses(styles.lede, 'page-hero-lede', backdrop && styles.onPhotoLede, styles.phoneOnly)}>{phoneLede}</p> : null}
+          {phoneLede ? <p className={mergeClasses(styles.lede, 'page-hero-lede', backdrop && styles.onPhotoLede, compact && styles.compactLede, styles.phoneOnly)}>{phoneLede}</p> : null}
           {children ? <div className={styles.actions}>{children}</div> : null}
         </div>
         {photo ? (

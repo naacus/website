@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { makeStyles, shorthands } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, shorthands } from '@fluentui/react-components';
+import { usePhotoBandStyles, photoBandVars } from '../components/ui/photoBand';
+import { NAACUS_2025_BANDS } from '../data/naacus2025Photos';
 import { Button, Eyebrow, Field } from '../components/ui';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { isModifiedClick } from '../utils/linkClicks';
@@ -118,6 +120,7 @@ const asList = (value) => (Array.isArray(value) ? value : []);
 export default function ContactPage() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const band = usePhotoBandStyles();
   const navigate = useNavigate();
   const { trackPageViewEvent, trackForm } = useAnalytics();
   const topics = asList(t('contact.topics', { returnObjects: true }));
@@ -150,17 +153,17 @@ export default function ContactPage() {
 
   return (
     <>
-      <section className={styles.hero} aria-labelledby="page-title">
+      <section className={mergeClasses(styles.hero, band.band)} style={photoBandVars(NAACUS_2025_BANDS.handshake)} aria-labelledby="page-title">
         <div className={styles.heroGrid}>
           <div className={styles.intro}>
-            <nav className={styles.crumbs} aria-label={t('header.breadcrumb')}>
+            <nav className={mergeClasses(styles.crumbs, band.onPhotoLinks)} aria-label={t('header.breadcrumb')}>
               <ol>
                 <li><a href="/" onClick={go('/')}>{t('header.nav.home')}</a></li>
                 <li aria-current="page">{t('header.nav.contact')}</li>
               </ol>
             </nav>
-            <h1 id="page-title" className={styles.h1}>{t('contact.heroTitle')}</h1>
-            <p className={styles.lede}>{t('contact.heroLede')}</p>
+            <h1 id="page-title" className={mergeClasses(styles.h1, band.onPhotoTitle)}>{t('contact.heroTitle')}</h1>
+            <p className={mergeClasses(styles.lede, band.onPhotoLede)}>{t('contact.heroLede')}</p>
             <ul className={styles.methods}>
               <li>
                 <a className={styles.method} href="mailto:info@naacus.org">

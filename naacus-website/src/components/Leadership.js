@@ -13,14 +13,11 @@ import {
   mergeClasses,
   shorthands,
 } from '@fluentui/react-components';
+import { usePhotoBandStyles, photoBandVars } from '../components/ui/photoBand';
+import { NAACUS_2025_BANDS } from '../data/naacus2025Photos';
 import { Dismiss24Regular } from '@fluentui/react-icons';
 import { dataService } from '../services/dataService';
 import { Button, Container, CtaBand, Eyebrow, Section } from './ui';
-
-const SUNBURST = Array.from({ length: 12 }, (_, i) => {
-  const a = (i * Math.PI) / 6;
-  return { x2: 380 + 380 * Math.sin(a), y2: 380 - 380 * Math.cos(a) };
-});
 
 // Avatar tints for people without a portrait, cycled for variety.
 const TINTS = [
@@ -59,15 +56,6 @@ const useStyles = makeStyles({
     ...shorthands.overflow('hidden'),
     backgroundColor: 'var(--blue-950)',
     color: '#ffffff',
-  },
-  heroSun: {
-    position: 'absolute',
-    right: '-160px',
-    top: '-260px',
-    width: '820px',
-    height: '820px',
-    opacity: 0.1,
-    pointerEvents: 'none',
   },
   heroInner: {
     position: 'relative',
@@ -449,6 +437,7 @@ function Avatar({ member, className, index = 0, tinted = false }) {
 function Leadership() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const band = usePhotoBandStyles();
   const [selected, setSelected] = useState(null);
   const [board, setBoard] = useState([]);
   const [advisers, setAdvisers] = useState([]);
@@ -493,13 +482,7 @@ function Leadership() {
 
   return (
     <>
-      <section className={styles.hero} aria-labelledby="leadership-title">
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 760 760" className={styles.heroSun}>
-          <g stroke="#FFF687" strokeWidth="3">
-            {SUNBURST.map((r, i) => <line key={i} x1="380" y1="380" x2={r.x2} y2={r.y2} />)}
-          </g>
-          <circle cx="380" cy="380" r="44" fill="#FFF687" />
-        </svg>
+      <section className={mergeClasses(styles.hero, band.band)} style={photoBandVars(NAACUS_2025_BANDS.leadersStoles)} aria-labelledby="leadership-title">
         <div className={styles.heroInner}>
           <nav aria-label={t('header.breadcrumb')}>
             <ol className={styles.crumbList}>
