@@ -13,7 +13,7 @@ const stripe = {
   checkout: {
     sessions: {
       listLineItems: async () => ({ data: [{ description: '2027 Convention' }] }),
-      list: async ({ payment_intent: pi }) => ({ data: [pi === 'pi_order' ? { id: 'cs', client_reference_id: 'NAACUS-2027-ABC' } : { id: 'cs', payment_link: 'plink_donate', client_reference_id: 'donation-TX' }] }),
+      list: async ({ payment_intent: pi }) => ({ data: [pi === 'pi_order' ? { id: 'cs', client_reference_id: 'NAACUS-2027-ABC' } : { id: `cs_${pi}`, payment_link: 'plink_donate', client_reference_id: 'donation-TX', payment_status: 'paid', amount_total: 5000, payment_intent: pi, livemode: true }] }),
     },
   },
 };
@@ -60,7 +60,7 @@ test('recordDonation: outside the U.S. = None; no state or a territory; test mod
   clearOutreachCache();
 });
 
-test('refundDonation keeps the largest refund; other payments are not gifts; an unrecorded gift is retried', async () => {
+test('refundDonation keeps the largest refund; other payments are not gifts; an unrecorded gift is recorded first', async () => {
   clearOutreachCache();
   const outreachStore = createMemoryOutreachStore();
   await recordDonation({ stripe, outreachStore, session: session('donation-TX'), now: NOW });
@@ -68,8 +68,15 @@ test('refundDonation keeps the largest refund; other payments are not gifts; an 
   await refundDonation({ stripe, outreachStore, links: LINKS, charge: { payment_intent: 'pi_1', amount_refunded: 1000 } });
   assert.equal(outreachStore.donations[0].refunded, 20);
   assert.equal(await refundDonation({ stripe, outreachStore, links: LINKS, charge: { payment_intent: 'pi_order', amount_refunded: 1 } }), false);
-  // A gift's refund that arrives before the gift itself: Stripe must send it again.
-  await assert.rejects(refundDonation({ stripe, outreachStore, links: LINKS, charge: { payment_intent: 'pi_new', amount_refunded: 1 } }), /not recorded yet/);
+  // A gift's refund that comes first (or a gift from before recording was on): recorded, then refunded.
+  assert.equal(await refundDonation({ stripe, outreachStore, links: LINKS, charge: { payment_intent: 'pi_new', amount_refunded: 500, created: 1803200000 } }), true);
+  const added = outreachStore.donations.find((d) => d.payment === 'pi_new');
+  assert.deepEqual([added.amount, added.refunded, added.givenOn], [50, 5, new Date(1803200000 * 1000).toISOString()]);
+  // A recorded gift whose link has since been replaced still gets its refund.
+  assert.equal(await refundDonation({ stripe, outreachStore, links: ['plink_newer'], charge: { payment_intent: 'pi_1', amount_refunded: 3000 } }), true);
+  assert.equal(outreachStore.donations[0].refunded, 30);
+  // An old link's payment with no row is not a gift.
+  assert.equal(await refundDonation({ stripe, outreachStore, links: ['plink_newer'], charge: { payment_intent: 'pi_gone', amount_refunded: 1 } }), false);
   clearOutreachCache();
 });
 

@@ -58,19 +58,28 @@ async function recordDonation({ stripe, outreachStore, session, paidAt = null, n
 }
 
 /**
- * charge.refunded: the Checkout Session behind the payment says whether it was a gift. Returns
- * false for any other payment (registration orders go on as before). A gift with no row yet
- * (the payment notice hasn't been saved) throws, so Stripe sends the refund again later.
+ * charge.refunded. The Checkout Session behind the payment says whether it may be a gift: through a
+ * current Donate link, or carrying a Donate reference (an older link since replaced). A recorded gift
+ * gets the refund whatever its link; a gift through a current link with no row yet (refund first, or
+ * a gift from before recording was switched on) is first recorded from that session. Anything else
+ * returns false, and registration orders go on as before. Off (no links set) = always false.
  */
 async function refundDonation({ stripe, outreachStore, charge, links = [] }) {
   const paymentIntent = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
   if (!paymentIntent || !links.length) return false;
   const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntent, limit: 1 });
   const session = sessions?.data?.[0];
-  if (!session || !isDonation(session, links)) return false;
+  const current = Boolean(session) && isDonation(session, links);
+  if (!session || (!current && !REF_RE.test(session.client_reference_id || ''))) return false;
   if (!outreachStore?.refundDonation) throw new Error('Donations store not available');
-  const done = await outreachStore.refundDonation(paymentOf(charge), (Number(charge.amount_refunded) || 0) / 100);
-  if (!done) throw new Error(`refund for a gift not recorded yet: ${paymentIntent}`);
+  const refunded = (Number(charge.amount_refunded) || 0) / 100;
+  const payment = paymentOf(charge);
+  if (await outreachStore.refundDonation(payment, refunded)) return true;
+  if (!current) return false;
+  await recordDonation({
+    stripe, outreachStore, session, paidAt: charge.created ? new Date(charge.created * 1000) : null,
+  });
+  if (!(await outreachStore.refundDonation(payment, refunded))) throw new Error(`gift ${paymentIntent} not saved`);
   return true;
 }
 
