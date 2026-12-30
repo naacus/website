@@ -34,6 +34,9 @@ function loadConfig(env = process.env) {
     stripe: {
       secretKey: env.STRIPE_SECRET_KEY || '',
       webhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
+      // The Donate page's Stripe payment links (plink_…, comma-separated): only payments made through
+      // them are recorded as gifts. Empty = gifts are not recorded (Stripe notices still answered 200).
+      donationLinks: (env.STRIPE_DONATION_LINKS || '').split(/[\s,]+/).filter((id) => /^plink_/.test(id)),
     },
     graph,
     mail: {

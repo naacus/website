@@ -9,7 +9,13 @@ const { regionFor, cleanState, regionsFrom } = require('./core');
 
 const REF_RE = /^donation(?:-([A-Z]{2}|OUT))?$/;
 
-const isDonation = (object) => typeof object?.client_reference_id === 'string' && REF_RE.test(object.client_reference_id);
+/**
+ * A gift = a payment through one of the Donate page's payment links (checked on Stripe's side:
+ * the payer can't change it). The reference the payer could edit only gives the optional state;
+ * a missing or altered one records the gift without a state.
+ */
+const isDonation = (object, links = []) => typeof object?.payment_link === 'string' && links.includes(object.payment_link);
+const refOf = (object) => (typeof object?.client_reference_id === 'string' && REF_RE.test(object.client_reference_id) ? object.client_reference_id : 'donation');
 const paymentOf = (object) => (typeof object.payment_intent === 'string' ? object.payment_intent : object.payment_intent?.id) || object.id;
 
 /**
@@ -33,7 +39,7 @@ async function recordDonation({ stripe, outreachStore, session, paidAt = null, n
   // Every failure below throws: the webhook answers 500 and Stripe sends the notice again,
   // since a saved row is never rewritten.
   if (!outreachStore?.addDonation) throw new Error('Donations store not available');
-  const { state, region } = await placeOf(session.client_reference_id, outreachStore);
+  const { state, region } = await placeOf(refOf(session), outreachStore);
   const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 });
   const initiative = String(items?.data?.[0]?.description || '').slice(0, 120);
   const saved = await outreachStore.addDonation({
@@ -56,12 +62,12 @@ async function recordDonation({ stripe, outreachStore, session, paidAt = null, n
  * false for any other payment (registration orders go on as before). A gift with no row yet
  * (the payment notice hasn't been saved) throws, so Stripe sends the refund again later.
  */
-async function refundDonation({ stripe, outreachStore, charge }) {
+async function refundDonation({ stripe, outreachStore, charge, links = [] }) {
   const paymentIntent = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
-  if (!paymentIntent) return false;
+  if (!paymentIntent || !links.length) return false;
   const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntent, limit: 1 });
   const session = sessions?.data?.[0];
-  if (!session || !isDonation(session)) return false;
+  if (!session || !isDonation(session, links)) return false;
   if (!outreachStore?.refundDonation) throw new Error('Donations store not available');
   const done = await outreachStore.refundDonation(paymentOf(charge), (Number(charge.amount_refunded) || 0) / 100);
   if (!done) throw new Error(`refund for a gift not recorded yet: ${paymentIntent}`);

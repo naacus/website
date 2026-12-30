@@ -88,6 +88,7 @@ stored here (encrypted); the Graph client secret is also kept in Key Vault `naac
 | `REGISTRATION_ENABLED` | `true` | Server switch. The site's buttons also need `ShowRegisterButton` = Yes in Registration settings (docs/website-content.md). |
 | `STRIPE_SECRET_KEY` | `sk_test_…` | Secret |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` | Secret |
+| `STRIPE_DONATION_LINKS` | `plink_…,plink_…` | Not secret. The Donate page's 4 Stripe payment links: only payments through them are recorded in the Donations list. Leave unset until the Donations list exists (gifts are then ignored, and Stripe still gets 200). |
 | `GRAPH_TENANT_ID` | | Entra tenant ID (set) |
 | `GRAPH_CLIENT_ID` | | App registration's client ID (set) |
 | `GRAPH_CLIENT_SECRET` | | Secret (set) |
