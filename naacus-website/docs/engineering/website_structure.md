@@ -135,7 +135,6 @@ src/
 | `Resources.js` | Resources listing |
 | `WhatWeDo.js` | What-we-do section |
 | `WhoWeServe.js` | Who-we-serve section |
-| `ParishFinder.js` | Parish/church finder tool |
 
 #### Interactive / Dialog Components
 
@@ -276,7 +275,6 @@ Business logic and API integration layer:
 |---|---|
 | `navigationService.js` | Programmatic navigation helpers |
 | `searchService.js` | Site-wide search |
-| `parishService.js` | Parish finder data |
 | `countryService.js` | Country list / lookup |
 | `dataService.js` | Generic data fetch helpers |
 | `index.js` | Central re-export barrel file |
@@ -286,7 +284,6 @@ Business logic and API integration layer:
 | Hook | Purpose |
 |---|---|
 | `useAnalytics.js` | Analytics tracking (page views, events) |
-| `useParishFinder.js` | Parish finder state & logic |
 
 ### 4.7 Utilities (`src/utils/`)
 
