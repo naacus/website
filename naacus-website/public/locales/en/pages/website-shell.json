@@ -242,6 +242,10 @@
       "donationThanks": {
         "title": "Thank you | NAACUS",
         "description": "Your generosity supports the mission of NAACUS."
+      },
+      "today2027": {
+        "title": "Today’s programme | NAACUS 2027 National Conference",
+        "description": "What is on now and next at the NAACUS 2027 National Conference, July 29 to August 1, 2027, at Neumann University."
       }
     }
   },

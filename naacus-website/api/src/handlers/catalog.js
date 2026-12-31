@@ -163,6 +163,49 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
   };
 }
 
+/**
+ * GET /api/conference/programme: the published sessions, whatever the registration state, for the
+ * "Today" programme during the conference (registration is closed by then). No seat counts.
+ */
+// The lists loadEventData reads.
+const PROGRAMME_LISTS = ['settingsListId', 'ticketPricesListId', 'sessionsListId', 'itemsListId'];
+
+async function getProgramme({ config, store, now = new Date(), log = () => {} }) {
+  // Only what reading the lists needs: the programme stays up when registration is switched off.
+  const g = config.graph || {};
+  const needed = [g.tenantId, g.clientId, g.clientSecret, g.siteId, ...PROGRAMME_LISTS.map((key) => g[key])];
+  if (needed.some((value) => !value)) {
+    log('conference programme: SharePoint settings missing');
+    return { status: 503, body: { state: 'unavailable' } };
+  }
+  let event;
+  try {
+    event = await loadEventData(store, { now: now.getTime() });
+  } catch (error) {
+    log(`SharePoint lists could not be read: ${error.message}`);
+    return { status: 503, body: { state: 'unavailable' } };
+  }
+  return {
+    status: 200,
+    body: {
+      sessions: event.sessions.map((s) => ({
+        id: s.id,
+        title: s.title,
+        description: s.description,
+        day: s.day,
+        start: s.start,
+        end: s.end,
+        startsAt: s.startsAt || null,
+        endsAt: s.endsAt || null,
+        speaker: s.speaker,
+        room: s.room,
+        openTo: s.openTo,
+        signUp: s.signUp,
+      })),
+    },
+  };
+}
+
 module.exports = {
-  getCatalog, registrationState,
+  getCatalog, getProgramme, registrationState,
 };

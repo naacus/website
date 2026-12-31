@@ -242,6 +242,10 @@
       "donationThanks": {
         "title": "Merci | NAACUS",
         "description": "Votre générosité soutient la mission de la NAACUS."
+      },
+      "today2027": {
+        "title": "Programme du jour | Conférence nationale NAACUS 2027",
+        "description": "Ce qui se passe maintenant et ensuite à la Conférence nationale NAACUS 2027, du 29 juillet au 1er août 2027, à l’Université Neumann."
       }
     }
   },

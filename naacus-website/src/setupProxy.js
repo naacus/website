@@ -10,7 +10,7 @@ const path = require('path');
 const { loadConfig, LIST_SETTINGS } = require('../api/src/config');
 const { createMemoryStore } = require('../api/src/store/memory');
 const { clearEventDataCache } = require('../api/src/eventData');
-const { getCatalog } = require('../api/src/handlers/catalog');
+const { getCatalog, getProgramme } = require('../api/src/handlers/catalog');
 const { getItemPhoto } = require('../api/src/handlers/itemPhoto');
 const website = require('../api/src/handlers/website');
 const { listByKey } = require('../api/src/store/schema');
@@ -255,6 +255,7 @@ module.exports = function setupRegistrationMock(app) {
     return res.set({ 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600' }).send(result.body);
   });
   app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
+  app.get('/api/conference/programme', async (req, res) => send(res, await getProgramme({ config, store, log })));
   app.get('/api/website/status', async (req, res) => send(res, await website.getWebsiteStatus({ config, store, stripe, log })));
   app.get('/api/website/content', async (req, res) => send(res, await website.getWebsiteContent({ store, log })));
 
