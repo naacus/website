@@ -576,7 +576,7 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
                     <button type="button" className={mergeClasses(styles.day, d === day && styles.dayOn)} aria-pressed={d === day} onClick={() => setDay(d)}>
                       <span className={styles.dayName}>
                         <span className={styles.dayLong}>{formatDayShort(d, language)}</span>
-                        <span className={styles.dayTiny} aria-hidden="true">{formatDayTiny(d, language)}</span>
+                        <span className={styles.dayTiny}>{formatDayTiny(d, language)}</span>
                       </span>
                       <span className={mergeClasses(styles.dayMeta, d === day && styles.dayMetaOn)}>{dayStatus(d)}</span>
                     </button>
