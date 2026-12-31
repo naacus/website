@@ -155,7 +155,7 @@ const useStyles = makeStyles({
     ':hover': { color: '#ffffff', textDecorationLine: 'underline' },
     ...focus,
   },
-  // The nonprofit's legal name and 501(c)(3) status, which Google Ad Grants reviewers look for.
+  // The nonprofit's legal name, 501(c)(3) status and EIN, which Google Ad Grants reviewers look for.
   org: {
     maxWidth: '820px',
     ...shorthands.margin('0'),

@@ -250,7 +250,7 @@ export const getDonationReceipt = async (donationId) => {
         donorEmail: donation.donor.email,
         donorName: donation.isAnonymous ? 'Anonymous Donor' : donation.donor.name,
         organizationName: 'National Association of African Catholics in the United States',
-        taxId: '12-3456789', // Placeholder
+        taxId: '83-1101915',
         message: `Thank you for your generous donation of $${donation.amount} to NAACUS. Your support helps us continue our mission.`
       };
 
