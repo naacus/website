@@ -284,33 +284,23 @@ vercel
 Add to `.env.local` (local) or your hosting platform's configuration:
 
 ```bash
-# Azure AD Configuration
-REACT_APP_AZURE_CLIENT_ID=<your-azure-ad-client-id>
-REACT_APP_AZURE_TENANT_ID=<your-azure-ad-tenant-id>
-REACT_APP_REDIRECT_URI=<your-deployment-url>
-
-# Microsoft Copilot Studio (AI Chatbot)
+# Microsoft Copilot Studio (AI chat assistant)
 REACT_APP_COPILOT_DIRECT_LINE_SECRET=<your-direct-line-secret>
 REACT_APP_COPILOT_BOT_ID=<your-bot-id>
-
-# M365 Integration
 REACT_APP_ENABLE_M365_AUTH=false
 REACT_APP_M365_CLIENT_ID=<your-client-id>
 REACT_APP_M365_TENANT_ID=<your-tenant-id>
 
-# SharePoint (Optional)
+# Optional M365 analytics service (src/services/m365AnalyticsService.js)
+REACT_APP_AZURE_CLIENT_ID=<your-azure-ad-client-id>
+REACT_APP_AZURE_TENANT_ID=<your-azure-ad-tenant-id>
 REACT_APP_SHAREPOINT_SITE_URL=<sharepoint-site-url>
-REACT_APP_MEMBERSHIP_LIST_ID=<membership-list-id>
-REACT_APP_VOLUNTEER_LIST_ID=<volunteer-list-id>
 
-# Payments & Analytics
+# Payments (publishable key only)
 REACT_APP_STRIPE_PUBLIC_KEY=pk_test_...
-REACT_APP_GA_MEASUREMENT_ID=G-0PWQTGEVJ6
-
-# Optional
-REACT_APP_GRAPH_API_ENDPOINT=https://graph.microsoft.com/v1.0
-REACT_APP_APPINSIGHTS_CONNECTION_STRING=<app-insights-connection>
 ```
+
+Everything above ends up in the browser bundle, so it must never hold a secret. Server-side credentials (the Graph app secret, Stripe secret and webhook keys) live in the Azure Static Web Apps app settings and Key Vault, and only the API reads them. There is no redirect URI to set: Microsoft sign-in is Azure Static Web Apps' built-in auth (see below).
 
 See `.env.example` for the complete list.
 

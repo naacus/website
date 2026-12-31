@@ -165,8 +165,7 @@ jobs:
           REACT_APP_GOOGLE_MAPS_API_KEY_DEV=${{ secrets.REACT_APP_GOOGLE_MAPS_API_KEY_DEV }}
           
           # Azure AD & Microsoft 365 Integration
-          # Note: REACT_APP_REDIRECT_URI is not set here to allow window.location.origin to be used
-          # This ensures correct redirect URIs for both production (https://www.naacus.org) and dev (http://localhost:3000)
+          # Read only by the optional M365 analytics service (no sign-in redirect: sign-in is Static Web Apps auth)
           REACT_APP_AZURE_CLIENT_ID=${{ secrets.REACT_APP_AZURE_CLIENT_ID }}
           REACT_APP_AZURE_TENANT_ID=${{ secrets.REACT_APP_AZURE_TENANT_ID }}
           
