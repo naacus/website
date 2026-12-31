@@ -62,7 +62,7 @@ npm run optimize:images:check   # exits 1 if any image is missing a .webp siblin
 
 ## Prerequisites
 
-- Node.js 16+ (v18 LTS recommended)
+- Node.js 22 LTS (the version CI uses; React Router 7 needs 20+, jest-dom 7 needs 22+)
 - Azure account (for Microsoft 365 integration)
 - Hosting platform account (Azure, Netlify, or Vercel)
 - Domain name (optional but recommended)
@@ -174,8 +174,8 @@ Decap authentication note (Azure hosting):
 ### GitHub Actions Runtime Note
 
 To avoid GitHub Actions Node 20 action-runtime deprecation warnings, workflows
-use `actions/setup-node@v5` (while project runtime can remain Node 20 for app
-build/test compatibility).
+use `actions/setup-node@v5`, and every workflow builds and tests with Node 22
+(`engines` in package.json says the same).
 
 ### Build Artifact Deploy Note
 
@@ -404,7 +404,7 @@ Static files built to `naacus-website/build/`
 ## Troubleshooting
 
 ### Build Fails
-- Check Node.js version (v16+ required, v18 LTS recommended)
+- Check Node.js version (Node 22 LTS, as in CI)
 - Clear cache: `rm -rf node_modules package-lock.json && npm install`
 - Verify all environment variables are set
 
