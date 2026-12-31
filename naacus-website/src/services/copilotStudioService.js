@@ -15,6 +15,7 @@ class CopilotStudioService {
   constructor() {
     this.conversationId = null;
     this.token = null;
+    this.tokenExpiresAt = 0;
     this.watermark = null;
     this.streamUrl = null;
     this.pollingInterval = null;
@@ -38,7 +39,7 @@ class CopilotStudioService {
       if (!tokenResponse.ok) {
         throw new Error(`Failed to get a Direct Line token: ${tokenResponse.statusText}`);
       }
-      const { token } = await tokenResponse.json();
+      const { token, expires_in: expiresIn } = await tokenResponse.json();
       if (!token) {
         throw new Error('Direct Line token endpoint returned no token');
       }
@@ -58,6 +59,7 @@ class CopilotStudioService {
       const data = await response.json();
       this.conversationId = data.conversationId;
       this.token = data.token || token;
+      this.setTokenExpiry(data.expires_in || expiresIn);
       this.streamUrl = data.streamUrl;
 
       console.log('Copilot Studio conversation started:', this.conversationId);
@@ -72,6 +74,35 @@ class CopilotStudioService {
   }
 
   /**
+   * Remember when the Direct Line token expires (expires_in is in seconds;
+   * Direct Line tokens last 30 minutes when it is missing).
+   */
+  setTokenExpiry(expiresIn) {
+    const seconds = Number(expiresIn) > 0 ? Number(expiresIn) : 1800;
+    this.tokenExpiresAt = Date.now() + seconds * 1000;
+  }
+
+  /**
+   * Refresh the token when it has less than 2 minutes left, so a chat that
+   * stays open keeps working. Direct Line refreshes a token with itself.
+   */
+  async ensureFreshToken() {
+    if (!this.token || Date.now() < this.tokenExpiresAt - 120000) {
+      return;
+    }
+    const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/tokens/refresh`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${this.token}` },
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to refresh the Direct Line token: ${response.statusText}`);
+    }
+    const data = await response.json();
+    this.token = data.token;
+    this.setTokenExpiry(data.expires_in);
+  }
+
+  /**
    * Send a message to Copilot Studio
    * @param {string} text - The message text
    * @param {object} metadata - Additional metadata (user info, context, etc.)
@@ -83,6 +114,7 @@ class CopilotStudioService {
     }
 
     try {
+      await this.ensureFreshToken();
       const activity = {
         type: 'message',
         from: {
@@ -132,6 +164,7 @@ class CopilotStudioService {
     }
 
     try {
+      await this.ensureFreshToken();
       const url = new URL(
         `${copilotStudioConfig.directLineEndpoint}/conversations/${this.conversationId}/activities`
       );
