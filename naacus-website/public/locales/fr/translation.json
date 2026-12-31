@@ -591,7 +591,7 @@
     },
     "sessions": {
       "title": "Choisir les sessions",
-      "lede": "À certaines heures, plusieurs sessions ont lieu en même temps. Choisissez-en une pour chaque personne, afin que le comité sache combien de personnes attendre dans chaque salle. Les messes, la prière et les conférences pour tous ne demandent pas d’inscription.",
+      "lede": "Choisissez une session par personne quand plusieurs ont lieu en même temps. Les rencontres pour tous ne demandent pas d’inscription.",
       "people": "Choix pour",
       "daysLabel": "Jours de la conférence",
       "progress": "{{answered}} sur {{total}} choisies",
@@ -629,7 +629,14 @@
       "more_one": "{{count}} autre",
       "more_other": "{{count}} autres",
       "continue": "Continuer vers les coordonnées",
-      "back": "Retour aux participants"
+      "back": "Retour aux participants",
+      "quietProgramme": "{{name}} va au programme des enfants.",
+      "quietNothing": "{{name}} ({{type}}) n’a rien à choisir.",
+      "pick_one": "Choisissez-la ou « Pas de session »",
+      "pick_other": "Choisissez-en une",
+      "position": "{{n}} sur {{total}}",
+      "prevPerson": "Personne précédente",
+      "nextPerson": "Personne suivante"
     },
     "items": {
       "title": "Précommandez les articles de la conférence",
