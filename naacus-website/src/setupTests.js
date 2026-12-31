@@ -5,6 +5,14 @@
 import '@testing-library/jest-dom';
 import 'jest-axe/extend-expect';
 
+// React Router 7 uses TextEncoder/TextDecoder, which this jsdom lacks: use Node's.
+if (typeof global.TextEncoder === 'undefined') {
+	// eslint-disable-next-line global-require
+	const { TextEncoder, TextDecoder } = require('util');
+	global.TextEncoder = TextEncoder;
+	global.TextDecoder = TextDecoder;
+}
+
 // Fluent UI 9.75+ calls crypto.getRandomValues, which this jsdom lacks: use Node's Web Crypto.
 if (typeof window !== 'undefined' && !(window.crypto && typeof window.crypto.getRandomValues === 'function')) {
 	// eslint-disable-next-line global-require
