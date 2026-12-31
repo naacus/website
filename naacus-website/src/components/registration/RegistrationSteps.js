@@ -82,7 +82,17 @@ const useStyles = makeStyles({
     ':focus-within': focusRing,
     '@media (max-width: 640px)': { flexGrow: 1, flexBasis: 0, ...shorthands.padding('0', '8px') },
   },
-  passOptionOn: { backgroundColor: 'var(--blue-950)', color: '#ffffff' },
+  passOptionOn: {
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
+    // High Contrast drops the fill, so the selected pass keeps system highlight colors and a border.
+    '@media (forced-colors: active)': {
+      forcedColorAdjust: 'none',
+      backgroundColor: 'Highlight',
+      color: 'HighlightText',
+      ...shorthands.outline('2px', 'solid', 'HighlightText'),
+    },
+  },
   passInput: { position: 'absolute', opacity: 0, width: '1px', height: '1px', ...shorthands.margin('0'), pointerEvents: 'none' },
   passHint: { fontWeight: 400, fontSize: '13px', opacity: 0.85, '@media (max-width: 640px)': { display: 'none' } },
   daysInBox: { ...shorthands.padding('12px', '20px', '4px'), borderBottom: '1px solid var(--line)', '@media (max-width: 640px)': { ...shorthands.padding('10px', '14px', '2px') } },
