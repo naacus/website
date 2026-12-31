@@ -106,6 +106,9 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     async readWebsiteLists() {
       return JSON.parse(JSON.stringify({ speakers: eventLists.speakers || null, faq: eventLists.faq || null }));
     },
+    async readWorshipAid() {
+      return eventLists.worship ? JSON.parse(JSON.stringify(eventLists.worship)) : null;
+    },
     reads: memoryReads,
     async readEventLists() {
       return JSON.parse(JSON.stringify(eventLists));

@@ -54,3 +54,26 @@ which also adds the `ShowRegisterButton` row (as No) and the starting rows. Colu
   AnswerOpenFr, SortOrder, Status (Draft, Published)
 
 Emails and naacus.org addresses in an answer become links on the page.
+
+## Worship aid (/2027/worship)
+
+The digital worship aid of each Mass comes from the **Worship aids** list on the NAACUS 2027 site,
+filled in by the liturgy team. One row per part of a Mass:
+
+- **Part (English)** and **Part (French)**: First reading / Première lecture.
+- **Mass**: the Mass, picked from the Sessions list.
+- **Section**: Introductory Rites, Liturgy of the Word, Liturgy of the Eucharist or Concluding Rites.
+  Each section is its own page; a section with no row is skipped.
+- **Kind**: Reading, Psalm, Acclamation, Hymn, Prayer or Other. **Sort order** within the section.
+- **Reference**: for a reading, Isaiah 55:1–3; for a hymn, its title. French is optional (empty =
+  same as English).
+- **Text (English)** and **Text (French)**: the psalm response, an acclamation or a prayer. Both or
+  neither. Hymn words only once the licence (OneLicense or CCLI) is confirmed; until then the page
+  says the words come later.
+- **Hymnal page**: shown as "Hymnal p. 512". **People**: who reads or sings.
+- **Status**: only Published rows show. The page updates within a minute.
+
+A Mass appears at naacus.org/2027/worship once it has one Published row. Created by
+`node api/scripts/provision-sharepoint.js --site https://naacus.sharepoint.com/sites/NAACUS2027 --worship`
+(a new list: the app needs fullcontrol on the site while it runs). Columns are in
+`api/src/worship/schema.js`; the website finds the list by its name, so no app setting is needed.

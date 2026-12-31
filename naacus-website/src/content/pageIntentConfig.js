@@ -139,6 +139,20 @@ const pageIntentConfig = {
       nextStepPath: '/2027',
     },
   },
+  '/2027/worship': {
+    en: {
+      audience: 'People at a Mass of the NAACUS 2027 National Conference, who open it from a QR code.',
+      understanding: 'This page is the worship aid of each conference Mass: readings, psalm response, hymns and who reads, in English and French.',
+      nextStepLabel: 'Back to the Conference Page',
+      nextStepPath: '/2027',
+    },
+    fr: {
+      audience: 'Participants à une messe de la Conférence nationale NAACUS 2027, qui l’ouvrent avec un code QR.',
+      understanding: 'Cette page est le livret de chaque messe de la conférence : lectures, refrain du psaume, chants et lecteurs, en anglais et en français.',
+      nextStepLabel: 'Retour à la page de la conférence',
+      nextStepPath: '/2027',
+    },
+  },
   '/convention-2027': {
     en: {
       audience: 'Visitors following an older link to the NAACUS 2027 National Conference.',

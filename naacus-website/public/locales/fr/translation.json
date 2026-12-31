@@ -1091,6 +1091,33 @@
     "switchLabel": "Read in English",
     "updated": "Quand le comité modifie le programme, la mise à jour apparaît ici en quelques minutes."
   },
+  "worship2027": {
+    "title": "Livret de messe",
+    "brand": "NAACUS 2027 · Livret de messe",
+    "intro": "Lectures, psaume et chants de chaque messe de la conférence.",
+    "celebrant": "Célébrant : {{name}}",
+    "parts": "Parties de la messe",
+    "sections": {
+      "introductory": "Rites initiaux",
+      "word": "Liturgie de la Parole",
+      "eucharist": "Liturgie eucharistique",
+      "concluding": "Rite de conclusion"
+    },
+    "tip": "L’écran indique la page du recueil pour chaque chant. Téléphones en silencieux, s’il vous plaît.",
+    "hymnal": "Recueil p. {{page}}",
+    "wordsLater": "Paroles ici une fois la licence confirmée.",
+    "readBy": "Lu par : {{names}}",
+    "ledBy": "Animé par : {{names}}",
+    "backToMass": "Retour à la messe",
+    "allMasses": "Toutes les messes",
+    "loading": "Chargement du livret…",
+    "error": "Le livret n’a pas pu être chargé.",
+    "retry": "Réessayer",
+    "offline": "Pas de connexion : livret tel qu’enregistré à {{time}}.",
+    "empty": "Le livret de chaque messe apparaîtra ici avant la conférence.",
+    "notFound": "Cette page du livret n’est pas disponible.",
+    "switchLabel": "Read in English"
+  },
   "events": {
     "upcomingEvents": "Événements à Venir",
     "pastEvents": "Événements Passés",
@@ -3156,6 +3183,10 @@
       "today2027": {
         "title": "Programme du jour | Conférence nationale NAACUS 2027",
         "description": "Ce qui se passe maintenant et ensuite à la Conférence nationale NAACUS 2027, du 29 juillet au 1er août 2027, à l’Université Neumann."
+      },
+      "worship2027": {
+        "title": "Livret de messe · NAACUS 2027",
+        "description": "Lectures, psaume et chants de chaque messe de la Conférence nationale NAACUS 2027, en anglais et en français."
       }
     }
   },
