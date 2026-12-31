@@ -8,6 +8,7 @@ import { colors } from '../../config/theme';
 import { OUTSIDE_US } from '../../services/outreach';
 import { subscribe, saveProfile } from '../../services/newsletterApi';
 import { attributionForSignup } from '../../services/attribution';
+import { markUpdatesSubscribed } from '../../services/updatesCardState';
 import { trackFormError, trackFormStart, trackGetUpdatesClick, trackSignup } from '../../services/conferenceAnalytics';
 
 /**
@@ -288,6 +289,8 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
       // A filled hidden field means a bot: it sees the usual answer, but no conversion is counted.
       const bot = Boolean(honeypot.current?.value.trim());
       if (!bot) trackSignup(placement, siteLang);
+      // Signed up anywhere: the "Get updates" corner card stops showing on this browser.
+      markUpdatesSubscribed();
       onSubscribed?.();
       // The details step starts in the language used for the sign-up.
       setProfile((p) => ({ ...p, language: siteLang }));

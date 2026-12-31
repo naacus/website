@@ -5,12 +5,14 @@ import { makeStyles, shorthands } from '@fluentui/react-components';
 import ConferenceUpdatesForm from './ConferenceUpdatesForm';
 import { useRegistrationState } from '../../hooks/useRegistrationUrl';
 import { getConventionPhase } from '../../data/convention2027';
+import { CARD_KEY } from '../../services/updatesCardState';
+
+export { CARD_KEY };
 
 // "Get updates" corner card (mockup approved on the canvas, page "Get updates · corner card").
 // A small card at the bottom left, never a dialog: it covers no content, traps no focus, and
 // comes after the page in the tab order. It uses the conference page's sign-up form.
 
-export const CARD_KEY = 'naacusUpdatesCard'; // { dismissedAt } or { subscribed: true }
 export const SEEN_KEY = 'naacusUpdatesCardSeen'; // this visit (sessionStorage)
 export const HIDE_DAYS = 30;
 export const DELAY_MS = 30000;
@@ -118,6 +120,8 @@ export default function UpdatesCard() {
     let wait = null;
     const show = () => {
       if (!localStorage.getItem('cookieConsent')) return false;
+      // Not while the chat panel is open: the visitor may be typing in it.
+      if (document.querySelector('[data-chat-open]')) return false;
       if (!cardAllowed()) return true;
       write(window.sessionStorage, SEEN_KEY, true);
       setOpen(true);
@@ -141,6 +145,12 @@ export default function UpdatesCard() {
     };
   }, [eligible, open]);
 
+  // A page without the card (or registration opening) closes it for good: it never comes back
+  // with an emptied form when the visitor returns to another page.
+  useEffect(() => {
+    if (!eligible && open) setOpen(false);
+  }, [eligible, open]);
+
   // On a phone the round buttons at the bottom right step aside while the card is open.
   const visible = open && eligible;
   useEffect(() => {
@@ -154,20 +164,22 @@ export default function UpdatesCard() {
     setOpen(false);
   }, [signedUp]);
 
-  const subscribed = useCallback(() => {
-    setSignedUp(true);
-    write(window.localStorage, CARD_KEY, { subscribed: true });
-  }, []);
+  // The form itself records the sign-up for every placement; the card only changes what it shows.
+  const subscribed = useCallback(() => setSignedUp(true), []);
 
-  // Esc closes the card when focus is in it (not while the optional details dialog is open).
-  const onKeyDown = (event) => {
-    if (event.key === 'Escape' && !cardRef.current?.querySelector('dialog[open]')) close();
-  };
+  // Esc closes the card wherever focus is, unless a dialog (the optional details step) is open.
+  useEffect(() => {
+    if (!visible) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [visible, close]);
 
   if (!visible) return null;
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <aside ref={cardRef} className={styles.card} aria-labelledby={`${uid}-title`} onKeyDown={onKeyDown}>
+    <aside ref={cardRef} className={styles.card} aria-labelledby={`${uid}-title`}>
       <button type="button" className={styles.close} onClick={close} aria-label={t('conferenceUpdates.close')}>✕</button>
       {!signedUp && (
         <>

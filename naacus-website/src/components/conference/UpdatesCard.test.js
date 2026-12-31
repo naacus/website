@@ -29,3 +29,13 @@ describe('UpdatesCard rules', () => {
     expect(cardAllowed()).toBe(false);
   });
 });
+
+describe('sign-up from any form', () => {
+  it('stops the card once any conference form records a sign-up', () => {
+    localStorage.clear(); sessionStorage.clear();
+    // eslint-disable-next-line global-require
+    const { markUpdatesSubscribed } = require('../../services/updatesCardState');
+    markUpdatesSubscribed();
+    expect(cardAllowed()).toBe(false);
+  });
+});
