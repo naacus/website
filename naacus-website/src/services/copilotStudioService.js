@@ -15,6 +15,8 @@ class CopilotStudioService {
   constructor() {
     this.conversationId = null;
     this.token = null;
+    this.tokenExpiresAt = 0;
+    this.renewal = null;
     this.watermark = null;
     this.streamUrl = null;
     this.pollingInterval = null;
@@ -33,10 +35,20 @@ class CopilotStudioService {
     }
 
     try {
+      // Short-lived token from our server; the Direct Line secret stays there.
+      const tokenResponse = await fetch(copilotStudioConfig.tokenEndpoint, { method: 'POST' });
+      if (!tokenResponse.ok) {
+        throw new Error(`Failed to get a Direct Line token: ${tokenResponse.statusText}`);
+      }
+      const { token, expires_in: expiresIn } = await tokenResponse.json();
+      if (!token) {
+        throw new Error('Direct Line token endpoint returned no token');
+      }
+
       const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/conversations`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${copilotStudioConfig.directLineSecret}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
@@ -47,7 +59,8 @@ class CopilotStudioService {
 
       const data = await response.json();
       this.conversationId = data.conversationId;
-      this.token = data.token;
+      this.token = data.token || token;
+      this.setTokenExpiry(data.expires_in || expiresIn);
       this.streamUrl = data.streamUrl;
 
       console.log('Copilot Studio conversation started:', this.conversationId);
@@ -62,17 +75,91 @@ class CopilotStudioService {
   }
 
   /**
+   * Remember when the Direct Line token expires (expires_in is in seconds;
+   * Direct Line tokens last 30 minutes when it is missing).
+   */
+  setTokenExpiry(expiresIn) {
+    const seconds = Number(expiresIn) > 0 ? Number(expiresIn) : 1800;
+    this.tokenExpiresAt = Date.now() + seconds * 1000;
+  }
+
+  /**
+   * Keep the Direct Line token usable. With under 2 minutes left, refresh it
+   * (Direct Line refreshes a token with itself); if that fails, keep the
+   * conversation and retry next time. Only an expired token, which cannot be
+   * refreshed and can no longer reach the old conversation, starts a new one.
+   */
+  async ensureFreshToken({ start = false } = {}) {
+    // Sends and polls that arrive during a refresh or restart wait for the
+    // same one, so overlapping calls never start two conversations.
+    // With start: true, a missing conversation is started the same way.
+    if (this.renewal) {
+      return this.renewal;
+    }
+    let job = null;
+    if (!this.conversationId) {
+      if (start) {
+        job = () => this.startConversation();
+      }
+    } else if (Date.now() >= this.tokenExpiresAt - 120000) {
+      job = () => this.renewToken();
+    }
+    if (!job) {
+      return undefined;
+    }
+    this.renewal = job().finally(() => {
+      this.renewal = null;
+    });
+    return this.renewal;
+  }
+
+  async renewToken() {
+    if (Date.now() < this.tokenExpiresAt) {
+      try {
+        const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/tokens/refresh`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${this.token}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          this.token = data.token;
+          this.setTokenExpiry(data.expires_in);
+          return;
+        }
+      } catch (error) {
+        console.warn('Direct Line token refresh failed; will retry', error);
+      }
+      // If the token still works, keep this conversation (and any reply on
+      // its way) and try the refresh again on the next send or poll. If it
+      // expired while the refresh was failing, fall through and start over.
+      if (Date.now() < this.tokenExpiresAt) {
+        return;
+      }
+    }
+    await this.restartConversation();
+  }
+
+  /**
+   * Start over with a new server-issued token and a new conversation.
+   */
+  async restartConversation() {
+    this.conversationId = null;
+    this.token = null;
+    this.tokenExpiresAt = 0;
+    this.watermark = null;
+    this.streamUrl = null;
+    await this.startConversation();
+  }
+
+  /**
    * Send a message to Copilot Studio
    * @param {string} text - The message text
    * @param {object} metadata - Additional metadata (user info, context, etc.)
    * @returns {Promise<object>} Send confirmation
    */
   async sendMessage(text, metadata = {}) {
-    if (!this.conversationId) {
-      await this.startConversation();
-    }
-
     try {
+      await this.ensureFreshToken({ start: true });
       const activity = {
         type: 'message',
         from: {
@@ -90,7 +177,7 @@ class CopilotStudioService {
         {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${this.token || copilotStudioConfig.directLineSecret}`,
+            'Authorization': `Bearer ${this.token}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(activity),
@@ -117,13 +204,20 @@ class CopilotStudioService {
    * @returns {Promise<Array>} Array of activities/messages
    */
   async getMessages() {
-    if (!this.conversationId) {
+    if (!this.conversationId && !this.renewal) {
       return [];
     }
 
     try {
+      await this.ensureFreshToken();
+      if (!this.conversationId) {
+        return [];
+      }
+      // A restart can happen while this request is in flight: remember which
+      // conversation it belongs to and drop its answer if that one is gone.
+      const conversationId = this.conversationId;
       const url = new URL(
-        `${copilotStudioConfig.directLineEndpoint}/conversations/${this.conversationId}/activities`
+        `${copilotStudioConfig.directLineEndpoint}/conversations/${conversationId}/activities`
       );
       
       if (this.watermark) {
@@ -133,7 +227,7 @@ class CopilotStudioService {
       const response = await fetch(url.toString(), {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${this.token || copilotStudioConfig.directLineSecret}`,
+          'Authorization': `Bearer ${this.token}`,
         },
       });
 
@@ -142,6 +236,9 @@ class CopilotStudioService {
       }
 
       const data = await response.json();
+      if (this.conversationId !== conversationId) {
+        return [];
+      }
       this.watermark = data.watermark;
 
       // Filter to only bot messages that are new
@@ -213,7 +310,7 @@ class CopilotStudioService {
           {
             method: 'POST',
             headers: {
-              'Authorization': `Bearer ${this.token || copilotStudioConfig.directLineSecret}`,
+              'Authorization': `Bearer ${this.token}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({

@@ -247,7 +247,7 @@ Each **feature** groups related functionality. Under each feature, **user storie
 | F13-01 | As an admin, I want membership registrations saved to a SharePoint list so that data is centralized in our M365 tenant. | **Scaffolded** (code complete, needs credentials) |
 | F13-02 | As an admin, I want volunteer applications saved to SharePoint so that I can manage them alongside other records. | **Scaffolded** (code complete, needs credentials) |
 | F13-03 | As an admin, I want event registrations saved to SharePoint via the API server so that I can track attendees. | **Scaffolded** (server code exists, needs credentials) |
-| F13-04 | As a visitor, I want to sign in with my Microsoft 365 account so that my identity is verified. | **Scaffolded** (MSAL configured, needs Azure app registration) |
+| F13-04 | As a visitor, I want to sign in with my Microsoft 365 account so that my identity is verified. | **Not planned for visitors.** The unused MSAL scaffold was removed (#192); staff sign-in for check-in uses Azure Static Web Apps' built-in Microsoft sign-in. |
 | F13-05 | As an admin, I want M365-based analytics (usage reports) so that I can see metrics from our Microsoft tenant. | **Scaffolded** (feature-flagged OFF; CORS issues prevent browser use) |
 
 ---

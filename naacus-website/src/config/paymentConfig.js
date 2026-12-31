@@ -59,7 +59,6 @@ export const paymentConfig = {
     provider: 'coinbase', // or 'bitpay'
     acceptedCurrencies: ['BTC', 'ETH', 'USDC'],
     confirmationRequired: 1,
-    webhookSecret: process.env.REACT_APP_CRYPTO_WEBHOOK_SECRET || '',
   },
 
   // Cash App Configuration (Square)
@@ -86,12 +85,8 @@ export const paymentConfig = {
     liveMode: false,
   },
 
-  // Webhook Configuration
-  webhooks: {
-    stripe: process.env.REACT_APP_STRIPE_WEBHOOK_SECRET || '',
-    crypto: process.env.REACT_APP_CRYPTO_WEBHOOK_SECRET || '',
-    square: process.env.REACT_APP_SQUARE_WEBHOOK_SECRET || '',
-  },
+  // Webhook signing secrets are server-only (Azure app settings / Key Vault):
+  // never REACT_APP_ variables, which ship in the page.
 
   // Error Handling
   errors: {

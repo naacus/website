@@ -79,8 +79,10 @@ async function getSiteId(accessToken, siteUrl) {
 }
 
 async function getAppAccessToken() {
-  const { REACT_APP_AZURE_CLIENT_ID, REACT_APP_AZURE_CLIENT_SECRET, REACT_APP_AZURE_TENANT_ID } = process.env;
-  if (!REACT_APP_AZURE_CLIENT_ID || !REACT_APP_AZURE_CLIENT_SECRET || !REACT_APP_AZURE_TENANT_ID) {
+  const { REACT_APP_AZURE_CLIENT_ID, REACT_APP_AZURE_TENANT_ID } = process.env;
+  // Server-only name; the old REACT_APP_ name still works for existing local files.
+  const AZURE_CLIENT_SECRET = process.env.AZURE_CLIENT_SECRET || process.env.REACT_APP_AZURE_CLIENT_SECRET;
+  if (!REACT_APP_AZURE_CLIENT_ID || !AZURE_CLIENT_SECRET || !REACT_APP_AZURE_TENANT_ID) {
     throw new Error('Missing Azure app credentials for client credentials flow');
   }
 
@@ -90,7 +92,7 @@ async function getAppAccessToken() {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: REACT_APP_AZURE_CLIENT_ID,
-      client_secret: REACT_APP_AZURE_CLIENT_SECRET,
+      client_secret: AZURE_CLIENT_SECRET,
       scope: 'https://graph.microsoft.com/.default',
       grant_type: 'client_credentials',
     }),
