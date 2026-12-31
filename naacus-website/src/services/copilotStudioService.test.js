@@ -63,6 +63,16 @@ describe('copilotStudioService tokens', () => {
     expect(calls[calls.length - 1].auth).toBe('Bearer server-2');
   });
 
+  it('overlapping calls after expiry share one new conversation', async () => {
+    await service.startConversation();
+    service.tokenExpiresAt = Date.now() - 1000;
+    await Promise.all([service.sendMessage('one'), service.sendMessage('two'), service.getMessages()]);
+    expect(calls.filter((c) => c.url === TOKEN_URL)).toHaveLength(2);
+    expect(service.conversationId).toBe('conv-2');
+    const activityCalls = calls.filter((c) => c.url.includes('/activities'));
+    expect(activityCalls.every((c) => c.url.includes('/conversations/conv-2/'))).toBe(true);
+  });
+
   it('starts a new conversation when a refresh fails', async () => {
     await service.startConversation();
     global.fetch.mockImplementationOnce(() => json({}, false));

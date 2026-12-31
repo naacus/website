@@ -16,6 +16,7 @@ class CopilotStudioService {
     this.conversationId = null;
     this.token = null;
     this.tokenExpiresAt = 0;
+    this.renewal = null;
     this.watermark = null;
     this.streamUrl = null;
     this.pollingInterval = null;
@@ -88,15 +89,32 @@ class CopilotStudioService {
    * refreshed, so after a long idle time (or a failed refresh) get a new
    * server-issued token and start a new conversation.
    */
-  async ensureFreshToken() {
-    if (!this.token) {
-      return;
+  async ensureFreshToken({ start = false } = {}) {
+    // Sends and polls that arrive during a refresh or restart wait for the
+    // same one, so overlapping calls never start two conversations.
+    // With start: true, a missing conversation is started the same way.
+    if (this.renewal) {
+      return this.renewal;
     }
-    const now = Date.now();
-    if (now < this.tokenExpiresAt - 120000) {
-      return;
+    let job = null;
+    if (!this.conversationId) {
+      if (start) {
+        job = () => this.startConversation();
+      }
+    } else if (Date.now() >= this.tokenExpiresAt - 120000) {
+      job = () => this.renewToken();
     }
-    if (now < this.tokenExpiresAt) {
+    if (!job) {
+      return undefined;
+    }
+    this.renewal = job().finally(() => {
+      this.renewal = null;
+    });
+    return this.renewal;
+  }
+
+  async renewToken() {
+    if (Date.now() < this.tokenExpiresAt) {
       try {
         const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/tokens/refresh`, {
           method: 'POST',
@@ -134,12 +152,8 @@ class CopilotStudioService {
    * @returns {Promise<object>} Send confirmation
    */
   async sendMessage(text, metadata = {}) {
-    if (!this.conversationId) {
-      await this.startConversation();
-    }
-
     try {
-      await this.ensureFreshToken();
+      await this.ensureFreshToken({ start: true });
       const activity = {
         type: 'message',
         from: {
@@ -184,12 +198,15 @@ class CopilotStudioService {
    * @returns {Promise<Array>} Array of activities/messages
    */
   async getMessages() {
-    if (!this.conversationId) {
+    if (!this.conversationId && !this.renewal) {
       return [];
     }
 
     try {
       await this.ensureFreshToken();
+      if (!this.conversationId) {
+        return [];
+      }
       const url = new URL(
         `${copilotStudioConfig.directLineEndpoint}/conversations/${this.conversationId}/activities`
       );

@@ -281,7 +281,7 @@ vercel
 
 ## Environment Variables
 
-Add to `.env.local` (local) or your hosting platform's configuration:
+These are **build-time** values: the site is built in GitHub Actions and uploaded already built, so Azure app settings never reach the page. Set them in `.env.local` for local work, and for deployments in the build step's `env` of each workflow that builds the site (`azure-static-web-apps-polite-pebble-0f00f890f.yml`, `release-to-staging.yml`, `production-release.yml`). For example, chat stays on the local FAQ until `REACT_APP_COPILOT_TOKEN_ENDPOINT` is added there.
 
 ```bash
 # Microsoft Copilot Studio (AI chat assistant)
@@ -302,7 +302,7 @@ REACT_APP_SHAREPOINT_SITE_URL=<sharepoint-site-url>
 REACT_APP_STRIPE_PUBLIC_KEY=pk_test_...
 ```
 
-Everything above ends up in the browser bundle, so it must never hold a secret. Server-side credentials (the Graph app secret, Stripe secret and webhook keys) live in the Azure Static Web Apps app settings and Key Vault, and only the API reads them. There is no redirect URI to set: Microsoft sign-in is Azure Static Web Apps' built-in auth (see below).
+Everything above ends up in the browser bundle (CRA copies every `REACT_APP_` value into it), so it must never hold a secret. Server-side credentials (the Graph app secret, Stripe secret and webhook keys) live in the Azure Static Web Apps app settings and Key Vault, and only the API reads them. There is no redirect URI to set: Microsoft sign-in is Azure Static Web Apps' built-in auth (see below).
 
 See `.env.example` for the complete list.
 
@@ -318,7 +318,7 @@ The site has no client-side Microsoft sign-in library (MSAL was removed: it was 
 
 1. Create bot at https://copilotstudio.microsoft.com
 2. Enable the Direct Line channel. Store its secret in Azure app settings / Key Vault, never in a `REACT_APP_` variable (those ship in the page)
-3. Add a server endpoint that exchanges the secret for a short-lived token (`POST https://directline.botframework.com/v3/directline/tokens/generate`) and returns `{ token }`; set `REACT_APP_COPILOT_TOKEN_ENDPOINT` to its URL
+3. Add a server endpoint that exchanges the secret for a short-lived token (`POST https://directline.botframework.com/v3/directline/tokens/generate`) and returns `{ token }`; set `REACT_APP_COPILOT_TOKEN_ENDPOINT` to its public URL in the build step of each deploy workflow (a build-time value, not an Azure app setting)
 4. (Optional) Configure Azure AD for M365 authentication
 
 The chatbot automatically falls back to local FAQ if Copilot Studio is not configured.
