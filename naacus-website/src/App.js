@@ -37,6 +37,7 @@ import DesignSystemPage from './pages/DesignSystemPage';
 import Convention2027Page from './pages/Convention2027Page';
 import Registration2027Page from './pages/Registration2027Page';
 import CheckinDeskPage from './pages/CheckinDeskPage';
+import ConferenceTodayPage from './pages/ConferenceTodayPage';
 import RegistrationConfirmationPage from './pages/RegistrationConfirmationPage';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
@@ -86,6 +87,7 @@ const routeMetaKeys = {
   '/2027/register': 'meta.routes.registration2027',
   '/2027/register/confirmation': 'meta.routes.registration2027Confirmation',
   '/2027/checkin': 'meta.routes.checkin2027',
+  '/2027/today': 'meta.routes.today2027',
   '/design-system': 'meta.default',
 };
 
@@ -156,8 +158,9 @@ function AppContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // The check-in desk is an app for volunteers (installable): its own bar, no site header or footer.
-  const isApp = location.pathname.replace(/\/+$/, '').toLowerCase() === '/2027/checkin';
+  // The check-in desk (volunteers) and the "Today" programme (attendees, from a QR code in the hall)
+  // are apps: their own bar, no site header or footer.
+  const isApp = ['/2027/checkin', '/2027/today'].includes(location.pathname.replace(/\/+$/, '').toLowerCase());
 
   return (
     <div className="App">
@@ -175,6 +178,7 @@ function AppContent() {
           <Route path="/2027/register" element={<Registration2027Page />} />
           <Route path="/2027/register/confirmation" element={<RegistrationConfirmationPage />} />
           <Route path="/2027/checkin" element={<CheckinDeskPage />} />
+          <Route path="/2027/today" element={<ConferenceTodayPage />} />
           <Route path="/convention-2027" element={<Navigate to="/2027" replace />} />
           <Route path="/events" element={<EventsPage />} />
           {/* The map is now a section of the 2027 page; old links land on it. */}

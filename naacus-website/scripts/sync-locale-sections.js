@@ -15,7 +15,7 @@ const PAGE_GROUPS = [
   },
   {
     fileName: 'convention-2027.json',
-    sections: ['convention2027Page', 'registration2027', 'checkin2027'],
+    sections: ['convention2027Page', 'registration2027', 'checkin2027', 'today2027'],
   },
   {
     fileName: 'about-leadership.json',

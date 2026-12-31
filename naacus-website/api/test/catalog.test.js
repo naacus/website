@@ -171,3 +171,24 @@ test('SharePoint: a session choice takes its Philadelphia day and time from Star
   const choices = await store.getSessionChoices('NAACUS27-AAAA');
   assert.deepEqual(choices.map((c) => [c.sessionId, c.day, c.start]), [[3, '2027-07-31', '12:30'], [4, '2027-07-31', '20:00']]);
 });
+
+test('the programme lists published sessions whatever the registration state, without seat counts', async () => {
+  const { getProgramme } = require('../src/handlers/catalog');
+  const { clearEventDataCache } = require('../src/eventData');
+  const { makeConfig, createMemoryStore } = require('./helpers');
+  clearEventDataCache();
+  // July 31: registration closed weeks ago, the programme still answers.
+  const lists = eventLists({ sessions: [
+    { id: 1, Title: 'Morning Prayer', Starts: '2027-07-31T13:00:00Z', Ends: '2027-07-31T13:45:00Z' },
+    { id: 2, Title: 'Workshop', Starts: '2027-07-31T15:45:00Z', Ends: '2027-07-31T16:30:00Z', OpenTo: ['Adults'], SignUp: true, Capacity: 40 },
+  ] });
+  const result = await getProgramme({ config: makeConfig(), store: createMemoryStore(lists), now: day('2027-07-31') });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.sessions.length, 2);
+  const first = result.body.sessions[0];
+  assert.ok(first.title && first.day && first.start);
+  assert.equal('left' in first, false);
+  assert.equal('capacity' in result.body.sessions[1], false);
+  assert.equal(result.body.sessions[1].signUp, true);
+  clearEventDataCache();
+});

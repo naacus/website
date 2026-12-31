@@ -1063,6 +1063,34 @@
     "title": "Don’t miss NAACUS 2027",
     "text": "Get an email when registration opens, with the programme and travel news."
   },
+  "today2027": {
+    "title": "Today",
+    "titleProgramme": "Conference programme",
+    "brand": "NAACUS 2027 National Conference",
+    "days": "Conference days",
+    "now": "Now",
+    "nowEnds": "Now · ends {{time}}",
+    "everyone": "Everyone",
+    "openTo": {
+      "adults": "Adults",
+      "youth": "Youth",
+      "children": "Children"
+    },
+    "signUp": "Places are limited: choose it in your registration.",
+    "speaker": "Speaker",
+    "room": "Where",
+    "for": "For",
+    "loading": "Loading the programme…",
+    "error": "We can’t load the programme right now.",
+    "retry": "Try again",
+    "offline": "No connection: this is the programme saved at {{time}}.",
+    "empty": "Nothing is planned on this day yet.",
+    "more": "More about the conference",
+    "fullPage": "Conference page",
+    "map": "Map and directions",
+    "switchLabel": "Lire en français",
+    "updated": "When the committee changes the programme, it shows here within a few minutes."
+  },
   "events": {
     "lastName": "Last Name",
     "expectedAttendees": "Expected Attendees",
@@ -3124,6 +3152,10 @@
       "donationThanks": {
         "title": "Thank you | NAACUS",
         "description": "Your generosity supports the mission of NAACUS."
+      },
+      "today2027": {
+        "title": "Today’s programme | NAACUS 2027 National Conference",
+        "description": "What is on now and next at the NAACUS 2027 National Conference, July 29 to August 1, 2027, at Neumann University."
       }
     }
   },

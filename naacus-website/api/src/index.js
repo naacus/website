@@ -8,7 +8,7 @@ const { loadConfig, isTestMode } = require('./config');
 const { createGraphClient } = require('./graph');
 const { createSharePointStore } = require('./store/sharepoint');
 const { createMailer } = require('./email');
-const { getCatalog } = require('./handlers/catalog');
+const { getCatalog, getProgramme } = require('./handlers/catalog');
 const { getItemPhoto } = require('./handlers/itemPhoto');
 const website = require('./handlers/website');
 const { createOrder } = require('./handlers/createOrder');
@@ -81,6 +81,16 @@ app.http('registrationCatalog', {
   handler: async (request, context) => {
     const d = getDeps();
     return reply(await getCatalog({ ...d, log: (m) => context.log(m) }));
+  },
+});
+
+app.http('conferenceProgramme', {
+  route: 'conference/programme',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    const d = getDeps();
+    return reply(await getProgramme({ ...d, log: (m) => context.log(m) }));
   },
 });
 

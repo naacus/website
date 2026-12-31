@@ -947,5 +947,33 @@
     "dates": "29 juil. – 1er août · Philadelphie",
     "title": "Ne manquez pas NAACUS 2027",
     "text": "Recevez un e-mail à l’ouverture des inscriptions, avec le programme et les informations de voyage."
+  },
+  "today2027": {
+    "title": "Aujourd’hui",
+    "titleProgramme": "Programme de la conférence",
+    "brand": "Conférence nationale NAACUS 2027",
+    "days": "Jours de la conférence",
+    "now": "Maintenant",
+    "nowEnds": "Maintenant · fin à {{time}}",
+    "everyone": "Pour tous",
+    "openTo": {
+      "adults": "Adultes",
+      "youth": "Jeunes",
+      "children": "Enfants"
+    },
+    "signUp": "Places limitées : choisissez-la dans votre inscription.",
+    "speaker": "Intervenant",
+    "room": "Lieu",
+    "for": "Pour",
+    "loading": "Chargement du programme…",
+    "error": "Impossible de charger le programme pour le moment.",
+    "retry": "Réessayer",
+    "offline": "Pas de connexion : voici le programme enregistré à {{time}}.",
+    "empty": "Rien n’est encore prévu ce jour-là.",
+    "more": "En savoir plus sur la conférence",
+    "fullPage": "Page de la conférence",
+    "map": "Carte et itinéraire",
+    "switchLabel": "Read in English",
+    "updated": "Quand le comité modifie le programme, la mise à jour apparaît ici en quelques minutes."
   }
 }
