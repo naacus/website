@@ -7,8 +7,11 @@
  * Setup Instructions:
  * 1. Create a Copilot Studio bot at https://copilotstudio.microsoft.com
  * 2. Enable the "Direct Line" channel in your bot settings
- * 3. Generate a Direct Line secret key
- * 4. Add the secret key to your .env file as REACT_APP_COPILOT_DIRECT_LINE_SECRET
+ * 3. Keep the Direct Line secret on the server (Azure app settings / Key Vault).
+ *    A server endpoint exchanges it for a short-lived conversation token
+ *    (POST https://directline.botframework.com/v3/directline/tokens/generate)
+ *    and returns { token }. Set REACT_APP_COPILOT_TOKEN_ENDPOINT to that URL.
+ *    Never put the secret in a REACT_APP_ variable: those ship in the page.
  * 
  * For M365 integration:
  * - Configure Azure AD authentication
@@ -23,10 +26,8 @@ export const copilotStudioConfig = {
   // Bot ID (from Copilot Studio)
   botId: process.env.REACT_APP_COPILOT_BOT_ID || '',
   
-  // Direct Line Secret (store in .env file, never commit)
-  directLineSecret: process.env.REACT_APP_COPILOT_DIRECT_LINE_SECRET || '',
-  
-  // Token endpoint for refreshing (optional)
+  // Server endpoint that returns a short-lived Direct Line token: { token }.
+  // The Direct Line secret never reaches the browser.
   tokenEndpoint: process.env.REACT_APP_COPILOT_TOKEN_ENDPOINT || '',
   
   // Azure AD / M365 Configuration
@@ -71,8 +72,8 @@ export const copilotStudioConfig = {
 export function validateConfig() {
   const errors = [];
   
-  if (!copilotStudioConfig.directLineSecret) {
-    errors.push('Direct Line secret is not configured. Set REACT_APP_COPILOT_DIRECT_LINE_SECRET in .env');
+  if (!copilotStudioConfig.tokenEndpoint) {
+    errors.push('Direct Line token endpoint is not configured. Set REACT_APP_COPILOT_TOKEN_ENDPOINT to a server endpoint that returns { token }.');
   }
   
   if (copilotStudioConfig.azureAd.enabled) {

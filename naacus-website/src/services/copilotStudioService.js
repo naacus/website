@@ -33,10 +33,20 @@ class CopilotStudioService {
     }
 
     try {
+      // Short-lived token from our server; the Direct Line secret stays there.
+      const tokenResponse = await fetch(copilotStudioConfig.tokenEndpoint, { method: 'POST' });
+      if (!tokenResponse.ok) {
+        throw new Error(`Failed to get a Direct Line token: ${tokenResponse.statusText}`);
+      }
+      const { token } = await tokenResponse.json();
+      if (!token) {
+        throw new Error('Direct Line token endpoint returned no token');
+      }
+
       const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/conversations`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${copilotStudioConfig.directLineSecret}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
@@ -47,7 +57,7 @@ class CopilotStudioService {
 
       const data = await response.json();
       this.conversationId = data.conversationId;
-      this.token = data.token;
+      this.token = data.token || token;
       this.streamUrl = data.streamUrl;
 
       console.log('Copilot Studio conversation started:', this.conversationId);
@@ -90,7 +100,7 @@ class CopilotStudioService {
         {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${this.token || copilotStudioConfig.directLineSecret}`,
+            'Authorization': `Bearer ${this.token}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(activity),
@@ -133,7 +143,7 @@ class CopilotStudioService {
       const response = await fetch(url.toString(), {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${this.token || copilotStudioConfig.directLineSecret}`,
+          'Authorization': `Bearer ${this.token}`,
         },
       });
 
@@ -213,7 +223,7 @@ class CopilotStudioService {
           {
             method: 'POST',
             headers: {
-              'Authorization': `Bearer ${this.token || copilotStudioConfig.directLineSecret}`,
+              'Authorization': `Bearer ${this.token}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({

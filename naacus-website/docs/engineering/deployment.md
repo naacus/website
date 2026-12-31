@@ -285,7 +285,9 @@ Add to `.env.local` (local) or your hosting platform's configuration:
 
 ```bash
 # Microsoft Copilot Studio (AI chat assistant)
-REACT_APP_COPILOT_DIRECT_LINE_SECRET=<your-direct-line-secret>
+# A server endpoint that returns a short-lived Direct Line token: { token }.
+# The Direct Line secret itself stays in Azure app settings / Key Vault.
+REACT_APP_COPILOT_TOKEN_ENDPOINT=<your-token-endpoint-url>
 REACT_APP_COPILOT_BOT_ID=<your-bot-id>
 REACT_APP_ENABLE_M365_AUTH=false
 REACT_APP_M365_CLIENT_ID=<your-client-id>
@@ -315,8 +317,8 @@ The site has no client-side Microsoft sign-in library (MSAL was removed: it was 
 ## Microsoft Copilot Studio (AI Chatbot)
 
 1. Create bot at https://copilotstudio.microsoft.com
-2. Enable Direct Line channel and get secret key
-3. Set `REACT_APP_COPILOT_DIRECT_LINE_SECRET` environment variable
+2. Enable the Direct Line channel. Store its secret in Azure app settings / Key Vault, never in a `REACT_APP_` variable (those ship in the page)
+3. Add a server endpoint that exchanges the secret for a short-lived token (`POST https://directline.botframework.com/v3/directline/tokens/generate`) and returns `{ token }`; set `REACT_APP_COPILOT_TOKEN_ENDPOINT` to its URL
 4. (Optional) Configure Azure AD for M365 authentication
 
 The chatbot automatically falls back to local FAQ if Copilot Studio is not configured.
@@ -374,7 +376,7 @@ Static files built to `naacus-website/build/`
 
 ### Chatbot Not Responding
 - Check console for "✅ Copilot Studio connected" or "⚠️ Using local FAQ fallback"
-- Verify `REACT_APP_COPILOT_DIRECT_LINE_SECRET` is set
+- Verify `REACT_APP_COPILOT_TOKEN_ENDPOINT` is set and returns `{ token }`
 - Ensure bot is published (not in draft mode)
 
 ---
