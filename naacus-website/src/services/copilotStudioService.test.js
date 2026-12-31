@@ -90,11 +90,15 @@ describe('copilotStudioService tokens', () => {
     expect(service.conversationId).toBe('conv-2');
   });
 
-  it('starts a new conversation when a refresh fails', async () => {
+  it('keeps the conversation when a refresh fails while the token still works', async () => {
     await service.startConversation();
     global.fetch.mockImplementationOnce(() => json({}, false));
     service.tokenExpiresAt = Date.now() + 60000;
     await service.getMessages();
-    expect(service.conversationId).toBe('conv-2');
+    expect(service.conversationId).toBe('conv-1');
+    expect(service.token).toBe('server-1');
+    await service.getMessages();
+    expect(service.token).toBe('refreshed');
+    expect(service.conversationId).toBe('conv-1');
   });
 });

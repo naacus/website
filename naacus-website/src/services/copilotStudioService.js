@@ -85,9 +85,9 @@ class CopilotStudioService {
 
   /**
    * Keep the Direct Line token usable. With under 2 minutes left, refresh it
-   * (Direct Line refreshes a token with itself). An expired token cannot be
-   * refreshed, so after a long idle time (or a failed refresh) get a new
-   * server-issued token and start a new conversation.
+   * (Direct Line refreshes a token with itself); if that fails, keep the
+   * conversation and retry next time. Only an expired token, which cannot be
+   * refreshed and can no longer reach the old conversation, starts a new one.
    */
   async ensureFreshToken({ start = false } = {}) {
     // Sends and polls that arrive during a refresh or restart wait for the
@@ -127,8 +127,11 @@ class CopilotStudioService {
           return;
         }
       } catch (error) {
-        console.warn('Direct Line token refresh failed; starting a new conversation', error);
+        console.warn('Direct Line token refresh failed; will retry', error);
       }
+      // The token still works: keep this conversation (and any reply on its
+      // way) and try the refresh again on the next send or poll.
+      return;
     }
     await this.restartConversation();
   }
