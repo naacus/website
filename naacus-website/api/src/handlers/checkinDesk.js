@@ -177,13 +177,25 @@ const PRINT_ID_RE = /^[A-Za-z0-9-]{8,40}$/;
 // BadgePrintId holds "current~lastCancelled~history": the print now on record, the last one put
 // back, and the badges before it, newest first ("id|time|volunteer" joined by "^"): putting prints
 // back one after another restores each earlier badge in turn. "=" ends the value when nothing was
-// printed since the last put back. Kept within SharePoint's 255 characters (oldest dropped first).
+// printed since the last put back. Kept within SharePoint's 255 characters (oldest dropped first,
+// after a dozen or so reprints).
 // An entry without a time is a badge made before a details correction: its ID still recognises a
 // retry, but it is never restored as a valid badge.
+// Stored compactly so a long run of reprints fits: print IDs by their first 12 characters (random
+// enough to tell a person's prints apart) and times as seconds in base 36.
+const shortId = (id) => String(id || '').slice(0, 12);
+const sameId = (a, b) => Boolean(a && b) && shortId(a) === shortId(b);
+const packTime = (iso) => (iso ? Math.floor(Date.parse(iso) / 1000).toString(36) : '');
+const unpackTime = (text) => {
+  if (ISO_RE.test(text)) return text;
+  if (!/^[0-9a-z]{5,8}$/.test(text)) return '';
+  return new Date(parseInt(text, 36) * 1000).toISOString();
+};
 const parseEntry = (text) => {
   const [id = '', at = '', by = ''] = String(text || '').split('|');
   if (!PRINT_ID_RE.test(id)) return null;
-  return ISO_RE.test(at) ? { id, at, by } : { id, at: '', by: '' };
+  const time = unpackTime(at);
+  return time ? { id, at: time, by } : { id, at: '', by: '' };
 };
 const printIds = (value) => {
   const [current = '', cancelled = '', rest = '', mark = ''] = String(value || '').split('~');
@@ -191,8 +203,9 @@ const printIds = (value) => {
   return { current, cancelled, history, before: history[0] || null, justCancelled: rest === '=' || mark === '=' };
 };
 const packIds = (current, cancelled, history, justCancelled = false) => {
-  const list = history.map((h) => `${h.id}|${h.at}|${h.by || ''}`);
-  const make = () => `${current}~${cancelled}~${list.join('^')}${justCancelled ? '~=' : ''}`;
+  const list = history.map((h) => `${shortId(h.id)}|${packTime(h.at)}|${h.at ? h.by || '' : ''}`);
+  const make = () => `${shortId(current)}~${shortId(cancelled)}~${list.join('^')}${justCancelled ? '~=' : ''}`;
+  // Still over 255 characters (a very long run of reprints): the oldest go first.
   while (list.length && make().length > 255) list.pop();
   return make().replace(/~~$/, '').replace(/~$/, '');
 };
@@ -219,8 +232,9 @@ async function landed(error, reread, patch) {
 async function updateAttendee(args) {
   const { body } = args;
   const badge = body?.badgePrinted === true || body?.badgeCancelled === true;
-  // Prints and cancels travel alone, so each is version-checked; mixed with a switch they are refused.
-  if (badge && (typeof body?.checkedIn === 'boolean' || typeof body?.itemsGiven === 'boolean')) {
+  // Prints and cancels travel alone, so each is version-checked; mixed with a switch, or with each
+  // other, they are refused.
+  if ((body?.badgePrinted === true && body?.badgeCancelled === true) || (badge && (typeof body?.checkedIn === 'boolean' || typeof body?.itemsGiven === 'boolean'))) {
     return { status: 400, body: { code: 'mixed' } };
   }
   // A check-in switch alone is saved only on the row it was read from: two volunteers tapping at
@@ -276,11 +290,11 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   const printId = PRINT_ID_RE.test(String(body?.printId || '')) ? body.printId : '';
   const ids = printIds(person.badgePrintId);
   // A print already on record, or already put back, is never recorded again by a late retry.
-  if (printId && wantsBadge && (ids.current === printId || ids.cancelled === printId || ids.history.some((h) => h.id === printId))) return { status: 200, body: { attendee: shown(person) } };
+  if (printId && wantsBadge && (sameId(ids.current, printId) || sameId(ids.cancelled, printId) || ids.history.some((h) => sameId(h.id, printId)))) return { status: 200, body: { attendee: shown(person) } };
   if (printId && cancelsBadge) {
     // A retry of the last put back, with nothing printed since: already done.
-    if (ids.cancelled === printId && ids.justCancelled) return { status: 200, body: { attendee: shown(person) } };
-    if (ids.current !== printId) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
+    if (sameId(ids.cancelled, printId) && ids.justCancelled) return { status: 200, body: { attendee: shown(person) } };
+    if (!sameId(ids.current, printId)) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }
   // Without one (an older page): a cancel names its print by the time saved for it.
   if (!printId && cancelsBadge && body && 'printedAt' in body && !wantsCheckin && !wantsItems) {

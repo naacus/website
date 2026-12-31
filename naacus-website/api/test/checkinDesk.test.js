@@ -776,6 +776,9 @@ test('two volunteers at once: only one save counts as changed (check-in and hand
   }
 });
 
+// Restored times are kept to the second (SharePoint's precision).
+const toSecond = (iso) => Math.floor(Date.parse(iso) / 1000);
+
 test('two computers print A then B, B is put back: A stays the valid badge (restored from the server)', async () => {
   const store = deskStore();
   const number = await paidOrder(store);
@@ -788,7 +791,7 @@ test('two computers print A then B, B is put back: A stays the valid badge (rest
   assert.equal(back.status, 200);
   const now = await store.getCheckin(first.id);
   assert.equal(now.badgePrints, 1);
-  assert.equal(now.badgePrintedAt, a.badgePrintedAt, 'A is still the badge on record');
+  assert.equal(toSecond(now.badgePrintedAt), toSecond(a.badgePrintedAt), 'A is still the badge on record');
   assert.equal(now.badgePrintedBy, volunteer.email);
   // A can still be put back afterwards.
   const backA = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 1, printId: A } });
@@ -832,7 +835,7 @@ test('A valid, B and C reprinted then both put back: A is the badge on record ag
   assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 2, printId: B } })).status, 200);
   const now = await store.getCheckin(first.id);
   assert.equal(now.badgePrints, 1);
-  assert.equal(now.badgePrintedAt, atA);
+  assert.equal(toSecond(now.badgePrintedAt), toSecond(atA));
   assert.ok(now.badgePrintId.length <= 255);
 });
 
@@ -934,4 +937,28 @@ test('an Undo of a check-in is refused when another volunteer redid it within th
   store.getItemOrders = async () => { throw new Error('read failed'); };
   await assert.rejects(desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: true } }));
   assert.notEqual((await store.getCheckin(holder.id)).itemsGiven, true);
+});
+
+test('UUID print IDs: A valid, reprints B, C and D all put back, A is on record again; print and cancel together refused', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const ids = ['a', 'b', 'c', 'd', 'e'].map((x) => `${x.repeat(8)}-1111-4111-8111-${x.repeat(12)}`);
+  for (let i = 0; i < 5; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: i, printId: ids[i], ...(i ? { reason: 'lost' } : {}) } });
+    // eslint-disable-next-line no-await-in-loop
+    if (i === 0) var atA = (await store.getCheckin(first.id)).badgePrintedAt; // eslint-disable-line no-var, vars-on-top
+  }
+  assert.ok((await store.getCheckin(first.id)).badgePrintId.length <= 255);
+  for (let i = 4; i >= 1; i -= 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const back = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: i + 1, printId: ids[i] } });
+    assert.equal(back.status, 200, `put back ${i}`);
+  }
+  const now = await store.getCheckin(first.id);
+  assert.equal(now.badgePrints, 1);
+  assert.equal(toSecond(now.badgePrintedAt), toSecond(atA));
+  const both = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, badgeCancelled: true } });
+  assert.equal(both.status, 400);
 });
