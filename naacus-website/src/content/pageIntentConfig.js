@@ -448,6 +448,11 @@ function resolveRouteKey(pathname) {
     return '/fellowship-ministries';
   }
 
+  // A Mass's pages in the worship aid (/2027/worship/:massId, /2027/worship/:massId/:section).
+  if (pathname.startsWith('/2027/worship/')) {
+    return '/2027/worship';
+  }
+
   return pageIntentConfig[pathname] ? pathname : '/not-found';
 }
 

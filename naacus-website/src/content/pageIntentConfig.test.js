@@ -22,3 +22,10 @@ describe('page intent config', () => {
     });
   });
 });
+
+test('the worship aid\'s Mass and section pages share its page intent', () => {
+  const intent = getPageIntent('/2027/worship', 'en');
+  expect(intent.nextStepPath).toBe('/2027');
+  expect(getPageIntent('/2027/worship/1', 'en')).toBe(intent);
+  expect(getPageIntent('/2027/worship/1/word', 'fr')).toBe(getPageIntent('/2027/worship', 'fr'));
+});
