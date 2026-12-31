@@ -11,34 +11,76 @@ import ItemStepper from './ItemStepper';
 const focusRing = { outline: '3px solid var(--blue-500)', outlineOffset: '2px' };
 
 const useStyles = makeStyles({
-  lede: { fontSize: '17px', lineHeight: 1.55, color: 'var(--ink-muted)', ...shorthands.margin('0', '0', '24px') },
-  people: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-    ...shorthands.gap('10px'),
-    ...shorthands.margin('0', '0', '16px'),
+  lede: { fontSize: '17px', lineHeight: 1.55, color: 'var(--ink-muted)', ...shorthands.margin('0', '0', '20px'), '@media (max-width: 640px)': { fontSize: '15px', ...shorthands.margin('0', '0', '14px') } },
+  peopleLabel: { fontSize: '14px', fontWeight: 700, color: 'var(--ink-strong)', ...shorthands.margin('0', '0', '8px') },
+  // Laptops: one small chip per person with something to choose.
+  chips: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    ...shorthands.gap('8px'),
+    ...shorthands.margin('0'),
     ...shorthands.padding('0'),
     listStyleType: 'none',
+    '@media (max-width: 640px)': { display: 'none' },
   },
-  personItem: { display: 'flex' },
-  person: {
-    width: '100%',
-    height: '100%',
-    minHeight: '64px',
-    boxSizing: 'border-box',
-    textAlign: 'left',
-    ...shorthands.padding('12px', '14px'),
+  chip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    ...shorthands.gap('8px'),
+    minHeight: '44px',
+    ...shorthands.padding('0', '14px'),
     ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
-    ...shorthands.borderRadius('14px'),
+    ...shorthands.borderRadius('999px'),
     backgroundColor: '#ffffff',
-    cursor: 'pointer',
+    color: 'var(--ink-strong)',
     fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 600,
+    cursor: 'pointer',
     ':focus-visible': focusRing,
   },
-  personOn: { ...shorthands.borderColor('var(--blue-700)'), ...shorthands.borderWidth('2px'), backgroundColor: 'var(--blue-100)' },
-  personError: { ...shorthands.borderColor('var(--error)') },
-  personName: { display: 'block', fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)' },
-  personMeta: { display: 'block', fontSize: '14px', color: 'var(--ink-muted)', ...shorthands.margin('2px', '0', '0') },
+  chipOn: {
+    backgroundColor: 'var(--blue-950)',
+    ...shorthands.borderColor('var(--blue-950)'),
+    color: '#ffffff',
+    '@media (forced-colors: active)': { forcedColorAdjust: 'none', backgroundColor: 'Highlight', color: 'HighlightText' },
+  },
+  chipError: { ...shorthands.borderColor('var(--error)'), ...shorthands.borderWidth('2px') },
+  chipMeta: { fontWeight: 400, fontSize: '13.5px', opacity: 0.8 },
+  chipDone: { color: 'var(--leaf-700)', fontWeight: 600, opacity: 1 },
+  chipDoneOn: { color: 'var(--sun-300)' },
+  // Phones: one list with previous / next buttons.
+  picker: { display: 'none', alignItems: 'center', ...shorthands.gap('6px'), '@media (max-width: 640px)': { display: 'flex' } },
+  pickerArrow: {
+    width: '44px',
+    height: '48px',
+    flexShrink: 0,
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: '#ffffff',
+    color: 'var(--blue-950)',
+    fontSize: '20px',
+    fontFamily: 'inherit',
+    cursor: 'pointer',
+    ':disabled': { color: 'var(--line-control)', ...shorthands.borderColor('var(--line)'), cursor: 'default' },
+    ':focus-visible': focusRing,
+  },
+  pickerSelect: {
+    flexGrow: 1,
+    minWidth: 0,
+    height: '48px',
+    ...shorthands.padding('0', '10px'),
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('12px'),
+    backgroundColor: '#ffffff',
+    color: 'var(--ink-strong)',
+    fontFamily: 'inherit',
+    fontSize: '15px',
+    fontWeight: 600,
+    ':focus-visible': focusRing,
+  },
+  pickerError: { ...shorthands.borderColor('var(--error)'), ...shorthands.borderWidth('2px') },
+  quiet: { fontSize: '14px', color: 'var(--ink-muted)', ...shorthands.margin('8px', '0', '0') },
   done: { color: 'var(--leaf-700)', fontWeight: 600 },
   copy: {
     display: 'flex',
@@ -66,55 +108,83 @@ const useStyles = makeStyles({
     fontFamily: 'inherit',
     ':focus-visible': focusRing,
   },
+  // The days: one row of equal tabs, on phones too.
   days: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    ...shorthands.gap('8px'),
-    ...shorthands.margin('0', '0', '20px'),
+    display: 'grid',
+    gridAutoColumns: 'minmax(0, 1fr)',
+    gridAutoFlow: 'column',
+    ...shorthands.margin('16px', '0', '4px'),
     ...shorthands.padding('0'),
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('14px'),
+    overflow: 'hidden',
     listStyleType: 'none',
   },
+  dayItem: { display: 'flex', borderLeft: '1px solid var(--line)', ':first-child': { borderLeftStyle: 'none' } },
   day: {
+    width: '100%',
     minHeight: '52px',
-    ...shorthands.padding('8px', '16px'),
-    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
-    ...shorthands.borderRadius('999px'),
+    ...shorthands.padding('6px', '4px'),
+    ...shorthands.border('0'),
     backgroundColor: '#ffffff',
+    color: 'var(--ink-strong)',
     cursor: 'pointer',
     fontFamily: 'inherit',
     textAlign: 'center',
-    ':focus-visible': focusRing,
+    ':focus-visible': { ...focusRing, outlineOffset: '-3px' },
   },
-  dayOn: { backgroundColor: 'var(--blue-950)', ...shorthands.borderColor('var(--blue-950)'), color: '#ffffff' },
-  dayName: { display: 'block', fontWeight: 700, fontSize: '15px' },
-  dayMeta: { display: 'block', fontSize: '13px' },
+  dayOn: {
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
+    '@media (forced-colors: active)': { forcedColorAdjust: 'none', backgroundColor: 'Highlight', color: 'HighlightText' },
+  },
+  dayName: { display: 'block', fontWeight: 700, fontSize: '15px', '@media (max-width: 640px)': { fontSize: '14px' } },
+  dayLong: { '@media (max-width: 640px)': { display: 'none' } },
+  dayTiny: { display: 'none', '@media (max-width: 640px)': { display: 'inline' } },
+  dayMeta: { display: 'block', fontSize: '13px', color: 'var(--ink-muted)', '@media (max-width: 640px)': { fontSize: '12px' } },
+  dayMetaOn: { color: 'var(--sun-300)', fontWeight: 600 },
   timeline: { ...shorthands.margin('0'), ...shorthands.padding('0'), listStyleType: 'none' },
-  row: {
+  // Sessions for everyone need no action: one slim line each.
+  everyone: {
     display: 'grid',
-    gridTemplateColumns: '108px minmax(0, 1fr)',
-    ...shorthands.gap('4px', '20px'),
-    ...shorthands.padding('16px', '0'),
-    borderTop: '1px solid var(--line)',
-    '@media (max-width: 640px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+    gridTemplateColumns: '150px minmax(0, 1fr) auto',
+    alignItems: 'center',
+    columnGap: '12px',
+    minHeight: '38px',
+    ...shorthands.padding('6px', '0'),
+    boxSizing: 'border-box',
+    borderBottom: '1px solid var(--line)',
+    fontSize: '15px',
+    color: 'var(--ink-muted)',
+    '@media (max-width: 640px)': { gridTemplateColumns: '100px minmax(0, 1fr)', columnGap: '8px', fontSize: '14px' },
   },
-  time: { fontWeight: 700, fontSize: '15px', color: 'var(--ink-strong)' },
-  timeEnd: { display: 'block', fontWeight: 400, fontSize: '14px', color: 'var(--ink-muted)' },
-  everyoneTitle: { fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)', ...shorthands.margin('0') },
-  muted: { fontSize: '14px', color: 'var(--ink-muted)', ...shorthands.margin('2px', '0', '0') },
+  everyoneTitle: { fontWeight: 600, color: 'var(--ink-body)' },
+  everyoneTag: {
+    fontSize: '12px',
+    fontWeight: 600,
+    color: 'var(--leaf-700)',
+    backgroundColor: 'var(--leaf-50)',
+    ...shorthands.borderRadius('999px'),
+    ...shorthands.padding('3px', '9px'),
+    '@media (max-width: 640px)': { display: 'none' },
+  },
+  slot: { ...shorthands.padding('14px', '0', '6px') },
   fieldset: { ...shorthands.border('0'), ...shorthands.margin('0'), ...shorthands.padding('0'), minWidth: 0 },
-  legend: { fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)', ...shorthands.padding('0'), ...shorthands.margin('0', '0', '10px') },
+  legend: { fontWeight: 700, fontSize: '15.5px', color: 'var(--ink-strong)', ...shorthands.padding('0'), ...shorthands.margin('0', '0', '8px') },
+  legendNote: { fontWeight: 400, color: 'var(--ink-muted)' },
   options: { display: 'grid', ...shorthands.gap('8px') },
   option: {
     display: 'grid',
     gridTemplateColumns: 'auto minmax(0, 1fr)',
     columnGap: '12px',
     alignItems: 'start',
-    ...shorthands.padding('12px', '14px'),
+    ...shorthands.padding('10px', '14px'),
     ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
     ...shorthands.borderRadius('12px'),
     backgroundColor: '#ffffff',
     cursor: 'pointer',
     ':focus-within': focusRing,
+    '@media (max-width: 640px)': { ...shorthands.padding('9px', '12px') },
   },
   optionOn: { ...shorthands.borderColor('var(--blue-700)'), ...shorthands.borderWidth('2px'), backgroundColor: 'var(--blue-100)' },
   optionOff: { cursor: 'default', backgroundColor: 'var(--surface-paper)', color: 'var(--ink-muted)' },
@@ -305,6 +375,24 @@ export const formatDayShort = (yyyyMmDd, language) => new Intl.DateTimeFormat(lo
   weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
 }).format(new Date(`${yyyyMmDd}T12:00:00Z`));
 
+/** "Fri 30": the day tabs on phones. */
+export const formatDayTiny = (yyyyMmDd, language) => {
+  const date = new Date(`${yyyyMmDd}T12:00:00Z`);
+  const weekday = new Intl.DateTimeFormat(localeOf(language), { weekday: 'short', timeZone: 'UTC' }).format(date).replace('.', '');
+  return `${weekday} ${date.getUTCDate()}`;
+};
+
+/** "10:00–11:15 AM" on one line, in the visitor's time zone. */
+const timeRange = (row, language, day) => {
+  const start = formatTime(row.start, language, day);
+  const end = row.end ? formatEndTime(row.start, row.end, language, day) : '';
+  if (!end) return start;
+  // "6:30–7:00 AM": the period is written once when both times share it.
+  const period = (x) => (x.match(/\s?[^\d\s:.]+\.?$/) || [''])[0];
+  const same = period(start) && period(start) === period(end) && !/\s/.test(start.replace(period(start), ''));
+  return `${same ? start.slice(0, -period(start).length) : start}–${end}`;
+};
+
 const title = (value, language) => (value && (value[language] || value.en)) || '';
 
 function seatsText(t, session) {
@@ -320,7 +408,10 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
   const styles = useStyles();
   const errorText = useErrorText();
   const language = (i18n.language || 'en').startsWith('fr') ? 'fr' : 'en';
-  const index = Math.min(openIndex, draft.attendees.length - 1);
+  // Only people with something to choose are offered; children and infants get one quiet line.
+  const choosers = draft.attendees.map((a, i) => i).filter((i) => slotsFor(catalog, draft.attendees[i], draft).length > 0);
+  const opened = Math.min(openIndex, draft.attendees.length - 1);
+  const index = choosers.length && !choosers.includes(opened) ? choosers[0] : opened;
   const person = draft.attendees[index];
   const slots = useMemo(() => slotsFor(catalog, person, draft), [catalog, person, draft]);
   const attendDays = draft.pass === 'day' ? draft.days : null;
@@ -355,6 +446,19 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
     if (!total) return a.type === 'child' ? t('registration2027.sessions.programme') : t('registration2027.sessions.nothing');
     return answered === total ? `✓ ${t('registration2027.sessions.progress', { answered, total })}` : t('registration2027.sessions.progress', { answered, total });
   };
+
+  const pickerProgress = (a) => {
+    const { answered, total } = sessionProgress(catalog, a, draft);
+    return answered === total ? `✓ ${answered}/${total}` : t('registration2027.sessions.position', { n: answered, total });
+  };
+  const fullName = (a) => (a.firstName || a.lastName ? `${a.firstName} ${a.lastName}`.trim() : name(a));
+  const hasErrorFor = (i) => Object.keys(errors).some((f) => f.startsWith(`attendees.${i}.slot.`) && openSlotError(i, f));
+  const quietLine = draft.attendees
+    .filter((a) => !slotsFor(catalog, a, draft).length)
+    .map((a) => (a.type === 'child'
+      ? t('registration2027.sessions.quietProgramme', { name: a.firstName.trim() || name(a) })
+      : t('registration2027.sessions.quietNothing', { name: a.firstName.trim() || name(a), type: t(`registration2027.types.${a.type}.name`).toLocaleLowerCase(language) })))
+    .join(' ');
 
   // "Copy Joseph's choices to Grace": an earlier person with the same slots and answers.
   const source = draft.attendees.slice(0, index).find((a) => {
@@ -393,24 +497,56 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
         </div>
       ) : (
         <>
-          <ul className={styles.people} aria-label={t('registration2027.sessions.people')}>
-            {draft.attendees.map((a, i) => {
-              const hasError = Object.keys(errors).some((f) => f.startsWith(`attendees.${i}.slot.`) && openSlotError(i, f));
-              return (
-                <li key={`${a.type}-${i}`} className={styles.personItem}>
-                  <button
-                    type="button"
-                    className={mergeClasses(styles.person, i === index && styles.personOn, hasError && styles.personError)}
-                    aria-pressed={i === index}
-                    onClick={() => setOpenIndex(i)}
-                  >
-                    <span className={styles.personName}>{a.firstName || a.lastName ? `${a.firstName} ${a.lastName}`.trim() : name(a)}</span>
-                    <span className={styles.personMeta}>{t(`registration2027.types.${a.type}.name`)} · {progressText(a)}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {choosers.length > 0 && (
+            <>
+              <p className={styles.peopleLabel} id="reg-sessions-people">
+                {t('registration2027.sessions.people')}
+                <span className={styles.dayTiny}> · {t('registration2027.sessions.position', { n: choosers.indexOf(index) + 1, total: choosers.length })}</span>
+              </p>
+              <ul className={styles.chips} aria-labelledby="reg-sessions-people">
+                {choosers.map((i) => {
+                  const a = draft.attendees[i];
+                  const { answered, total } = sessionProgress(catalog, a, draft);
+                  const on = i === index;
+                  return (
+                    <li key={`${a.type}-${i}`}>
+                      <button
+                        type="button"
+                        className={mergeClasses(styles.chip, on && styles.chipOn, hasErrorFor(i) && styles.chipError)}
+                        aria-pressed={on}
+                        aria-label={`${fullName(a)}, ${t(`registration2027.types.${a.type}.name`)}, ${progressText(a)}`}
+                        onClick={() => setOpenIndex(i)}
+                      >
+                        {a.firstName.trim() || name(a)}
+                        <span className={mergeClasses(styles.chipMeta, answered === total && styles.chipDone, answered === total && on && styles.chipDoneOn)}>
+                          {answered === total ? `✓ ${answered}/${total}` : t('registration2027.sessions.position', { n: answered, total })}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className={styles.picker}>
+                <button type="button" className={styles.pickerArrow} aria-label={t('registration2027.sessions.prevPerson')} disabled={choosers.indexOf(index) === 0} onClick={() => setOpenIndex(choosers[choosers.indexOf(index) - 1])}>
+                  <span aria-hidden="true">‹</span>
+                </button>
+                <select
+                  className={mergeClasses(styles.pickerSelect, hasErrorFor(index) && styles.pickerError)}
+                  aria-labelledby="reg-sessions-people"
+                  value={index}
+                  onChange={(event) => setOpenIndex(Number(event.target.value))}
+                >
+                  {choosers.map((i) => (
+                    <option key={i} value={i}>{`${fullName(draft.attendees[i])} · ${pickerProgress(draft.attendees[i])}`}</option>
+                  ))}
+                </select>
+                <button type="button" className={styles.pickerArrow} aria-label={t('registration2027.sessions.nextPerson')} disabled={choosers.indexOf(index) === choosers.length - 1} onClick={() => setOpenIndex(choosers[choosers.indexOf(index) + 1])}>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </div>
+              {quietLine && <p className={styles.quiet}>{quietLine}</p>}
+            </>
+          )}
 
           {!slots.length ? (
             <div className={styles.panel}>
@@ -436,10 +572,13 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
 
               <ul className={styles.days} aria-label={t('registration2027.sessions.daysLabel')}>
                 {days.map((d) => (
-                  <li key={d}>
+                  <li key={d} className={styles.dayItem}>
                     <button type="button" className={mergeClasses(styles.day, d === day && styles.dayOn)} aria-pressed={d === day} onClick={() => setDay(d)}>
-                      <span className={styles.dayName}>{formatDayShort(d, language)}</span>
-                      <span className={styles.dayMeta}>{dayStatus(d)}</span>
+                      <span className={styles.dayName}>
+                        <span className={styles.dayLong}>{formatDayShort(d, language)}</span>
+                        <span className={styles.dayTiny} aria-hidden="true">{formatDayTiny(d, language)}</span>
+                      </span>
+                      <span className={mergeClasses(styles.dayMeta, d === day && styles.dayMetaOn)}>{dayStatus(d)}</span>
                     </button>
                   </li>
                 ))}
@@ -447,23 +586,20 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
 
               <ol className={styles.timeline} aria-label={formatDayShort(day, language)}>
                 {rows.map((row) => (
-                  <li key={row.key} className={styles.row}>
-                    <div className={styles.time}>
-                      {formatTime(row.start, language, day)}
-                      {row.end && <span className={styles.timeEnd}>{t('registration2027.sessions.until', { time: formatEndTime(row.start, row.end, language, day) })}</span>}
-                    </div>
-                    {row.session ? (
-                      <div>
-                        <p className={styles.everyoneTitle}>{title(row.session.title, language)}</p>
-                        <p className={styles.muted}>
-                          {[row.session.speaker, row.session.room].filter(Boolean).join(' · ')}
-                          {(row.session.speaker || row.session.room) ? ' · ' : ''}
-                          {t('registration2027.sessions.noSignUp')}
-                        </p>
-                      </div>
-                    ) : (
+                  row.session ? (
+                    <li key={row.key} className={styles.everyone}>
+                      <span>{timeRange(row, language, day)}</span>
+                      <span>
+                        <span className={styles.everyoneTitle}>{title(row.session.title, language)}</span>
+                        {[row.session.speaker, row.session.room].filter(Boolean).map((x) => ` · ${x}`).join('')}
+                      </span>
+                      <span className={styles.everyoneTag}>{t('registration2027.sessions.everyone')}</span>
+                    </li>
+                  ) : (
+                    <li key={row.key} className={styles.slot}>
                       <SlotChoice
                         slot={row.slot}
+                        when={timeRange(row, language, day)}
                         person={person}
                         index={index}
                         language={language}
@@ -474,8 +610,8 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
                         styles={styles}
                         name={name(person)}
                       />
-                    )}
-                  </li>
+                    </li>
+                  )
                 ))}
               </ol>
             </>
@@ -487,7 +623,7 @@ export function SessionsStep({ catalog, draft, update, errors, headingRef, openI
   );
 }
 
-function SlotChoice({ slot, person, index, language, error, serverErrors, errorText, onChange, styles, name }) {
+function SlotChoice({ slot, when, person, index, language, error, serverErrors, errorText, onChange, styles, name }) {
   const { t } = useTranslation();
   const answer = answerOf(person, slot);
   const groupName = `reg-slot-${index}-${slot.id}`;
@@ -500,7 +636,9 @@ function SlotChoice({ slot, person, index, language, error, serverErrors, errorT
   const idOf = (i, s) => (i === target ? fieldId(field) : `${groupName}-${s.id}`);
   return (
     <fieldset className={styles.fieldset} aria-describedby={error || filledUp ? errorId : undefined}>
-      <legend className={styles.legend}>{t('registration2027.sessions.chooseOne', { count: slot.sessions.length })}</legend>
+      <legend className={styles.legend}>
+        {when} <span className={styles.legendNote}>· {t('registration2027.sessions.pick', { count: slot.sessions.length })}</span>
+      </legend>
       {(error || filledUp) && (
         <p id={errorId} className={styles.slotError}>
           {filledUp
