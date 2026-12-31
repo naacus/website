@@ -318,7 +318,7 @@ function ChatWidget() {
   };
 
   return (
-    <div className={`floating-widget ${styles.container}`}>
+    <div className={`floating-widget ${styles.container}`} data-chat-open={open ? 'true' : undefined}>
       {!open && (
         <>
           <div className={styles.donateSlot}>
