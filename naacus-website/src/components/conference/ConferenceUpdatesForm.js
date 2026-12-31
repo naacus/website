@@ -185,7 +185,7 @@ function ThanksToast({ onDone }) {
   );
 }
 
-export default function ConferenceUpdatesForm({ placement, tone = 'light', stacked = false, heading, className }) {
+export default function ConferenceUpdatesForm({ placement, tone = 'light', stacked = false, heading, className, onSubscribed }) {
   const { t, i18n } = useTranslation();
   const styles = useStyles();
   const uid = useId();
@@ -288,6 +288,7 @@ export default function ConferenceUpdatesForm({ placement, tone = 'light', stack
       // A filled hidden field means a bot: it sees the usual answer, but no conversion is counted.
       const bot = Boolean(honeypot.current?.value.trim());
       if (!bot) trackSignup(placement, siteLang);
+      onSubscribed?.();
       // The details step starts in the language used for the sign-up.
       setProfile((p) => ({ ...p, language: siteLang }));
       setFormHeight(formRef.current?.offsetHeight || 0);

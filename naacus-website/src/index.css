@@ -83,3 +83,8 @@ html {
 section[tabindex="-1"]:focus {
   outline: none;
 }
+
+/* The "Get updates" corner card spans a phone's width: the round buttons step aside while it is open. */
+@media (max-width: 560px) {
+  body[data-updates-card='open'] .floating-widget { display: none; }
+}

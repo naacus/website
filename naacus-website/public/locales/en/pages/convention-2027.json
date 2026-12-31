@@ -925,5 +925,12 @@
     "dioceseHint": "Start typing, e.g. Philadelphia",
     "dioceseNational": "Across the U.S.",
     "whichState": "Which state?"
+  },
+  "updatesCard": {
+    "day": "29",
+    "month": "JUL",
+    "dates": "July 29 – Aug 1 · Philadelphia",
+    "title": "Don’t miss NAACUS 2027",
+    "text": "Get an email when registration opens, with the programme and travel news."
   }
 }
