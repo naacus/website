@@ -52,6 +52,18 @@ describe('copilotStudioService tokens', () => {
     expect(calls[calls.length - 1].auth).toBe('Bearer refreshed');
   });
 
+  it('starts over when the token expires while a refresh is failing', async () => {
+    await service.startConversation();
+    service.tokenExpiresAt = Date.now() + 60000;
+    global.fetch.mockImplementationOnce(() => {
+      service.tokenExpiresAt = Date.now() - 1;
+      return json({}, false);
+    });
+    await service.sendMessage('hello');
+    expect(service.conversationId).toBe('conv-2');
+    expect(calls[calls.length - 1].auth).toBe('Bearer server-2');
+  });
+
   it('starts a new conversation when the token has expired', async () => {
     await service.startConversation();
     service.tokenExpiresAt = Date.now() - 1000;

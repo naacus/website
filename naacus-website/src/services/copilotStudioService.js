@@ -129,9 +129,12 @@ class CopilotStudioService {
       } catch (error) {
         console.warn('Direct Line token refresh failed; will retry', error);
       }
-      // The token still works: keep this conversation (and any reply on its
-      // way) and try the refresh again on the next send or poll.
-      return;
+      // If the token still works, keep this conversation (and any reply on
+      // its way) and try the refresh again on the next send or poll. If it
+      // expired while the refresh was failing, fall through and start over.
+      if (Date.now() < this.tokenExpiresAt) {
+        return;
+      }
     }
     await this.restartConversation();
   }
