@@ -201,6 +201,14 @@ const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
 // The row as the desk sees it: the store's version tag stays on the server.
 const shown = ({ etag, ...person }) => person;
 
+// A version-checked write whose answer was lost (503/504, then 412 on the repeat): if the row now
+// holds exactly what was written, it was this write and it counts as saved.
+async function landed(error, reread, patch) {
+  if (!error?.unsure) return false;
+  const row = await reread().catch(() => null);
+  return Boolean(row) && Object.entries(patch).every(([key, value]) => String(row[key] ?? '') === String(value ?? ''));
+}
+
 async function updateAttendee(args) {
   const { body } = args;
   const badge = body?.badgePrinted === true || body?.badgeCancelled === true;
@@ -344,7 +352,14 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     }
   }
   // The person's row first, on the version read; then the item lines, each on its own version.
-  const written = Object.keys(patch).length ? await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {}) : null;
+  let written = null;
+  if (Object.keys(patch).length) {
+    try {
+      written = await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {});
+    } catch (error) {
+      if (!(await landed(error, () => store.getCheckin(id), patch))) throw error;
+    }
+  }
   let linesChanged = 0;
   const savedLines = [];
   const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
@@ -361,8 +376,12 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
           savedLines.push(line);
           linesChanged += 1;
         } catch (lineError) {
-          // Changed by another volunteer since it was read: their change stays.
-          if (lineError.status !== 412) throw lineError;
+          // eslint-disable-next-line no-await-in-loop
+          if (await landed(lineError, () => store.getItemOrder(line.id), { pickedUp: body.itemsGiven, ...(body.itemsGiven ? { pickedUpBy: principal.email } : {}) })) {
+            savedLines.push(line);
+            linesChanged += 1;
+          } else if (lineError.status !== 412) throw lineError;
+          // Otherwise changed by another volunteer since it was read: their change stays.
         }
       }
     } catch (error) {
@@ -455,8 +474,11 @@ async function correctDetails({ store, principal, id, body, now = Date.now(), lo
     await store.updateCheckin(id, patch, { ifMatch: person.etag });
   } catch (error) {
     if (error.status !== 412) throw error;
-    const latest = await store.getCheckin(id);
-    return { status: 409, body: { code: 'changed', attendee: latest ? shown(latest) : shown(person) } };
+    // A lost answer to this very correction counts as saved; anything else is someone else's change.
+    if (!(await landed(error, () => store.getCheckin(id), patch))) {
+      const latest = await store.getCheckin(id);
+      return { status: 409, body: { code: 'changed', attendee: latest ? shown(latest) : shown(person) } };
+    }
   }
   const at = new Date(now).toISOString();
   // Every change is kept whole: as many Activity rows as needed, each within the 255-character column.
@@ -509,7 +531,9 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
     } catch (error) {
       if (error.status !== 412) throw error;
       saved = await store.getItemOrder(id);
-      changed = false;
+      // A lost answer to this very write: saved and logged, but no Undo (its version is unknown).
+      const mine = error.unsure && saved && Boolean(saved.pickedUp) === body.pickedUp && (!body.pickedUp || saved.pickedUpBy === principal.email);
+      changed = Boolean(mine);
       undoable = false;
       if (Boolean(saved?.pickedUp) !== body.pickedUp) return { status: 409, body: { code: 'changed', line: saved ? itemLine(saved) : null } };
     }

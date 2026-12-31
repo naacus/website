@@ -892,3 +892,18 @@ test('a hand-out that fails part way logs the check-in and the lines actually sa
   assert.equal(after.checkedIn, true);
   assert.notEqual(after.itemsGiven, true, 'one item is still owed');
 });
+
+test('a version-checked write whose answer was lost (then 412) counts as saved when the row holds it', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const real = store.updateCheckin.bind(store);
+  store.updateCheckin = async (...args) => { await real(...args); throw Object.assign(new Error('412'), { status: 412, unsure: true }); };
+  const res = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.changed, true);
+  const log = await store.listCheckinLog('2000-01-01T00:00:00Z');
+  assert.ok(log.some((r) => r.action === 'checkedIn'));
+  const fix = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'Jo' } } });
+  assert.equal(fix.status, 200);
+});
