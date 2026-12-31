@@ -125,6 +125,20 @@ const pageIntentConfig = {
       nextStepPath: '/2027',
     },
   },
+  '/2027/today': {
+    en: {
+      audience: 'People attending the NAACUS 2027 National Conference, who open it from a QR code in the hall.',
+      understanding: 'This page shows the programme of each conference day, what is on now and next, with times, speakers and rooms.',
+      nextStepLabel: 'Back to the Conference Page',
+      nextStepPath: '/2027',
+    },
+    fr: {
+      audience: 'Participants à la Conférence nationale NAACUS 2027, qui l’ouvrent avec un code QR dans la salle.',
+      understanding: 'Cette page montre le programme de chaque jour de la conférence, ce qui se passe maintenant et ensuite, avec les heures, les intervenants et les salles.',
+      nextStepLabel: 'Retour à la page de la conférence',
+      nextStepPath: '/2027',
+    },
+  },
   '/convention-2027': {
     en: {
       audience: 'Visitors following an older link to the NAACUS 2027 National Conference.',
