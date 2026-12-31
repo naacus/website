@@ -33,4 +33,3 @@ export {
 // Existing Services (not replaced)
 export { default as chatbotService } from './chatbotService';
 export { default as copilotStudioService } from './copilotStudioService';
-export { default as m365Service } from './m365Service';

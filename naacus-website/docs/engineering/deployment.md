@@ -316,48 +316,9 @@ See `.env.example` for the complete list.
 
 ---
 
-## Microsoft 365 Integration Setup
+## Microsoft sign-in
 
-### Step 1: Register App in Azure AD
-
-1. Go to [Azure Portal](https://portal.azure.com) → Azure Active Directory → App registrations
-2. Click **New registration**
-3. Configure:
-   - **Name**: NAACUS Website
-   - **Supported account types**: Multi-tenant
-   - **Redirect URI**: Single-page application (SPA) → your deployment URL
-4. Click **Register**
-5. Note the **Application (client) ID** and **Directory (tenant) ID**
-
-### Step 2: Configure API Permissions
-
-1. In your app registration → **API permissions** → **Add a permission**
-2. Select **Microsoft Graph** → **Delegated permissions**
-3. Add: `User.Read`, `Mail.Send`, (optional) `Calendars.ReadWrite`, `Files.ReadWrite`
-4. Click **Grant admin consent** (if you have admin rights)
-
-### Step 3: Configure Authentication
-
-1. In **Authentication** section, enable:
-   - ✓ Access tokens
-   - ✓ ID tokens
-2. Add redirect URIs for all deployment URLs:
-   - `http://localhost:3000`
-   - `https://your-azure-app.azurestaticapps.net`
-   - `https://your-custom-domain.com`
-
-### Step 4: Update Application Code
-
-The `src/config/authConfig.js` reads from environment variables automatically:
-```javascript
-export const msalConfig = {
-  auth: {
-    clientId: process.env.REACT_APP_AZURE_CLIENT_ID,
-    authority: `https://login.microsoftonline.com/${process.env.REACT_APP_AZURE_TENANT_ID}`,
-    redirectUri: process.env.REACT_APP_REDIRECT_URI || window.location.origin,
-  },
-};
-```
+The site has no client-side Microsoft sign-in library (MSAL was removed: it was never wired into a page). Pages that need a signed-in volunteer or coordinator, such as check-in, use the Azure Static Web Apps built-in Microsoft sign-in (`/.auth/login/aad`), and the API reads SharePoint with the app's own Graph credentials on the server.
 
 ---
 

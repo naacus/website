@@ -206,8 +206,6 @@ Each file corresponds to a route listed in §3.2:
 | `theme.js` | **Source of truth** for colors, typography, spacing, Fluent UI custom theme |
 | `designTokens.js` | Legacy shim re-exporting from `theme.js` for backward compatibility |
 | `apiConfig.js` | Backend API base URL, headers, request helper |
-| `authConfig.js` | MSAL / Azure AD auth configuration |
-| `msalConfig.js` | MSAL instance configuration |
 | `copilotStudioConfig.js` | Copilot Studio Direct Line bot integration settings |
 | `membershipPricingConfig.js` | Membership plan definitions & pricing (Individual, Group Small, Group Large) |
 | `siteLinks.js` | External URLs (YouTube channel, calendar link) |
@@ -264,7 +262,6 @@ Business logic and API integration layer:
 |---|---|
 | `chatbotService.js` | Chatbot messaging |
 | `copilotStudioService.js` | Microsoft Copilot Studio Direct Line |
-| `m365Service.js` | Microsoft 365 / Graph API |
 | `m365AnalyticsService.js` | M365 analytics |
 | `googleAnalyticsService.js` | Google Analytics 4 initialization |
 | `analyticsService.js` | Custom analytics (page views, scroll depth, refresh tracking) |
@@ -376,7 +373,7 @@ A **Java/Maven** backend project (under development). The compiled output lives 
 
 | Integration | Config File | Description |
 |---|---|---|
-| **Azure AD / MSAL** | `authConfig.js`, `msalConfig.js` | Microsoft 365 sign-in and Graph API access |
+| **Microsoft sign-in** | Azure Static Web Apps built-in auth (`/.auth/login/aad`) | Check-in volunteers and coordinators |
 | **Copilot Studio** | `copilotStudioConfig.js` | AI chatbot via Direct Line API |
 | **Stripe** | `paymentConfig.js` | Credit/debit, Apple Pay, Google Pay |
 | **Google Analytics 4** | `googleAnalyticsService.js` | Event tracking, page views |
