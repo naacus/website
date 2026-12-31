@@ -264,7 +264,9 @@
       "fewLeft": "Peu de places restantes : inscrivez-vous vite.",
       "continue": "Continuer vers les participants",
       "itemsHint": "Des articles de la conférence comme {{items}} peuvent être ajoutés à la dernière étape, avant le paiement.",
-      "itemsHintAnd": "et"
+      "itemsHintAnd": "et",
+      "fullShort": "4 jours",
+      "dayShort": "choisir les jours"
     },
     "types": {
       "adult": {
@@ -608,8 +610,14 @@
     },
     "testNotice": {
       "title": "Inscription de test uniquement",
-      "text": "Ce formulaire est ouvert pour les tests du comité. Les paiements passent par le mode test de Stripe : aucune carte n’est débitée et les inscriptions faites ici ne sont pas valables. Nous annoncerons l’ouverture officielle des inscriptions."
-    }
+      "text": "Ce formulaire est ouvert pour les tests du comité. Les paiements passent par le mode test de Stripe : aucune carte n’est débitée et les inscriptions faites ici ne sont pas valables. Nous annoncerons l’ouverture officielle des inscriptions.",
+      "lead": "Inscription de test uniquement :",
+      "line": "mode test Stripe, aucune carte n’est débitée et les inscriptions ne sont pas valables.",
+      "short": "aucune carte n’est débitée, les inscriptions ne sont pas valables.",
+      "more": "En savoir plus",
+      "less": "Moins"
+    },
+    "metaShort": "29 juil. – 1er août 2027 · région de Philadelphie"
   },
   "checkin2027": {
     "title": "Accueil des participants",

@@ -57,6 +57,17 @@ const useStyles = makeStyles({
     ...shorthands.margin('4px', '0', '6px'),
   },
   meta: { fontSize: '17px', color: 'var(--ink-muted)', ...shorthands.margin('0') },
+  // The register page keeps its title band short, so the form starts on the first screen.
+  heroInnerCompact: {
+    ...shorthands.padding('14px', '32px', '18px'),
+    '@media (max-width: 960px)': { ...shorthands.padding('8px', '20px', '14px') },
+  },
+  backCompact: { minHeight: '32px', fontSize: '14px' },
+  titleRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '18px', rowGap: '2px' },
+  h1Compact: { fontSize: 'clamp(23px, 3vw, 32px)', ...shorthands.margin('0') },
+  metaCompact: { fontSize: '16px', '@media (max-width: 640px)': { fontSize: '14px' } },
+  metaLong: { '@media (max-width: 640px)': { display: 'none' } },
+  metaShort: { display: 'none', '@media (max-width: 640px)': { display: 'inline' } },
 
   steps: {
     listStyleType: 'none',
@@ -77,7 +88,7 @@ const useStyles = makeStyles({
   stepCurrent: { borderTopColor: 'var(--blue-700)', color: 'var(--ink-strong)', fontWeight: 700 },
   phoneSteps: {
     display: 'none',
-    ...shorthands.margin('0', '0', '20px'),
+    ...shorthands.margin('0', '0', '14px'),
     '@media (max-width: 960px)': { display: 'block' },
   },
   phoneStepText: { fontSize: '15px', color: 'var(--ink-muted)', ...shorthands.margin('0', '0', '8px') },
@@ -125,12 +136,12 @@ const useStyles = makeStyles({
   empty: { fontSize: '15px', color: 'var(--ink-muted)', ...shorthands.margin('0') },
   orderBar: {
     display: 'none',
-    '@media (max-width: 960px)': { display: 'block', ...shorthands.margin('0', '0', '24px') },
+    '@media (max-width: 960px)': { display: 'block', ...shorthands.margin('0', '0', '16px') },
   },
   orderBarButton: {
     width: '100%',
     boxSizing: 'border-box',
-    minHeight: '56px',
+    minHeight: '48px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -138,8 +149,8 @@ const useStyles = makeStyles({
     backgroundColor: 'var(--blue-950)',
     color: '#ffffff',
     ...shorthands.border('0'),
-    ...shorthands.borderRadius('16px'),
-    ...shorthands.padding('14px', '18px'),
+    ...shorthands.borderRadius('14px'),
+    ...shorthands.padding('10px', '16px'),
     fontFamily: 'inherit',
     fontSize: '15px',
     cursor: 'pointer',
@@ -296,9 +307,28 @@ const useStyles = makeStyles({
   errorLink: { color: 'var(--blue-700)', fontWeight: 600, fontSize: '15px' },
 });
 
-export function RegistrationHero({ title }) {
+export function RegistrationHero({ title, compact = false }) {
   const { t } = useTranslation();
   const styles = useStyles();
+  if (compact) {
+    return (
+      <section className={styles.hero} aria-labelledby="registration-title">
+        <div className={mergeClasses(styles.heroInner, styles.heroInnerCompact)}>
+          <Link to="/2027" className={mergeClasses(styles.back, styles.backCompact)}>
+            <span aria-hidden="true">←</span>
+            {t('registration2027.back')}
+          </Link>
+          <div className={styles.titleRow}>
+            <h1 id="registration-title" className={mergeClasses(styles.h1, styles.h1Compact)}>{title}</h1>
+            <p className={mergeClasses(styles.meta, styles.metaCompact)}>
+              <span className={styles.metaLong}>{t('registration2027.meta')}</span>
+              <span className={styles.metaShort}>{t('registration2027.metaShort')}</span>
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className={styles.hero} aria-labelledby="registration-title">
       <div className={styles.heroInner}>

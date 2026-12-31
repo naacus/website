@@ -264,7 +264,9 @@
       "fewLeft": "Few places left: register soon.",
       "continue": "Continue to attendees",
       "itemsHint": "Conference items such as {{items}} can be added on the last step, before you pay.",
-      "itemsHintAnd": "and"
+      "itemsHintAnd": "and",
+      "fullShort": "4 days",
+      "dayShort": "choose days"
     },
     "types": {
       "adult": {
@@ -608,8 +610,14 @@
     },
     "testNotice": {
       "title": "Test registration only",
-      "text": "This form is open for committee testing. Payments run in Stripe test mode: no card is charged, and registrations made here are not valid. We will announce when official registration opens."
-    }
+      "text": "This form is open for committee testing. Payments run in Stripe test mode: no card is charged, and registrations made here are not valid. We will announce when official registration opens.",
+      "lead": "Test registration only:",
+      "line": "Stripe test mode, no card is charged and registrations are not valid.",
+      "short": "no card is charged, registrations are not valid.",
+      "more": "More",
+      "less": "Less"
+    },
+    "metaShort": "July 29 – Aug 1, 2027 · Philadelphia area"
   },
   "checkin2027": {
     "title": "Check-in desk",

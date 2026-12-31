@@ -25,29 +25,9 @@ const useStyles = makeStyles({
   lede: { fontSize: '17px', lineHeight: 1.55, color: 'var(--ink-muted)', ...shorthands.margin('0', '0', '24px') },
   fieldset: { ...shorthands.border('0'), ...shorthands.margin('0', '0', '24px'), ...shorthands.padding('0'), minWidth: 0 },
   legend: { fontSize: '16px', fontWeight: 700, color: 'var(--ink-strong)', ...shorthands.padding('0'), ...shorthands.margin('0', '0', '10px') },
-  passGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-    ...shorthands.gap('12px'),
-  },
-  passCard: {
-    position: 'relative',
-    display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    alignItems: 'start',
-    columnGap: '14px',
-    rowGap: '2px',
-    ...shorthands.padding('16px', '18px'),
-    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
-    ...shorthands.borderRadius('16px'),
-    backgroundColor: '#ffffff',
-    cursor: 'pointer',
-    ':focus-within': focusRing,
-  },
-  passCardOn: { ...shorthands.borderColor('var(--blue-700)'), ...shorthands.borderWidth('2px'), backgroundColor: 'var(--blue-100)' },
+
+
   radio: { width: '20px', height: '20px', ...shorthands.margin('2px', '0', '0'), accentColor: 'var(--blue-700)', flexShrink: 0, gridRow: '1 / span 2' },
-  passName: { gridColumn: 2, display: 'block', fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)' },
-  passText: { gridColumn: 2, display: 'block', fontSize: '14px', color: 'var(--ink-muted)', ...shorthands.margin('2px', '0', '0') },
   dayList: { display: 'flex', flexWrap: 'wrap', ...shorthands.gap('8px', '20px') },
 
   ticketBox: {
@@ -56,18 +36,68 @@ const useStyles = makeStyles({
     overflow: 'hidden',
     ...shorthands.margin('0', '0', '20px'),
   },
-  ticketHead: {
+
+  ticketHeadRow: {
     display: 'flex',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    ...shorthands.gap('8px', '16px'),
     backgroundColor: 'var(--surface-paper)',
-    ...shorthands.padding('14px', '20px'),
+    ...shorthands.padding('8px', '8px', '8px', '20px'),
     borderBottom: '1px solid var(--line)',
-    ...shorthands.margin('0'),
-    fontSize: '16px',
-    fontWeight: 700,
-    color: 'var(--ink-strong)',
+    '@media (max-width: 640px)': { ...shorthands.padding('10px', '12px') },
   },
+  ticketHeadTitle: { ...shorthands.margin('0'), fontSize: '16px', fontWeight: 700, color: 'var(--ink-strong)' },
+  // Full conference / Day pass, as a two-option switch in the header of the ticket box.
+  passSwitch: {
+    ...shorthands.border('0'),
+    ...shorthands.margin('0'),
+    ...shorthands.padding('0'),
+    minWidth: 0,
+    '@media (max-width: 640px)': { flexBasis: '100%' },
+  },
+  passSwitchTrack: {
+    display: 'inline-flex',
+    ...shorthands.padding('3px'),
+    ...shorthands.border('1.5px', 'solid', 'var(--line-control)'),
+    ...shorthands.borderRadius('999px'),
+    backgroundColor: '#ffffff',
+    '@media (max-width: 640px)': { display: 'flex' },
+  },
+  passOption: {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shorthands.gap('6px'),
+    minHeight: '40px',
+    ...shorthands.padding('0', '16px'),
+    ...shorthands.borderRadius('999px'),
+    fontSize: '14px',
+    fontWeight: 600,
+    color: 'var(--ink-body)',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    ':focus-within': focusRing,
+    '@media (max-width: 640px)': { flexGrow: 1, flexBasis: 0, ...shorthands.padding('0', '8px') },
+  },
+  passOptionOn: {
+    backgroundColor: 'var(--blue-950)',
+    color: '#ffffff',
+    // High Contrast drops the fill, so the selected pass keeps system highlight colors and a border.
+    '@media (forced-colors: active)': {
+      forcedColorAdjust: 'none',
+      backgroundColor: 'Highlight',
+      color: 'HighlightText',
+      ...shorthands.outline('2px', 'solid', 'HighlightText'),
+    },
+  },
+  passInput: { position: 'absolute', opacity: 0, width: '1px', height: '1px', ...shorthands.margin('0'), pointerEvents: 'none' },
+  passHint: { fontWeight: 400, fontSize: '13px', opacity: 0.85, '@media (max-width: 640px)': { display: 'none' } },
+  daysInBox: { ...shorthands.padding('12px', '20px', '4px'), borderBottom: '1px solid var(--line)', '@media (max-width: 640px)': { ...shorthands.padding('10px', '14px', '2px') } },
+  daysFieldset: { ...shorthands.margin('0') },
+  ledeTickets: { '@media (max-width: 640px)': { display: 'none' } },
   ticketRow: {
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr) auto auto',
@@ -76,13 +106,16 @@ const useStyles = makeStyles({
     ...shorthands.padding('14px', '20px'),
     borderBottom: '1px solid var(--line)',
     ':last-child': { borderBottomStyle: 'none' },
-    '@media (max-width: 640px)': {
+    // Phones keep name, price and counter on one line, so more rows fit on the first screen.
+    '@media (max-width: 640px)': { columnGap: '10px', ...shorthands.padding('12px', '12px', '12px', '14px') },
+    // Very narrow screens put the price under the name.
+    '@media (max-width: 359px)': {
       gridTemplateColumns: 'minmax(0, 1fr) auto',
       gridTemplateAreas: '"info counter" "price counter"',
       rowGap: '4px',
     },
   },
-  typeInfo: { '@media (max-width: 640px)': { gridArea: 'info' } },
+  typeInfo: { '@media (max-width: 359px)': { gridArea: 'info' } },
   typeName: { display: 'block', fontWeight: 700, fontSize: '16px', color: 'var(--ink-strong)' },
   typeWho: { display: 'block', fontSize: '14px', color: 'var(--ink-muted)' },
   price: {
@@ -90,13 +123,15 @@ const useStyles = makeStyles({
     fontSize: '16px',
     color: 'var(--ink-strong)',
     textAlign: 'right',
-    '@media (max-width: 640px)': { gridArea: 'price', textAlign: 'left', fontWeight: 500, color: 'var(--ink-body)' },
+    '@media (max-width: 640px)': { fontSize: '15px' },
+    '@media (max-width: 359px)': { gridArea: 'price', textAlign: 'left', fontWeight: 500, color: 'var(--ink-body)' },
   },
   counter: {
     display: 'flex',
     alignItems: 'center',
     ...shorthands.gap('12px'),
-    '@media (max-width: 640px)': { gridArea: 'counter' },
+    '@media (max-width: 640px)': { columnGap: '8px' },
+    '@media (max-width: 359px)': { gridArea: 'counter' },
   },
   step: {
     width: '44px',
@@ -301,45 +336,49 @@ export function TicketsStep({ catalog, draft, update, errors, headingRef }) {
   return (
     <>
       <StepHeading ref={headingRef}>{t('registration2027.tickets.title')}</StepHeading>
-      <p className={styles.lede}>{t('registration2027.tickets.lede')}</p>
-
-      {catalog.passes.length > 1 && (
-        <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{t('registration2027.tickets.pass')}</legend>
-          <div className={styles.passGrid}>
-            {catalog.passes.map((pass) => (
-              <label key={pass} htmlFor={`reg-pass-${pass}`} className={mergeClasses(styles.passCard, draft.pass === pass && styles.passCardOn)}>
-                <input id={`reg-pass-${pass}`} type="radio" name="reg-pass" className={styles.radio} checked={draft.pass === pass} onChange={() => setPass(pass)} />
-                <span className={styles.passName}>{t(`registration2027.tickets.${pass}`)}</span>
-                <span className={styles.passText}>{t(`registration2027.tickets.${pass}Text`)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-
-      {draft.pass === 'day' && (
-        <fieldset className={styles.fieldset} id={fieldId('days')} tabIndex={-1} aria-describedby={errors.days ? 'reg-days-error' : undefined}>
-          <legend className={styles.legend}>{t('registration2027.tickets.days')}</legend>
-          {errors.days && <p id="reg-days-error" className={styles.fieldError}>{errorText('days', errors.days)}</p>}
-          <div className={styles.dayList}>
-            {catalog.dayPassDays.map((day) => (
-              <label key={day} className={styles.inlineRadio}>
-                <input
-                  type="checkbox"
-                  className={styles.radio}
-                  checked={draft.days.includes(day)}
-                  onChange={(event) => update({ days: event.target.checked ? [...draft.days, day].sort() : draft.days.filter((d) => d !== day) })}
-                />
-                {formatDay(day, language)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <p className={mergeClasses(styles.lede, styles.ledeTickets)}>{t('registration2027.tickets.lede')}</p>
 
       <section className={styles.ticketBox} id={fieldId('tickets')} tabIndex={-1} aria-labelledby="reg-who" aria-describedby={errors.tickets ? 'reg-tickets-error' : undefined}>
-        <h3 id="reg-who" className={styles.ticketHead}>{t('registration2027.tickets.who')}</h3>
+        <div className={styles.ticketHeadRow}>
+          <h3 id="reg-who" className={styles.ticketHeadTitle}>{t('registration2027.tickets.who')}</h3>
+          {catalog.passes.length > 1 && (
+            <fieldset className={styles.passSwitch}>
+              <legend className="visually-hidden">{t('registration2027.tickets.pass')}</legend>
+              <div className={styles.passSwitchTrack}>
+                {catalog.passes.map((pass) => (
+                  <label key={pass} htmlFor={`reg-pass-${pass}`} className={mergeClasses(styles.passOption, draft.pass === pass && styles.passOptionOn)}>
+                    <input id={`reg-pass-${pass}`} type="radio" name="reg-pass" className={styles.passInput} checked={draft.pass === pass} onChange={() => setPass(pass)} />
+                    {t(`registration2027.tickets.${pass}`)}
+                    {t(`registration2027.tickets.${pass}Short`, { defaultValue: '' }) && (
+                      <span className={styles.passHint}>{t(`registration2027.tickets.${pass}Short`)}</span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </div>
+        {draft.pass === 'day' && (
+          <div className={styles.daysInBox}>
+            <fieldset className={mergeClasses(styles.fieldset, styles.daysFieldset)} id={fieldId('days')} tabIndex={-1} aria-describedby={errors.days ? 'reg-days-error' : undefined}>
+              <legend className={styles.legend}>{t('registration2027.tickets.days')}</legend>
+              {errors.days && <p id="reg-days-error" className={styles.fieldError}>{errorText('days', errors.days)}</p>}
+              <div className={styles.dayList}>
+                {catalog.dayPassDays.map((day) => (
+                  <label key={day} className={styles.inlineRadio}>
+                    <input
+                      type="checkbox"
+                      className={styles.radio}
+                      checked={draft.days.includes(day)}
+                      onChange={(event) => update({ days: event.target.checked ? [...draft.days, day].sort() : draft.days.filter((d) => d !== day) })}
+                    />
+                    {formatDay(day, language)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        )}
         {types.map((type) => {
           const value = draft.tickets[type.id] || 0;
           const amount = type.free ? 0 : type.prices[draft.pass];
