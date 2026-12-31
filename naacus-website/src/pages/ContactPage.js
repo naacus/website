@@ -53,9 +53,8 @@ const useStyles = makeStyles({
     ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '2px' },
   },
   icon: { width: '48px', height: '48px', flexShrink: 0, ...shorthands.borderRadius('14px'), display: 'grid', placeItems: 'center' },
-  methodStatic: { ':hover': { ...shorthands.borderColor('var(--line-warm)') } },
   methodLabel: { display: 'block', fontSize: '13px', color: 'var(--ink-muted)' },
-  methodValue: { fontStyle: 'normal', color: 'var(--blue-950)', fontWeight: 600, overflowWrap: 'anywhere' },
+  methodValue: { color: 'var(--blue-950)', fontWeight: 600, overflowWrap: 'anywhere' },
   form: {
     backgroundColor: '#ffffff',
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
@@ -111,10 +110,6 @@ const MailIcon = () => (
 );
 const HelpIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17v.5" /></svg>
-);
-
-const PinIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
 );
 
 const asList = (value) => (Array.isArray(value) ? value : []);
@@ -178,12 +173,6 @@ export default function ContactPage() {
                   <span className={styles.icon} style={{ backgroundColor: 'var(--sun-50)', color: '#6b5a00' }}><HelpIcon /></span>
                   <span><span className={styles.methodLabel}>{t('contact.quickAnswers')}</span><b className={styles.methodValue}>{t('contact.readFaq')}</b></span>
                 </a>
-              </li>
-              <li>
-                <div className={mergeClasses(styles.method, styles.methodStatic)}>
-                  <span className={styles.icon} style={{ backgroundColor: 'var(--surface-mist)', color: 'var(--blue-700)' }}><PinIcon /></span>
-                  <div><span className={styles.methodLabel}>{t('contact.mailingAddress')}</span><address className={styles.methodValue}>10310 Parkman Road, Silver Spring, MD 20903</address></div>
-                </div>
               </li>
             </ul>
           </div>
