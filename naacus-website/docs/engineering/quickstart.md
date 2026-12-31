@@ -8,7 +8,7 @@
 ## Setup
 
 ### Prerequisites
-- Node.js 16+ (v18 LTS recommended)
+- Node.js 22 LTS (the version CI uses; React Router 7 needs 20+, jest-dom 7 needs 22+)
 - npm or yarn
 
 ### Install & Run
