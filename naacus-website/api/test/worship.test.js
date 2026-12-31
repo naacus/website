@@ -64,3 +64,27 @@ test('the list definition gives Graph columns (the Mass lookup once Sessions is 
   assert.equal(graphColumn(mass, () => 'sessions-id').lookup.listId, 'sessions-id');
   list.columns.filter((c) => c.type !== 'lookup').forEach((c) => assert.ok(graphColumn(c), c.name));
 });
+
+test('requests arriving together share one read of the list, and a failed read is retried', async () => {
+  fresh();
+  const lists = eventLists({ sessions });
+  lists.worship = [row(1, {})];
+  const store = createMemoryStore(lists);
+  const real = store.readWorshipAid.bind(store);
+  let reads = 0;
+  let fail = true;
+  store.readWorshipAid = async () => {
+    reads += 1;
+    await new Promise((r) => setTimeout(r, 10));
+    if (fail) throw new Error('Graph down');
+    return real();
+  };
+  const failed = await Promise.all([1, 2, 3].map(() => getWorshipAid({ config: makeConfig(), store })));
+  assert.deepEqual(failed.map((r) => r.status), [503, 503, 503]);
+  assert.equal(reads, 1);
+  fail = false;
+  const ok = await Promise.all([1, 2, 3].map(() => getWorshipAid({ config: makeConfig(), store })));
+  assert.deepEqual(ok.map((r) => r.body.masses.length), [1, 1, 1]);
+  assert.equal(reads, 2);
+  fresh();
+});

@@ -40,7 +40,20 @@ function parseParts(rows) {
 }
 
 let cache = { at: 0, rows: undefined };
-const clearWorshipCache = () => { cache = { at: 0, rows: undefined }; };
+// One read at a time: requests arriving together (a hall scanning the QR code) share it.
+let inFlight = null;
+const clearWorshipCache = () => { cache = { at: 0, rows: undefined }; inFlight = null; };
+
+function readWorshipRows(store, nowMs) {
+  if (cache.rows !== undefined && nowMs - cache.at < CACHE_MS) return Promise.resolve(cache.rows);
+  if (!inFlight) {
+    inFlight = Promise.resolve()
+      .then(() => store.readWorshipAid())
+      .then((rows) => { cache = { at: nowMs, rows }; return rows; })
+      .finally(() => { inFlight = null; });
+  }
+  return inFlight;
+}
 
 async function getWorshipAid({ config, store, now = new Date(), log = () => {} }) {
   if (!store || !canReadEventLists(config)) {
@@ -51,10 +64,7 @@ async function getWorshipAid({ config, store, now = new Date(), log = () => {} }
   let rows;
   try {
     event = await loadEventData(store, { now: now.getTime() });
-    if (cache.rows === undefined || now.getTime() - cache.at >= CACHE_MS) {
-      cache = { at: now.getTime(), rows: await store.readWorshipAid() };
-    }
-    ({ rows } = cache);
+    rows = await readWorshipRows(store, now.getTime());
   } catch (error) {
     log(`worship aid: SharePoint lists could not be read: ${error.message}`);
     return { status: 503, body: { state: 'unavailable' } };
