@@ -4,7 +4,7 @@
 
 export const WORSHIP_PATH = '/2027/worship';
 export const SECTION_KEYS = ['introductory', 'word', 'eucharist', 'concluding'];
-const CACHE_KEY = 'naacus27-worship';
+const STORAGE_NAME = 'naacus27-worship';
 
 export async function fetchWorship() {
   const res = await fetch('/api/conference/worship', { headers: { Accept: 'application/json' } });
@@ -15,13 +15,13 @@ export async function fetchWorship() {
 
 export function saveCachedWorship(masses, nowMs = Date.now()) {
   try {
-    window.localStorage.setItem(CACHE_KEY, JSON.stringify({ at: nowMs, masses }));
+    window.localStorage.setItem(STORAGE_NAME, JSON.stringify({ at: nowMs, masses }));
   } catch { /* private mode or full storage: the page works without it */ }
 }
 
 export function readCachedWorship() {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(CACHE_KEY) || 'null');
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_NAME) || 'null');
     return saved && Array.isArray(saved.masses) ? saved : null;
   } catch {
     return null;
