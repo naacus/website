@@ -1165,7 +1165,7 @@ export default function CheckinDeskPage() {
     // Who is on the list comes from the newest complete read (someone whose payment was cancelled
     // since drops out, even if an older search still has them); the others only bring fresher fields.
     const complete = [[everyone, readAt.current.everyone], [queue, readAt.current.queue]]
-      .filter(([rows, at]) => rows?.length && at).sort((a, b) => b[1] - a[1])[0];
+      .filter(([rows, at]) => Array.isArray(rows) && at).sort((a, b) => b[1] - a[1])[0];
     const members = complete ? new Set(complete[0].map((p) => p.id)) : null;
     const byId = new Map();
     sources.forEach(([rows]) => rows.forEach((p) => {

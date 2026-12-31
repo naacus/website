@@ -852,3 +852,43 @@ test('Undo of an "off" is refused once the row changed since (version)', async (
   assert.ok(off2.body.changed);
   assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true, undoOf: { version: off3.body.version } } })).status, 200);
 });
+
+test('print IDs: a retry of any earlier print is recognised; badges made before a correction are never restored', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const [A, B, C] = ['aaaaaaaa-1212', 'bbbbbbbb-3434', 'cccccccc-5656'];
+  const print = (id, prints) => desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints, printId: id, reason: prints ? 'lost' : undefined } });
+  await print(A, 0); await print(B, 1); await print(C, 2);
+  const retryA = await print(A, 0);
+  assert.equal(retryA.status, 200);
+  assert.equal((await store.getCheckin(first.id)).badgePrints, 3, 'A counted once');
+  // A and B valid, details corrected, C printed then put back: back to Waiting to print.
+  const store2 = deskStore();
+  const n2 = await paidOrder(store2);
+  const [p2] = (await desk.listAttendees({ store: store2, principal: volunteer, number: n2 })).body.attendees;
+  const print2 = (id, prints) => desk.updateAttendee({ store: store2, principal: volunteer, id: p2.id, body: { badgePrinted: true, prints, printId: id } });
+  await print2(A, 0); await print2(B, 1);
+  await desk.correctDetails({ store: store2, principal: volunteer, id: p2.id, body: { details: { badgeName: 'Jo' } } });
+  await print2(C, 2);
+  await desk.updateAttendee({ store: store2, principal: volunteer, id: p2.id, body: { badgeCancelled: true, prints: 3, printId: C } });
+  const now = await store2.getCheckin(p2.id);
+  assert.equal(now.badgePrints, 2);
+  assert.ok(!now.badgePrintedAt, 'waiting to print with the corrected details');
+});
+
+test('a hand-out that fails part way logs the check-in and the lines actually saved, and keeps "items given" in step', async () => {
+  const store = twoItemStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }, { id: 9, quantity: 1 }] }));
+  const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const holder = people.find((p) => p.itemLines);
+  const real = store.setItemPickedUp.bind(store);
+  let calls = 0;
+  store.setItemPickedUp = async (...args) => { calls += 1; if (calls === 2) throw Object.assign(new Error('boom'), { status: 500 }); return real(...args); };
+  await assert.rejects(desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { checkedIn: true, itemsGiven: true } }));
+  const logRows = await store.listCheckinLog('2000-01-01T00:00:00Z');
+  assert.deepEqual(logRows.map((r) => r.action).sort(), ['checkedIn', 'itemHandedOut']);
+  const after = await store.getCheckin(holder.id);
+  assert.equal(after.checkedIn, true);
+  assert.notEqual(after.itemsGiven, true, 'one item is still owed');
+});

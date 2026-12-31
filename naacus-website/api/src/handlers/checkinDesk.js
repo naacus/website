@@ -178,9 +178,12 @@ const PRINT_ID_RE = /^[A-Za-z0-9-]{8,40}$/;
 // back, and the badges before it, newest first ("id|time|volunteer" joined by "^"): putting prints
 // back one after another restores each earlier badge in turn. "=" ends the value when nothing was
 // printed since the last put back. Kept within SharePoint's 255 characters (oldest dropped first).
+// An entry without a time is a badge made before a details correction: its ID still recognises a
+// retry, but it is never restored as a valid badge.
 const parseEntry = (text) => {
   const [id = '', at = '', by = ''] = String(text || '').split('|');
-  return ISO_RE.test(at) ? { id, at, by } : null;
+  if (!PRINT_ID_RE.test(id)) return null;
+  return ISO_RE.test(at) ? { id, at, by } : { id, at: '', by: '' };
 };
 const printIds = (value) => {
   const [current = '', cancelled = '', rest = '', mark = ''] = String(value || '').split('~');
@@ -258,7 +261,7 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   const printId = PRINT_ID_RE.test(String(body?.printId || '')) ? body.printId : '';
   const ids = printIds(person.badgePrintId);
   // A print already on record, or already put back, is never recorded again by a late retry.
-  if (printId && wantsBadge && (ids.current === printId || ids.cancelled === printId || ids.before?.id === printId)) return { status: 200, body: { attendee: shown(person) } };
+  if (printId && wantsBadge && (ids.current === printId || ids.cancelled === printId || ids.history.some((h) => h.id === printId))) return { status: 200, body: { attendee: shown(person) } };
   if (printId && cancelsBadge) {
     // A retry of the last put back, with nothing printed since: already done.
     if (ids.cancelled === printId && ids.justCancelled) return { status: 200, body: { attendee: shown(person) } };
@@ -310,8 +313,10 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   if (wantsBadge && printId) {
     // The valid badge this print follows (if any) is kept on the row, so putting this one back
     // restores it from what the server saved, not from a desk's older copy.
-    const history = person.badgePrintedAt && ids.current
-      ? [{ id: ids.current, at: person.badgePrintedAt, by: person.badgePrintedBy || '' }, ...ids.history] : ids.history;
+    // The print it follows keeps its ID (a retry of it is recognised); its time only if it is still
+    // a valid badge (not one made before a correction).
+    const history = ids.current
+      ? [{ id: ids.current, at: person.badgePrintedAt || '', by: person.badgePrintedAt ? person.badgePrintedBy || '' : '' }, ...ids.history] : ids.history;
     patch.badgePrintId = packIds(printId, ids.cancelled, history);
   }
   if (cancelsBadge && printId && prints > 0) {
@@ -320,7 +325,7 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     const [before, ...older] = ids.history;
     patch.badgePrintId = packIds(before?.id || '', printId, older, true);
     if (!person.badgePrintedAt && prints > 1) Object.assign(patch, { badgePrints: prints - 1 });
-    else if (before) Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: before.at, badgePrintedBy: before.by || null });
+    else if (before?.at) Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: before.at, badgePrintedBy: before.by || null });
     else Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: null, badgePrintedBy: null });
   }
   if (cancelsBadge && !printId && prints > 0) {
@@ -341,6 +346,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // The person's row first, on the version read; then the item lines, each on its own version.
   const written = Object.keys(patch).length ? await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {}) : null;
   let linesChanged = 0;
+  const savedLines = [];
+  const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
   if (wantsItems) {
     // Every line follows, even when the flag already says so (some lines handed out, flag still
     // off): an app version from before item-by-item hand-out.
@@ -351,6 +358,7 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
         try {
           // eslint-disable-next-line no-await-in-loop
           await store.setItemPickedUp(line.id, body.itemsGiven, principal.email, { ifMatch: line.etag });
+          savedLines.push(line);
           linesChanged += 1;
         } catch (lineError) {
           // Changed by another volunteer since it was read: their change stays.
@@ -358,20 +366,19 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
         }
       }
     } catch (error) {
-      // The lines saved before the failure keep their trace; the ones that failed get none.
-      for (const line of lines.slice(0, linesChanged)) {
+      // What was saved before the failure keeps its trace (the check-in and the lines actually
+      // saved), and "items given" is put back in step with the lines; then the failure is reported.
+      if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log).catch(() => {});
+      for (const line of savedLines) {
         // eslint-disable-next-line no-await-in-loop
-        await record(store, {
-          at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '',
-          item: `${line.quantity} × ${line.label}`, action: body.itemsGiven ? 'itemHandedOut' : 'itemUndone',
-        }, log);
+        await record(store, { ...entry, item: `${line.quantity} × ${line.label}`, action: body.itemsGiven ? 'itemHandedOut' : 'itemUndone' }, log).catch(() => {});
       }
+      await syncItemsSummary(store, person.orderNumber, principal, at).catch(() => {});
       throw error;
     }
   }
   // Whether this request changed a switch: already saved by someone else, there is nothing to undo.
   const switched = patch.checkedIn !== undefined || patch.itemsGiven !== undefined || linesChanged > 0;
-  const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
   if (patch.checkedIn !== undefined) await record(store, { ...entry, action: patch.checkedIn ? 'checkedIn' : 'checkInUndone' }, log);
   if (wantsBadge) {
     // A reprint keeps its reason (approved list); anything else is ignored.
@@ -437,6 +444,12 @@ async function correctDetails({ store, principal, id, body, now = Date.now(), lo
     patch.fullName = `${patch.firstName ?? person.firstName ?? ''} ${patch.lastName ?? person.lastName ?? ''}`.trim();
   }
   if (person.badgePrintedAt) Object.assign(patch, { badgePrintedAt: null, badgePrintedBy: null, badgePrints: Number(person.badgePrints) || 1 });
+  // Badges made before the correction are never restored as valid by a later put back; their IDs
+  // stay, so a retry of one of those prints is still recognised.
+  if (person.badgePrintId) {
+    const ids = printIds(person.badgePrintId);
+    if (ids.history.some((h) => h.at)) patch.badgePrintId = packIds(ids.current, ids.cancelled, ids.history.map((h) => ({ id: h.id, at: '', by: '' })), ids.justCancelled);
+  }
   try {
     // Saved only if the row is still the one read: two corrections at once never overwrite each other.
     await store.updateCheckin(id, patch, { ifMatch: person.etag });
