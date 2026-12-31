@@ -1091,6 +1091,33 @@
     "switchLabel": "Lire en français",
     "updated": "When the committee changes the programme, it shows here within a few minutes."
   },
+  "worship2027": {
+    "title": "Worship aid",
+    "brand": "NAACUS 2027 · Worship aid",
+    "intro": "Readings, psalm and hymns of each conference Mass.",
+    "celebrant": "Celebrant: {{name}}",
+    "parts": "Parts of the Mass",
+    "sections": {
+      "introductory": "Introductory Rites",
+      "word": "Liturgy of the Word",
+      "eucharist": "Liturgy of the Eucharist",
+      "concluding": "Concluding Rites"
+    },
+    "tip": "The screen shows the hymnal page of each hymn. Phones on silent, please.",
+    "hymnal": "Hymnal p. {{page}}",
+    "wordsLater": "Words printed here once the licence is confirmed.",
+    "readBy": "Read by: {{names}}",
+    "ledBy": "Led by: {{names}}",
+    "backToMass": "Back to the Mass",
+    "allMasses": "All Masses",
+    "loading": "Loading the worship aid…",
+    "error": "The worship aid could not be loaded.",
+    "retry": "Try again",
+    "offline": "No connection: worship aid as saved at {{time}}.",
+    "empty": "The worship aid of each Mass appears here before the conference.",
+    "notFound": "This page of the worship aid is not available.",
+    "switchLabel": "Lire en français"
+  },
   "events": {
     "lastName": "Last Name",
     "expectedAttendees": "Expected Attendees",
@@ -3156,6 +3183,10 @@
       "today2027": {
         "title": "Today’s programme | NAACUS 2027 National Conference",
         "description": "What is on now and next at the NAACUS 2027 National Conference, July 29 to August 1, 2027, at Neumann University."
+      },
+      "worship2027": {
+        "title": "Worship aid · NAACUS 2027",
+        "description": "Readings, psalm and hymns of each Mass of the NAACUS 2027 National Conference, in English and French."
       }
     }
   },

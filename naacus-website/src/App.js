@@ -38,6 +38,7 @@ import Convention2027Page from './pages/Convention2027Page';
 import Registration2027Page from './pages/Registration2027Page';
 import CheckinDeskPage from './pages/CheckinDeskPage';
 import ConferenceTodayPage from './pages/ConferenceTodayPage';
+import WorshipAidPage from './pages/WorshipAidPage';
 import RegistrationConfirmationPage from './pages/RegistrationConfirmationPage';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
@@ -88,6 +89,7 @@ const routeMetaKeys = {
   '/2027/register/confirmation': 'meta.routes.registration2027Confirmation',
   '/2027/checkin': 'meta.routes.checkin2027',
   '/2027/today': 'meta.routes.today2027',
+  '/2027/worship': 'meta.routes.worship2027',
   '/design-system': 'meta.default',
 };
 
@@ -104,12 +106,14 @@ function AppContent() {
   useEffect(() => {
     // Redirect-only alias: let the destination record the page view.
     if (location.pathname === '/convention-2027' || location.pathname === '/convention-map') return;
-    const isKnownRoute = Boolean(routeMetaKeys[location.pathname]) || /^\/ministries\//.test(location.pathname);
+    // A Mass's pages in the worship aid share the worship aid's title.
+    const routeKey = /^\/2027\/worship\//.test(location.pathname) ? '/2027/worship' : location.pathname;
+    const isKnownRoute = Boolean(routeMetaKeys[routeKey]) || /^\/ministries\//.test(location.pathname);
     const isNotFoundRoute = location.pathname === '/404.html' || !isKnownRoute;
     const isMinistryDetail = /^\/ministries\//.test(location.pathname);
     const keyBase = isMinistryDetail
       ? 'meta.routes.ministryDetail'
-      : (isNotFoundRoute ? 'meta.routes.notFound' : (routeMetaKeys[location.pathname] || 'meta.default'));
+      : (isNotFoundRoute ? 'meta.routes.notFound' : (routeMetaKeys[routeKey] || 'meta.default'));
     const currentMeta = {
       title: isNotFoundRoute
         ? t('meta.routes.notFound.title', { defaultValue: '404 - Page Not Found | NAACUS' })
@@ -158,9 +162,10 @@ function AppContent() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // The check-in desk (volunteers) and the "Today" programme (attendees, from a QR code in the hall)
+  // The check-in desk (volunteers), the "Today" programme and the worship aid (attendees, from a QR code)
   // are apps: their own bar, no site header or footer.
-  const isApp = ['/2027/checkin', '/2027/today'].includes(location.pathname.replace(/\/+$/, '').toLowerCase());
+  const appPath = location.pathname.replace(/\/+$/, '').toLowerCase();
+  const isApp = ['/2027/checkin', '/2027/today'].includes(appPath) || /^\/2027\/worship(\/|$)/.test(appPath);
 
   return (
     <div className="App">
@@ -179,6 +184,9 @@ function AppContent() {
           <Route path="/2027/register/confirmation" element={<RegistrationConfirmationPage />} />
           <Route path="/2027/checkin" element={<CheckinDeskPage />} />
           <Route path="/2027/today" element={<ConferenceTodayPage />} />
+          <Route path="/2027/worship" element={<WorshipAidPage />} />
+          <Route path="/2027/worship/:massId" element={<WorshipAidPage />} />
+          <Route path="/2027/worship/:massId/:section" element={<WorshipAidPage />} />
           <Route path="/convention-2027" element={<Navigate to="/2027" replace />} />
           <Route path="/events" element={<EventsPage />} />
           {/* The map is now a section of the 2027 page; old links land on it. */}

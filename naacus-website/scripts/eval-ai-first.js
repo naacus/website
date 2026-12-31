@@ -27,7 +27,9 @@ function extractRoutes(appSource) {
     .map((m) => m[1]);
   const normalized = routeMatches
     .filter((route) => route !== '*')
-    .map((route) => (route === '/ministries/:id' ? '/fellowship-ministries' : route));
+    .map((route) => (route === '/ministries/:id' ? '/fellowship-ministries' : route))
+    // A page's sub-pages (/2027/worship/:massId...) share its page intent.
+    .map((route) => route.split('/:')[0]);
   return unique(normalized);
 }
 

@@ -193,6 +193,19 @@ function createSharePointStore(graph, lists) {
   const rowsOf = async (listId) => (await findItems(itemsOf(listId), '', ''))
     .map((item) => ({ ...item.fields, id: item.id }));
 
+  /** The site's lists by display name: (name) => id or undefined. */
+  async function listIdsByName() {
+    const all = [];
+    let next = `${site}/lists?$select=id,displayName&$top=200`;
+    while (next) {
+      // eslint-disable-next-line no-await-in-loop
+      const page = await graph(next);
+      all.push(...(page.value || []));
+      next = page['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
+    }
+    return (name) => all.find((l) => l.displayName === name)?.id;
+  }
+
   async function postAll(path, rows, columns) {
     for (const row of rows) {
       // eslint-disable-next-line no-await-in-loop
@@ -458,18 +471,16 @@ function createSharePointStore(graph, lists) {
      * doesn't exist yet reads as null (not empty), so the website keeps the content it has.
      */
     async readWebsiteLists() {
-      const all = [];
-      let next = `${site}/lists?$select=id,displayName&$top=200`;
-      while (next) {
-        // eslint-disable-next-line no-await-in-loop
-        const page = await graph(next);
-        all.push(...(page.value || []));
-        next = page['@odata.nextLink'] ? page['@odata.nextLink'].replace('https://graph.microsoft.com/v1.0', '') : null;
-      }
-      const idOf = (name) => all.find((l) => l.displayName === name)?.id;
+      const idOf = await listIdsByName();
       const read = async (name) => (idOf(name) ? rowsOf(idOf(name)) : null);
       const [speakers, faq] = await Promise.all([read('Speakers'), read('Questions and answers')]);
       return { speakers, faq };
+    },
+
+    /** The liturgy team's Worship aids list, found by name; null while it doesn't exist. */
+    async readWorshipAid() {
+      const id = (await listIdsByName())('Worship aids');
+      return id ? rowsOf(id) : null;
     },
 
     async readEventLists() {

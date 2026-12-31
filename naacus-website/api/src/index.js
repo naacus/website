@@ -9,6 +9,7 @@ const { createGraphClient } = require('./graph');
 const { createSharePointStore } = require('./store/sharepoint');
 const { createMailer } = require('./email');
 const { getCatalog, getProgramme } = require('./handlers/catalog');
+const { getWorshipAid } = require('./worship/handler');
 const { getItemPhoto } = require('./handlers/itemPhoto');
 const website = require('./handlers/website');
 const { createOrder } = require('./handlers/createOrder');
@@ -81,6 +82,16 @@ app.http('registrationCatalog', {
   handler: async (request, context) => {
     const d = getDeps();
     return reply(await getCatalog({ ...d, log: (m) => context.log(m) }));
+  },
+});
+
+app.http('conferenceWorship', {
+  route: 'conference/worship',
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  handler: async (request, context) => {
+    const d = getDeps();
+    return reply(await getWorshipAid({ ...d, log: (m) => context.log(m) }));
   },
 });
 

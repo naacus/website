@@ -170,11 +170,15 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
 // The lists loadEventData reads.
 const PROGRAMME_LISTS = ['settingsListId', 'ticketPricesListId', 'sessionsListId', 'itemsListId'];
 
+/** True when the SharePoint settings that reading the event lists needs are all there. */
+function canReadEventLists(config) {
+  const g = config.graph || {};
+  return [g.tenantId, g.clientId, g.clientSecret, g.siteId, ...PROGRAMME_LISTS.map((key) => g[key])].every(Boolean);
+}
+
 async function getProgramme({ config, store, now = new Date(), log = () => {} }) {
   // Only what reading the lists needs: the programme stays up when registration is switched off.
-  const g = config.graph || {};
-  const needed = [g.tenantId, g.clientId, g.clientSecret, g.siteId, ...PROGRAMME_LISTS.map((key) => g[key])];
-  if (needed.some((value) => !value)) {
+  if (!canReadEventLists(config)) {
     log('conference programme: SharePoint settings missing');
     return { status: 503, body: { state: 'unavailable' } };
   }
@@ -207,5 +211,5 @@ async function getProgramme({ config, store, now = new Date(), log = () => {} })
 }
 
 module.exports = {
-  getCatalog, getProgramme, registrationState,
+  getCatalog, getProgramme, canReadEventLists, registrationState,
 };

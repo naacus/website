@@ -11,6 +11,7 @@ const { loadConfig, LIST_SETTINGS } = require('../api/src/config');
 const { createMemoryStore } = require('../api/src/store/memory');
 const { clearEventDataCache } = require('../api/src/eventData');
 const { getCatalog, getProgramme } = require('../api/src/handlers/catalog');
+const { getWorshipAid } = require('../api/src/worship/handler');
 const { getItemPhoto } = require('../api/src/handlers/itemPhoto');
 const website = require('../api/src/handlers/website');
 const { listByKey } = require('../api/src/store/schema');
@@ -105,6 +106,21 @@ const ITEMS = [
   { id: 44, Title: 'Commemorative program book', TitleFr: 'Livret-programme souvenir', DescriptionEn: 'Schedule, speakers and photos of the 2027 conference.', DescriptionFr: 'Programme, intervenants et photos de la conférence 2027.', Price: 10, SortOrder: 4, Status: 'Published' },
 ];
 
+const W = (Section, Kind, SortOrder, Title, PartFr, extra = {}) => ({ Section, Kind, SortOrder, Title, PartFr, ...extra });
+const WORSHIP = [
+  W('Introductory Rites', 'Hymn', 1, 'Entrance hymn', 'Chant d’entrée', { ReferenceEn: '[HYMN TITLE]', Hymnal: '[PAGE]' }),
+  W('Introductory Rites', 'Prayer', 2, 'Gloria', 'Gloria'),
+  W('Liturgy of the Word', 'Reading', 1, 'First reading', 'Première lecture', { ReferenceEn: '[REFERENCE]', People: '[NAME, PARISH]' }),
+  W('Liturgy of the Word', 'Psalm', 2, 'Responsorial Psalm', 'Psaume', { ReferenceEn: '[PSALM]', TextEn: 'Response: [RESPONSE]', TextFr: 'Refrain : [REFRAIN]' }),
+  W('Liturgy of the Word', 'Reading', 3, 'Second reading', 'Deuxième lecture', { ReferenceEn: '[REFERENCE]', People: '[NAME, PARISH]' }),
+  W('Liturgy of the Word', 'Acclamation', 4, 'Gospel acclamation', 'Acclamation de l’Évangile', { TextEn: 'Alleluia', TextFr: 'Alléluia' }),
+  W('Liturgy of the Word', 'Reading', 5, 'Gospel', 'Évangile', { ReferenceEn: '[REFERENCE]' }),
+  W('Liturgy of the Word', 'Prayer', 6, 'Prayer of the Faithful', 'Prière universelle', { TextEn: 'Response: Lord, hear our prayer.', TextFr: 'Refrain : Seigneur, écoute-nous.', People: '[READERS, IN SEVERAL LANGUAGES]' }),
+  W('Liturgy of the Eucharist', 'Hymn', 1, 'Offertory hymn', 'Chant d’offertoire', { ReferenceEn: '[HYMN TITLE]', Hymnal: '[PAGE]' }),
+  W('Liturgy of the Eucharist', 'Hymn', 2, 'Communion hymn', 'Chant de communion', { ReferenceEn: '[HYMN TITLE]', Hymnal: '[PAGE]' }),
+  W('Concluding Rites', 'Hymn', 1, 'Recessional hymn', 'Chant de sortie', { ReferenceEn: '[HYMN TITLE]', Hymnal: '[PAGE]' }),
+];
+
 clearEventDataCache();
 const store = createMemoryStore({
   settings: [
@@ -119,6 +135,8 @@ const store = createMemoryStore({
   // The conference page's content lists, as first filled in.
   speakers: listByKey('speakers').seed.map((row, i) => ({ ...row, id: String(i + 1) })),
   faq: listByKey('faq').seed.map((row, i) => ({ ...row, id: String(i + 1) })),
+  // The liturgy team's worship aid for the Opening Mass, with the mockup's placeholders.
+  worship: WORSHIP.map((row, i) => ({ Status: 'Published', MassLookupId: '1', ...row, id: String(i + 1) })),
 }, { photos: PHOTOS });
 // Seats already taken by earlier (sample) registrations: one session nearly full, one full.
 store.createSessionChoices([
@@ -255,6 +273,7 @@ module.exports = function setupRegistrationMock(app) {
     return res.set({ 'Content-Type': result.contentType, 'Cache-Control': 'public, max-age=3600' }).send(result.body);
   });
   app.get('/api/registration/catalog', async (req, res) => send(res, await getCatalog({ config, store, log })));
+  app.get('/api/conference/worship', async (req, res) => send(res, await getWorshipAid({ config, store, log })));
   app.get('/api/conference/programme', async (req, res) => send(res, await getProgramme({ config, store, log })));
   app.get('/api/website/status', async (req, res) => send(res, await website.getWebsiteStatus({ config, store, stripe, log })));
   app.get('/api/website/content', async (req, res) => send(res, await website.getWebsiteContent({ store, log })));
