@@ -26,7 +26,7 @@ const useStyles = makeStyles({
     maxWidth: '1264px',
     boxSizing: 'border-box',
     ...shorthands.margin('0', 'auto'),
-    ...shorthands.padding('40px', '32px', '96px'),
+    ...shorthands.padding('24px', '32px', '96px'),
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr) 380px',
     ...shorthands.gap('48px'),
@@ -76,6 +76,36 @@ const useStyles = makeStyles({
   },
   bannerTitle: { fontWeight: 700, color: 'var(--ink-strong)', ...shorthands.margin('0', '0', '4px') },
   bannerText: { color: 'var(--ink-body)', ...shorthands.margin('0') },
+  // The test notice takes one line until the visitor asks for the full text.
+  testLine: {
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: '10px',
+    ...shorthands.padding('6px', '8px', '6px', '14px'),
+    ...shorthands.borderRadius('10px'),
+    ...shorthands.margin('0', '0', '18px'),
+    fontSize: '14px',
+    lineHeight: 1.4,
+    '@media (max-width: 640px)': { fontSize: '13px', ...shorthands.padding('6px', '6px', '6px', '12px'), ...shorthands.margin('0', '0', '12px') },
+  },
+  testText: { flexGrow: 1, color: 'var(--ink-body)', ...shorthands.margin('0') },
+  testLead: { fontWeight: 700, color: 'var(--ink-strong)' },
+  testLong: { '@media (max-width: 640px)': { display: 'none' } },
+  testShort: { display: 'none', '@media (max-width: 640px)': { display: 'inline' } },
+  testMore: {
+    minHeight: '28px',
+    ...shorthands.padding('0', '4px'),
+    ...shorthands.border('0'),
+    backgroundColor: 'transparent',
+    color: 'var(--blue-700)',
+    fontFamily: 'inherit',
+    fontSize: 'inherit',
+    fontWeight: 600,
+    textDecorationLine: 'underline',
+    cursor: 'pointer',
+    ':focus-visible': { outline: '3px solid var(--blue-500)', outlineOffset: '1px', ...shorthands.borderRadius('6px') },
+  },
   notice: {
     maxWidth: '760px',
     boxSizing: 'border-box',
@@ -102,6 +132,30 @@ const useStyles = makeStyles({
   noticeSignup: { maxWidth: '560px', ...shorthands.margin('24px', '0', '0') },
   status: { fontSize: '17px', color: 'var(--ink-muted)' },
 });
+
+function TestNotice() {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={mergeClasses(styles.banner, styles.testLine)} role="note">
+      <p className={styles.testText}>
+        <span className={styles.testLead}>{t('registration2027.testNotice.lead')}</span>{' '}
+        <span id="reg-test-notice">
+          {open ? t('registration2027.testNotice.text') : (
+            <>
+              <span className={styles.testLong}>{t('registration2027.testNotice.line')}</span>
+              <span className={styles.testShort}>{t('registration2027.testNotice.short')}</span>
+            </>
+          )}
+        </span>{' '}
+        <button type="button" className={styles.testMore} aria-expanded={open} aria-controls="reg-test-notice" onClick={() => setOpen((v) => !v)}>
+          {open ? t('registration2027.testNotice.less') : t('registration2027.testNotice.more')}
+        </button>
+      </p>
+    </div>
+  );
+}
 
 function Notice({ state, catalog }) {
   const { t, i18n } = useTranslation();
@@ -550,7 +604,7 @@ export default function Registration2027Page() {
     setTimeout(focus, 0);
   };
 
-  const hero = <RegistrationHero title={t('registration2027.title')} />;
+  const hero = <RegistrationHero compact title={t('registration2027.title')} />;
 
   if (loadState === 'loading') {
     return (
@@ -624,12 +678,7 @@ export default function Registration2027Page() {
       <p className="visually-hidden" aria-live="polite">{announcement}</p>
       <div className={mergeClasses(styles.main, step === 5 && styles.mainPinned)}>
         <form className={styles.form} noValidate onSubmit={(event) => { event.preventDefault(); if (step === 5) onPay(); else onContinue(); }}>
-          {catalog.testMode && (
-            <div className={styles.banner} role="note">
-              <p className={styles.bannerTitle}>{t('registration2027.testNotice.title')}</p>
-              <p className={styles.bannerText}>{t('registration2027.testNotice.text')}</p>
-            </div>
-          )}
+          {catalog.testMode && <TestNotice />}
           <StepBar step={step} />
           <OrderSummary placement="bar" pinned={step === 5} {...summaryProps} />
           {staleRemoved && (
