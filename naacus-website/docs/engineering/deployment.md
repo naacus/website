@@ -281,91 +281,44 @@ vercel
 
 ## Environment Variables
 
-Add to `.env.local` (local) or your hosting platform's configuration:
+These are **build-time** values: the site is built in GitHub Actions and uploaded already built, so Azure app settings never reach the page. Set them in `.env.local` for local work, and for deployments in the build step's `env` of each workflow that builds the site (`azure-static-web-apps-polite-pebble-0f00f890f.yml`, `release-to-staging.yml`, `production-release.yml`). For example, chat stays on the local FAQ until `REACT_APP_COPILOT_TOKEN_ENDPOINT` is added there.
 
 ```bash
-# Azure AD Configuration
-REACT_APP_AZURE_CLIENT_ID=<your-azure-ad-client-id>
-REACT_APP_AZURE_TENANT_ID=<your-azure-ad-tenant-id>
-REACT_APP_REDIRECT_URI=<your-deployment-url>
-
-# Microsoft Copilot Studio (AI Chatbot)
-REACT_APP_COPILOT_DIRECT_LINE_SECRET=<your-direct-line-secret>
+# Microsoft Copilot Studio (AI chat assistant)
+# A server endpoint that returns a short-lived Direct Line token: { token }.
+# The Direct Line secret itself stays in Azure app settings / Key Vault.
+REACT_APP_COPILOT_TOKEN_ENDPOINT=<your-token-endpoint-url>
 REACT_APP_COPILOT_BOT_ID=<your-bot-id>
-
-# M365 Integration
 REACT_APP_ENABLE_M365_AUTH=false
 REACT_APP_M365_CLIENT_ID=<your-client-id>
 REACT_APP_M365_TENANT_ID=<your-tenant-id>
 
-# SharePoint (Optional)
+# Optional M365 analytics service (src/services/m365AnalyticsService.js)
+REACT_APP_AZURE_CLIENT_ID=<your-azure-ad-client-id>
+REACT_APP_AZURE_TENANT_ID=<your-azure-ad-tenant-id>
 REACT_APP_SHAREPOINT_SITE_URL=<sharepoint-site-url>
-REACT_APP_MEMBERSHIP_LIST_ID=<membership-list-id>
-REACT_APP_VOLUNTEER_LIST_ID=<volunteer-list-id>
 
-# Payments & Analytics
+# Payments (publishable key only)
 REACT_APP_STRIPE_PUBLIC_KEY=pk_test_...
-REACT_APP_GA_MEASUREMENT_ID=G-0PWQTGEVJ6
-
-# Optional
-REACT_APP_GRAPH_API_ENDPOINT=https://graph.microsoft.com/v1.0
-REACT_APP_APPINSIGHTS_CONNECTION_STRING=<app-insights-connection>
 ```
+
+Everything above ends up in the browser bundle (CRA copies every `REACT_APP_` value into it), so it must never hold a secret. Server-side credentials (the Graph app secret, Stripe secret and webhook keys) live in the Azure Static Web Apps app settings and Key Vault, and only the API reads them. There is no redirect URI to set: Microsoft sign-in is Azure Static Web Apps' built-in auth (see below).
 
 See `.env.example` for the complete list.
 
 ---
 
-## Microsoft 365 Integration Setup
+## Microsoft sign-in
 
-### Step 1: Register App in Azure AD
-
-1. Go to [Azure Portal](https://portal.azure.com) → Azure Active Directory → App registrations
-2. Click **New registration**
-3. Configure:
-   - **Name**: NAACUS Website
-   - **Supported account types**: Multi-tenant
-   - **Redirect URI**: Single-page application (SPA) → your deployment URL
-4. Click **Register**
-5. Note the **Application (client) ID** and **Directory (tenant) ID**
-
-### Step 2: Configure API Permissions
-
-1. In your app registration → **API permissions** → **Add a permission**
-2. Select **Microsoft Graph** → **Delegated permissions**
-3. Add: `User.Read`, `Mail.Send`, (optional) `Calendars.ReadWrite`, `Files.ReadWrite`
-4. Click **Grant admin consent** (if you have admin rights)
-
-### Step 3: Configure Authentication
-
-1. In **Authentication** section, enable:
-   - ✓ Access tokens
-   - ✓ ID tokens
-2. Add redirect URIs for all deployment URLs:
-   - `http://localhost:3000`
-   - `https://your-azure-app.azurestaticapps.net`
-   - `https://your-custom-domain.com`
-
-### Step 4: Update Application Code
-
-The `src/config/authConfig.js` reads from environment variables automatically:
-```javascript
-export const msalConfig = {
-  auth: {
-    clientId: process.env.REACT_APP_AZURE_CLIENT_ID,
-    authority: `https://login.microsoftonline.com/${process.env.REACT_APP_AZURE_TENANT_ID}`,
-    redirectUri: process.env.REACT_APP_REDIRECT_URI || window.location.origin,
-  },
-};
-```
+The site has no client-side Microsoft sign-in library (MSAL was removed: it was never wired into a page). Pages that need a signed-in volunteer or coordinator, such as check-in, use the Azure Static Web Apps built-in Microsoft sign-in (`/.auth/login/aad`), and the API reads SharePoint with the app's own Graph credentials on the server.
 
 ---
 
 ## Microsoft Copilot Studio (AI Chatbot)
 
 1. Create bot at https://copilotstudio.microsoft.com
-2. Enable Direct Line channel and get secret key
-3. Set `REACT_APP_COPILOT_DIRECT_LINE_SECRET` environment variable
+2. Enable the Direct Line channel. Store its secret in Azure app settings / Key Vault, never in a `REACT_APP_` variable (those ship in the page)
+3. Add a server endpoint that exchanges the secret for a short-lived token (`POST https://directline.botframework.com/v3/directline/tokens/generate`) and returns `{ token }`; set `REACT_APP_COPILOT_TOKEN_ENDPOINT` to its public URL in the build step of each deploy workflow (a build-time value, not an Azure app setting)
 4. (Optional) Configure Azure AD for M365 authentication
 
 The chatbot automatically falls back to local FAQ if Copilot Studio is not configured.
@@ -423,7 +376,7 @@ Static files built to `naacus-website/build/`
 
 ### Chatbot Not Responding
 - Check console for "✅ Copilot Studio connected" or "⚠️ Using local FAQ fallback"
-- Verify `REACT_APP_COPILOT_DIRECT_LINE_SECRET` is set
+- Verify `REACT_APP_COPILOT_TOKEN_ENDPOINT` is set and returns `{ token }`
 - Ensure bot is published (not in draft mode)
 
 ---
