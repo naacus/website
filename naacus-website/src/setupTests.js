@@ -5,6 +5,13 @@
 import '@testing-library/jest-dom';
 import 'jest-axe/extend-expect';
 
+// Fluent UI 9.75+ calls crypto.getRandomValues, which this jsdom lacks: use Node's Web Crypto.
+if (typeof window !== 'undefined' && !(window.crypto && typeof window.crypto.getRandomValues === 'function')) {
+	// eslint-disable-next-line global-require
+	const { webcrypto } = require('crypto');
+	Object.defineProperty(window, 'crypto', { value: webcrypto, configurable: true });
+}
+
 if (typeof window !== 'undefined') {
 	if (!window.performance) {
 		Object.defineProperty(window, 'performance', {
