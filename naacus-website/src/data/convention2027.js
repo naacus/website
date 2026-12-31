@@ -165,7 +165,11 @@ export const venueAddressLine = (event = convention2027) => (event.venue
   : event.location);
 
 /** schema.org Event structured data, limited to verified fields. */
-export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '', registrationUrl = null, soldOut = false } = {}) => {
+export const buildConventionJsonLd = (event = convention2027, { url = 'https://www.naacus.org/2027', description = '', registrationUrl = null, soldOut = false, speakers = [] } = {}) => {
+  // The speakers and celebrants the page already shows, as the event's performers.
+  const performer = (Array.isArray(speakers) ? speakers : [])
+    .filter((speaker) => speaker && typeof speaker.name === 'string' && speaker.name.trim())
+    .map((speaker) => ({ '@type': 'Person', name: speaker.name.trim() }));
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -192,6 +196,7 @@ export const buildConventionJsonLd = (event = convention2027, { url = 'https://w
     organizer: [
       { '@type': 'Organization', name: 'National Association of African Catholics in the United States (NAACUS)', url: 'https://www.naacus.org' },
     ],
+    ...(performer.length ? { performer } : {}),
     ...(registrationUrl ? { offers: { '@type': 'Offer', url: absoluteRegistrationUrl(registrationUrl), availability: 'https://schema.org/InStock' } } : {}),
     // Every place taken: search engines are told the tickets are sold out (closed: no offer at all).
     ...(!registrationUrl && soldOut ? { offers: { '@type': 'Offer', url: absoluteRegistrationUrl(event.registrationUrl || '/2027/register'), availability: 'https://schema.org/SoldOut' } } : {}),
