@@ -182,7 +182,7 @@ export default function ContactPage() {
               <li>
                 <div className={mergeClasses(styles.method, styles.methodStatic)}>
                   <span className={styles.icon} style={{ backgroundColor: 'var(--surface-mist)', color: 'var(--blue-700)' }}><PinIcon /></span>
-                  <span><span className={styles.methodLabel}>{t('contact.mailingAddress')}</span><address className={styles.methodValue}>10310 Parkman Road, Silver Spring, MD 20903</address></span>
+                  <div><span className={styles.methodLabel}>{t('contact.mailingAddress')}</span><address className={styles.methodValue}>10310 Parkman Road, Silver Spring, MD 20903</address></div>
                 </div>
               </li>
             </ul>
