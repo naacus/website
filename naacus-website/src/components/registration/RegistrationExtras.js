@@ -48,7 +48,7 @@ const useStyles = makeStyles({
   chipError: { ...shorthands.borderColor('var(--error)'), ...shorthands.borderWidth('2px') },
   chipMeta: { fontWeight: 400, fontSize: '13.5px', opacity: 0.8 },
   chipDone: { color: 'var(--leaf-700)', fontWeight: 600, opacity: 1 },
-  chipDoneOn: { color: 'var(--sun-300)' },
+  chipDoneOn: { color: 'var(--sun-300)', '@media (forced-colors: active)': { color: 'HighlightText' } },
   // Phones: one list with previous / next buttons.
   picker: { display: 'none', alignItems: 'center', ...shorthands.gap('6px'), '@media (max-width: 640px)': { display: 'flex' } },
   pickerArrow: {
@@ -142,7 +142,7 @@ const useStyles = makeStyles({
   dayLong: { '@media (max-width: 640px)': { display: 'none' } },
   dayTiny: { display: 'none', '@media (max-width: 640px)': { display: 'inline' } },
   dayMeta: { display: 'block', fontSize: '13px', color: 'var(--ink-muted)', '@media (max-width: 640px)': { fontSize: '12px' } },
-  dayMetaOn: { color: 'var(--sun-300)', fontWeight: 600 },
+  dayMetaOn: { color: 'var(--sun-300)', fontWeight: 600, '@media (forced-colors: active)': { color: 'HighlightText' } },
   timeline: { ...shorthands.margin('0'), ...shorthands.padding('0'), listStyleType: 'none' },
   // Sessions for everyone need no action: one slim line each.
   everyone: {
