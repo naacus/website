@@ -37,8 +37,20 @@ export async function fetchAttendees(number = '') {
 
 export async function saveAttendee(id, patch) {
   const { status, body } = await call(`/api/checkin/attendees/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(patch) });
-  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
-  return body.attendee;
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status, attendee: body.attendee });
+  // "changed" (false: someone else had already saved it) rides along without joining the row's fields.
+  // "version": the row's version after this change, for an Undo to check nothing changed since.
+  return Object.defineProperties({ ...body.attendee }, {
+    changed: { value: body.changed !== false, enumerable: false },
+    version: { value: body.version || null, enumerable: false },
+  });
+}
+
+/** Corrects a person's details; a 409 carries the latest (someone changed them meanwhile). */
+export async function saveDetails(id, details, before) {
+  const { status, body } = await call(`/api/checkin/attendees/${encodeURIComponent(id)}/details`, { method: 'POST', body: JSON.stringify({ details, before }) });
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status, attendee: body.attendee });
+  return body;
 }
 
 /**
@@ -77,9 +89,9 @@ export function mergeActivity(current, answer) {
 }
 
 /** One item line handed out (or not): returns { line, attendee } (the first person, with all lines). */
-export async function saveItemLine(id, pickedUp) {
-  const { status, body } = await call(`/api/checkin/items/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pickedUp }) });
-  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
+export async function saveItemLine(id, pickedUp, undoOf) {
+  const { status, body } = await call(`/api/checkin/items/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pickedUp, ...(undoOf ? { undoOf } : {}) }) });
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status, line: body.line });
   return body;
 }
 

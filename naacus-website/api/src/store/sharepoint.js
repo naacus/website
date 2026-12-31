@@ -109,6 +109,10 @@ const CHECKIN_COLUMNS = {
   itemsGiven: 'ItemsGiven',
   itemsGivenAt: 'ItemsGivenAt',
   itemsGivenBy: 'ItemsGivenBy',
+  badgePrintedAt: 'BadgePrintedAt',
+  badgePrintedBy: 'BadgePrintedBy',
+  badgePrints: 'BadgePrints',
+  badgePrintId: 'BadgePrintId',
 };
 
 const toFields = (record, columns) => {
@@ -163,7 +167,7 @@ function createSharePointStore(graph, lists) {
   const itemOrderRow = (item) => {
     const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
     return {
-      ...row, id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
+      ...row, etag: item.eTag || item['@odata.etag'], id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
       pickedUp: Boolean(row.pickedUp), pickedUpAt: item.fields?.PickedUpAt || null, pickedUpBy: item.fields?.PickedUpBy || null,
       changedAt: item.lastModifiedDateTime || null,
     };
@@ -325,13 +329,16 @@ function createSharePointStore(graph, lists) {
         if (error.status === 404) return null;
         throw error;
       });
-      return item ? { id: item.id, ...fromFields(item.fields, CHECKIN_COLUMNS) } : null;
+      return item ? { id: item.id, ...fromFields(item.fields, CHECKIN_COLUMNS), etag: item.eTag || item['@odata.etag'] } : null;
     },
-    async updateCheckin(id, patch) {
+    /** ifMatch: the etag read with getCheckin; SharePoint answers 412 when the row changed since. */
+    async updateCheckin(id, patch, { ifMatch } = {}) {
       const fields = {};
       Object.entries(patch).forEach(([key, value]) => { fields[CHECKIN_COLUMNS[key]] = value; });
       // Saved once SharePoint takes the PATCH: success doesn't depend on reading the row again.
-      await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields });
+      const saved = await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields, ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
+      // The row's version after this write (for an Undo to check nothing changed since).
+      return { etag: saved?.['@odata.etag'] };
     },
     async listPaidOrderNumbers() {
       const items = await findItems(ordersPath, "fields/Status eq 'paid'", 'Title');
@@ -357,7 +364,8 @@ function createSharePointStore(graph, lists) {
       }
     },
     /** Ticks or clears PickedUp on one item line (by: the volunteer); returns the saved line. */
-    async setItemPickedUp(id, pickedUp, by = null) {
+    /** ifMatch: the etag read with getItemOrder; SharePoint answers 412 when the line changed since. */
+    async setItemPickedUp(id, pickedUp, by = null, { ifMatch } = {}) {
       const path = `${itemOrdersPath}/${encodeURIComponent(id)}/fields`;
       const at = pickedUp ? new Date().toISOString() : null;
       // A column not yet on the list (PickedUpBy, then PickedUpAt) is left out: the hand-out itself
@@ -367,16 +375,19 @@ function createSharePointStore(graph, lists) {
         { PickedUp: pickedUp, PickedUpAt: at },
         { PickedUp: pickedUp },
       ];
+      let writtenEtag;
       for (let i = 0; i < tries.length; i += 1) {
         try {
           // eslint-disable-next-line no-await-in-loop
-          await graph(path, { method: 'PATCH', body: tries[i] });
+          const saved = await graph(path, { method: 'PATCH', body: tries[i], ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
+          writtenEtag = saved?.['@odata.etag'];
           break;
         } catch (error) {
           if (error.status !== 400 || i === tries.length - 1) throw error;
         }
       }
-      return this.getItemOrder(id);
+      // writtenEtag: this write's version; the row read back may already carry a later change.
+      return { ...(await this.getItemOrder(id)), writtenEtag };
     },
     /** One row in the Check-in log (nothing when the list isn't set up). */
     async appendCheckinLog(entry) {

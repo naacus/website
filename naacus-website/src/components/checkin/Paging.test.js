@@ -53,3 +53,10 @@ test('the pager moves between pages by click and arrow keys', () => {
   fireEvent.click(screen.getByRole('button', { name: 'paging.previous' }));
   expect(setPage).toHaveBeenLastCalledWith(1);
 });
+
+test('a narrow page bar keeps one line: fewer numbers, folded with …', () => {
+  expect(pageList(6, 16, 5)).toEqual([1, '…', 6, '…', 16]);
+  expect(pageList(1, 16, 5)).toEqual([1, 2, 3, '…', 16]);
+  expect(pageList(16, 16, 5)).toEqual([1, '…', 14, 15, 16]);
+  expect(pageList(8, 16)).toEqual([1, '…', 7, 8, 9, '…', 16]);
+});

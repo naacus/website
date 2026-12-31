@@ -651,7 +651,10 @@
       "desk": "Tout le monde",
       "notArrived": "Pas encore arrivés",
       "arrived": "Arrivés",
-      "itemsNotGiven": "Articles non remis"
+      "itemsNotGiven": "Articles non remis",
+      "waiting": "En attente d’impression",
+      "printed": "Imprimés",
+      "everyoneIn": "Tout le monde"
     },
     "counters": {
       "arrived": "Arrivés",
@@ -667,7 +670,8 @@
       "checkedIn": "Arrivée",
       "items": "Articles à remettre",
       "itemsGiven": "Articles remis",
-      "by": "Par"
+      "by": "Par",
+      "badgePrinted": "Badge"
     },
     "scan": "Scanner un code",
     "scanNext": "Scanner le code suivant",
@@ -719,7 +723,8 @@
       "desk": "Accueil",
       "arrivals": "Arrivées",
       "items": "Articles",
-      "activity": "Activité"
+      "activity": "Activité",
+      "badges": "Badges"
     },
     "backToArrivals": "Retour aux arrivées",
     "activity": {
@@ -733,8 +738,12 @@
       "itemsUndone": "Remise des articles annulée : {{person}}",
       "empty": "Aucune arrivée ni remise ces 7 derniers jours.",
       "notSetUp": "Le journal d’activité n’est pas encore en place. Les arrivées et les remises sont bien enregistrées, avec le nom du bénévole.",
-      "kept": "Chaque interrupteur activé ou désactivé est gardé ici, avec qui l’a fait et quand, y compris les changements annulés.",
-      "truncated": "Les {{count}} derniers changements sont affichés."
+      "kept": "Chaque interrupteur activé ou désactivé et chaque badge imprimé sont gardés ici, avec qui l’a fait et quand, y compris les changements annulés.",
+      "truncated": "Les {{count}} derniers changements sont affichés.",
+      "badgePrinted": "Badge imprimé : {{person}}",
+      "badgeReprinted": "Badge réimprimé : {{person}}",
+      "badgeCancelled": "Impression annulée : {{person}}",
+      "detailsCorrected": "Informations corrigées : {{person}}"
     },
     "paging": {
       "range": "{{from}} à {{to}}",
@@ -756,7 +765,132 @@
       "rowsPerPage": "Lignes par page"
     },
     "itemsSearch": "Rechercher un article ou une taille",
-    "activitySearch": "Rechercher un nom, un numéro, un bénévole ou un article"
+    "activitySearch": "Rechercher un nom, un numéro, un bénévole ou un article",
+    "badges": {
+      "title": "Badges · {{printed}} sur {{count}} imprimés",
+      "print": "Imprimer",
+      "reprint": "Réimprimer",
+      "reprintFor": "Réimprimer le badge de {{name}}",
+      "printedAt": "Imprimé à {{time}}",
+      "position": "position {{n}}",
+      "sent_one": "1 badge envoyé à l’imprimante : position {{positions}}.",
+      "sent_other": "{{count}} badges envoyés à l’imprimante : positions {{positions}}.",
+      "and": "et",
+      "atDesk": "Impression à l’accueil",
+      "noPrinter": "Pas d’imprimante sur ce téléphone : les badges attendent à l’ordinateur de l’accueil.",
+      "printer": {
+        "title": "Imprimante à badges",
+        "lead": "Ce réglage ne concerne que cet ordinateur.",
+        "on": "Cet ordinateur imprime les badges",
+        "onHelp": "À activer uniquement sur l’ordinateur à côté de l’imprimante.",
+        "auto": "Imprimer à l’enregistrement",
+        "autoHelp": "Imprime tout seul chaque fois qu’une feuille de 6 est complète.",
+        "sheet": "Feuille dans l’imprimante · première position",
+        "next": "suivante",
+        "sheetHelp": "Chaque impression commence à la position 1 et les badges se suivent. Pour finir une feuille entamée, touchez sa première position libre avant d’imprimer.",
+        "newSheet": "Nouvelle feuille",
+        "test": "Imprimer un essai",
+        "waiting": "En attente d’impression · {{count}}",
+        "waitingSub": "Enregistrés sur un téléphone",
+        "waitingSheet": "En attente d’impression · {{count}} sur {{size}}"
+      },
+      "card": {
+        "event": "NAACUS 2027 National Conference",
+        "when": "July 29 – Aug 1, 2027 · Neumann University, Aston, PA",
+        "dayPass": "Day pass"
+      },
+      "roles": {
+        "attendee": "Participant",
+        "clergy": "Clergé",
+        "young": "Jeune adulte",
+        "youth": "Jeune",
+        "child": "Enfant"
+      },
+      "collapseAll": "Tout replier",
+      "expandAll": "Tout déplier",
+      "fold": "Replier l’inscription de {{name}}",
+      "unfold": "Déplier l’inscription de {{name}}",
+      "groupBadges": "badges {{printed}} sur {{count}}",
+      "people_one": "1 personne",
+      "people_other": "{{count}} personnes",
+      "reprintAll": "Réimprimer {{count}} badges",
+      "added": "Ajouté",
+      "prints": "{{count}} badges",
+      "putBack": "Pas imprimé ? Remettre dans la liste",
+      "putBackDone_one": "1 badge est de nouveau en attente d’impression.",
+      "putBackDone_other": "{{count}} badges sont de nouveau en attente d’impression.",
+      "printSheet": "Imprimer {{count}}",
+      "printNow": "Imprimer {{count}} maintenant",
+      "fewAsk_one": "Imprimer {{count}} badge maintenant ? {{empty}}",
+      "fewAsk_other": "Imprimer {{count}} badges maintenant ? {{empty}}",
+      "fewEmpty_one": "{{count}} emplacement de la feuille restera vide.",
+      "fewEmpty_other": "{{count}} emplacements de la feuille resteront vides.",
+      "wait": "Attendre",
+      "printAnyway": "Imprimer quand même",
+      "why": "Pourquoi réimprimer le badge de {{name}} ?",
+      "whyMany": "Pourquoi réimprimer ces {{count}} badges ?",
+      "reasons": {
+        "lost": "Perdu",
+        "damaged": "Abîmé",
+        "details": "Informations erronées",
+        "printing": "Problème d’impression",
+        "other": "Autre",
+        "cancel": "Annuler"
+      },
+      "reprintFor2": "Réimpression : {{reason}}",
+      "reason": "Motif : {{reason}}",
+      "unsaved_one": "{{count}} badge imprimé n’est pas encore enregistré.",
+      "unsaved_other": "{{count}} badges imprimés ne sont pas encore enregistrés.",
+      "recordOnly": "Enregistrer sans imprimer",
+      "putBackFailed_one": "{{count}} badge n’a pas pu être remis dans la liste.",
+      "putBackFailed_other": "{{count}} badges n’ont pas pu être remis dans la liste."
+    },
+    "undo": "Annuler",
+    "takeBack": "Badge imprimé à {{time}} : reprenez-le.",
+    "details": {
+      "correct": "Corriger",
+      "title": "Corriger les informations · {{name}}",
+      "lead": "Les changements sont enregistrés dans l’inscription et gardés dans Activité.",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "badgeName": "Nom sur le badge",
+      "parish": "Paroisse",
+      "diocese": "Diocèse",
+      "was": "Avant : {{value}}",
+      "helpDesk": "Type, pass, tranche d’âge ou paiement : demandez au bureau d’aide (comité).",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "savedBadge": "Informations enregistrées. Le badge de {{name}} est de nouveau en attente d’impression.",
+      "saved": "Informations enregistrées.",
+      "changed": "Quelqu’un vient de modifier ces informations. Voici les plus récentes.",
+      "preview": "Aperçu du badge"
+    },
+    "stations": {
+      "title": "Mon poste",
+      "lead": "Pour cet appareil seulement. Vous pouvez le changer à tout moment.",
+      "arrivals": {
+        "name": "Arrivées",
+        "text": "Enregistrer les arrivées"
+      },
+      "badges": {
+        "name": "Badges",
+        "text": "Imprimer et remettre les badges"
+      },
+      "items": {
+        "name": "Articles",
+        "text": "Remettre les T-shirts et les sacs"
+      },
+      "start": "Commencer",
+      "chip": "Poste : {{name}}",
+      "change": "Changer de poste",
+      "changeLead": "Un seul poste à la fois sur cet appareil.",
+      "current": "Actuel",
+      "switch": "Changer",
+      "next": "Ensuite : les badges à la table Badges, puis les articles à la table Articles.",
+      "notIn": "Arrivée pas encore enregistrée",
+      "sendBack_one": "{{names}} doit d’abord passer aux Arrivées.",
+      "sendBack_other": "{{names}} doivent d’abord passer aux Arrivées."
+    }
   },
   "conferenceUpdates": {
     "formLabel": "Recevoir les nouvelles de NAACUS 2027",

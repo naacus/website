@@ -245,6 +245,7 @@ module.exports = function setupRegistrationMock(app) {
   app.get('/api/checkin/me', async (req, res) => send(res, await checkinDesk.whoAmI({ store, principal: mockPrincipal() })));
   app.get('/api/checkin/attendees', async (req, res) => send(res, await checkinDesk.listAttendees({ store, principal: mockPrincipal(), number: req.query.number || '' })));
   app.post('/api/checkin/attendees/:id', async (req, res) => send(res, await checkinDesk.updateAttendee({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
+  app.post('/api/checkin/attendees/:id/details', async (req, res) => send(res, await checkinDesk.correctDetails({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
   app.get('/api/checkin/activity', async (req, res) => send(res, await checkinDesk.listActivity({ store, principal: mockPrincipal(), mine: req.query.mine === '1' })));
   app.post('/api/checkin/items/:id', async (req, res) => send(res, await checkinDesk.updateItemLine({ store, principal: mockPrincipal(), id: req.params.id, body: await readJson(req) })));
 

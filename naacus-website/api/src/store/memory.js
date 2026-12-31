@@ -70,13 +70,18 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     },
     async getCheckin(id) {
       const person = [...attendees.values()].flat().find((p) => `${p.orderNumber}-${p.position}` === id);
-      return person ? checkinRow(person) : null;
+      return person ? { ...checkinRow(person), etag: String(person.version || 0) } : null;
     },
-    async updateCheckin(id, patch) {
+    /** ifMatch: the etag read with getCheckin; a row changed since is a 412, like SharePoint. */
+    async updateCheckin(id, patch, { ifMatch } = {}) {
       const person = [...attendees.values()].flat().find((p) => `${p.orderNumber}-${p.position}` === id);
       if (!person) throw new Error('attendee not found');
+      if (ifMatch !== undefined && ifMatch !== String(person.version || 0)) {
+        throw Object.assign(new Error('changed'), { status: 412 });
+      }
       Object.assign(person, patch);
-      return checkinRow(person);
+      person.version = (person.version || 0) + 1;
+      return { ...checkinRow(person), etag: String(person.version) };
     },
     async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },
     async listAccountingOrderNumbers() { return [...orders.values()].filter((o) => o.status === 'paid' || o.status === 'refunded').map((o) => o.number); },
@@ -109,13 +114,15 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
     async createItemOrders(rows) {
       itemOrders.push(...copy(rows).map((r) => ({ pickedUp: false, ...r, id: String(itemSeq += 1), changedAt: new Date().toISOString() })));
     },
-    async getItemOrder(id) { const row = itemOrders.find((r) => r.id === String(id)); return row ? { ...row } : null; },
-    async setItemPickedUp(id, pickedUp, by = null) {
+    async getItemOrder(id) { const row = itemOrders.find((r) => r.id === String(id)); return row ? { ...row, etag: String(row.version || 0) } : null; },
+    async setItemPickedUp(id, pickedUp, by = null, { ifMatch } = {}) {
       const row = itemOrders.find((r) => r.id === String(id));
       if (!row) throw Object.assign(new Error('not found'), { status: 404 });
+      if (ifMatch !== undefined && ifMatch !== String(row.version || 0)) throw Object.assign(new Error('changed'), { status: 412 });
+      row.version = (row.version || 0) + 1;
       const at = new Date().toISOString();
       Object.assign(row, { pickedUp, pickedUpAt: pickedUp ? at : null, pickedUpBy: pickedUp ? by : null, changedAt: at });
-      return { ...row };
+      return { ...row, etag: String(row.version), writtenEtag: String(row.version) };
     },
     async appendCheckinLog(entry) { checkinLog.push({ id: String(checkinLog.length + 1), ...entry }); },
     async listCheckinLog(since, { by = '', limit = 0 } = {}) {

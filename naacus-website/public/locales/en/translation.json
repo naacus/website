@@ -766,7 +766,10 @@
       "desk": "Everyone",
       "notArrived": "Not arrived yet",
       "arrived": "Arrived",
-      "itemsNotGiven": "Items not given"
+      "itemsNotGiven": "Items not given",
+      "waiting": "Waiting to print",
+      "printed": "Printed",
+      "everyoneIn": "Everyone"
     },
     "counters": {
       "arrived": "Arrived",
@@ -782,7 +785,8 @@
       "checkedIn": "Checked in",
       "items": "Items to hand out",
       "itemsGiven": "Items given",
-      "by": "By"
+      "by": "By",
+      "badgePrinted": "Badge"
     },
     "scan": "Scan code",
     "scanNext": "Scan next code",
@@ -834,7 +838,8 @@
       "desk": "Desk",
       "arrivals": "Arrivals",
       "items": "Items",
-      "activity": "Activity"
+      "activity": "Activity",
+      "badges": "Badges"
     },
     "backToArrivals": "Back to arrivals",
     "activity": {
@@ -848,8 +853,12 @@
       "itemsUndone": "Items given undone: {{person}}",
       "empty": "Nobody has been checked in and nothing handed out in the last 7 days.",
       "notSetUp": "The activity log isn’t set up yet. Check-ins and hand-outs are still saved, with who did them.",
-      "kept": "Every switch turned on or off is kept here, with who did it and when, including changes that were undone.",
-      "truncated": "Showing the latest {{count}} changes."
+      "kept": "Every switch turned on or off and every badge printed is kept here, with who did it and when, including changes that were undone.",
+      "truncated": "Showing the latest {{count}} changes.",
+      "badgePrinted": "Badge printed: {{person}}",
+      "badgeReprinted": "Badge reprinted: {{person}}",
+      "badgeCancelled": "Print cancelled: {{person}}",
+      "detailsCorrected": "Details corrected: {{person}}"
     },
     "paging": {
       "range": "{{from}}–{{to}}",
@@ -871,7 +880,132 @@
       "rowsPerPage": "Rows per page"
     },
     "itemsSearch": "Search an item or a size",
-    "activitySearch": "Search a name, number, volunteer or item"
+    "activitySearch": "Search a name, number, volunteer or item",
+    "badges": {
+      "title": "Badges · {{printed}} of {{count}} printed",
+      "print": "Print",
+      "reprint": "Reprint",
+      "reprintFor": "Reprint {{name}}'s badge",
+      "printedAt": "Printed {{time}}",
+      "position": "position {{n}}",
+      "sent_one": "1 badge sent to the printer: position {{positions}}.",
+      "sent_other": "{{count}} badges sent to the printer: positions {{positions}}.",
+      "and": "and",
+      "atDesk": "Printing at the desk",
+      "noPrinter": "No printer on this phone: the badges are waiting at the desk computer.",
+      "printer": {
+        "title": "Badge printer",
+        "lead": "This setting is for this computer only.",
+        "on": "This computer prints badges",
+        "onHelp": "Turn on only on the computer next to the printer.",
+        "auto": "Print when checking in",
+        "autoHelp": "Prints by itself each time a sheet of 6 is full.",
+        "sheet": "Sheet in the printer · first position",
+        "next": "next",
+        "sheetHelp": "Each print starts at position 1 and the badges follow each other. To finish a half-used sheet, tap its first free position before printing.",
+        "newSheet": "New sheet",
+        "test": "Print a test",
+        "waiting": "Waiting to print · {{count}}",
+        "waitingSub": "Checked in on a phone",
+        "waitingSheet": "Waiting to print · {{count}} of {{size}}"
+      },
+      "card": {
+        "event": "NAACUS 2027 National Conference",
+        "when": "July 29 – Aug 1, 2027 · Neumann University, Aston, PA",
+        "dayPass": "Day pass"
+      },
+      "roles": {
+        "attendee": "Attendee",
+        "clergy": "Clergy",
+        "young": "Young adult",
+        "youth": "Youth",
+        "child": "Child"
+      },
+      "collapseAll": "Collapse all",
+      "expandAll": "Expand all",
+      "fold": "Fold {{name}}'s registration",
+      "unfold": "Unfold {{name}}'s registration",
+      "groupBadges": "badges {{printed}} of {{count}}",
+      "people_one": "1 person",
+      "people_other": "{{count}} people",
+      "reprintAll": "Reprint {{count}} badges",
+      "added": "Added",
+      "prints": "{{count}} badges",
+      "putBack": "Didn’t print? Put back in the list",
+      "putBackDone_one": "1 badge is back in Waiting to print.",
+      "putBackDone_other": "{{count}} badges are back in Waiting to print.",
+      "printSheet": "Print {{count}}",
+      "printNow": "Print {{count}} now",
+      "fewAsk_one": "Print {{count}} badge now? {{empty}}",
+      "fewAsk_other": "Print {{count}} badges now? {{empty}}",
+      "fewEmpty_one": "{{count}} space on the sheet will stay empty.",
+      "fewEmpty_other": "{{count}} spaces on the sheet will stay empty.",
+      "wait": "Wait",
+      "printAnyway": "Print anyway",
+      "why": "Why reprint {{name}}’s badge?",
+      "whyMany": "Why reprint these {{count}} badges?",
+      "reasons": {
+        "lost": "Lost",
+        "damaged": "Damaged",
+        "details": "Wrong details",
+        "printing": "Printing problem",
+        "other": "Other",
+        "cancel": "Cancel"
+      },
+      "reprintFor2": "Reprint: {{reason}}",
+      "reason": "Reason: {{reason}}",
+      "unsaved_one": "{{count}} printed badge isn’t recorded yet.",
+      "unsaved_other": "{{count}} printed badges aren’t recorded yet.",
+      "recordOnly": "Record without printing",
+      "putBackFailed_one": "{{count}} badge couldn’t be put back.",
+      "putBackFailed_other": "{{count}} badges couldn’t be put back."
+    },
+    "undo": "Undo",
+    "takeBack": "Badge printed at {{time}}: take it back.",
+    "details": {
+      "correct": "Correct",
+      "title": "Correct details · {{name}}",
+      "lead": "Changes are saved to the registration and kept in Activity.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "badgeName": "Name on the badge",
+      "parish": "Parish",
+      "diocese": "Diocese",
+      "was": "Was: {{value}}",
+      "helpDesk": "Type, pass, age group or payment: ask the help desk (committee).",
+      "cancel": "Cancel",
+      "save": "Save",
+      "savedBadge": "Details saved. {{name}}’s badge is back in Waiting to print.",
+      "saved": "Details saved.",
+      "changed": "Someone else changed these details just now. Here are the latest.",
+      "preview": "Badge preview"
+    },
+    "stations": {
+      "title": "My station",
+      "lead": "For this device only. You can change it at any time.",
+      "arrivals": {
+        "name": "Arrivals",
+        "text": "Check people in"
+      },
+      "badges": {
+        "name": "Badges",
+        "text": "Print and hand out badges"
+      },
+      "items": {
+        "name": "Items",
+        "text": "Hand out T-shirts and bags"
+      },
+      "start": "Start",
+      "chip": "Station: {{name}}",
+      "change": "Change station",
+      "changeLead": "One station at a time on this device.",
+      "current": "Current",
+      "switch": "Switch",
+      "next": "Next: badges at the Badges table, then items at the Items table.",
+      "notIn": "Not checked in yet",
+      "sendBack_one": "{{names}} must check in at Arrivals first.",
+      "sendBack_other": "{{names}} must check in at Arrivals first."
+    }
   },
   "conferenceUpdates": {
     "formLabel": "Get NAACUS 2027 updates",

@@ -46,6 +46,8 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
   // binary: true returns { body: Buffer, contentType } instead of JSON (file and photo downloads).
   return async function graph(path, { method = 'GET', body, headers = {}, binary = false } = {}) {
     let res;
+    // A 503/504 on a conditional write may have saved it: the repeat then finds a new version (412).
+    let unsure = false;
     for (let attempt = 1; ; attempt += 1) {
       // eslint-disable-next-line no-await-in-loop
       const token = await getToken(graphConfig, fetchImpl);
@@ -61,6 +63,7 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
       });
       const delay = retryDelay(res, method, attempt);
       if (delay === null) break;
+      if (res.status === 503 || res.status === 504) unsure = true;
       // eslint-disable-next-line no-await-in-loop
       await wait(delay);
     }
@@ -80,6 +83,8 @@ function createGraphClient(graphConfig, fetchImpl = fetch, { wait = sleep } = {}
         .replace(/[^\s@"<>(),;:]+@[^\s@'"<>(),;:]+/g, (m) => (m.startsWith("'") ? "'(email hidden)" : '(email hidden)')).slice(0, 300);
       const error = new Error(`Graph ${method} ${path.split('?')[0]} failed: ${code}${detail ? ` (${detail})` : ''}`);
       error.status = res.status;
+      // Not proof of another change: the first try may have been this very write.
+      if (res.status === 412 && unsure && headers['If-Match']) error.unsure = true;
       error.code = data?.error?.code || '';
       error.detail = detail;
       throw error;
