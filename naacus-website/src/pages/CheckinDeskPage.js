@@ -1317,8 +1317,10 @@ export default function CheckinDeskPage() {
         const inverse = Object.fromEntries(Object.keys(patch).map((key) => [key, !patch[key]]));
         // Already saved by another volunteer: the note shows, without an Undo that would clear theirs.
         // Undo names the action it reverses, so a check-in redone by someone else since is kept.
-        const of = Object.fromEntries([['checkedIn', 'checkedInAt'], ['itemsGiven', 'itemsGivenAt']]
-          .filter(([key]) => inverse[key] === false).map(([, at]) => [at, saved[at] || null]));
+        // An "on" is named by its time and its volunteer (a badge printed meanwhile still lets it be
+        // undone, with the take-back warning); an "off" by the row's version.
+        const of = Object.fromEntries([['checkedIn', 'checkedInAt', 'checkedInBy'], ['itemsGiven', 'itemsGivenAt', 'itemsGivenBy']]
+          .filter(([key]) => inverse[key] === false).flatMap(([, at, by]) => [[at, saved[at] || null], [by, saved[by] || null]]));
         // Undoing an "off": the row must still be as this change left it.
         const undoesOff = Object.values(inverse).includes(true);
         if (undoesOff && saved.version) of.version = saved.version;
@@ -1369,7 +1371,7 @@ export default function CheckinDeskPage() {
       setLine(fields);
       const item = `${line.quantity} × ${line.label}`;
       if (isUndo) setUndo(null);
-      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false || (!pickedUp && !version) ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, pickedUp ? { pickedUpAt: fields.pickedUpAt } : (version ? { version } : null)) });
+      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false || !version ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, { version, ...(pickedUp ? { pickedUpAt: fields.pickedUpAt } : {}) }) });
     } catch (error) {
       localLines.current.delete(line.id);
       if (isUndo && error.status === 409 && error.line) {

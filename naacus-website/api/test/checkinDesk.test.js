@@ -918,3 +918,20 @@ test('times are compared at the stored precision (SharePoint drops the milliseco
   const undo = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false, undoOf: { checkedInAt: sent } } });
   assert.equal(undo.status, 200);
 });
+
+test('an Undo of a check-in is refused when another volunteer redid it within the same second; a failed line read saves nothing', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const first = people[0];
+  const at = Date.parse('2027-07-29T13:00:00.100Z');
+  const mine = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true }, now: at });
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: false }, now: at + 200 });
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: true }, now: at + 600 });
+  const undo = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false, undoOf: { checkedInAt: mine.body.attendee.checkedInAt, checkedInBy: mine.body.attendee.checkedInBy } } });
+  assert.equal(undo.status, 409);
+  const holder = people.find((p) => p.itemLines);
+  store.getItemOrders = async () => { throw new Error('read failed'); };
+  await assert.rejects(desk.updateAttendee({ store, principal: volunteer, id: holder.id, body: { itemsGiven: true } }));
+  assert.notEqual((await store.getCheckin(holder.id)).itemsGiven, true);
+});

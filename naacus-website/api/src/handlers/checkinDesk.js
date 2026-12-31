@@ -261,8 +261,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // An Undo names the action it reverses (its time): if another volunteer cleared and redid it
   // since, theirs stays.
   const undoOf = body?.undoOf && typeof body.undoOf === 'object' ? body.undoOf : null;
-  if (undoOf && ((body.checkedIn === false && 'checkedInAt' in undoOf && !sameTime(person.checkedInAt, undoOf.checkedInAt))
-    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && !sameTime(person.itemsGivenAt, undoOf.itemsGivenAt))
+  if (undoOf && ((body.checkedIn === false && 'checkedInAt' in undoOf && (!sameTime(person.checkedInAt, undoOf.checkedInAt) || ('checkedInBy' in undoOf && (person.checkedInBy || null) !== undoOf.checkedInBy)))
+    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && (!sameTime(person.itemsGivenAt, undoOf.itemsGivenAt) || ('itemsGivenBy' in undoOf && (person.itemsGivenBy || null) !== undoOf.itemsGivenBy)))
     // Undoing an "off": the row must be as that change left it (its version).
     || (typeof undoOf.version === 'string' && undoOf.version && person.etag !== undoOf.version))) {
     return { status: 409, body: { code: 'changed', attendee: shown(person) } };
@@ -359,6 +359,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     }
   }
   // The person's row first, on the version read; then the item lines, each on its own version.
+  // The item lines are read before anything is saved: a failed read leaves nothing half done.
+  const pending = wantsItems ? (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven) : [];
   let written = null;
   if (Object.keys(patch).length) {
     try {
@@ -373,7 +375,7 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   if (wantsItems) {
     // Every line follows, even when the flag already says so (some lines handed out, flag still
     // off): an app version from before item-by-item hand-out.
-    const lines = (await store.getItemOrders(person.orderNumber)).filter((r) => r.status === 'paid' && Boolean(r.pickedUp) !== body.itemsGiven);
+    const lines = pending;
     try {
       for (const line of lines) {
         // eslint-disable-next-line no-await-in-loop
