@@ -1,4 +1,4 @@
-import { convention2027, formatConventionDateRange } from './convention2027';
+import { convention2027, formatConventionDateRange, buildConventionJsonLd } from './convention2027';
 import { eventsData } from './eventsData';
 
 describe('Convention 2027 canonical data', () => {
@@ -65,5 +65,16 @@ describe('conference page content (from SharePoint, written at build time)', () 
     // Photos copied from SharePoint at build time (sp-12) are not committed.
     const committed = photos.filter((photo) => !/\/sp-\d+$/.test(photo));
     expect(committed.filter((photo) => !fs.existsSync(path.join(__dirname, '../../public', `${photo}.webp`)))).toEqual([]);
+  });
+});
+
+describe('buildConventionJsonLd performer', () => {
+  it('lists the published speakers as performers', () => {
+    const ld = buildConventionJsonLd(undefined, { speakers: [{ name: ' Bishop A ' }, { name: '' }, null, { name: 'Fr. B' }] });
+    expect(ld.performer).toEqual([{ '@type': 'Person', name: 'Bishop A' }, { '@type': 'Person', name: 'Fr. B' }]);
+  });
+
+  it('leaves performer out when no speaker is published', () => {
+    expect(buildConventionJsonLd(undefined, {}).performer).toBeUndefined();
   });
 });

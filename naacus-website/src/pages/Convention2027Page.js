@@ -554,7 +554,7 @@ function Convention2027Page() {
       })),
     };
     // SharePoint text goes into this script: < is escaped so no answer can close the script tag.
-    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl, soldOut: registrationState === 'full' }), ...(SHOW_FAQ ? [faqLd] : [])]).replace(/</g, '\\u003c');
+    script.textContent = JSON.stringify([buildConventionJsonLd(convention2027, { url: PAGE_URL, description, registrationUrl, soldOut: registrationState === 'full', speakers: SPEAKERS }), ...(SHOW_FAQ ? [faqLd] : [])]).replace(/</g, '\\u003c');
     document.getElementById(JSON_LD_ID)?.remove();
     document.head.appendChild(script);
     return () => script.remove();
