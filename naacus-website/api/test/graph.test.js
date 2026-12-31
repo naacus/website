@@ -52,7 +52,7 @@ test('a conditional PATCH retried after a 503 that then gets 412 is marked unsur
   const { createGraphClient } = require('../src/graph');
   const answers = [503, 412];
   const fetchImpl = async (url) => {
-    if (String(url).includes('login.microsoftonline.com')) return { ok: true, status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) };
+    if (new URL(String(url)).hostname === 'login.microsoftonline.com') return { ok: true, status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) };
     const status = answers.shift();
     return { ok: false, status, headers: { get: () => null }, json: async () => ({ error: { code: String(status) } }) };
   };
