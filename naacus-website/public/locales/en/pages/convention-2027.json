@@ -476,7 +476,7 @@
     },
     "sessions": {
       "title": "Choose sessions",
-      "lede": "At some times several sessions run at once. Choose one for each person, so the committee knows how many people to expect in each room. Masses, prayer and talks for everyone need no sign-up.",
+      "lede": "Choose one session per person where several run at once. Talks for everyone need no sign-up.",
       "people": "Choosing for",
       "daysLabel": "Conference days",
       "progress": "{{answered}} of {{total}} chosen",
@@ -514,7 +514,14 @@
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
       "continue": "Continue to contact",
-      "back": "Back to attendees"
+      "back": "Back to attendees",
+      "quietProgramme": "{{name}} goes to the children’s programme.",
+      "quietNothing": "{{name}} ({{type}}) has nothing to choose.",
+      "pick_one": "Choose it or “No session”",
+      "pick_other": "Choose one",
+      "position": "{{n}} of {{total}}",
+      "prevPerson": "Previous person",
+      "nextPerson": "Next person"
     },
     "items": {
       "title": "Pre-order conference items",
