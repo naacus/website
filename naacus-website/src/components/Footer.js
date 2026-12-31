@@ -155,7 +155,7 @@ const useStyles = makeStyles({
     ':hover': { color: '#ffffff', textDecorationLine: 'underline' },
     ...focus,
   },
-  // The nonprofit's legal name and 501(c)(3) status, which Google Ad Grants reviewers look for.
+  // The nonprofit's legal name, 501(c)(3) status, EIN and mailing address, which Google Ad Grants reviewers look for.
   org: {
     maxWidth: '820px',
     ...shorthands.margin('0'),
@@ -302,7 +302,7 @@ function Footer() {
           ))}
         </div>
 
-        <p className={styles.org}>{t('footer.organization')}</p>
+        <p className={styles.org}>{t('footer.organization')}<br />{t('footer.registration')}</p>
         <div className={styles.legal}>
           <span>© {currentYear} NAACUS. {t('footer.rights')}</span>
           <span className={styles.legalLinks}>

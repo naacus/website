@@ -1732,6 +1732,7 @@
     "generalQuestions": "Questions générales",
     "quickAnswers": "Réponses rapides",
     "readFaq": "Lire la FAQ",
+    "mailingAddress": "Adresse postale",
     "formTitle": "Envoyer un message",
     "firstName": "Prénom",
     "lastName": "Nom",
@@ -2971,7 +2972,8 @@
     "rights": "Tous droits réservés.",
     "privacyLede": "Comment NAACUS recueille, utilise et protège vos informations personnelles. Dernière mise à jour : 24 décembre 2025.",
     "onThisPage": "Sur cette page",
-    "organization": "L’Association nationale des catholiques africains aux États-Unis (NAACUS) est un organisme à but non lucratif 501(c)(3)"
+    "organization": "L’Association nationale des catholiques africains aux États-Unis (NAACUS) est un organisme à but non lucratif 501(c)(3)",
+    "registration": "EIN (numéro d’identification fiscale) 83-1101915 · Adresse postale : 10310 Parkman Road, Silver Spring, MD 20903"
   },
   "backToTop": "Retour en Haut",
   "search": {
