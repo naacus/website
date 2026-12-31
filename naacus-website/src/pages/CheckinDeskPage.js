@@ -1320,8 +1320,10 @@ export default function CheckinDeskPage() {
         const of = Object.fromEntries([['checkedIn', 'checkedInAt'], ['itemsGiven', 'itemsGivenAt']]
           .filter(([key]) => inverse[key] === false).map(([, at]) => [at, saved[at] || null]));
         // Undoing an "off": the row must still be as this change left it.
-        if (Object.values(inverse).includes(true) && saved.version) of.version = saved.version;
-        offerUndo({ text, warn, run: saved.changed ? () => update({ ...person, ...patch }, inverse, true, Object.keys(of).length ? of : null) : null });
+        const undoesOff = Object.values(inverse).includes(true);
+        if (undoesOff && saved.version) of.version = saved.version;
+        // An "off" without its version can't be undone safely: the note shows without Undo.
+        offerUndo({ text, warn, run: saved.changed && (!undoesOff || saved.version) ? () => update({ ...person, ...patch }, inverse, true, Object.keys(of).length ? of : null) : null });
       }
       setPeople(replace((p) => {
         const row = { ...p, ...fields };
@@ -1367,7 +1369,7 @@ export default function CheckinDeskPage() {
       setLine(fields);
       const item = `${line.quantity} × ${line.label}`;
       if (isUndo) setUndo(null);
-      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, pickedUp ? { pickedUpAt: fields.pickedUpAt } : (version ? { version } : null)) });
+      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false || (!pickedUp && !version) ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, pickedUp ? { pickedUpAt: fields.pickedUpAt } : (version ? { version } : null)) });
     } catch (error) {
       localLines.current.delete(line.id);
       if (isUndo && error.status === 409 && error.line) {

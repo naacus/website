@@ -204,7 +204,7 @@ test('items: handing out a line already handed out keeps its time', async () => 
   const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
   const [line] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees.find((p) => p.itemLines).itemLines;
   const first = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
-  await new Promise((r) => setTimeout(r, 5));
+  await new Promise((r) => setTimeout(r, 1100)); // times are kept to the second
   const again = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
   assert.equal(again.body.line.pickedUpAt, first.body.line.pickedUpAt);
 });
@@ -810,7 +810,7 @@ test('an Undo is refused when someone else cleared and redid the action meanwhil
   const line = people.find((p) => p.itemLines).itemLines[0];
   const handed = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
   await desk.updateItemLine({ store, principal: { email: 'a@x.org' }, id: line.id, body: { pickedUp: false } });
-  await new Promise((r) => setTimeout(r, 5));
+  await new Promise((r) => setTimeout(r, 1100)); // times are kept to the second
   await desk.updateItemLine({ store, principal: { email: 'a@x.org' }, id: line.id, body: { pickedUp: true } });
   const undoLine = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: false, undoOf: { pickedUpAt: handed.body.line.pickedUpAt } } });
   assert.equal(undoLine.status, 409);
@@ -906,4 +906,15 @@ test('a version-checked write whose answer was lost (then 412) counts as saved w
   assert.ok(log.some((r) => r.action === 'checkedIn'));
   const fix = await desk.correctDetails({ store, principal: volunteer, id: first.id, body: { details: { badgeName: 'Jo' } } });
   assert.equal(fix.status, 200);
+});
+
+test('times are compared at the stored precision (SharePoint drops the milliseconds)', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const res = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true }, now: Date.parse('2027-07-29T13:00:00.123Z') });
+  const sent = res.body.attendee.checkedInAt;
+  await store.updateCheckin(first.id, { checkedInAt: sent.replace(/\.\d+Z$/, 'Z') });
+  const undo = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false, undoOf: { checkedInAt: sent } } });
+  assert.equal(undo.status, 200);
 });

@@ -196,6 +196,13 @@ const packIds = (current, cancelled, history, justCancelled = false) => {
   while (list.length && make().length > 255) list.pop();
   return make().replace(/~~$/, '').replace(/~$/, '');
 };
+// Times compared at SharePoint's precision (whole seconds): "…:00Z" and "…:00.000Z" are the same.
+const ISO_LIKE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+const sameTime = (a, b) => {
+  if (!a || !b) return !a && !b;
+  const [x, y] = [Date.parse(a), Date.parse(b)];
+  return Number.isFinite(x) && Number.isFinite(y) ? Math.floor(x / 1000) === Math.floor(y / 1000) : String(a) === String(b);
+};
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
 // The row as the desk sees it: the store's version tag stays on the server.
@@ -206,7 +213,7 @@ const shown = ({ etag, ...person }) => person;
 async function landed(error, reread, patch) {
   if (!error?.unsure) return false;
   const row = await reread().catch(() => null);
-  return Boolean(row) && Object.entries(patch).every(([key, value]) => String(row[key] ?? '') === String(value ?? ''));
+  return Boolean(row) && Object.entries(patch).every(([key, value]) => (ISO_LIKE.test(String(value ?? '')) ? sameTime(row[key], value) : String(row[key] ?? '') === String(value ?? '')));
 }
 
 async function updateAttendee(args) {
@@ -254,8 +261,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // An Undo names the action it reverses (its time): if another volunteer cleared and redid it
   // since, theirs stays.
   const undoOf = body?.undoOf && typeof body.undoOf === 'object' ? body.undoOf : null;
-  if (undoOf && ((body.checkedIn === false && 'checkedInAt' in undoOf && (person.checkedInAt || null) !== undoOf.checkedInAt)
-    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && (person.itemsGivenAt || null) !== undoOf.itemsGivenAt)
+  if (undoOf && ((body.checkedIn === false && 'checkedInAt' in undoOf && !sameTime(person.checkedInAt, undoOf.checkedInAt))
+    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && !sameTime(person.itemsGivenAt, undoOf.itemsGivenAt))
     // Undoing an "off": the row must be as that change left it (its version).
     || (typeof undoOf.version === 'string' && undoOf.version && person.etag !== undoOf.version))) {
     return { status: 409, body: { code: 'changed', attendee: shown(person) } };
@@ -280,7 +287,7 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     const target = body.printedAt === null || ISO_RE.test(String(body.printedAt)) ? body.printedAt : undefined;
     const same = target === undefined ? false
       : target === null ? !person.badgePrintedAt && seen === prints
-        : person.badgePrintedAt === target || (!person.badgePrintedAt && seen === prints);
+        : sameTime(person.badgePrintedAt, target) || (!person.badgePrintedAt && seen === prints);
     if (!same) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }
   // A retry is the same volunteer's own print, saved moments ago; another computer printing the same
@@ -510,7 +517,7 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
   if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
   // An Undo names the hand-out it reverses: one redone by someone else since is kept.
   const undoOf = body.undoOf && typeof body.undoOf === 'object' ? body.undoOf : null;
-  if (undoOf && ((body.pickedUp === false && 'pickedUpAt' in undoOf && itemLine(line).pickedUpAt !== undoOf.pickedUpAt)
+  if (undoOf && ((body.pickedUp === false && 'pickedUpAt' in undoOf && !sameTime(itemLine(line).pickedUpAt, undoOf.pickedUpAt))
     // Undoing an "off": the line must be as that change left it (its version).
     || (typeof undoOf.version === 'string' && undoOf.version && line.etag !== undoOf.version))) {
     return { status: 409, body: { code: 'changed', line: itemLine(line) } };
