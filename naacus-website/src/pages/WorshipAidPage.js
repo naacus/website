@@ -13,6 +13,7 @@ import {
 // The digital worship aid (/2027/worship): the Masses, then each Mass, then one page per part
 // of the Mass. Opened from the QR code on the screen or the badge; no site header or footer.
 
+const REFRESH_MS = 5 * 60 * 1000;
 const focusRing = { outline: '3px solid var(--sun-300)', outlineOffset: '2px' };
 const linkFocus = { outline: '3px solid var(--blue-500)', outlineOffset: '2px' };
 
@@ -86,7 +87,12 @@ export default function WorshipAidPage() {
       .then((list) => { setMasses(list); setFailed(false); setSavedAt(null); saveCachedWorship(list); })
       .catch(() => { setFailed(true); setSavedAt(readCachedWorship()?.at || null); });
   }, []);
-  useEffect(() => { load(); }, [load]);
+  // Corrections the liturgy team publishes reach phones left open: every 5 minutes.
+  useEffect(() => {
+    load();
+    const refresh = window.setInterval(load, REFRESH_MS);
+    return () => window.clearInterval(refresh);
+  }, [load]);
 
   const switchLanguage = () => {
     const next = language === 'fr' ? 'en' : 'fr';

@@ -71,7 +71,7 @@ filled in by the liturgy team. One row per part of a Mass:
   neither. Hymn words only once the licence (OneLicense or CCLI) is confirmed; until then the page
   says the words come later.
 - **Hymnal page**: shown as "Hymnal p. 512". **People**: who reads or sings.
-- **Status**: only Published rows show. The page updates within a minute.
+- **Status**: only Published rows show. Phones with the page open pick up changes within about 5 minutes.
 
 A Mass appears at naacus.org/2027/worship once it has one Published row. Created by
 `node api/scripts/provision-sharepoint.js --site https://naacus.sharepoint.com/sites/NAACUS2027 --worship`
