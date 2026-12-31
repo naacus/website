@@ -20,7 +20,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Pages that have their own sign-up, take a payment, or must stay uncluttered.
 const SKIP = ['/2027', '/donation', '/dues-registration', '/checkin', '/privacy'];
-export const skippedPath = (path = '') => SKIP.some((p) => path === p || path.startsWith(`${p}/`));
+// Routes match without regard to case (/Donation shows the donation page), so this does too.
+export const skippedPath = (path = '') => {
+  const lower = path.toLowerCase();
+  return SKIP.some((p) => lower === p || lower.startsWith(`${p}/`));
+};
 
 const read = (store, key) => {
   try { return JSON.parse(store.getItem(key) || 'null'); } catch { return null; }
@@ -46,6 +50,9 @@ const useStyles = makeStyles({
     zIndex: 1000,
     width: '400px',
     maxWidth: 'calc(100vw - 32px)',
+    // Short screens (a phone held sideways): the card scrolls inside, so ✕ stays on screen.
+    maxHeight: 'calc(100vh - 48px)',
+    overflowY: 'auto',
     boxSizing: 'border-box',
     backgroundColor: '#ffffff',
     ...shorthands.border('1px', 'solid', 'var(--line-warm)'),
@@ -59,7 +66,7 @@ const useStyles = makeStyles({
     animationDuration: '260ms',
     animationTimingFunction: 'ease-out',
     '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
-    '@media (max-width: 560px)': { left: '16px', right: '16px', bottom: '16px', width: 'auto', maxWidth: 'none' },
+    '@media (max-width: 560px)': { left: '16px', right: '16px', bottom: '16px', width: 'auto', maxWidth: 'none', maxHeight: 'calc(100vh - 32px)' },
   },
   close: {
     position: 'absolute',
@@ -160,7 +167,8 @@ export default function UpdatesCard() {
   }, [visible]);
 
   const close = useCallback(() => {
-    if (!signedUp) write(window.localStorage, CARD_KEY, { dismissedAt: Date.now() });
+    // Another tab may have recorded a sign-up since this card opened: never overwrite it.
+    if (!signedUp && !read(window.localStorage, CARD_KEY)?.subscribed) write(window.localStorage, CARD_KEY, { dismissedAt: Date.now() });
     setOpen(false);
   }, [signedUp]);
 

@@ -8,6 +8,7 @@ describe('UpdatesCard rules', () => {
   it('skips the pages with their own sign-up, payments, check-in and privacy', () => {
     ['/2027', '/2027/register', '/donation', '/dues-registration', '/checkin', '/privacy'].forEach((p) => expect(skippedPath(p)).toBe(true));
     ['/', '/about', '/events', '/2025', '/20270'].forEach((p) => expect(skippedPath(p)).toBe(false));
+    ['/Donation', '/PRIVACY', '/2027/Register'].forEach((p) => expect(skippedPath(p)).toBe(true));
   });
 
   it('shows once per visit', () => {
