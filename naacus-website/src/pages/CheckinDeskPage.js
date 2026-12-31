@@ -1067,7 +1067,8 @@ export default function CheckinDeskPage() {
       </button>
     </div>
   ) : null);
-  const printRun = useCallback(async (list) => {
+  // partial: only "Print anyway" may print fewer than a full sheet.
+  const printRun = useCallback(async (list, { partial = false } = {}) => {
     const wanted = list.filter(printable);
     // Offline nothing prints: a badge that came out could not be recorded.
     if (!wanted.length || printing.current || navigator.onLine === false) return;
@@ -1079,8 +1080,25 @@ export default function CheckinDeskPage() {
     try {
       await exclusive(async () => {
       const count = (p) => Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
-      const fresh = await fetchAttendees('').then((rows) => new Map(rows.map((r) => [r.id, r]))).catch(() => null);
-      const todo = fresh ? wanted.filter((p) => fresh.has(p.id) && printable(fresh.get(p.id)) && count(fresh.get(p.id)) === count(p)) : wanted;
+      const startedAt = Date.now();
+      let rows;
+      try {
+        rows = withLocal(await fetchAttendees(''), startedAt);
+      } catch {
+        // No fresh list, no print: printing by itself waits for the next successful read.
+        setQueueFresh(false);
+        setSaveError(true);
+        return;
+      }
+      // The list just read is shown, so a batch it rules out isn't chosen again.
+      if (startedAt >= readAt.current.queue) { readAt.current.queue = startedAt; setQueue(rows); }
+      // Switched to another station or printing turned off meanwhile: nothing prints.
+      if (!printerRef.current.on) return;
+      const fresh = new Map(rows.map((r) => [r.id, r]));
+      // The latest rows are printed (a correction saved meanwhile is on the badge), if nobody printed
+      // them in between; a full-sheet print stays full sheets.
+      let todo = wanted.map((p) => [p, fresh.get(p.id)]).filter(([p, f]) => f && printable(f) && count(f) === count(p)).map(([, f]) => f);
+      if (!partial) todo = todo.slice(0, Math.floor(todo.length / SLOTS) * SLOTS);
       if (!todo.length) return;
       todo.forEach((p) => printedHere.current.add(revision(p)));
       setReprintRows((m) => { const next = new Map(m); todo.forEach((p) => next.delete(p.id)); return next; });
@@ -1182,7 +1200,7 @@ export default function CheckinDeskPage() {
     <div className={styles.fewBox} role="group" aria-label={k('badges.printNow', { count: waitList.length })}>
       <p className={styles.fewText} aria-live="polite">{k('badges.fewAsk', { count: waitList.length, empty: k('badges.fewEmpty', { count: sheetSize - waitList.length }) })}</p>
       <Button variant="secondary" onClick={() => setFewAsk(false)}>{k('badges.wait')}</Button>
-      <Button onClick={() => { setFewAsk(false); printRun(waitList); }}>{k('badges.printAnyway')}</Button>
+      <Button onClick={() => { setFewAsk(false); printRun(waitList, { partial: true }); }}>{k('badges.printAnyway')}</Button>
     </div>
   ) : null);
   // Printing by itself waits for a list read after the printer was switched on or came back online:
@@ -1301,6 +1319,8 @@ export default function CheckinDeskPage() {
         // Undo names the action it reverses, so a check-in redone by someone else since is kept.
         const of = Object.fromEntries([['checkedIn', 'checkedInAt'], ['itemsGiven', 'itemsGivenAt']]
           .filter(([key]) => inverse[key] === false).map(([, at]) => [at, saved[at] || null]));
+        // Undoing an "off": the row must still be as this change left it.
+        if (Object.values(inverse).includes(true) && saved.version) of.version = saved.version;
         offerUndo({ text, warn, run: saved.changed ? () => update({ ...person, ...patch }, inverse, true, Object.keys(of).length ? of : null) : null });
       }
       setPeople(replace((p) => {
@@ -1341,13 +1361,13 @@ export default function CheckinDeskPage() {
     localLines.current.set(line.id, { fields: optimistic, savedAt: null });
     setLine(optimistic);
     try {
-      const { line: saved, changed } = await saveItemLine(line.id, pickedUp, undoOf);
+      const { line: saved, changed, version } = await saveItemLine(line.id, pickedUp, undoOf);
       const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt, pickedUpBy: saved.pickedUpBy || null };
       localLines.current.set(line.id, { fields, savedAt: Date.now() });
       setLine(fields);
       const item = `${line.quantity} × ${line.label}`;
       if (isUndo) setUndo(null);
-      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, pickedUp ? { pickedUpAt: fields.pickedUpAt } : null) });
+      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, pickedUp ? { pickedUpAt: fields.pickedUpAt } : (version ? { version } : null)) });
     } catch (error) {
       localLines.current.delete(line.id);
       if (isUndo && error.status === 409 && error.line) {

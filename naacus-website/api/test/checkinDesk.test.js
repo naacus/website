@@ -818,3 +818,37 @@ test('an Undo is refused when someone else cleared and redid the action meanwhil
   const ok = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false, undoOf: { checkedInAt: (await store.getCheckin(first.id)).checkedInAt } } });
   assert.equal(ok.status, 200);
 });
+
+test('A valid, B and C reprinted then both put back: A is the badge on record again', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const [A, B, C] = ['aaaaaaaa-7777', 'bbbbbbbb-8888', 'cccccccc-9999'];
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: A } });
+  const atA = (await store.getCheckin(first.id)).badgePrintedAt;
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 1, printId: B, reason: 'lost' } });
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 2, printId: C, reason: 'lost' } });
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 3, printId: C } })).status, 200);
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 2, printId: B } })).status, 200);
+  const now = await store.getCheckin(first.id);
+  assert.equal(now.badgePrints, 1);
+  assert.equal(now.badgePrintedAt, atA);
+  assert.ok(now.badgePrintId.length <= 255);
+});
+
+test('Undo of an "off" is refused once the row changed since (version)', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true } });
+  const off = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false } });
+  assert.ok(off.body.version);
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: true } });
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: false } });
+  const undo = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true, undoOf: { version: off.body.version } } });
+  assert.equal(undo.status, 409);
+  const off2 = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true } });
+  const off3 = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false } });
+  assert.ok(off2.body.changed);
+  assert.equal((await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true, undoOf: { version: off3.body.version } } })).status, 200);
+});

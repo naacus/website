@@ -336,7 +336,9 @@ function createSharePointStore(graph, lists) {
       const fields = {};
       Object.entries(patch).forEach(([key, value]) => { fields[CHECKIN_COLUMNS[key]] = value; });
       // Saved once SharePoint takes the PATCH: success doesn't depend on reading the row again.
-      await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields, ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
+      const saved = await graph(`${attendeesPath}/${encodeURIComponent(id)}/fields`, { method: 'PATCH', body: fields, ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
+      // The row's version after this write (for an Undo to check nothing changed since).
+      return { etag: saved?.['@odata.etag'] };
     },
     async listPaidOrderNumbers() {
       const items = await findItems(ordersPath, "fields/Status eq 'paid'", 'Title');
@@ -373,16 +375,19 @@ function createSharePointStore(graph, lists) {
         { PickedUp: pickedUp, PickedUpAt: at },
         { PickedUp: pickedUp },
       ];
+      let writtenEtag;
       for (let i = 0; i < tries.length; i += 1) {
         try {
           // eslint-disable-next-line no-await-in-loop
-          await graph(path, { method: 'PATCH', body: tries[i], ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
+          const saved = await graph(path, { method: 'PATCH', body: tries[i], ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
+          writtenEtag = saved?.['@odata.etag'];
           break;
         } catch (error) {
           if (error.status !== 400 || i === tries.length - 1) throw error;
         }
       }
-      return this.getItemOrder(id);
+      // writtenEtag: this write's version; the row read back may already carry a later change.
+      return { ...(await this.getItemOrder(id)), writtenEtag };
     },
     /** One row in the Check-in log (nothing when the list isn't set up). */
     async appendCheckinLog(entry) {

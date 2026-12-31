@@ -81,7 +81,7 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       }
       Object.assign(person, patch);
       person.version = (person.version || 0) + 1;
-      return checkinRow(person);
+      return { ...checkinRow(person), etag: String(person.version) };
     },
     async listPaidOrderNumbers() { return new Set([...orders.values()].filter((o) => o.status === 'paid').map((o) => o.number)); },
     async listAccountingOrderNumbers() { return [...orders.values()].filter((o) => o.status === 'paid' || o.status === 'refunded').map((o) => o.number); },
@@ -122,7 +122,7 @@ function createMemoryStore(eventLists = { settings: [], ticketPrices: [], sessio
       row.version = (row.version || 0) + 1;
       const at = new Date().toISOString();
       Object.assign(row, { pickedUp, pickedUpAt: pickedUp ? at : null, pickedUpBy: pickedUp ? by : null, changedAt: at });
-      return { ...row };
+      return { ...row, etag: String(row.version), writtenEtag: String(row.version) };
     },
     async appendCheckinLog(entry) { checkinLog.push({ id: String(checkinLog.length + 1), ...entry }); },
     async listCheckinLog(since, { by = '', limit = 0 } = {}) {

@@ -174,13 +174,24 @@ const REPRINT_REASONS = ['lost', 'damaged', 'details', 'printing', 'other'];
 const PRINTED_FIELDS = ['firstName', 'lastName', 'badgeName', 'parish', 'diocese'];
 const RETRY_MS = 2 * 60 * 1000;
 const PRINT_ID_RE = /^[A-Za-z0-9-]{8,40}$/;
-// BadgePrintId holds "current~lastCancelled~before": the print now on record, the last one put back,
-// and the valid badge the current print followed ("id|time|volunteer"), restored if it is put back.
+// BadgePrintId holds "current~lastCancelled~history": the print now on record, the last one put
+// back, and the badges before it, newest first ("id|time|volunteer" joined by "^"): putting prints
+// back one after another restores each earlier badge in turn. "=" ends the value when nothing was
+// printed since the last put back. Kept within SharePoint's 255 characters (oldest dropped first).
+const parseEntry = (text) => {
+  const [id = '', at = '', by = ''] = String(text || '').split('|');
+  return ISO_RE.test(at) ? { id, at, by } : null;
+};
 const printIds = (value) => {
-  const [current = '', cancelled = '', before = ''] = String(value || '').split('~');
-  const [id = '', at = '', by = ''] = before.split('|');
-  // "=" in place of "before": nothing printed since the last put back.
-  return { current, cancelled, before: ISO_RE.test(at) ? { id, at, by } : null, justCancelled: before === '=' };
+  const [current = '', cancelled = '', rest = '', mark = ''] = String(value || '').split('~');
+  const history = rest === '=' ? [] : rest.split('^').map(parseEntry).filter(Boolean);
+  return { current, cancelled, history, before: history[0] || null, justCancelled: rest === '=' || mark === '=' };
+};
+const packIds = (current, cancelled, history, justCancelled = false) => {
+  const list = history.map((h) => `${h.id}|${h.at}|${h.by || ''}`);
+  const make = () => `${current}~${cancelled}~${list.join('^')}${justCancelled ? '~=' : ''}`;
+  while (list.length && make().length > 255) list.pop();
+  return make().replace(/~~$/, '').replace(/~$/, '');
 };
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
@@ -196,8 +207,8 @@ async function updateAttendee(args) {
   }
   // A check-in switch alone is saved only on the row it was read from: two volunteers tapping at
   // once get one "changed" (and one Undo); the other sees it already done.
-  if (!badge && typeof body?.checkedIn === 'boolean' && typeof body?.itemsGiven !== 'boolean') return conditionally({ ...args, conditional: true });
-  if (!badge) return updateAttendeeOnce(args);
+  // The same for "items given" (and their Undo).
+  if (!badge) return conditionally({ ...args, conditional: true });
   // A print or cancel is saved only on the row it was decided from: if a correction or another
   // print landed in between, it is decided again on the latest row (the print itself still counts).
   return conditionally({ ...args, conditional: true });
@@ -233,7 +244,9 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   // since, theirs stays.
   const undoOf = body?.undoOf && typeof body.undoOf === 'object' ? body.undoOf : null;
   if (undoOf && ((body.checkedIn === false && 'checkedInAt' in undoOf && (person.checkedInAt || null) !== undoOf.checkedInAt)
-    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && (person.itemsGivenAt || null) !== undoOf.itemsGivenAt))) {
+    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && (person.itemsGivenAt || null) !== undoOf.itemsGivenAt)
+    // Undoing an "off": the row must be as that change left it (its version).
+    || (typeof undoOf.version === 'string' && undoOf.version && person.etag !== undoOf.version))) {
     return { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }
   const prints = Number(person.badgePrints) || (person.badgePrintedAt ? 1 : 0);
@@ -297,14 +310,15 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   if (wantsBadge && printId) {
     // The valid badge this print follows (if any) is kept on the row, so putting this one back
     // restores it from what the server saved, not from a desk's older copy.
-    const before = person.badgePrintedAt && ids.current ? `${ids.current}|${person.badgePrintedAt}|${person.badgePrintedBy || ''}` : '';
-    patch.badgePrintId = `${printId}~${ids.cancelled}~${before}`.replace(/~+$/, '');
+    const history = person.badgePrintedAt && ids.current
+      ? [{ id: ids.current, at: person.badgePrintedAt, by: person.badgePrintedBy || '' }, ...ids.history] : ids.history;
+    patch.badgePrintId = packIds(printId, ids.cancelled, history);
   }
   if (cancelsBadge && printId && prints > 0) {
     // The print before it becomes the one on record again (when it was a valid badge), and this
     // one is remembered as put back.
-    const before = ids.before;
-    patch.badgePrintId = `${before?.id || ''}~${printId}~=`;
+    const [before, ...older] = ids.history;
+    patch.badgePrintId = packIds(before?.id || '', printId, older, true);
     if (!person.badgePrintedAt && prints > 1) Object.assign(patch, { badgePrints: prints - 1 });
     else if (before) Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: before.at, badgePrintedBy: before.by || null });
     else Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: null, badgePrintedBy: null });
@@ -324,6 +338,8 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
       Object.assign(patch, prints > 1 ? { badgePrints: prints - 1 } : { badgePrintedAt: null, badgePrintedBy: null, badgePrints: 0 });
     }
   }
+  // The person's row first, on the version read; then the item lines, each on its own version.
+  const written = Object.keys(patch).length ? await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {}) : null;
   let linesChanged = 0;
   if (wantsItems) {
     // Every line follows, even when the flag already says so (some lines handed out, flag still
@@ -332,8 +348,14 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     try {
       for (const line of lines) {
         // eslint-disable-next-line no-await-in-loop
-        await store.setItemPickedUp(line.id, body.itemsGiven, principal.email);
-        linesChanged += 1;
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await store.setItemPickedUp(line.id, body.itemsGiven, principal.email, { ifMatch: line.etag });
+          linesChanged += 1;
+        } catch (lineError) {
+          // Changed by another volunteer since it was read: their change stays.
+          if (lineError.status !== 412) throw lineError;
+        }
       }
     } catch (error) {
       // The lines saved before the failure keep their trace; the ones that failed get none.
@@ -347,7 +369,6 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
       throw error;
     }
   }
-  if (Object.keys(patch).length) await store.updateCheckin(id, patch, conditional ? { ifMatch: person.etag } : {});
   // Whether this request changed a switch: already saved by someone else, there is nothing to undo.
   const switched = patch.checkedIn !== undefined || patch.itemsGiven !== undefined || linesChanged > 0;
   const entry = { at, by: principal.email, orderNumber: person.orderNumber, person: person.fullName || '' };
@@ -367,7 +388,9 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
     const synced = await syncItemsSummary(store, person.orderNumber, principal, at);
     if (synced?.id === person.id) return { status: 200, body: { attendee: shown({ ...person, ...patch, ...synced }), changed: switched } };
   }
-  return { status: 200, body: { attendee: shown({ ...person, ...patch }), changed: switched } };
+  // version: the row's version after this change, so an Undo of it can check nothing changed since.
+  const version = typeof written?.etag === 'string' ? written.etag : undefined;
+  return { status: 200, body: { attendee: shown({ ...person, ...patch }), changed: switched, ...(version ? { version } : {}) } };
 }
 
 // Details a volunteer may correct at the desk (approved "correct details"): never the type, pass,
@@ -451,19 +474,30 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
   const order = line && line.status === 'paid' && await store.getOrder(line.orderNumber);
   if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
   // An Undo names the hand-out it reverses: one redone by someone else since is kept.
-  if (body.pickedUp === false && body.undoOf && typeof body.undoOf === 'object' && 'pickedUpAt' in body.undoOf
-    && itemLine(line).pickedUpAt !== body.undoOf.pickedUpAt) return { status: 409, body: { code: 'changed', line: itemLine(line) } };
+  const undoOf = body.undoOf && typeof body.undoOf === 'object' ? body.undoOf : null;
+  if (undoOf && ((body.pickedUp === false && 'pickedUpAt' in undoOf && itemLine(line).pickedUpAt !== undoOf.pickedUpAt)
+    // Undoing an "off": the line must be as that change left it (its version).
+    || (typeof undoOf.version === 'string' && undoOf.version && line.etag !== undoOf.version))) {
+    return { status: 409, body: { code: 'changed', line: itemLine(line) } };
+  }
   // Asking for the state already saved changes nothing: the first hand-out time is kept.
   let changed = Boolean(line.pickedUp) !== body.pickedUp;
   let saved = line;
+  // Undo is offered only for this request's own write: if the line read back is already someone
+  // else's later change, the hand-out is still saved and logged, without an Undo.
+  let undoable = changed;
+  let version;
   if (changed) {
     try {
       // Saved only if the line is unchanged since read: of two volunteers at once, one changes it.
       saved = await store.setItemPickedUp(id, body.pickedUp, principal.email, { ifMatch: line.etag });
+      version = typeof saved?.writtenEtag === 'string' ? saved.writtenEtag : undefined;
+      if (version && saved.etag && saved.etag !== version) undoable = false;
     } catch (error) {
       if (error.status !== 412) throw error;
       saved = await store.getItemOrder(id);
       changed = false;
+      undoable = false;
       if (Boolean(saved?.pickedUp) !== body.pickedUp) return { status: 409, body: { code: 'changed', line: saved ? itemLine(saved) : null } };
     }
   }
@@ -481,7 +515,7 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
   } catch {
     attendee = null;
   }
-  return { status: 200, body: { line: itemLine(saved), attendee, changed } };
+  return { status: 200, body: { line: itemLine(saved), attendee, changed: undoable, ...(version && undoable ? { version } : {}) } };
 }
 
 /**
