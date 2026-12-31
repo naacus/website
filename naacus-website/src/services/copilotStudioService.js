@@ -83,23 +83,48 @@ class CopilotStudioService {
   }
 
   /**
-   * Refresh the token when it has less than 2 minutes left, so a chat that
-   * stays open keeps working. Direct Line refreshes a token with itself.
+   * Keep the Direct Line token usable. With under 2 minutes left, refresh it
+   * (Direct Line refreshes a token with itself). An expired token cannot be
+   * refreshed, so after a long idle time (or a failed refresh) get a new
+   * server-issued token and start a new conversation.
    */
   async ensureFreshToken() {
-    if (!this.token || Date.now() < this.tokenExpiresAt - 120000) {
+    if (!this.token) {
       return;
     }
-    const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/tokens/refresh`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${this.token}` },
-    });
-    if (!response.ok) {
-      throw new Error(`Failed to refresh the Direct Line token: ${response.statusText}`);
+    const now = Date.now();
+    if (now < this.tokenExpiresAt - 120000) {
+      return;
     }
-    const data = await response.json();
-    this.token = data.token;
-    this.setTokenExpiry(data.expires_in);
+    if (now < this.tokenExpiresAt) {
+      try {
+        const response = await fetch(`${copilotStudioConfig.directLineEndpoint}/tokens/refresh`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${this.token}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          this.token = data.token;
+          this.setTokenExpiry(data.expires_in);
+          return;
+        }
+      } catch (error) {
+        console.warn('Direct Line token refresh failed; starting a new conversation', error);
+      }
+    }
+    await this.restartConversation();
+  }
+
+  /**
+   * Start over with a new server-issued token and a new conversation.
+   */
+  async restartConversation() {
+    this.conversationId = null;
+    this.token = null;
+    this.tokenExpiresAt = 0;
+    this.watermark = null;
+    this.streamUrl = null;
+    await this.startConversation();
   }
 
   /**
