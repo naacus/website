@@ -167,7 +167,7 @@ function createSharePointStore(graph, lists) {
   const itemOrderRow = (item) => {
     const row = fromFields(item.fields, ITEM_ORDER_COLUMNS);
     return {
-      ...row, id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
+      ...row, etag: item.eTag || item['@odata.etag'], id: String(item.id), itemId: Number(row.itemId), quantity: Number(row.quantity), unitPriceCents: Number(row.unitPriceCents),
       pickedUp: Boolean(row.pickedUp), pickedUpAt: item.fields?.PickedUpAt || null, pickedUpBy: item.fields?.PickedUpBy || null,
       changedAt: item.lastModifiedDateTime || null,
     };
@@ -362,7 +362,8 @@ function createSharePointStore(graph, lists) {
       }
     },
     /** Ticks or clears PickedUp on one item line (by: the volunteer); returns the saved line. */
-    async setItemPickedUp(id, pickedUp, by = null) {
+    /** ifMatch: the etag read with getItemOrder; SharePoint answers 412 when the line changed since. */
+    async setItemPickedUp(id, pickedUp, by = null, { ifMatch } = {}) {
       const path = `${itemOrdersPath}/${encodeURIComponent(id)}/fields`;
       const at = pickedUp ? new Date().toISOString() : null;
       // A column not yet on the list (PickedUpBy, then PickedUpAt) is left out: the hand-out itself
@@ -375,7 +376,7 @@ function createSharePointStore(graph, lists) {
       for (let i = 0; i < tries.length; i += 1) {
         try {
           // eslint-disable-next-line no-await-in-loop
-          await graph(path, { method: 'PATCH', body: tries[i] });
+          await graph(path, { method: 'PATCH', body: tries[i], ...(ifMatch ? { headers: { 'If-Match': ifMatch } } : {}) });
           break;
         } catch (error) {
           if (error.status !== 400 || i === tries.length - 1) throw error;

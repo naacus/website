@@ -843,7 +843,8 @@ export default function CheckinDeskPage() {
   // stay when another registration opens, so a jam noticed later can still be put back.
   const [batches, setBatches] = useState([]);
   const batchSeq = useRef(0);
-  const addBatch = (batch) => setBatches((list) => [{ key: ++batchSeq.current, ...batch }, ...list].slice(0, 3));
+  // The last 3 notes (or every sheet of the last print run, when it had more).
+  const addBatch = (...added) => setBatches((list) => [...added.reverse().map((batch) => ({ key: ++batchSeq.current, ...batch })), ...list].slice(0, Math.max(3, added.length)));
   const setBatch = (key, change) => setBatches((list) => list.map((b) => (b.key === key ? { ...b, ...(typeof change === 'function' ? change(b) : change) } : b)));
   const [queue, setQueue] = useState([]);
   const printing = useRef(false);
@@ -1030,9 +1031,14 @@ export default function CheckinDeskPage() {
         job.printedAt = saved.badgePrintedAt || null;
         if (!newerHere(job.id, startedAt)) markPrinted({ [job.id]: fromServer(saved) });
       } catch (error) {
-        // Someone else changed this badge meanwhile: their state wins, nothing to record here.
-        if (error.status === 409 && error.attendee && !newerHere(job.id, startedAt)) markPrinted({ [job.id]: fromServer(error.attendee) });
-        else left.push(job);
+        // Someone else changed this badge meanwhile: their state is shown, but this badge was printed
+        // all the same, so it stays in "Not saved" with the latest count until it is recorded.
+        if (error.status === 409 && error.attendee) {
+          if (!newerHere(job.id, startedAt)) markPrinted({ [job.id]: fromServer(error.attendee) });
+          const now = Number(error.attendee.badgePrints) || (error.attendee.badgePrintedAt ? 1 : 0);
+          job.body = { ...job.body, prints: now };
+        }
+        left.push(job);
       }
     }
     if (left.length) setSaveError(true);
@@ -1100,7 +1106,17 @@ export default function CheckinDeskPage() {
       if (left.length) setUnsaved((u) => [...u.filter((j) => !left.some((l) => l.id === j.id)), ...left]);
       // "Didn't print? Put back" only once the saves are done, for the badges recorded.
       const recorded = todo.filter((p) => !left.some((l) => l.id === p.id));
-      addBatch({ count: todo.length, positions, people: recorded, reasons: asked, printedAt: Object.fromEntries(jobs.filter((j) => 'printedAt' in j).map((j) => [j.id, j.printedAt])), printIds: Object.fromEntries(jobs.map((j) => [j.id, j.printId])) });
+      // One note per sheet: a jam on one sheet puts back that sheet's badges only.
+      const sheets = [];
+      for (let i = 0; i < todo.length; i += SLOTS) sheets.push(todo.slice(i, i + SLOTS));
+      addBatch(...sheets.map((sheet) => ({
+        count: sheet.length,
+        positions: sheet.map((p) => pos[p.id]),
+        people: recorded.filter((p) => sheet.includes(p)),
+        reasons: Object.fromEntries(sheet.filter((p) => asked[p.id]).map((p) => [p.id, asked[p.id]])),
+        printedAt: Object.fromEntries(jobs.filter((j) => sheet.some((p) => p.id === j.id) && 'printedAt' in j).map((j) => [j.id, j.printedAt])),
+        printIds: Object.fromEntries(jobs.filter((j) => sheet.some((p) => p.id === j.id)).map((j) => [j.id, j.printId])),
+      })));
     } finally {
       printing.current = false;
       setIdle((n) => n + 1);
@@ -1118,8 +1134,16 @@ export default function CheckinDeskPage() {
     const sources = [[reprintRows, 0], [everyone, readAt.current.everyone], [queue, readAt.current.queue], [people, readAt.current.people]]
       .map(([rows, at]) => [rows instanceof Map ? [...rows.values()] : rows || [], at])
       .sort((a, b) => a[1] - b[1]);
+    // Who is on the list comes from the newest complete read (someone whose payment was cancelled
+    // since drops out, even if an older search still has them); the others only bring fresher fields.
+    const complete = [[everyone, readAt.current.everyone], [queue, readAt.current.queue]]
+      .filter(([rows, at]) => rows?.length && at).sort((a, b) => b[1] - a[1])[0];
+    const members = complete ? new Set(complete[0].map((p) => p.id)) : null;
     const byId = new Map();
-    sources.forEach(([rows]) => rows.forEach((p) => { if (byId.has(p.id) || reprints.has(p.id) || !p.badgePrintedAt) byId.set(p.id, p); }));
+    sources.forEach(([rows]) => rows.forEach((p) => {
+      if (members && !members.has(p.id)) return;
+      if (byId.has(p.id) || reprints.has(p.id) || !p.badgePrintedAt) byId.set(p.id, p);
+    }));
     return [...byId.values()]
       .filter((p) => printable(p) && (!p.badgePrintedAt || reprints.has(p.id)))
       .sort((a, b) => String(a.orderNumber).localeCompare(String(b.orderNumber)) || String(a.id).localeCompare(String(b.id)));
@@ -1151,8 +1175,12 @@ export default function CheckinDeskPage() {
       <Button onClick={() => { setFewAsk(false); printRun(waitList); }}>{k('badges.printAnyway')}</Button>
     </div>
   ) : null);
+  // Printing by itself waits for a list read after the printer was switched on or came back online:
+  // check-ins undone elsewhere meanwhile never print from an older copy.
+  const [queueFresh, setQueueFresh] = useState(false);
   useEffect(() => {
-    if (access.state !== 'ready' || !printer.on) { setQueue([]); return undefined; }
+    setQueueFresh(false);
+    if (access.state !== 'ready' || !printer.on || !online) { if (!printer.on) setQueue([]); return undefined; }
     let live = true;
     const read = () => {
       const startedAt = Date.now();
@@ -1163,15 +1191,16 @@ export default function CheckinDeskPage() {
           readAt.current.queue = startedAt;
           // The whole list is kept: an undone check-in or a badge printed elsewhere replaces older copies.
           setQueue(withLocal(rows, startedAt));
+          setQueueFresh(true);
         })
         .catch(() => {});
     };
     read();
     const timer = window.setInterval(() => { if (navigator.onLine !== false) read(); }, PRINT_POLL_MS);
     return () => { live = false; window.clearInterval(timer); };
-  }, [access.state, printer.on, withLocal]);
+  }, [access.state, printer.on, withLocal, online]);
   // "Print when checking in": prints by itself each time a sheet is full.
-  const autoTodo = printer.on && printer.auto ? waitList.filter((p) => !printedHere.current.has(revision(p))) : [];
+  const autoTodo = printer.on && printer.auto && queueFresh ? waitList.filter((p) => !printedHere.current.has(revision(p))) : [];
   const autoCount = autoTodo.length < sheetSize ? 0 : sheetSize + Math.floor((autoTodo.length - sheetSize) / SLOTS) * SLOTS;
   const autoKey = autoTodo.slice(0, autoCount).map((p) => p.id).join(',');
   useEffect(() => {

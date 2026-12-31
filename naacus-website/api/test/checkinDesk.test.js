@@ -753,3 +753,25 @@ test('a switch already saved by someone else reports changed: false (no Undo off
   assert.equal(one.body.changed, true);
   assert.equal(two.body.changed, false);
 });
+
+test('two volunteers at once: only one save counts as changed (check-in and hand-out)', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const both = await Promise.all([
+    desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true } }),
+    desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: true } }),
+  ]);
+  assert.deepEqual(both.map((r) => r.status), [200, 200]);
+  assert.equal(both.filter((r) => r.body.changed).length, 1);
+  const withItems = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const line = (await desk.listAttendees({ store, principal: volunteer, number: withItems })).body.attendees.find((p) => p.itemLines).itemLines[0];
+  {
+    const two = await Promise.all([
+      desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } }),
+      desk.updateItemLine({ store, principal: { email: 'a@x.org' }, id: line.id, body: { pickedUp: true } }),
+    ]);
+    assert.deepEqual(two.map((r) => r.status), [200, 200]);
+    assert.equal(two.filter((r) => r.body.changed).length, 1);
+  }
+});

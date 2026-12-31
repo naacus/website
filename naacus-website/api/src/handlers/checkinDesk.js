@@ -188,13 +188,20 @@ async function updateAttendee(args) {
   if (badge && (typeof body?.checkedIn === 'boolean' || typeof body?.itemsGiven === 'boolean')) {
     return { status: 400, body: { code: 'mixed' } };
   }
+  // A check-in switch alone is saved only on the row it was read from: two volunteers tapping at
+  // once get one "changed" (and one Undo); the other sees it already done.
+  if (!badge && typeof body?.checkedIn === 'boolean' && typeof body?.itemsGiven !== 'boolean') return conditionally({ ...args, conditional: true });
   if (!badge) return updateAttendeeOnce(args);
   // A print or cancel is saved only on the row it was decided from: if a correction or another
   // print landed in between, it is decided again on the latest row (the print itself still counts).
+  return conditionally({ ...args, conditional: true });
+}
+
+async function conditionally(args) {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      return await updateAttendeeOnce({ ...args, conditional: true });
+      return await updateAttendeeOnce(args);
     } catch (error) {
       if (error.status !== 412) throw error;
     }
@@ -421,8 +428,19 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
   const order = line && line.status === 'paid' && await store.getOrder(line.orderNumber);
   if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
   // Asking for the state already saved changes nothing: the first hand-out time is kept.
-  const changed = Boolean(line.pickedUp) !== body.pickedUp;
-  const saved = changed ? await store.setItemPickedUp(id, body.pickedUp, principal.email) : line;
+  let changed = Boolean(line.pickedUp) !== body.pickedUp;
+  let saved = line;
+  if (changed) {
+    try {
+      // Saved only if the line is unchanged since read: of two volunteers at once, one changes it.
+      saved = await store.setItemPickedUp(id, body.pickedUp, principal.email, { ifMatch: line.etag });
+    } catch (error) {
+      if (error.status !== 412) throw error;
+      saved = await store.getItemOrder(id);
+      changed = false;
+      if (Boolean(saved?.pickedUp) !== body.pickedUp) return { status: 409, body: { code: 'changed', line: saved ? itemLine(saved) : null } };
+    }
+  }
   if (changed) {
     await record(store, {
       at: new Date(now).toISOString(), by: principal.email, orderNumber: line.orderNumber, person: line.payerName || '',
