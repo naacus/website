@@ -244,7 +244,7 @@ function App() {
   return (
     <FluentProvider theme={customTheme}>
       <ErrorBoundary>
-        <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Router>
           <AppContent />
         </Router>
       </ErrorBoundary>
