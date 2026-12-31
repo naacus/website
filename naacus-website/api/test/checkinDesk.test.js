@@ -775,3 +775,46 @@ test('two volunteers at once: only one save counts as changed (check-in and hand
     assert.equal(two.filter((r) => r.body.changed).length, 1);
   }
 });
+
+test('two computers print A then B, B is put back: A stays the valid badge (restored from the server)', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store);
+  const [first] = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const A = 'aaaaaaaa-5555', B = 'bbbbbbbb-6666';
+  await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgePrinted: true, prints: 0, printId: A } });
+  const a = await store.getCheckin(first.id);
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { badgePrinted: true, prints: 0, printId: B } });
+  const back = await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { badgeCancelled: true, prints: 2, printId: B, previous: { badgePrintedAt: null, badgePrintedBy: null, badgePrintId: '' } } });
+  assert.equal(back.status, 200);
+  const now = await store.getCheckin(first.id);
+  assert.equal(now.badgePrints, 1);
+  assert.equal(now.badgePrintedAt, a.badgePrintedAt, 'A is still the badge on record');
+  assert.equal(now.badgePrintedBy, volunteer.email);
+  // A can still be put back afterwards.
+  const backA = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { badgeCancelled: true, prints: 1, printId: A } });
+  assert.equal(backA.status, 200);
+  assert.equal((await store.getCheckin(first.id)).badgePrints, 0);
+});
+
+test('an Undo is refused when someone else cleared and redid the action meanwhile', async () => {
+  const store = deskStore();
+  const number = await paidOrder(store, validOrder({ items: [{ id: 8, quantity: 1 }] }));
+  const people = (await desk.listAttendees({ store, principal: volunteer, number })).body.attendees;
+  const first = people[0];
+  const mine = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: true }, now: Date.parse('2027-07-29T13:00:00Z') });
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: false } });
+  await desk.updateAttendee({ store, principal: { email: 'a@x.org' }, id: first.id, body: { checkedIn: true }, now: Date.parse('2027-07-29T13:00:05Z') });
+  const undo = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false, undoOf: { checkedInAt: mine.body.attendee.checkedInAt } } });
+  assert.equal(undo.status, 409);
+  assert.equal((await store.getCheckin(first.id)).checkedIn, true);
+  const line = people.find((p) => p.itemLines).itemLines[0];
+  const handed = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: true } });
+  await desk.updateItemLine({ store, principal: { email: 'a@x.org' }, id: line.id, body: { pickedUp: false } });
+  await new Promise((r) => setTimeout(r, 5));
+  await desk.updateItemLine({ store, principal: { email: 'a@x.org' }, id: line.id, body: { pickedUp: true } });
+  const undoLine = await desk.updateItemLine({ store, principal: volunteer, id: line.id, body: { pickedUp: false, undoOf: { pickedUpAt: handed.body.line.pickedUpAt } } });
+  assert.equal(undoLine.status, 409);
+  // The Undo of an action still current works.
+  const ok = await desk.updateAttendee({ store, principal: volunteer, id: first.id, body: { checkedIn: false, undoOf: { checkedInAt: (await store.getCheckin(first.id)).checkedInAt } } });
+  assert.equal(ok.status, 200);
+});

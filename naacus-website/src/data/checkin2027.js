@@ -85,9 +85,9 @@ export function mergeActivity(current, answer) {
 }
 
 /** One item line handed out (or not): returns { line, attendee } (the first person, with all lines). */
-export async function saveItemLine(id, pickedUp) {
-  const { status, body } = await call(`/api/checkin/items/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pickedUp }) });
-  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status });
+export async function saveItemLine(id, pickedUp, undoOf) {
+  const { status, body } = await call(`/api/checkin/items/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ pickedUp, ...(undoOf ? { undoOf } : {}) }) });
+  if (status !== 200) throw Object.assign(new Error(body.code || 'failed'), { status, line: body.line });
   return body;
 }
 

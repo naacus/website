@@ -1068,11 +1068,20 @@ export default function CheckinDeskPage() {
     </div>
   ) : null);
   const printRun = useCallback(async (list) => {
-    const todo = list.filter(printable);
+    const wanted = list.filter(printable);
     // Offline nothing prints: a badge that came out could not be recorded.
-    if (!todo.length || printing.current || navigator.onLine === false) return;
+    if (!wanted.length || printing.current || navigator.onLine === false) return;
     printing.current = true;
+    // One print at a time on this computer, across tabs and windows: the lock is held from the
+    // choice of badges until they are recorded, and the list is read again once it is held, so a
+    // badge another tab just printed is left out.
+    const exclusive = (job) => (navigator.locks?.request ? navigator.locks.request('naacus-badge-print', job) : job());
     try {
+      await exclusive(async () => {
+      const count = (p) => Number(p.badgePrints) || (p.badgePrintedAt ? 1 : 0);
+      const fresh = await fetchAttendees('').then((rows) => new Map(rows.map((r) => [r.id, r]))).catch(() => null);
+      const todo = fresh ? wanted.filter((p) => fresh.has(p.id) && printable(fresh.get(p.id)) && count(fresh.get(p.id)) === count(p)) : wanted;
+      if (!todo.length) return;
       todo.forEach((p) => printedHere.current.add(revision(p)));
       setReprintRows((m) => { const next = new Map(m); todo.forEach((p) => next.delete(p.id)); return next; });
       setReprints((current) => new Set([...current].filter((id) => !todo.some((p) => p.id === id))));
@@ -1117,6 +1126,7 @@ export default function CheckinDeskPage() {
         printedAt: Object.fromEntries(jobs.filter((j) => sheet.some((p) => p.id === j.id) && 'printedAt' in j).map((j) => [j.id, j.printedAt])),
         printIds: Object.fromEntries(jobs.filter((j) => sheet.some((p) => p.id === j.id)).map((j) => [j.id, j.printId])),
       })));
+      });
     } finally {
       printing.current = false;
       setIdle((n) => n + 1);
@@ -1261,7 +1271,7 @@ export default function CheckinDeskPage() {
     if (detailsDone?.id === p.id) return <p className={mergeClasses(styles.badgeSent, styles.dfDone)} role="status">{`✓ ${detailsDone.text}`}</p>;
     return null;
   };
-  const update = async (person, patch, isUndo = false) => {
+  const update = async (person, patch, isUndo = false, undoOf = null) => {
     if (!online) return;
     const replace = (row) => (rows) => (rows ? rows.map((p) => (p.id === person.id ? row(p) : p)) : rows);
     setBusy((b) => ({ ...b, [person.id]: true }));
@@ -1271,7 +1281,7 @@ export default function CheckinDeskPage() {
     local.current.set(person.id, { fields: patch, savedAt: null });
     setPeople(replace((p) => ({ ...p, ...patch })));
     try {
-      const saved = await saveAttendee(person.id, patch);
+      const saved = await saveAttendee(person.id, undoOf ? { ...patch, undoOf } : patch);
       // Merged, not replaced: the answer doesn't carry the item lines.
       const { itemLines, ...fields } = saved;
       local.current.set(person.id, { fields, savedAt: Date.now() });
@@ -1288,7 +1298,10 @@ export default function CheckinDeskPage() {
         const warn = patch.checkedIn === false && printedAt ? k('takeBack', { time: time(printedAt) }) : '';
         const inverse = Object.fromEntries(Object.keys(patch).map((key) => [key, !patch[key]]));
         // Already saved by another volunteer: the note shows, without an Undo that would clear theirs.
-        offerUndo({ text, warn, run: saved.changed ? () => update({ ...person, ...patch }, inverse, true) : null });
+        // Undo names the action it reverses, so a check-in redone by someone else since is kept.
+        const of = Object.fromEntries([['checkedIn', 'checkedInAt'], ['itemsGiven', 'itemsGivenAt']]
+          .filter(([key]) => inverse[key] === false).map(([, at]) => [at, saved[at] || null]));
+        offerUndo({ text, warn, run: saved.changed ? () => update({ ...person, ...patch }, inverse, true, Object.keys(of).length ? of : null) : null });
       }
       setPeople(replace((p) => {
         const row = { ...p, ...fields };
@@ -1297,6 +1310,13 @@ export default function CheckinDeskPage() {
       }));
     } catch (error) {
       local.current.delete(person.id);
+      // An Undo refused because someone else redid the action: their state shows, Undo goes away.
+      if (isUndo && error.status === 409 && error.attendee) {
+        const { itemLines, ...fields } = error.attendee;
+        setPeople(replace((p) => ({ ...p, ...fields })));
+        setUndo(null);
+        return;
+      }
       const before = Object.fromEntries(Object.keys(patch).map((key) => [key, person[key]]));
       setPeople(replace((p) => ({ ...p, ...before })));
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
@@ -1307,7 +1327,7 @@ export default function CheckinDeskPage() {
   };
 
   // One item line handed out: shown at once and saved; only that line changes with the answer.
-  const updateLine = async (holder, line, pickedUp, isUndo = false) => {
+  const updateLine = async (holder, line, pickedUp, isUndo = false, undoOf = null) => {
     if (!online) return;
     const key = `line-${line.id}`;
     const setLine = (fields) => setPeople((rows) => (rows ? rows.map((p) => {
@@ -1321,15 +1341,21 @@ export default function CheckinDeskPage() {
     localLines.current.set(line.id, { fields: optimistic, savedAt: null });
     setLine(optimistic);
     try {
-      const { line: saved, changed } = await saveItemLine(line.id, pickedUp);
+      const { line: saved, changed } = await saveItemLine(line.id, pickedUp, undoOf);
       const fields = { pickedUp: saved.pickedUp, pickedUpAt: saved.pickedUpAt, pickedUpBy: saved.pickedUpBy || null };
       localLines.current.set(line.id, { fields, savedAt: Date.now() });
       setLine(fields);
       const item = `${line.quantity} × ${line.label}`;
       if (isUndo) setUndo(null);
-      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true) });
+      else offerUndo({ text: k(pickedUp ? 'activity.itemHandedOut' : 'activity.itemUndone', { item }), run: changed === false ? null : () => updateLine(holder, { ...line, ...fields }, !pickedUp, true, pickedUp ? { pickedUpAt: fields.pickedUpAt } : null) });
     } catch (error) {
       localLines.current.delete(line.id);
+      if (isUndo && error.status === 409 && error.line) {
+        // Redone by someone else since: their hand-out shows, Undo goes away.
+        setLine({ pickedUp: error.line.pickedUp, pickedUpAt: error.line.pickedUpAt, pickedUpBy: error.line.pickedUpBy || null });
+        setUndo(null);
+        return;
+      }
       setLine({ pickedUp: line.pickedUp, pickedUpAt: line.pickedUpAt, pickedUpBy: line.pickedUpBy || null });
       if (error.status === 401 || error.status === 403) setAccess(await checkAccess());
       else setSaveError(true);

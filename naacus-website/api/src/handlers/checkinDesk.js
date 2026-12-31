@@ -174,8 +174,14 @@ const REPRINT_REASONS = ['lost', 'damaged', 'details', 'printing', 'other'];
 const PRINTED_FIELDS = ['firstName', 'lastName', 'badgeName', 'parish', 'diocese'];
 const RETRY_MS = 2 * 60 * 1000;
 const PRINT_ID_RE = /^[A-Za-z0-9-]{8,40}$/;
-// BadgePrintId holds "current~lastCancelled": the print now on record, and the last one put back.
-const printIds = (value) => { const [current = '', cancelled = ''] = String(value || '').split('~'); return { current, cancelled }; };
+// BadgePrintId holds "current~lastCancelled~before": the print now on record, the last one put back,
+// and the valid badge the current print followed ("id|time|volunteer"), restored if it is put back.
+const printIds = (value) => {
+  const [current = '', cancelled = '', before = ''] = String(value || '').split('~');
+  const [id = '', at = '', by = ''] = before.split('|');
+  // "=" in place of "before": nothing printed since the last put back.
+  return { current, cancelled, before: ISO_RE.test(at) ? { id, at, by } : null, justCancelled: before === '=' };
+};
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/;
 // The row as the desk sees it: the store's version tag stays on the server.
@@ -223,6 +229,13 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   const person = await store.getCheckin(id);
   const order = person && await store.getOrder(person.orderNumber);
   if (!person || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
+  // An Undo names the action it reverses (its time): if another volunteer cleared and redid it
+  // since, theirs stays.
+  const undoOf = body?.undoOf && typeof body.undoOf === 'object' ? body.undoOf : null;
+  if (undoOf && ((body.checkedIn === false && 'checkedInAt' in undoOf && (person.checkedInAt || null) !== undoOf.checkedInAt)
+    || (body.itemsGiven === false && 'itemsGivenAt' in undoOf && (person.itemsGivenAt || null) !== undoOf.itemsGivenAt))) {
+    return { status: 409, body: { code: 'changed', attendee: shown(person) } };
+  }
   const prints = Number(person.badgePrints) || (person.badgePrintedAt ? 1 : 0);
   // "prints": how many badges the desk saw before this print or cancel. A retry after a lost answer
   // finds the count already moved on and changes nothing, so one print is never counted twice.
@@ -232,9 +245,10 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   const printId = PRINT_ID_RE.test(String(body?.printId || '')) ? body.printId : '';
   const ids = printIds(person.badgePrintId);
   // A print already on record, or already put back, is never recorded again by a late retry.
-  if (printId && wantsBadge && (ids.current === printId || ids.cancelled === printId)) return { status: 200, body: { attendee: shown(person) } };
+  if (printId && wantsBadge && (ids.current === printId || ids.cancelled === printId || ids.before?.id === printId)) return { status: 200, body: { attendee: shown(person) } };
   if (printId && cancelsBadge) {
-    if (ids.cancelled === printId) return { status: 200, body: { attendee: shown(person) } };
+    // A retry of the last put back, with nothing printed since: already done.
+    if (ids.cancelled === printId && ids.justCancelled) return { status: 200, body: { attendee: shown(person) } };
     if (ids.current !== printId) return { status: 409, body: { code: 'changed', attendee: shown(person) } };
   }
   // Without one (an older page): a cancel names its print by the time saved for it.
@@ -280,13 +294,22 @@ async function updateAttendeeOnce({ store, principal, id, body, now = Date.now()
   const printed = body?.printed && typeof body.printed === 'object' ? body.printed : null;
   const stale = printed && PRINTED_FIELDS.some((f) => f in printed && String(printed[f] ?? '') !== String(person[f] ?? ''));
   if (wantsBadge) Object.assign(patch, stale ? { badgePrints: prints + 1 } : { badgePrintedAt: at, badgePrintedBy: principal.email, badgePrints: prints + 1 });
-  if (wantsBadge && printId) patch.badgePrintId = printId;
-  if (cancelsBadge && printId && prints > 0) {
-    // The print before it becomes the one on record again; this one is remembered as put back.
-    const before = PRINT_ID_RE.test(String(body?.previous?.badgePrintId || '')) ? body.previous.badgePrintId : '';
-    patch.badgePrintId = `${before}~${printId}`;
+  if (wantsBadge && printId) {
+    // The valid badge this print follows (if any) is kept on the row, so putting this one back
+    // restores it from what the server saved, not from a desk's older copy.
+    const before = person.badgePrintedAt && ids.current ? `${ids.current}|${person.badgePrintedAt}|${person.badgePrintedBy || ''}` : '';
+    patch.badgePrintId = `${printId}~${ids.cancelled}~${before}`.replace(/~+$/, '');
   }
-  if (cancelsBadge && prints > 0) {
+  if (cancelsBadge && printId && prints > 0) {
+    // The print before it becomes the one on record again (when it was a valid badge), and this
+    // one is remembered as put back.
+    const before = ids.before;
+    patch.badgePrintId = `${before?.id || ''}~${printId}~=`;
+    if (!person.badgePrintedAt && prints > 1) Object.assign(patch, { badgePrints: prints - 1 });
+    else if (before) Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: before.at, badgePrintedBy: before.by || null });
+    else Object.assign(patch, { badgePrints: prints - 1, badgePrintedAt: null, badgePrintedBy: null });
+  }
+  if (cancelsBadge && !printId && prints > 0) {
     // "previous": the badge's state before the print that failed (time and volunteer, or none), so
     // a failed replacement goes back to waiting instead of looking printed.
     const prev = body?.previous && typeof body.previous === 'object' ? body.previous : null;
@@ -427,6 +450,9 @@ async function updateItemLine({ store, principal, id, body, now = Date.now(), lo
   const line = await store.getItemOrder(id);
   const order = line && line.status === 'paid' && await store.getOrder(line.orderNumber);
   if (!line || order?.status !== 'paid') return { status: 404, body: { code: 'not_found' } };
+  // An Undo names the hand-out it reverses: one redone by someone else since is kept.
+  if (body.pickedUp === false && body.undoOf && typeof body.undoOf === 'object' && 'pickedUpAt' in body.undoOf
+    && itemLine(line).pickedUpAt !== body.undoOf.pickedUpAt) return { status: 409, body: { code: 'changed', line: itemLine(line) } };
   // Asking for the state already saved changes nothing: the first hand-out time is kept.
   let changed = Boolean(line.pickedUp) !== body.pickedUp;
   let saved = line;
