@@ -42,6 +42,7 @@ import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ChatWidget from './components/ChatWidget';
 import CookieConsent from './components/CookieConsent';
+import UpdatesCard from './components/conference/UpdatesCard';
 import { captureAttribution } from './services/attribution';
 
 const SITE_ORIGIN = 'https://www.naacus.org';
@@ -204,6 +205,7 @@ function AppContent() {
           <Footer />
           <BackToTop />
           <ChatWidget />
+          <UpdatesCard />
           <CookieConsent />
         </>
       )}

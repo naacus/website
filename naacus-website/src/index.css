@@ -83,3 +83,9 @@ html {
 section[tabindex="-1"]:focus {
   outline: none;
 }
+
+/* The "Get updates" corner card spans a phone's width: the round buttons step aside while it is
+   open (an open chat panel stays; the card waits for it to close before it shows). */
+@media (max-width: 560px) {
+  body[data-updates-card='open'] .floating-widget:not([data-chat-open]) { display: none; }
+}
