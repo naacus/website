@@ -167,8 +167,17 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
  * GET /api/conference/programme: the published sessions, whatever the registration state, for the
  * "Today" programme during the conference (registration is closed by then). No seat counts.
  */
+// The lists loadEventData reads.
+const PROGRAMME_LISTS = ['settingsListId', 'ticketPricesListId', 'sessionsListId', 'itemsListId'];
+
 async function getProgramme({ config, store, now = new Date(), log = () => {} }) {
-  if (missingSettings(config).length) return { status: 200, body: { sessions: [] } };
+  // Only what reading the lists needs: the programme stays up when registration is switched off.
+  const g = config.graph || {};
+  const needed = [g.tenantId, g.clientId, g.clientSecret, g.siteId, ...PROGRAMME_LISTS.map((key) => g[key])];
+  if (needed.some((value) => !value)) {
+    log('conference programme: SharePoint settings missing');
+    return { status: 503, body: { state: 'unavailable' } };
+  }
   let event;
   try {
     event = await loadEventData(store, { now: now.getTime() });

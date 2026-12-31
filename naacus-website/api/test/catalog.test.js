@@ -192,3 +192,18 @@ test('the programme lists published sessions whatever the registration state, wi
   assert.equal(result.body.sessions[1].signUp, true);
   clearEventDataCache();
 });
+
+test('the programme stays up with registration switched off, and says unavailable without SharePoint settings', async () => {
+  const { getProgramme } = require('../src/handlers/catalog');
+  const { clearEventDataCache } = require('../src/eventData');
+  const { makeConfig, createMemoryStore } = require('./helpers');
+  const lists = eventLists({ sessions: [{ id: 1, Title: 'Morning Prayer', Starts: '2027-07-31T13:00:00Z' }] });
+  clearEventDataCache();
+  const off = await getProgramme({ config: makeConfig({ REGISTRATION_ENABLED: 'false', STRIPE_SECRET_KEY: '' }), store: createMemoryStore(lists) });
+  assert.equal(off.status, 200);
+  assert.equal(off.body.sessions.length, 1);
+  clearEventDataCache();
+  const none = await getProgramme({ config: makeConfig({ SHAREPOINT_SESSIONS_LIST_ID: '' }), store: createMemoryStore(lists) });
+  assert.equal(none.status, 503);
+  clearEventDataCache();
+});

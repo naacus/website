@@ -53,7 +53,8 @@ const useStyles = makeStyles({
     backgroundColor: 'var(--blue-950, #041A47)', color: '#fff', boxShadow: 'none',
     '@media (forced-colors: active)': { ...shorthands.outline('3px', 'solid', 'Highlight') },
   },
-  rowPast: { opacity: 0.72 },
+  // Past sessions: a quieter card, the text keeps its full contrast.
+  rowPast: { backgroundColor: 'var(--surface-paper, #FAF7EF)', boxShadow: 'inset 0 0 0 1.5px #EEE8D6' },
   rowBtn: {
     width: '100%', display: 'grid', gridTemplateColumns: '74px minmax(0, 1fr) auto', alignItems: 'start', ...shorthands.gap('10px'),
     ...shorthands.padding('12px', '14px'), ...shorthands.border('0'), backgroundColor: 'transparent', color: 'inherit',
@@ -126,12 +127,16 @@ export default function ConferenceTodayPage() {
   const rows = useMemo(() => sessionsOn(sessions, day), [sessions, day]);
 
   // Once, on today's programme: bring what is on now (or next) into view.
+  // After the app's own scroll to the top on a new page, hence the next frame.
   useEffect(() => {
-    if (scrolled.current || !isToday || !rows.length) return;
-    const target = rows.find((s) => sessionState(s, Date.now(), rows) !== 'past');
-    const el = target && document.getElementById(`session-${target.id}`);
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
-    scrolled.current = true;
+    if (scrolled.current || !isToday || !rows.length) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const target = rows.find((s) => sessionState(s, Date.now(), rows) !== 'past');
+      const el = target && document.getElementById(`session-${target.id}`);
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
+      scrolled.current = true;
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [isToday, rows]);
 
   const switchLanguage = () => {
@@ -176,7 +181,7 @@ export default function ConferenceTodayPage() {
       </header>
       <Weave height={8} />
 
-      <main className={styles.main}>
+      <div className={styles.main}>
         {failed && (
           <p className={styles.note} role="status">
             {sessions && savedAt
@@ -211,9 +216,8 @@ export default function ConferenceTodayPage() {
                       <span className={styles.title}>{text(s.title, language)}</span>
                       {where && <span className={mergeClasses(styles.meta, isNow && styles.metaNow)}>{where}</span>}
                       <span className={mergeClasses(styles.tag, isNow ? styles.tagNow : tag.cls)}>
-                        {isNow
-                          ? (s.end ? t('today2027.nowEnds', { time: formatEndTime(s.start, s.end, language, day) }) : t('today2027.now'))
-                          : tag.label}
+                        {tag.label}
+                        {isNow && ` · ${s.end ? t('today2027.nowEnds', { time: formatEndTime(s.start, s.end, language, day) }) : t('today2027.now')}`}
                       </span>
                     </span>
                     <span aria-hidden="true" className={mergeClasses(styles.chevron, isNow && styles.chevronNow)}>{expanded ? '−' : '+'}</span>
@@ -240,7 +244,7 @@ export default function ConferenceTodayPage() {
           <Link className={styles.link} to="/2027#map">{t('today2027.map')}</Link>
         </nav>
         <p className={styles.small}>{t('today2027.updated')}</p>
-      </main>
+      </div>
     </div>
   );
 }
