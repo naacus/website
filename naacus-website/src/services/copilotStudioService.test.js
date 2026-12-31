@@ -73,6 +73,23 @@ describe('copilotStudioService tokens', () => {
     expect(activityCalls.every((c) => c.url.includes('/conversations/conv-2/'))).toBe(true);
   });
 
+  it('drops a late poll answer from a conversation that was replaced', async () => {
+    await service.startConversation();
+    let answerOld;
+    global.fetch.mockImplementationOnce(() => new Promise((resolve) => { answerOld = resolve; }));
+    const poll = service.getMessages();
+    await new Promise((r) => setTimeout(r, 0));
+    await service.restartConversation();
+    service.watermark = 'new-1';
+    answerOld({ ok: true, json: () => Promise.resolve({
+      watermark: 'old-9',
+      activities: [{ id: 'x', type: 'message', from: { id: 'bot' }, text: 'old reply' }],
+    }) });
+    await expect(poll).resolves.toEqual([]);
+    expect(service.watermark).toBe('new-1');
+    expect(service.conversationId).toBe('conv-2');
+  });
+
   it('starts a new conversation when a refresh fails', async () => {
     await service.startConversation();
     global.fetch.mockImplementationOnce(() => json({}, false));

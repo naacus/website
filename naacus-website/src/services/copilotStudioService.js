@@ -207,8 +207,11 @@ class CopilotStudioService {
       if (!this.conversationId) {
         return [];
       }
+      // A restart can happen while this request is in flight: remember which
+      // conversation it belongs to and drop its answer if that one is gone.
+      const conversationId = this.conversationId;
       const url = new URL(
-        `${copilotStudioConfig.directLineEndpoint}/conversations/${this.conversationId}/activities`
+        `${copilotStudioConfig.directLineEndpoint}/conversations/${conversationId}/activities`
       );
       
       if (this.watermark) {
@@ -227,6 +230,9 @@ class CopilotStudioService {
       }
 
       const data = await response.json();
+      if (this.conversationId !== conversationId) {
+        return [];
+      }
       this.watermark = data.watermark;
 
       // Filter to only bot messages that are new
