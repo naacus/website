@@ -14,7 +14,7 @@ The NAACUS website is a **React 19** single-page application (SPA) built with:
 | **React 19 + React Router 6** | UI framework & client-side routing |
 | **Fluent UI v9** (`@fluentui/react-components`) | Design system / component library |
 | **i18next** | Internationalization (English & French) |
-| **MSAL / Microsoft Graph** | Microsoft 365 authentication & integration |
+| **Azure Static Web Apps auth / Microsoft Graph (server)** | Microsoft sign-in for check-in; SharePoint access from the API |
 | **Microsoft Copilot Studio** | AI chatbot assistant |
 | **Google Analytics 4** | Analytics & tracking |
 | **Azure Static Web Apps** | Hosting & deployment |

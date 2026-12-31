@@ -130,42 +130,9 @@ npm run build
 
 This creates a `build` folder with optimized static files ready for deployment.
 
-## Microsoft 365 Integration Setup
+## Microsoft sign-in
 
-### Step 1: Azure AD App Registration
-
-1. Go to [Azure Portal](https://portal.azure.com)
-2. Navigate to Azure Active Directory > App registrations
-3. Click "New registration"
-4. Configure:
-   - Name: "NAACUS Website"
-   - Supported account types: Choose based on your needs
-   - Redirect URI: Add your deployment URLs
-
-### Step 2: Configure Authentication
-
-1. Open `src/config/authConfig.js`
-2. Replace `YOUR_CLIENT_ID_HERE` with your Azure AD app client ID
-3. Update the authority if needed (for single tenant, use your tenant ID)
-
-### Step 3: API Permissions
-
-In Azure AD, add these API permissions:
-- Microsoft Graph > Delegated permissions:
-  - `User.Read` - Read user profile
-  - `Mail.Send` - Send emails on behalf of user
-  - (Optional) `Calendars.ReadWrite` - Calendar integration
-  - (Optional) `Files.ReadWrite` - OneDrive integration
-
-### Step 4: Implementation
-
-The MSAL (Microsoft Authentication Library) packages are already installed. To implement:
-
-1. Wrap your app with MsalProvider in `src/index.js`
-2. Use authentication hooks in components
-3. Call Microsoft Graph APIs for enhanced functionality
-
-Example integration code is available in the configuration files.
+The site has no client-side Microsoft sign-in library. Check-in volunteers and coordinators sign in through Azure Static Web Apps' built-in Microsoft sign-in (`/.auth/login/aad`), and the API reads SharePoint on the server with the app's own Graph credentials. See `docs/engineering/deployment.md`.
 
 ## Customization
 

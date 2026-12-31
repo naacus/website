@@ -130,7 +130,7 @@ The website will be delivered in **6 releases** over approximately **6 months**.
 | F14-05 | REST API for events (CRUD) | Backend | High |
 | F13-02 | Volunteer applications saved to SharePoint | M365 | Medium |
 | F13-03 | Event registrations saved to SharePoint via API server | M365 | Medium |
-| F13-04 | Microsoft 365 sign-in (MSAL authentication) | M365 | Medium |
+| F13-04 | Microsoft 365 sign-in (Azure Static Web Apps built-in auth; MSAL scaffold removed in #192) | M365 | Medium |
 | F6.2-06 | Bank transfer donations | Payments | Low |
 | F6.2-07 | Cryptocurrency donations | Payments | Low |
 | F6.2-08 | Cash App donations | Payments | Low |
@@ -138,7 +138,7 @@ The website will be delivered in **6 releases** over approximately **6 months**.
 **Deliverables:**
 - Backend API endpoints: `POST/GET/PUT/DELETE /api/v1/events`, `POST/GET /api/v1/event-registrations`
 - SharePoint integration for memberships, volunteers, and event registrations
-- MSAL sign-in flow for visitors with Microsoft accounts
+- Microsoft sign-in for staff through Azure Static Web Apps built-in auth (no MSAL)
 - Bank transfer, crypto, and Cash App payment flows (stretch)
 - 10+ new tests
 
@@ -195,7 +195,7 @@ The website will be delivered in **6 releases** over approximately **6 months**.
 | F16-06 | Admin can upload and manage gallery photos | Admin | Medium |
 
 **Deliverables:**
-- Admin panel (protected route, role-based access via MSAL)
+- Admin panel (protected route, role-based access via Azure Static Web Apps roles)
 - CRUD UI for events, FAQs, gallery, newsletters
 - Image upload to Azure Blob Storage or OneDrive
 - Content changes reflect on the public site immediately

@@ -123,7 +123,6 @@ npm run check:leadership:photos
 |---------|---------|
 | `googleAnalyticsService.js` | GA4 event tracking |
 | `analyticsService.js` | High-level analytics wrapper |
-| `m365Service.js` | SharePoint data storage |
 | `dataService.js` | Mock data (ministries, events, etc.) |
 
 ## Common Tasks
