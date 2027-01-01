@@ -5,7 +5,7 @@
  *   1. Put the original in public/images/hero/ and run `npm run optimize:images`
  *      (or just `npm run build`): it writes a .webp next to it.
  *   2. Change `src` below to the new .webp, and `position` so faces sit right of the text.
- *   3. Update the picture's description in public/locales/{en,fr}/pages/convention-2027.json
+ *   3. Update the picture's description in locales/{en,fr}/convention-2027.json
  *      (convention2027Page.carousel.slides.<id>.alt). Leave `credit` out for NAACUS's own photos.
  *
  * layout: 'full' fills the whole band; 'side' fills the right two-thirds and fades in under the text.

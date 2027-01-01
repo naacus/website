@@ -20,8 +20,8 @@ Decap CMS is enabled at `/admin` and currently manages editor-facing text/data d
 	- Grouped into page-oriented Decap collections (for example global shell, home page, events/prayer library, membership/giving)
 	- Each entry still maps to one top-level locale section per locale (EN/FR)
 	- Editor scope is section-focused while the sidebar follows website page groupings
-	- Source-of-truth files live under `naacus-website/public/locales/<locale>/pages/*.json`
-	- Build/start sync regenerates `naacus-website/public/locales/en/translation.json` and `naacus-website/public/locales/fr/translation.json`
+	- Source-of-truth files live under `naacus-website/locales/<locale>/*.json`
+	- Start, build and test regenerate `naacus-website/public/locales/en/translation.json` and `naacus-website/public/locales/fr/translation.json` (not kept in git)
 	- Stripe donation and dues content is now CMS-managed in locale page files, including `initiativesPage.itemsList` and `duesRegistrationPage.itemsList`
 	- Route metadata (page titles and descriptions) is now locale-managed via `website-shell` `meta.*` keys (EN/FR)
 	- Events and Resources destination intro/support copy is locale-managed via page collections (`events-prayer-library`, `resources-newsletters-support`)
@@ -106,7 +106,8 @@ Locale hygiene is now enforced through periodic audits. Current baseline report:
 ### Source directories
 
 - `naacus-website/public/content/`: structured content JSON files
-- `naacus-website/public/locales/`: per-locale translation sources and generated translation bundles
+- `naacus-website/locales/`: per-locale translation sources
+- `naacus-website/public/locales/`: generated translation bundles (not kept in git)
 - `naacus-website/public/images/uploads/`: CMS-uploaded image assets
 - `naacus-website/public/images/leadership/`: leadership portraits managed from Decap `leadership_data.photo` image fields
 - `naacus-website/scripts/normalize-leadership-photos.js`: normalizes leadership photo filenames/paths to role/title slugs and repairs misplaced image references
@@ -164,7 +165,7 @@ Components should consume content from structured JSON (or i18n translations) wi
 
 - If login works but save fails with token errors, validate DecapBridge Git token scopes and org SSO authorization.
 - If `/admin/config.yml` fails to load on Azure SWA, verify routing excludes and `/admin -> /admin/` redirect policy.
-- If locale section tiles duplicate unexpectedly in Decap, verify each `files` collection entry points to a unique file path under `public/locales/<locale>/pages/`.
+- If locale section tiles duplicate unexpectedly in Decap, verify each `files` collection entry points to a unique file path under `locales/<locale>/`.
 
 ---
 

@@ -21,7 +21,7 @@ test('the form and the server list the same communities, with EN and FR names', 
   const formCodes = [...form.matchAll(/^ {2}'([A-Z]{2})',$/gm)].map((m) => m[1]);
   assert.deepEqual(formCodes, COMMUNITY_CODES);
   ['en', 'fr'].forEach((lang) => {
-    const text = JSON.parse(fs.readFileSync(path.join(site, `public/locales/${lang}/pages/convention-2027.json`), 'utf8'));
+    const text = JSON.parse(fs.readFileSync(path.join(site, `locales/${lang}/convention-2027.json`), 'utf8'));
     assert.deepEqual(Object.keys(text.registration2027.communities), COMMUNITY_CODES, lang);
   });
 });
