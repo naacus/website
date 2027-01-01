@@ -92,6 +92,12 @@ export const emptyAttendee = (type) => ({
   sessionAnswers: {},
 });
 
+/**
+ * Which wording of the terms a draft's acceptance refers to. Raise it when the terms text changes, so a
+ * draft saved before the change asks for the box to be ticked again (2: photo notice, January 2027).
+ */
+export const TERMS_TEXT = 2;
+
 export const emptyDraft = (language = 'en') => ({
   pass: 'full',
   days: [],
@@ -103,6 +109,7 @@ export const emptyDraft = (language = 'en') => ({
   },
   emergency: { name: '', phone: '' },
   termsAccepted: false,
+  termsText: TERMS_TEXT,
   promoCode: '',
   items: [],
 });
@@ -111,7 +118,12 @@ export const emptyDraft = (language = 'en') => ({
 export function loadDraft(language) {
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) || 'null');
-    if (saved && typeof saved === 'object' && saved.payer) return { ...emptyDraft(language), ...saved };
+    if (saved && typeof saved === 'object' && saved.payer) {
+      const { photoConsent, ...rest } = saved; // asked before January 2027, no longer part of the form
+      const draft = { ...emptyDraft(language), ...rest };
+      if (rest.termsText !== TERMS_TEXT) return { ...draft, termsAccepted: false, termsText: TERMS_TEXT };
+      return draft;
+    }
   } catch {
     // ignore unreadable drafts
   }
