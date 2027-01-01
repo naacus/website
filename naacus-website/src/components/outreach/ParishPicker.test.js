@@ -2,8 +2,10 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import en from '../../../public/locales/en/translation.json';
+import { localeBundle } from '../../testUtils/localeBundle';
 import ParishPicker, { EMPTY_PLACE } from './ParishPicker';
+
+const en = localeBundle('en');
 
 jest.mock('../../services/parishes', () => ({ locate: jest.fn(), nearbyParishes: jest.fn(), dioceseOfParish: jest.fn() }));
 

@@ -348,7 +348,7 @@ A **Java/Maven** backend project (under development). The compiled output lives 
 
 - Runtime translations load from `public/locales/<lang>/translation.json`, generated before start, build and test (not kept in git).
 - Editable locale sources are the page files under `locales/<lang>/*.json` (Decap-managed). They are not published.
-- `npm run sync:locale-sections` rebuilds `translation.json` from page-section source files and runs automatically in `prestart` and `prebuild`.
+- `npm run sync:locale-sections` builds `translation.json` from `locales/<lang>/*.json` and runs automatically in `prestart`, `prebuild` and `pretest`. Tests that need the text read the sources directly (`src/testUtils/localeBundle.js`), so a direct `react-scripts test` run works too.
 - Supported locales: English (`en`) and French (`fr`).
 - Language preference is stored in localStorage.
 - **Detection:** `localStorage` → browser `navigator` language
