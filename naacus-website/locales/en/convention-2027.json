@@ -340,7 +340,7 @@
       "allergy": "Allergy (add a note)"
     },
     "contact": {
-      "title": "Contact and consents",
+      "title": "Contact",
       "lede": "We send the confirmation and any conference news to the payer.",
       "payer": "Payer",
       "firstName": "First name",
@@ -368,11 +368,6 @@
       "emergencyLede": "Someone we can call during the conference who is not travelling with you.",
       "emergencyName": "Name",
       "emergencyPhone": "Phone",
-      "consents": "Consents",
-      "photo": "May NAACUS use photos of your group from the conference?",
-      "yes": "Yes",
-      "no": "No",
-      "terms": "I agree to follow the conference code of conduct and the registration terms, for myself and for the young people in this order.",
       "back": "Back to sessions",
       "continue": "Review your order"
     },
@@ -385,8 +380,6 @@
       "edit": "Edit",
       "editSection": "Edit {{section}}",
       "confirmationTo": "Confirmation goes to",
-      "photoYes": "Photo consent: yes",
-      "photoNo": "Photo consent: no",
       "promo": "Promo code",
       "promoHint": "Optional · checked when you pay",
       "pay": "Pay {{amount}} securely",
@@ -397,7 +390,11 @@
       "cancelledText": "Your details are still here: check them and pay when you’re ready.",
       "sessions": "Sessions",
       "staleTitle": "Some choices were removed",
-      "staleText": "They are no longer available. Check your order before you pay."
+      "staleText": "They are no longer available. Check your order before you pay.",
+      "termsTitle": "Terms and photos",
+      "photoTitle": "Photos and video",
+      "photoText": "NAACUS takes photos and videos throughout the conference, and the Masses and main sessions are streamed live on YouTube. They are used for NAACUS purposes: naacus.org, social media, YouTube, newsletters and printed materials. If you’re the main subject of a photo on naacus.org or our social media and would like it removed, write to {{email}}. We’ll review each request. We can’t edit group photos, videos or live streams.",
+      "terms": "I agree to the conference code of conduct and the registration terms, and I understand that photos and videos will be taken and used by NAACUS. I accept this for myself and for everyone in this order; for anyone under 18, I confirm their parent or guardian agrees."
     },
     "summary": {
       "title": "Your order",
@@ -423,7 +420,6 @@
       "guardian_required": "Young people and children need an adult in the same order.",
       "days": "Choose at least one day.",
       "same_as_payer": "Choose someone other than the payer.",
-      "photo": "Choose yes or no.",
       "terms": "Please accept to continue.",
       "promo_unknown": "This promo code is not valid.",
       "not_offered": "This ticket is no longer available.",

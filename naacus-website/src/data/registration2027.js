@@ -102,7 +102,6 @@ export const emptyDraft = (language = 'en') => ({
     chapter: '', groupName: '', language, attending: false,
   },
   emergency: { name: '', phone: '' },
-  photoConsent: '',
   termsAccepted: false,
   promoCode: '',
   items: [],
@@ -378,11 +377,10 @@ export function validateStep(step, draft, catalog) {
     const adults = TYPE_ORDER.filter((t) => typeIsAdult(catalog, t)).reduce((s, t) => s + (draft.tickets[t] || 0), 0);
     const digits = (v) => (v || '').replace(/\D/g, '');
     if (p.attending && adults === 1 && ePhone && digits(ePhone) === digits(phone)) add('emergency.phone', 'same_as_payer');
-    if (draft.photoConsent !== 'yes' && draft.photoConsent !== 'no') add('photoConsent', 'required');
-    if (!draft.termsAccepted) add('termsAccepted', 'required');
   }
 
   if (step === 5) {
+    if (!draft.termsAccepted) add('termsAccepted', 'required');
     const code = (draft.promoCode || '').trim();
     if (code && !PROMO_RE.test(code)) add('promoCode', 'invalid');
   }
@@ -395,7 +393,7 @@ export function stepOfField(field) {
   if (field.startsWith('tickets') || field === 'pass' || field === 'days') return 1;
   if (field.startsWith('sessions') || /^attendees\.\d+\.(sessions|slot)/.test(field)) return 3;
   if (field.startsWith('attendees')) return 2;
-  if (field === 'promoCode' || field.startsWith('items')) return 5;
+  if (field === 'promoCode' || field === 'termsAccepted' || field.startsWith('items')) return 5;
   return 4;
 }
 
@@ -418,7 +416,6 @@ export function toPayload(draft, catalog) {
     items: (draft.items || []).filter((line) => line.quantity > 0).map(({ id, option, quantity }) => ({ id, option: option || '', quantity })),
     payer: draft.payer,
     emergency: draft.emergency,
-    photoConsent: draft.photoConsent,
     termsAccepted: draft.termsAccepted,
     promoCode: (draft.promoCode || '').trim(),
   };
