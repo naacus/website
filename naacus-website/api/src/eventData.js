@@ -66,7 +66,14 @@ function sharePointDay(value) {
 }
 
 function parseSettings(rows) {
-  const value = (name) => str(rows.find((row) => str(row.Title) === name)?.Value);
+  const row = (name) => rows.find((r) => str(r.Title) === name);
+  const value = (name) => str(row(name)?.Value);
+  // A message in both languages or none, so English and French visitors read the same thing.
+  const message = (name) => {
+    const en = str(row(name)?.MessageEn);
+    const fr = str(row(name)?.MessageFr);
+    return en && fr ? { en, fr } : null;
+  };
   return {
     opensOn: date(value('RegistrationOpensOn')),
     earlyBirdEndsOn: date(value('EarlyBirdEndsOn')),
@@ -80,6 +87,8 @@ function parseSettings(rows) {
     termsVersion: value('TermsVersion') || '2027-1',
     // The website's Register button: on only when the committee types Yes.
     showRegisterButton: /^(yes|oui|true|on|1)$/i.test(value('ShowRegisterButton')),
+    // The "Photos and video" notice; null = the website's own text.
+    photoNotice: message('PhotoNotice'),
   };
 }
 

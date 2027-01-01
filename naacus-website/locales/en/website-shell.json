@@ -112,9 +112,8 @@
     "privacyLede": "How NAACUS collects, uses and protects your personal information. Last updated: January 1, 2027.",
     "privacyPhotos": {
       "title": "3.3. Photos and Video at NAACUS Events",
-      "p1": "NAACUS takes photos and videos at its conferences and events, and may stream Masses and main sessions live on YouTube. We use them for NAACUS purposes: our website, social media, YouTube channel, newsletters and printed materials. Registration and the signs at the event explain this; by taking part, you agree to appear in them.",
-      "p2": "We avoid close-ups of children with their names and never tag them. We can’t edit group photos, videos or live streams.",
-      "p3": "If you’re the main subject of a photo on naacus.org or our social media and would like it removed, write to {{email}}. We’ll review each request; material already printed can’t be recalled."
+      "notice": "NAACUS takes photos and videos at its conferences and events, and may stream Masses and main sessions live on YouTube. We use them for NAACUS purposes: our website, social media, YouTube channel, newsletters and printed materials. If you’re the main subject of a photo on naacus.org or our social media and would like it removed, write to {{email}}. We’ll review each request. We can’t edit group photos, videos or live streams.",
+      "policy": "Registration and the signs at the event explain this; by taking part, you agree to appear in them. We avoid close-ups of children with their names and never tag them. Material already printed can’t be recalled."
     },
     "onThisPage": "On this page",
     "organization": "National Association of African Catholics in the United States (NAACUS) is a registered 501(c)(3) nonprofit under EIN 83-1101915. Donations are tax-deductible to the extent allowed by law."

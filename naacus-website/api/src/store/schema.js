@@ -37,6 +37,9 @@ const LISTS = [
     columns: [
       t('Value'),
       { name: 'Notes', type: 'note' },
+      // Longer texts (Value stops at 255 characters), one per language: used by message rows such as PhotoNotice.
+      { name: 'MessageEn', displayName: 'Message (English)', type: 'note' },
+      { name: 'MessageFr', displayName: 'Message (French)', type: 'note' },
     ],
     seed: [
       { Title: 'RegistrationOpensOn', Notes: 'First day to register online (YYYY-MM-DD). Before it the site shows “Online registration opens soon”.' },
@@ -48,6 +51,7 @@ const LISTS = [
       { Title: 'DayPassDays', Notes: 'Optional. Days sold as day passes, comma-separated (2027-07-30,2027-07-31). Empty = full conference only.' },
       { Title: 'TermsVersion', Value: '2027-1', Notes: 'Saved with each order when the payer accepts the terms.' },
       { Title: 'ShowRegisterButton', Value: 'No', Notes: 'Yes or No. Yes = “Register now” on naacus.org (conference page, home page, banner), between the open and close dates. No = “Save the date” and “Get updates”. Keep No while registration is in Stripe test mode.' },
+      { Title: 'PhotoNotice', Notes: 'The “Photos and video” notice: on the registration review, just above Pay, and on the Privacy page (section 3.3). Fill in Message (English) and Message (French): both, or the website keeps its own text. An email address in the text becomes a link. The terms checkbox under it stays the same.' },
     ],
   },
   {

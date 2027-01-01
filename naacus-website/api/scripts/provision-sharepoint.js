@@ -10,7 +10,7 @@
  *   node scripts/provision-sharepoint.js --site https://<tenant>.sharepoint.com/sites/<site>
  *   node scripts/provision-sharepoint.js --site … --newsletter   (the 3 newsletter lists instead)
  *   node scripts/provision-sharepoint.js --site … --membership   (the 5 membership and volunteer lists)
- *   node scripts/provision-sharepoint.js --site … --website      (Speakers, Questions and answers, ShowRegisterButton)
+ *   node scripts/provision-sharepoint.js --site … --website      (Speakers, Questions and answers, ShowRegisterButton and PhotoNotice)
  *   node scripts/provision-sharepoint.js --site … --outreach     (the 6 outreach-by-region lists, on the website content site)
  *   node scripts/provision-sharepoint.js --site … --worship      (Worship aids, next to Sessions)
  *

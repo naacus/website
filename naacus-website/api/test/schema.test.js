@@ -86,7 +86,7 @@ test('setup creates all lists with starting rows, then changes nothing on a seco
   const first = await provision(fake.graph, 'https://naacus.sharepoint.com/sites/NAACUS2027', { log: () => {} });
   assert.equal(first.created.length, 9);
   assert.equal(fake.lists.find((l) => l.displayName === 'Ticket prices').items.length, 7);
-  assert.equal(fake.lists.find((l) => l.displayName === 'Registration settings').items.length, 9);
+  assert.equal(fake.lists.find((l) => l.displayName === 'Registration settings').items.length, 10);
   assert.equal(first.env.SHAREPOINT_SITE_ID, 'SITE');
   assert.equal(Object.keys(first.env).length, 10);
 

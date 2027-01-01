@@ -1,6 +1,6 @@
 # Conference page content from SharePoint
 
-The committee changes three things on www.naacus.org/2027 from the NAACUS 2027 SharePoint site,
+The committee changes four things on www.naacus.org from the NAACUS 2027 SharePoint site,
 without a developer.
 
 | What | Where in SharePoint | Shows on the website |
@@ -8,6 +8,7 @@ without a developer.
 | Register button | Registration › Registration setup › Registration settings, row `ShowRegisterButton` (Yes or No) | Within a minute |
 | Speakers | Website › Speakers | The next morning |
 | Questions and answers | Website › Questions and answers | The next morning |
+| Photos and video notice | Registration › Registration setup › Registration settings, row `PhotoNotice`, columns **Message (English)** and **Message (French)** | Within a minute |
 
 ## Register button
 
@@ -19,6 +20,20 @@ set up on the server. Anything else, including an error, shows "Save the date" a
 - API: `GET /api/website/status` → `{ "registerButton": true | false }` (api/src/handlers/website.js)
 - Website: `src/hooks/useRegistrationUrl.js`, asked once per page load
 - Local: `REGISTRATION_MOCK_BUTTON=Yes npm start`
+
+## Photos and video notice
+
+The notice people read on the registration review, just above Pay, and in section 3.3 of the
+Privacy page. The committee words it: fill in **Message (English)** and **Message (French)** on the
+`PhotoNotice` row. Both are needed; with one empty, the website keeps its own text (the wording
+approved on 2027-01-01, in `locales/*/convention-2027.json` `registration2027.review.photoText` and
+`locales/*/website-shell.json` `footer.privacyPhotos.notice`). The text is shown as plain text:
+a new line starts a new paragraph and an email address becomes a link. The terms checkbox under it
+and the Privacy page's last paragraph (children, printed material) stay in the website.
+
+- API: `event.photoNotice` (api/src/eventData.js), in `GET /api/registration/catalog` and `GET /api/website/status` as `photoNotice: { en, fr } | null`
+- Website: `src/components/PhotoNoticeText.js`; the Privacy page reads it with `usePhotoNotice()` (src/hooks/useRegistrationUrl.js)
+- Local: `REGISTRATION_MOCK_PHOTO_NOTICE=1 npm start` shows a sample text
 
 ## Speakers and questions
 
@@ -46,7 +61,7 @@ change that can't wait.
 ## Lists
 
 Created by `node api/scripts/provision-sharepoint.js --site https://naacus.sharepoint.com/sites/NAACUS2027 --website`,
-which also adds the `ShowRegisterButton` row (as No) and the starting rows. Columns are in
+which also adds the `ShowRegisterButton` row (as No), the `PhotoNotice` row (empty) with the Message (English) and Message (French) columns, and the starting rows. It never changes a row that exists. Columns are in
 `api/src/store/schema.js`. The Photo column is an image column, added by hand.
 
 - **Speakers**: Name (Title), RoleEn, RoleFr, TitleEn, TitleFr, Photo, SortOrder, Status (Draft, Published)

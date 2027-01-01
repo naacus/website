@@ -121,7 +121,7 @@ async function getCatalog({ config, store, stripe, sendConfirmation, now = new D
     log(`SharePoint lists could not be read: ${error.message}`);
     return { status: 503, body: { ...base, state: 'unavailable' } };
   }
-  const dated = { ...base, opensOn: event.opensOn, closesOn: event.closesOn };
+  const dated = { ...base, opensOn: event.opensOn, closesOn: event.closesOn, photoNotice: event.photoNotice };
   const { state, window } = registrationWindow(event, now);
   if (state !== 'open') return { status: 200, body: { ...dated, state: state === 'not_configured' ? 'not_open' : state } };
 
