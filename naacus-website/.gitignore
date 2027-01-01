@@ -31,3 +31,6 @@ yarn-error.log*
 # Written by scripts/fetch-website-content.js at build time
 public/data/website-content.json
 public/images/speakers/sp-*.webp
+
+# Generated from locales/{en,fr}/*.json by scripts/sync-locale-sections.js (before start, build and test)
+/public/locales/*/translation.json

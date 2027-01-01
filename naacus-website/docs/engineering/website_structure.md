@@ -30,6 +30,7 @@ The NAACUS website is a **React 19** single-page application (SPA) built with:
 │   ├── project/                   # Project management & trackers
 │   └── stakeholders/              # Board & community-facing docs
 ├── naacus-website/                # Main React application
+│   ├── locales/                   # EN/FR text sources (edit these; not published)
 │   ├── public/                    # Static assets served as-is
 │   ├── server/                    # Local API server (Node.js)
 │   ├── src/                       # Application source code
@@ -304,11 +305,9 @@ public/
 │   ├── hero/                  # Hero banner images
 │   ├── leadership/            # Leadership team photos
 │   └── naacus-logo.png        # Organization logo
-├── locales/
-│   ├── en/translation.json    # Generated English translation bundle
-│   ├── en/pages/*.json        # English page-section source files (CMS-editable)
-│   ├── fr/translation.json    # Generated French translation bundle
-│   └── fr/pages/*.json        # French page-section source files (CMS-editable)
+├── locales/                   # Generated before start, build and test (not in git)
+│   ├── en/translation.json    # English bundle, built from ../locales/en/*.json
+│   └── fr/translation.json    # French bundle, built from ../locales/fr/*.json
 └── naacus2025/
     ├── photos/                # 2025 conference photos
     ├── testimonials/          # 2025 testimonial media
@@ -347,8 +346,8 @@ A **Java/Maven** backend project (under development). The compiled output lives 
 
 ## 9. Internationalization (i18n)
 
-- Runtime translations load from `public/locales/<lang>/translation.json`.
-- Canonical editable locale sources are page files under `public/locales/<lang>/pages/*.json` (Decap-managed).
+- Runtime translations load from `public/locales/<lang>/translation.json`, generated before start, build and test (not kept in git).
+- Editable locale sources are the page files under `locales/<lang>/*.json` (Decap-managed). They are not published.
 - `npm run sync:locale-sections` rebuilds `translation.json` from page-section source files and runs automatically in `prestart` and `prebuild`.
 - Supported locales: English (`en`) and French (`fr`).
 - Language preference is stored in localStorage.

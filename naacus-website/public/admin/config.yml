@@ -37,7 +37,7 @@ collections:
     files:
       - name: website_shell_en
         label: Website Shell - English
-        file: naacus-website/public/locales/en/pages/website-shell.json
+        file: naacus-website/locales/en/website-shell.json
         fields:
           - label: Cookies
             name: cookies
@@ -434,7 +434,7 @@ collections:
                 widget: string
       - name: website_shell_fr
         label: Website Shell - Francais
-        file: naacus-website/public/locales/fr/pages/website-shell.json
+        file: naacus-website/locales/fr/website-shell.json
         fields:
           - label: Cookies
             name: cookies
@@ -839,7 +839,7 @@ collections:
     files:
       - name: home_page_en
         label: Home Page - English
-        file: naacus-website/public/locales/en/pages/home-page.json
+        file: naacus-website/locales/en/home-page.json
         fields:
           - label: Hero
             name: hero
@@ -1112,7 +1112,7 @@ collections:
                 widget: string
       - name: home_page_fr
         label: Home Page - Francais
-        file: naacus-website/public/locales/fr/pages/home-page.json
+        file: naacus-website/locales/fr/home-page.json
         fields:
           - label: Hero
             name: hero
@@ -1394,7 +1394,7 @@ collections:
     files:
       - name: convention_2027_en
         label: Convention 2027 - English
-        file: naacus-website/public/locales/en/pages/convention-2027.json
+        file: naacus-website/locales/en/convention-2027.json
         fields:
           - label: Convention 2027 Page
             name: convention2027Page
@@ -1549,7 +1549,7 @@ collections:
                 widget: text
       - name: convention_2027_fr
         label: Convention 2027 - French
-        file: naacus-website/public/locales/fr/pages/convention-2027.json
+        file: naacus-website/locales/fr/convention-2027.json
         fields:
           - label: Convention 2027 Page
             name: convention2027Page
@@ -1709,7 +1709,7 @@ collections:
     files:
       - name: about_leadership_en
         label: About & Leadership - English
-        file: naacus-website/public/locales/en/pages/about-leadership.json
+        file: naacus-website/locales/en/about-leadership.json
         fields:
           - label: About
             name: about
@@ -1849,7 +1849,7 @@ collections:
                 widget: string
       - name: about_leadership_fr
         label: About & Leadership - Francais
-        file: naacus-website/public/locales/fr/pages/about-leadership.json
+        file: naacus-website/locales/fr/about-leadership.json
         fields:
           - label: About
             name: about
@@ -1994,7 +1994,7 @@ collections:
     files:
       - name: ministries_programs_en
         label: Ministries & Programs - English
-        file: naacus-website/public/locales/en/pages/ministries-programs.json
+        file: naacus-website/locales/en/ministries-programs.json
         fields:
           - label: Ministries
             name: ministries
@@ -2065,7 +2065,7 @@ collections:
                 widget: string
       - name: ministries_programs_fr
         label: Ministries & Programs - Francais
-        file: naacus-website/public/locales/fr/pages/ministries-programs.json
+        file: naacus-website/locales/fr/ministries-programs.json
         fields:
           - label: Ministries
             name: ministries
@@ -2144,7 +2144,7 @@ collections:
     files:
       - name: events_prayer_library_en
         label: Events & Prayer Library - English
-        file: naacus-website/public/locales/en/pages/events-prayer-library.json
+        file: naacus-website/locales/en/events-prayer-library.json
         fields:
           - label: Events
             name: events
@@ -2532,7 +2532,7 @@ collections:
                         widget: string
       - name: events_prayer_library_fr
         label: Events & Prayer Library - Francais
-        file: naacus-website/public/locales/fr/pages/events-prayer-library.json
+        file: naacus-website/locales/fr/events-prayer-library.json
         fields:
           - label: Events
             name: events
@@ -2925,7 +2925,7 @@ collections:
     files:
       - name: membership_volunteer_giving_en
         label: Membership, Volunteer & Giving - English
-        file: naacus-website/public/locales/en/pages/membership-volunteer-giving.json
+        file: naacus-website/locales/en/membership-volunteer-giving.json
         fields:
           - label: Membership
             name: membership
@@ -3785,7 +3785,7 @@ collections:
                             required: false
       - name: membership_volunteer_giving_fr
         label: Membership, Volunteer & Giving - Francais
-        file: naacus-website/public/locales/fr/pages/membership-volunteer-giving.json
+        file: naacus-website/locales/fr/membership-volunteer-giving.json
         fields:
           - label: Membership
             name: membership
@@ -4617,7 +4617,7 @@ collections:
     files:
       - name: resources_newsletters_support_en
         label: Resources, Newsletters & Support - English
-        file: naacus-website/public/locales/en/pages/resources-newsletters-support.json
+        file: naacus-website/locales/en/resources-newsletters-support.json
         fields:
           - label: Resources Page
             name: resourcesPage
@@ -4718,7 +4718,7 @@ collections:
                 widget: string
       - name: resources_newsletters_support_fr
         label: Resources, Newsletters & Support - Francais
-        file: naacus-website/public/locales/fr/pages/resources-newsletters-support.json
+        file: naacus-website/locales/fr/resources-newsletters-support.json
         fields:
           - label: Resources Page
             name: resourcesPage

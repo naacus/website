@@ -45,7 +45,7 @@ The published homepage flow is Hero, Convention 2027, Mission, Why Join, Members
 - Convention dates, location, schedule, contact, and registration availability come from `src/data/convention2027.js`.
 - Convention actions use a validated registration URL when configured and otherwise offer email updates through the verified Convention contact address.
 - The ministries preview reuses verified records from `public/content/ministries.json`.
-- Homepage copy is maintained in matching English and French structures under `public/locales/{en,fr}/pages/home-page.json`.
+- Homepage copy is maintained in matching English and French structures under `locales/{en,fr}/home-page.json`.
 - Incomplete homepage gallery, events, newsletter, contact form, and social-link capabilities remain disabled by default in `src/config/featureFlags.js` until their required content or integrations are verified. Contact information and `info@naacus.org` remain visible when the form is disabled.
 - Unsupported attendance, membership, event-count, and geographic claims must not be added without owner approval and a recorded source.
 
@@ -142,8 +142,8 @@ The site has no client-side Microsoft sign-in library. Check-in volunteers and c
 - **Header Navigation / Donate CTA**: Edit `src/components/Header.js` (top-level nav links, mobile menu groups, and right-side Donate pill button)
 - **Donation & Dues Card Layout**: Edit `src/components/PaymentItemCard.js`, `src/pages/DonationPage.js`, and `src/pages/DuesRegistrationPage.js`
 - **Footer Links & Spacing**: Edit `src/components/Footer.js`
-- **Menu/Label Text (EN/FR)**: Update `public/locales/en/translation.json` and `public/locales/fr/translation.json`
-- **Convention Map Text (EN/FR)**: Update `public/locales/en/pages/events-prayer-library.json` and `public/locales/fr/pages/events-prayer-library.json` under `events.mapHub`
+- **Menu/Label Text (EN/FR)**: Update `locales/en/website-shell.json` and `locales/fr/website-shell.json` (`translation.json` is generated from the files in `locales/`)
+- **Convention Map Text (EN/FR)**: Update `locales/en/events-prayer-library.json` and `locales/fr/events-prayer-library.json` under `events.mapHub`
 - **Hero Section**: Modify `src/components/Hero.js`
 - **About Section**: Update `src/components/About.js`
 - **Conference Details**: Edit `src/components/Conference.js`

@@ -68,7 +68,7 @@ import { Button, Card, Container, Eyebrow, IconTile, Section, SectionHeading } f
 
 - Merge Griffel classes with `mergeClasses(a, cond && b)`, **never** with template strings. Joining them as strings breaks override order (this is what kept the hero images hidden).
 - Don't hardcode new hex values in components; import from `theme.js`.
-- New copy goes in `public/locales/{en,fr}/pages/*.json` (the source files). Then run `npm run check:translations`, which regenerates `translation.json`.
+- New copy goes in `locales/{en,fr}/*.json` (the source files). `translation.json` is generated from them before start, build and test; run `npm run check:translations` to check EN/FR parity.
 - Header height is 76px (64px ≤768px). Pages using `PageWrapper` are already offset.
 
 ## Status

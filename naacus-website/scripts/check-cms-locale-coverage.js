@@ -99,10 +99,8 @@ function extractHeaderSchemaNames(fileLines) {
 function getExpectedHeaderNames(localeCode) {
   const localePath = path.join(
     ROOT_DIR,
-    'public',
     'locales',
     localeCode,
-    'pages',
     'website-shell.json',
   );
   const localeJson = readJson(localePath);

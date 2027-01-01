@@ -62,9 +62,9 @@ function removeDirIfExists(dirPath) {
   }
 }
 
-function bootstrapLocale(localeDir) {
-  const translationPath = path.join(localeDir, 'translation.json');
-  const pagesDir = path.join(localeDir, 'pages');
+function bootstrapLocale(sourceDir, outputDir) {
+  const translationPath = path.join(outputDir, 'translation.json');
+  const pagesDir = sourceDir;
   const translation = readJson(translationPath);
 
   ensureDir(pagesDir);
@@ -83,9 +83,9 @@ function bootstrapLocale(localeDir) {
   });
 }
 
-function syncLocale(localeDir) {
-  const translationPath = path.join(localeDir, 'translation.json');
-  const pagesDir = path.join(localeDir, 'pages');
+function syncLocale(sourceDir, outputDir) {
+  const translationPath = path.join(outputDir, 'translation.json');
+  const pagesDir = sourceDir;
 
   if (!fs.existsSync(pagesDir)) {
     throw new Error(`Missing pages directory: ${pagesDir}`);
@@ -117,11 +117,15 @@ function syncLocale(localeDir) {
   writeJson(translationPath, merged);
 }
 
+// Sources: locales/{en,fr}/*.json (edit these). Output: public/locales/{en,fr}/translation.json,
+// generated before start, build and test, and not kept in git.
 LOCALES.forEach((locale) => {
-  const localeDir = path.join(ROOT_DIR, 'public', 'locales', locale);
+  const sourceDir = path.join(ROOT_DIR, 'locales', locale);
+  const outputDir = path.join(ROOT_DIR, 'public', 'locales', locale);
+  ensureDir(outputDir);
   if (bootstrapMode) {
-    bootstrapLocale(localeDir);
-    removeDirIfExists(path.join(localeDir, 'sections'));
+    bootstrapLocale(sourceDir, outputDir);
+    removeDirIfExists(path.join(sourceDir, 'sections'));
   }
-  syncLocale(localeDir);
+  syncLocale(sourceDir, outputDir);
 });
