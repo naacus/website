@@ -444,6 +444,7 @@ function AttendeeFields({ attendee, index, adult, errors, onChange, errorText, i
           type="checkbox"
           id={fieldId(f('iAttend'))}
           label={t('registration2027.attendees.iAttend')}
+          hint={t('registration2027.attendees.iAttendHint')}
           checked={payerAttending}
           onChange={(event) => onAttending(event.target.checked)}
         />
