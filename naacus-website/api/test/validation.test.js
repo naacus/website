@@ -92,10 +92,21 @@ test('the emergency contact differs from the payer when the payer is the only ad
   assert.ok(fields(validateOrder(order)).includes('emergency.phone:same_as_payer'));
 });
 
-test('photo consent is a choice and the terms must be accepted', () => {
+test('the terms must be accepted; the photo answer is no longer asked', () => {
   const result = fields(validateOrder(validOrder({ photoConsent: undefined, termsAccepted: 'yes' })));
-  assert.ok(result.includes('photoConsent:required'));
+  assert.ok(!result.some((f) => f.startsWith('photoConsent')));
   assert.ok(result.includes('termsAccepted:required'));
+});
+
+test('without a photo answer the order is valid and stores none', () => {
+  const { errors, order } = validateOrder(validOrder({ photoConsent: undefined }));
+  assert.deepEqual(errors, []);
+  assert.equal(order.photoConsent, null);
+});
+
+test('an answer from a page loaded before the change is kept', () => {
+  assert.equal(validateOrder(validOrder({ photoConsent: 'no' })).order.photoConsent, 'no');
+  assert.equal(validateOrder(validOrder({ photoConsent: 'maybe' })).order.photoConsent, null);
 });
 
 test('day passes need at least one offered day', () => {

@@ -1,5 +1,5 @@
 import {
-  canAddItem, daysUntil, emptyDraft, itemQuantity, MAX_ITEM_QUANTITY, orderLines, reconcileDraft, setItemLine, validateStep,
+  canAddItem, daysUntil, emptyDraft, loadDraft, TERMS_TEXT, itemQuantity, MAX_ITEM_QUANTITY, orderLines, reconcileDraft, setItemLine, stepOfField, toPayload, validateStep,
 } from './registration2027';
 
 const catalog = {
@@ -26,6 +26,34 @@ test('a day pass total counts every day chosen', () => {
 test('phone numbers need seven digits', () => {
   const draft = { ...emptyDraft(), payer: { ...emptyDraft().payer, phone: '-------' } };
   expect(validateStep(4, draft, catalog)['payer.phone']).toBe('invalid');
+});
+
+test('the terms are accepted on the review, just before paying', () => {
+  const draft = emptyDraft();
+  expect(validateStep(4, draft, catalog).termsAccepted).toBeUndefined();
+  expect(validateStep(5, draft, catalog).termsAccepted).toBe('required');
+  expect(validateStep(5, { ...draft, termsAccepted: true }, catalog).termsAccepted).toBeUndefined();
+  expect(stepOfField('termsAccepted')).toBe(5);
+});
+
+test('the form no longer asks or sends a photo answer', () => {
+  const draft = emptyDraft();
+  expect(draft).not.toHaveProperty('photoConsent');
+  expect(Object.keys(validateStep(4, draft, catalog))).not.toContain('photoConsent');
+  expect(toPayload({ ...draft, photoConsent: 'yes' }, catalog)).not.toHaveProperty('photoConsent');
+});
+
+test('a draft saved before the photo notice asks for the terms again', () => {
+  const old = { ...emptyDraft(), termsAccepted: true, photoConsent: 'no' };
+  delete old.termsText;
+  window.sessionStorage.setItem('naacus27-registration-draft', JSON.stringify(old));
+  const draft = loadDraft('en');
+  expect(draft.termsAccepted).toBe(false);
+  expect(draft.termsText).toBe(TERMS_TEXT);
+  expect(draft).not.toHaveProperty('photoConsent');
+  window.sessionStorage.setItem('naacus27-registration-draft', JSON.stringify({ ...draft, termsAccepted: true }));
+  expect(loadDraft('en').termsAccepted).toBe(true);
+  window.sessionStorage.clear();
 });
 
 test('a saved draft loses choices that are no longer offered', () => {

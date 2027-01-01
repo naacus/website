@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { WithEmail } from "../components/registration/RegistrationParts";
 import {
   makeStyles,
   shorthands,
@@ -326,6 +327,22 @@ function PrivacyPage() {
                 Understanding user preferences and optimizing user experience
               </div>
             </div>
+
+            <Text
+              id="privacy-photos"
+              className={`${styles.sectionTitle} ${styles.subsectionTitleWithMargin}`}
+            >
+              {t('footer.privacyPhotos.title')}
+            </Text>
+            {['p1', 'p2', 'p3'].map((key) => (
+              <Text
+                key={key}
+                className={`${styles.paragraph} ${styles.subsectionParagraph}`}
+                style={{ marginTop: "16px", display: "block" }}
+              >
+                <WithEmail i18nKey={`footer.privacyPhotos.${key}`} />
+              </Text>
+            ))}
           </div>
         </section>
 

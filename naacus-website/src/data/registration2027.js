@@ -92,6 +92,12 @@ export const emptyAttendee = (type) => ({
   sessionAnswers: {},
 });
 
+/**
+ * Which wording of the terms a draft's acceptance refers to. Raise it when the terms text changes, so a
+ * draft saved before the change asks for the box to be ticked again (2: photo notice, January 2027).
+ */
+export const TERMS_TEXT = 2;
+
 export const emptyDraft = (language = 'en') => ({
   pass: 'full',
   days: [],
@@ -102,8 +108,8 @@ export const emptyDraft = (language = 'en') => ({
     chapter: '', groupName: '', language, attending: false,
   },
   emergency: { name: '', phone: '' },
-  photoConsent: '',
   termsAccepted: false,
+  termsText: TERMS_TEXT,
   promoCode: '',
   items: [],
 });
@@ -112,7 +118,12 @@ export const emptyDraft = (language = 'en') => ({
 export function loadDraft(language) {
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) || 'null');
-    if (saved && typeof saved === 'object' && saved.payer) return { ...emptyDraft(language), ...saved };
+    if (saved && typeof saved === 'object' && saved.payer) {
+      const { photoConsent, ...rest } = saved; // asked before January 2027, no longer part of the form
+      const draft = { ...emptyDraft(language), ...rest };
+      if (rest.termsText !== TERMS_TEXT) return { ...draft, termsAccepted: false, termsText: TERMS_TEXT };
+      return draft;
+    }
   } catch {
     // ignore unreadable drafts
   }
@@ -378,11 +389,10 @@ export function validateStep(step, draft, catalog) {
     const adults = TYPE_ORDER.filter((t) => typeIsAdult(catalog, t)).reduce((s, t) => s + (draft.tickets[t] || 0), 0);
     const digits = (v) => (v || '').replace(/\D/g, '');
     if (p.attending && adults === 1 && ePhone && digits(ePhone) === digits(phone)) add('emergency.phone', 'same_as_payer');
-    if (draft.photoConsent !== 'yes' && draft.photoConsent !== 'no') add('photoConsent', 'required');
-    if (!draft.termsAccepted) add('termsAccepted', 'required');
   }
 
   if (step === 5) {
+    if (!draft.termsAccepted) add('termsAccepted', 'required');
     const code = (draft.promoCode || '').trim();
     if (code && !PROMO_RE.test(code)) add('promoCode', 'invalid');
   }
@@ -395,7 +405,7 @@ export function stepOfField(field) {
   if (field.startsWith('tickets') || field === 'pass' || field === 'days') return 1;
   if (field.startsWith('sessions') || /^attendees\.\d+\.(sessions|slot)/.test(field)) return 3;
   if (field.startsWith('attendees')) return 2;
-  if (field === 'promoCode' || field.startsWith('items')) return 5;
+  if (field === 'promoCode' || field === 'termsAccepted' || field.startsWith('items')) return 5;
   return 4;
 }
 
@@ -418,7 +428,6 @@ export function toPayload(draft, catalog) {
     items: (draft.items || []).filter((line) => line.quantity > 0).map(({ id, option, quantity }) => ({ id, option: option || '', quantity })),
     payer: draft.payer,
     emergency: draft.emergency,
-    photoConsent: draft.photoConsent,
     termsAccepted: draft.termsAccepted,
     promoCode: (draft.promoCode || '').trim(),
   };

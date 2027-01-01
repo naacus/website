@@ -340,7 +340,7 @@
       "allergy": "Allergie (ajoutez une note)"
     },
     "contact": {
-      "title": "Coordonnées et consentements",
+      "title": "Coordonnées",
       "lede": "Nous envoyons la confirmation et les nouvelles de la conférence au payeur.",
       "payer": "Payeur",
       "firstName": "Prénom",
@@ -368,11 +368,6 @@
       "emergencyLede": "Une personne que nous pouvons appeler pendant la conférence et qui ne voyage pas avec vous.",
       "emergencyName": "Nom",
       "emergencyPhone": "Téléphone",
-      "consents": "Consentements",
-      "photo": "NAACUS peut-elle utiliser des photos de votre groupe prises pendant la conférence ?",
-      "yes": "Oui",
-      "no": "Non",
-      "terms": "J’accepte de respecter le code de conduite de la conférence et les conditions d’inscription, pour moi-même et pour les jeunes de cette commande.",
       "back": "Retour aux sessions",
       "continue": "Vérifier la commande"
     },
@@ -385,8 +380,6 @@
       "edit": "Modifier",
       "editSection": "Modifier : {{section}}",
       "confirmationTo": "La confirmation sera envoyée à",
-      "photoYes": "Consentement photo : oui",
-      "photoNo": "Consentement photo : non",
       "promo": "Code promo",
       "promoHint": "Facultatif · vérifié au moment du paiement",
       "pay": "Payer {{amount}} en toute sécurité",
@@ -397,7 +390,11 @@
       "cancelledText": "Vos informations sont toujours là : vérifiez-les et payez quand vous êtes prêt.",
       "sessions": "Sessions",
       "staleTitle": "Certains choix ont été retirés",
-      "staleText": "Ils ne sont plus disponibles. Vérifiez votre commande avant de payer."
+      "staleText": "Ils ne sont plus disponibles. Vérifiez votre commande avant de payer.",
+      "termsTitle": "Conditions et photos",
+      "photoTitle": "Photos et vidéos",
+      "photoText": "NAACUS prend des photos et des vidéos pendant toute la conférence, et les messes et les séances principales sont diffusées en direct sur YouTube. Elles servent aux besoins de NAACUS : naacus.org, réseaux sociaux, YouTube, lettres d’information et documents imprimés. Si vous êtes la personne principale d’une photo publiée sur naacus.org ou nos réseaux sociaux et souhaitez qu’elle soit retirée, écrivez à {{email}}. Nous examinerons chaque demande. Nous ne pouvons pas modifier les photos de groupe, les vidéos ni les diffusions en direct.",
+      "terms": "J’accepte le code de conduite de la conférence et les conditions d’inscription, et je comprends que des photos et des vidéos seront prises et utilisées par NAACUS. Je l’accepte pour moi-même et pour toutes les personnes de cette commande ; pour toute personne de moins de 18 ans, je confirme que son parent ou tuteur est d’accord."
     },
     "summary": {
       "title": "Votre commande",
@@ -423,7 +420,6 @@
       "guardian_required": "Les jeunes et les enfants doivent avoir un adulte dans la même commande.",
       "days": "Choisissez au moins un jour.",
       "same_as_payer": "Choisissez une autre personne que le payeur.",
-      "photo": "Choisissez oui ou non.",
       "terms": "Veuillez accepter pour continuer.",
       "promo_unknown": "Ce code promo n’est pas valide.",
       "not_offered": "Ce billet n’est plus disponible.",

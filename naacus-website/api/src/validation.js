@@ -154,9 +154,9 @@ function validateOrder(input, { passes = ['full'], dayPassDays = [] } = {}) {
     add('emergency.phone', 'same_as_payer');
   }
 
-  // Consents
+  // Terms, which include the photo notice. The form no longer asks a photo question (photos are taken
+  // and used for NAACUS purposes); an answer from a page loaded before that change is still kept.
   const photoConsent = body.photoConsent === 'yes' || body.photoConsent === 'no' ? body.photoConsent : null;
-  if (!photoConsent) add('photoConsent', 'required');
   if (body.termsAccepted !== true) add('termsAccepted', 'required');
 
   // Promo code (Stripe decides whether it applies)

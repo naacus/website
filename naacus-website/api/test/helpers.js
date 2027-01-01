@@ -157,7 +157,6 @@ function validOrder(overrides = {}) {
       attending: true,
     },
     emergency: { name: 'Mary Okafor', phone: '(215) 555-0199' },
-    photoConsent: 'yes',
     termsAccepted: true,
     ...overrides,
   };

@@ -455,8 +455,7 @@ export default function Registration2027Page() {
     if (head === 'emergency') return `${r('contact.emergency')} · ${r(a === 'name' ? 'contact.emergencyName' : 'contact.emergencyPhone')}`;
     if (head === 'tickets') return r('tickets.who');
     if (head === 'days') return r('tickets.days');
-    if (head === 'photoConsent') return r('contact.consents');
-    if (head === 'termsAccepted') return r('contact.consents');
+    if (head === 'termsAccepted') return r('review.termsTitle');
     if (head === 'promoCode') return r('review.promo');
     return field;
   }, [draft, t, catalog, language]);

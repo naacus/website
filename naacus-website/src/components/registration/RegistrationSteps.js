@@ -245,6 +245,18 @@ const useStyles = makeStyles({
   reviewMuted: { fontSize: '15px', lineHeight: 1.6, color: 'var(--ink-muted)', ...shorthands.margin('0') },
   strong: { fontWeight: 700, color: 'var(--ink-strong)' },
   promo: { maxWidth: '320px' },
+  terms: {
+    display: 'flex', flexDirection: 'column', ...shorthands.gap('16px'),
+    ...shorthands.border('1px', 'solid', 'var(--line)'), ...shorthands.borderRadius('16px'),
+    ...shorthands.padding('20px', '22px'), ...shorthands.margin('24px', '0', '0'),
+    '@media (max-width: 640px)': { ...shorthands.padding('16px') },
+  },
+  photoNotice: {
+    ...shorthands.padding('14px', '16px'), ...shorthands.borderRadius('14px'),
+    backgroundColor: '#eaf1fc', ...shorthands.border('1.5px', 'solid', '#b9cff2'),
+    fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-strong)',
+  },
+  photoNoticeTitle: { ...shorthands.margin('0', '0', '4px'), fontSize: '16px', fontWeight: 700, color: 'var(--blue-950)' },
 });
 
 /** Error message for a field and code. */
@@ -258,7 +270,6 @@ export function useErrorText() {
       return k('tickets');
     }
     if (field === 'days') return k('days');
-    if (field === 'photoConsent') return k('photo');
     if (field === 'termsAccepted') return k('terms');
     if (field === 'promoCode') return code === 'unknown' ? k('promo_unknown') : k('invalid');
     if (code === 'choose_session') return k('choose_session');
@@ -558,23 +569,6 @@ export function AttendeesStep({ catalog, draft, update, errors, headingRef, open
   );
 }
 
-function RadioRow({ name, legend, value, options, onChange, error, errorId, id, styles }) {
-  return (
-    <fieldset className={styles.fieldset} id={id} tabIndex={-1} aria-describedby={error ? errorId : undefined}>
-      <legend className={styles.legend}>{legend}<span style={{ color: 'var(--error)' }} aria-hidden="true"> *</span></legend>
-      {error && <p id={errorId} className={styles.fieldError}>{error}</p>}
-      <div className={styles.inlineRadios}>
-        {options.map((option) => (
-          <label key={option.value} className={styles.inlineRadio}>
-            <input type="radio" name={name} className={styles.radio} checked={value === option.value} onChange={() => onChange(option.value)} />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 export function ContactStep({ catalog, draft, update, errors, headingRef }) {
   const { t } = useTranslation();
   const styles = useStyles();
@@ -666,28 +660,6 @@ export function ContactStep({ catalog, draft, update, errors, headingRef }) {
         />
       </div>
 
-      <div className={styles.divider} />
-      <h3 className={styles.sectionTitle}>{t('registration2027.contact.consents')}</h3>
-      <RadioRow
-        styles={styles}
-        name="reg-photo"
-        id={fieldId('photoConsent')}
-        errorId="reg-photo-error"
-        legend={t('registration2027.contact.photo')}
-        value={draft.photoConsent}
-        options={[{ value: 'yes', label: t('registration2027.contact.yes') }, { value: 'no', label: t('registration2027.contact.no') }]}
-        onChange={(photoConsent) => update({ photoConsent })}
-        error={err('photoConsent')}
-      />
-      <Field
-        type="checkbox"
-        required
-        id={fieldId('termsAccepted')}
-        label={t('registration2027.contact.terms')}
-        checked={draft.termsAccepted}
-        onChange={(event) => update({ termsAccepted: event.target.checked })}
-        error={err('termsAccepted')}
-      />
     </>
   );
 }
@@ -750,8 +722,7 @@ export function ReviewStep({ catalog, draft, update, errors, headingRef, goTo, c
           <p className={styles.reviewText}>{t('registration2027.review.confirmationTo')}</p>
           <p className={mergeClasses(styles.reviewText, styles.strong)}>{p.email}</p>
           <p className={styles.reviewMuted}>
-            {[`${p.firstName} ${p.lastName}`, p.phone, [p.city, regionName].filter(Boolean).join(', '), p.language === 'fr' ? 'Français' : 'English',
-              draft.photoConsent === 'yes' ? t('registration2027.review.photoYes') : t('registration2027.review.photoNo')].join(' · ')}
+            {[`${p.firstName} ${p.lastName}`, p.phone, [p.city, regionName].filter(Boolean).join(', '), p.language === 'fr' ? 'Français' : 'English'].join(' · ')}
           </p>
         </Section>
       </div>
@@ -768,6 +739,22 @@ export function ReviewStep({ catalog, draft, update, errors, headingRef, goTo, c
           error={errors.promoCode ? errorText('promoCode', errors.promoCode) : undefined}
         />
       </div>
+      <section className={styles.terms} aria-labelledby="reg-terms-title">
+        <h3 id="reg-terms-title" className={styles.cardTitle}>{t('registration2027.review.termsTitle')}</h3>
+        <div className={styles.photoNotice}>
+          <p className={styles.photoNoticeTitle}>{t('registration2027.review.photoTitle')}</p>
+          <WithEmail i18nKey="registration2027.review.photoText" />
+        </div>
+        <Field
+          type="checkbox"
+          required
+          id={fieldId('termsAccepted')}
+          label={t('registration2027.review.terms')}
+          checked={draft.termsAccepted}
+          onChange={(event) => update({ termsAccepted: event.target.checked })}
+          error={errors.termsAccepted ? errorText('termsAccepted', errors.termsAccepted) : undefined}
+        />
+      </section>
     </>
   );
 }

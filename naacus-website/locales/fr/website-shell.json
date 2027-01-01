@@ -109,7 +109,13 @@
     "missionVision": "Mission et vision",
     "payDues": "Payer la cotisation",
     "rights": "Tous droits réservés.",
-    "privacyLede": "Comment NAACUS recueille, utilise et protège vos informations personnelles. Dernière mise à jour : 24 décembre 2025.",
+    "privacyLede": "Comment NAACUS recueille, utilise et protège vos informations personnelles. Dernière mise à jour : 1er janvier 2027.",
+    "privacyPhotos": {
+      "title": "3.3. Photos et vidéos lors des événements NAACUS",
+      "p1": "NAACUS prend des photos et des vidéos lors de ses conférences et événements, et peut diffuser en direct sur YouTube les messes et les séances principales. Nous les utilisons pour les besoins de NAACUS : notre site, nos réseaux sociaux, notre chaîne YouTube, nos lettres d’information et nos documents imprimés. L’inscription et les panneaux sur place l’expliquent ; en participant, vous acceptez d’y figurer.",
+      "p2": "Nous évitons les gros plans d’enfants avec leur nom et ne les identifions jamais. Nous ne pouvons pas modifier les photos de groupe, les vidéos ni les diffusions en direct.",
+      "p3": "Si vous êtes la personne principale d’une photo publiée sur naacus.org ou nos réseaux sociaux et souhaitez qu’elle soit retirée, écrivez à {{email}}. Nous examinerons chaque demande ; les documents déjà imprimés ne peuvent pas être rappelés."
+    },
     "onThisPage": "Sur cette page",
     "organization": "L’Association nationale des catholiques africains aux États-Unis (NAACUS) est un organisme à but non lucratif 501(c)(3) enregistré sous l’EIN 83-1101915. Les dons sont déductibles des impôts dans les limites prévues par la loi."
   },
