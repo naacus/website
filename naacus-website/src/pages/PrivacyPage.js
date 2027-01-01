@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { WithEmail } from "../components/registration/RegistrationParts";
 import {
   makeStyles,
   shorthands,
@@ -331,35 +332,17 @@ function PrivacyPage() {
               id="privacy-photos"
               className={`${styles.sectionTitle} ${styles.subsectionTitleWithMargin}`}
             >
-              3.3. Photos and Video at NAACUS Events
+              {t('footer.privacyPhotos.title')}
             </Text>
-            <Text
-              className={`${styles.paragraph} ${styles.subsectionParagraph}`}
-              style={{ marginTop: "16px", display: "block" }}
-            >
-              NAACUS takes photos and videos at its conferences and events, and
-              may stream Masses and main sessions live on YouTube. We use them
-              for NAACUS purposes: our website, social media, YouTube channel,
-              newsletters and printed materials. Registration and the signs at
-              the event explain this; by taking part, you agree to appear in
-              them.
-            </Text>
-            <Text
-              className={`${styles.paragraph} ${styles.subsectionParagraph}`}
-              style={{ marginTop: "16px", display: "block" }}
-            >
-              We avoid close-ups of children with their names and never tag
-              them. We can’t edit group photos, videos or live streams.
-            </Text>
-            <Text
-              className={`${styles.paragraph} ${styles.subsectionParagraph}`}
-              style={{ marginTop: "16px", display: "block" }}
-            >
-              If you’re the main subject of a photo on naacus.org or our social
-              media and would like it removed, write to{" "}
-              <a href="mailto:info@naacus.org">info@naacus.org</a>. We’ll review
-              each request; material already printed can’t be recalled.
-            </Text>
+            {['p1', 'p2', 'p3'].map((key) => (
+              <Text
+                key={key}
+                className={`${styles.paragraph} ${styles.subsectionParagraph}`}
+                style={{ marginTop: "16px", display: "block" }}
+              >
+                <WithEmail i18nKey={`footer.privacyPhotos.${key}`} />
+              </Text>
+            ))}
           </div>
         </section>
 
