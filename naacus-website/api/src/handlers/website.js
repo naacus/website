@@ -1,13 +1,14 @@
 'use strict';
 
 // What the conference page (www.naacus.org/2027) takes from the committee's SharePoint site:
-//   GET /api/website/status   the Register button, read live by every page (ShowRegisterButton)
+//   GET /api/website/status   the Register button, read live by every page (ShowRegisterButton),
+//                             and the Photos and video notice (PhotoNotice)
 //   GET /api/website/content  Published speakers and questions, read when the website is built
 //   GET /api/website/speakers/{id}/photo  a speaker's photo, read by the build
 // Only Published rows with both languages filled in are given out.
 
 const { missingSettings } = require('../config');
-const { loadEventData, parsePhoto } = require('../eventData');
+const { loadEventData, parsePhoto, parsePhotoNotice } = require('../eventData');
 const { registrationState } = require('./catalog');
 
 const CACHE_MS = 60 * 1000;
@@ -53,7 +54,11 @@ function parseFaq(rows) {
 }
 
 let cache = { at: 0, data: null };
-const clearWebsiteCache = () => { cache = { at: 0, data: null }; };
+let noticeFallback = { at: -Infinity, photoNotice: null };
+const clearWebsiteCache = () => {
+  cache = { at: 0, data: null };
+  noticeFallback = { at: -Infinity, photoNotice: null };
+};
 
 async function loadWebsiteContent(store, now) {
   if (cache.data && now - cache.at < CACHE_MS) return cache.data;
@@ -71,16 +76,32 @@ async function loadWebsiteContent(store, now) {
  * when registration is open.
  */
 async function getWebsiteStatus({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
-  const off = { status: 200, body: { registerButton: false, registration: 'soon' } };
-  if (!store || missingSettings(config).length) return off;
+  const off = (photoNotice = null) => ({ status: 200, body: { registerButton: false, registration: 'soon', photoNotice } });
+  if (!store) return off();
+  let event;
   try {
-    const event = await loadEventData(store, { now: now.getTime() });
-    if (!event.showRegisterButton) return off;
-    const registration = await registrationState(event, store, now, { config, stripe, sendConfirmation, log });
-    return { status: 200, body: { registerButton: registration === 'open', registration } };
+    event = await loadEventData(store, { now: now.getTime() });
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);
-    return off;
+    // The other registration lists may be missing or down: the notice needs only Registration settings,
+    // kept for a minute so pages loaded meanwhile don't each ask SharePoint again.
+    const at = now.getTime();
+    if (at - noticeFallback.at >= CACHE_MS) {
+      const photoNotice = await Promise.resolve().then(() => store.readSettings()).then(parsePhotoNotice).catch(() => null);
+      noticeFallback = { at, photoNotice };
+    }
+    return off(noticeFallback.photoNotice);
+  }
+  // The committee's "Photos and video" notice (PhotoNotice), for the Privacy page; null = the site's text.
+  // It doesn't depend on checkout, so it is given out even when registration can't take orders.
+  const { photoNotice } = event;
+  if (missingSettings(config).length || !event.showRegisterButton) return off(photoNotice);
+  try {
+    const registration = await registrationState(event, store, now, { config, stripe, sendConfirmation, log });
+    return { status: 200, body: { registerButton: registration === 'open', registration, photoNotice } };
+  } catch (error) {
+    log(`website status: registration state unavailable: ${error.message}`);
+    return off(photoNotice);
   }
 }
 

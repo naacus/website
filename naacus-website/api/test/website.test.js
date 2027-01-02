@@ -30,7 +30,7 @@ const sellable = ({ settings: extra = {}, ...options } = {}) => {
 test('the Register button shows only with Yes, when the form can take an order', async () => {
   const config = makeConfig();
   const on = await getWebsiteStatus({ config, store: sellable(), now: day('2027-03-01') });
-  assert.deepEqual(on.body, { registerButton: true, registration: 'open' });
+  assert.deepEqual(on.body, { registerButton: true, registration: 'open', photoNotice: null });
 
   for (const [extra, when] of [
     [{ ShowRegisterButton: 'No' }, '2027-03-01'],
@@ -70,7 +70,7 @@ test('the Register button stays off when registration is not set up or SharePoin
   clearEventDataCache();
   const broken = { readEventLists: async () => { throw new Error('down'); } };
   const failed = await getWebsiteStatus({ config: makeConfig(), store: broken, now: day('2027-03-01') });
-  assert.deepEqual(failed, { status: 200, body: { registerButton: false, registration: 'soon' } });
+  assert.deepEqual(failed, { status: 200, body: { registerButton: false, registration: 'soon', photoNotice: null } });
   assert.equal((await getWebsiteStatus({ config: makeConfig(), store: null })).body.registerButton, false);
 });
 
@@ -161,16 +161,56 @@ test('the Register button releases an abandoned unpaid order before counting pla
 test('/2027 is told where registration stands: soon, open, closed or full, once the committee said Yes', async () => {
   const config = makeConfig();
   const state = async (store, when) => (await getWebsiteStatus({ config, store, now: day(when) })).body;
-  assert.deepEqual(await state(sellable(), '2027-01-14'), { registerButton: false, registration: 'soon' });
-  assert.deepEqual(await state(sellable(), '2027-03-01'), { registerButton: true, registration: 'open' });
-  assert.deepEqual(await state(sellable(), '2027-07-16'), { registerButton: false, registration: 'closed' });
+  assert.deepEqual(await state(sellable(), '2027-01-14'), { registerButton: false, registration: 'soon', photoNotice: null });
+  assert.deepEqual(await state(sellable(), '2027-03-01'), { registerButton: true, registration: 'open', photoNotice: null });
+  assert.deepEqual(await state(sellable(), '2027-07-16'), { registerButton: false, registration: 'closed', photoNotice: null });
   const full = sellable({ settings: { TotalCapacity: '1' } });
   await full.createOrder({ number: 'NAACUS27-FULL02', status: 'paid', total: 18000, ticketCount: 1 }, [{ ticketType: 'adult', position: 1, fullName: 'A' }]);
-  assert.deepEqual(await state(full, '2027-03-01'), { registerButton: false, registration: 'full' });
+  assert.deepEqual(await state(full, '2027-03-01'), { registerButton: false, registration: 'full', photoNotice: null });
   // Still No: the site keeps "opens soon", even after the closing date or with every place taken.
-  assert.deepEqual(await state(sellable({ settings: { ShowRegisterButton: 'No' } }), '2027-07-16'), { registerButton: false, registration: 'soon' });
+  assert.deepEqual(await state(sellable({ settings: { ShowRegisterButton: 'No' } }), '2027-07-16'), { registerButton: false, registration: 'soon', photoNotice: null });
   // Open dates but no paid ticket priced for today: the form says "not open", so "soon".
   const lists = eventLists({ settings: { ShowRegisterButton: 'Yes' } });
   const unpriced = storeWith({ settings: lists.settings, ticketPrices: lists.ticketPrices.map((r) => ({ ...r, EarlyBirdPrice: null, RegularPrice: null, LatePrice: null })) });
   assert.equal((await state(unpriced, '2027-03-01')).registration, 'soon');
+});
+
+test('the Photos and video notice comes from the PhotoNotice row, in both languages or not at all', async () => {
+  const withNotice = (en, fr, extra = {}) => {
+    const lists = eventLists({ settings: extra });
+    const settings = [...lists.settings, { id: '99', Title: 'PhotoNotice', MessageEn: en, MessageFr: fr }];
+    return storeWith({ settings, ticketPrices: lists.ticketPrices });
+  };
+  const status = async (store) => (await getWebsiteStatus({ config: makeConfig(), store, now: day('2027-03-01') })).body;
+  // Shown even while the Register button is off: the Privacy page needs it.
+  assert.deepEqual((await status(withNotice(' We film. ', ' Nous filmons. '))).photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
+  assert.deepEqual((await status(withNotice('We film.', 'Nous filmons.', { ShowRegisterButton: 'Yes' }))).photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
+  assert.equal((await status(withNotice('We film.', ''))).photoNotice, null);
+  assert.equal((await status(withNotice('', ''))).photoNotice, null);
+  assert.equal((await status(sellable())).photoNotice, null);
+  // Checkout not set up (no Stripe or mail settings): the button stays off, the notice still comes.
+  const unconfigured = await getWebsiteStatus({ config: makeConfig({ STRIPE_SECRET_KEY: '' }), store: withNotice('We film.', 'Nous filmons.', { ShowRegisterButton: 'Yes' }), now: day('2027-03-01') });
+  assert.deepEqual(unconfigured.body, { registerButton: false, registration: 'soon', photoNotice: { en: 'We film.', fr: 'Nous filmons.' } });
+  // Counting places fails after the settings were read: the button goes off, the notice stays.
+  const store = withNotice('We film.', 'Nous filmons.', { ShowRegisterButton: 'Yes', TotalCapacity: '100' });
+  const down = async () => { throw new Error('down'); };
+  const broken = { ...store, countTakenPlaces: down, countSessionsTaken: down };
+  const failed = await getWebsiteStatus({ config: makeConfig(), store: broken, now: day('2027-03-01') });
+  assert.equal(failed.body.registerButton, false);
+  assert.deepEqual(failed.body.photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
+  // The other registration lists can't be read: the notice still comes from Registration settings alone.
+  const settingsOnly = { ...store, readEventLists: down };
+  clearEventDataCache();
+  const partial = await getWebsiteStatus({ config: makeConfig(), store: settingsOnly, now: day('2027-03-01') });
+  assert.deepEqual(partial.body, { registerButton: false, registration: 'soon', photoNotice: { en: 'We film.', fr: 'Nous filmons.' } });
+  // Kept for a minute: the next page load doesn't read the settings again.
+  let reads = 0;
+  const counted = { ...settingsOnly, readSettings: async () => { reads += 1; return store.readSettings(); } };
+  clearWebsiteCache();
+  clearEventDataCache();
+  await getWebsiteStatus({ config: makeConfig(), store: counted, now: day('2027-03-01') });
+  clearEventDataCache();
+  const again = await getWebsiteStatus({ config: makeConfig(), store: counted, now: day('2027-03-01') });
+  assert.equal(reads, 1);
+  assert.deepEqual(again.body.photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
 });

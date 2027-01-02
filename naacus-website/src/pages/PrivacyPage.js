@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { WithEmail } from "../components/registration/RegistrationParts";
+import PhotoNoticeText from "../components/PhotoNoticeText";
+import { usePhotoNotice } from "../hooks/useRegistrationUrl";
 import {
   makeStyles,
   shorthands,
@@ -153,6 +154,7 @@ const useStyles = makeStyles({
 function PrivacyPage() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const photoNotice = usePhotoNotice();
 
   return (
     <PageWrapper hero={{ eyebrow: t('footer.privacyPolicy'), title: t('footer.privacyPolicy'), lede: t('footer.privacyLede') }}>
@@ -334,15 +336,18 @@ function PrivacyPage() {
             >
               {t('footer.privacyPhotos.title')}
             </Text>
-            {['p1', 'p2', 'p3'].map((key) => (
-              <Text
-                key={key}
-                className={`${styles.paragraph} ${styles.subsectionParagraph}`}
-                style={{ marginTop: "16px", display: "block" }}
-              >
-                <WithEmail i18nKey={`footer.privacyPhotos.${key}`} />
-              </Text>
-            ))}
+            <Text
+              className={`${styles.paragraph} ${styles.subsectionParagraph}`}
+              style={{ marginTop: "16px", display: "block" }}
+            >
+              <PhotoNoticeText notice={photoNotice} fallbackKey="footer.privacyPhotos.notice" />
+            </Text>
+            <Text
+              className={`${styles.paragraph} ${styles.subsectionParagraph}`}
+              style={{ marginTop: "16px", display: "block" }}
+            >
+              {t('footer.privacyPhotos.policy')}
+            </Text>
           </div>
         </section>
 

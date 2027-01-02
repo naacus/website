@@ -6,6 +6,7 @@ import {
   DIETARY, LIMITS, fieldId, formatMoney, ticketCount,
 } from '../../data/registration2027';
 import { WithEmail } from './RegistrationParts';
+import PhotoNoticeText from '../PhotoNoticeText';
 import { COMMUNITY_CODES, COMMUNITY_OTHER, COMMUNITY_PREFER_NOT } from '../../data/communities2027';
 // eslint-disable-next-line import/no-cycle
 import { ItemsSection, sessionsReviewLines } from './RegistrationExtras';
@@ -743,7 +744,7 @@ export function ReviewStep({ catalog, draft, update, errors, headingRef, goTo, c
         <h3 id="reg-terms-title" className={styles.cardTitle}>{t('registration2027.review.termsTitle')}</h3>
         <div className={styles.photoNotice}>
           <p className={styles.photoNoticeTitle}>{t('registration2027.review.photoTitle')}</p>
-          <WithEmail i18nKey="registration2027.review.photoText" />
+          <PhotoNoticeText notice={catalog.photoNotice} fallbackKey="registration2027.review.photoText" />
         </div>
         <Field
           type="checkbox"

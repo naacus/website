@@ -126,6 +126,13 @@ const store = createMemoryStore({
   settings: [
     ...Object.entries(settings).map(([Title, Value], i) => ({ id: String(i + 1), Title, Value })),
     { id: '99', Title: 'CheckinVolunteer', Value: 'volunteer@example.org' },
+    // The committee's Photos and video notice: REGISTRATION_MOCK_PHOTO_NOTICE=1 shows a sample; unset = the site's own text.
+    ...(process.env.REGISTRATION_MOCK_PHOTO_NOTICE ? [{
+      id: '98',
+      Title: 'PhotoNotice',
+      MessageEn: 'Sample text from SharePoint. If a photo on naacus.org or our social media shows you up close (not in a group or crowd) and you’d like it removed, write to info@naacus.org. We’ll review each request. We can’t edit group photos, videos or live streams.',
+      MessageFr: 'Texte d’exemple venant de SharePoint. Si une photo publiée sur naacus.org ou nos réseaux sociaux vous montre en gros plan (et non dans un groupe ou une foule) et que vous souhaitez qu’elle soit retirée, écrivez à info@naacus.org. Nous examinerons chaque demande. Nous ne pouvons pas modifier les photos de groupe, les vidéos ni les diffusions en direct.',
+    }] : []),
   ],
   ticketPrices: PRICES.map(([TicketType, price, day], i) => ({
     id: String(i + 1), TicketType, EarlyBirdPrice: price, RegularPrice: price, LatePrice: price, DayPassPrice: day, SortOrder: i + 1, Status: 'Published',
