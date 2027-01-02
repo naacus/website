@@ -8,7 +8,7 @@
 // Only Published rows with both languages filled in are given out.
 
 const { missingSettings } = require('../config');
-const { loadEventData, parsePhoto } = require('../eventData');
+const { loadEventData, parsePhoto, parsePhotoNotice } = require('../eventData');
 const { registrationState } = require('./catalog');
 
 const CACHE_MS = 60 * 1000;
@@ -79,7 +79,9 @@ async function getWebsiteStatus({ config, store, stripe, sendConfirmation, now =
     event = await loadEventData(store, { now: now.getTime() });
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);
-    return off();
+    // The other registration lists may be missing or down: the notice needs only Registration settings.
+    const photoNotice = await Promise.resolve().then(() => store.readSettings()).then(parsePhotoNotice).catch(() => null);
+    return off(photoNotice);
   }
   // The committee's "Photos and video" notice (PhotoNotice), for the Privacy page; null = the site's text.
   // It doesn't depend on checkout, so it is given out even when registration can't take orders.

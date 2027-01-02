@@ -198,4 +198,9 @@ test('the Photos and video notice comes from the PhotoNotice row, in both langua
   const failed = await getWebsiteStatus({ config: makeConfig(), store: broken, now: day('2027-03-01') });
   assert.equal(failed.body.registerButton, false);
   assert.deepEqual(failed.body.photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
+  // The other registration lists can't be read: the notice still comes from Registration settings alone.
+  const settingsOnly = { ...store, readEventLists: down };
+  clearEventDataCache();
+  const partial = await getWebsiteStatus({ config: makeConfig(), store: settingsOnly, now: day('2027-03-01') });
+  assert.deepEqual(partial.body, { registerButton: false, registration: 'soon', photoNotice: { en: 'We film.', fr: 'Nous filmons.' } });
 });

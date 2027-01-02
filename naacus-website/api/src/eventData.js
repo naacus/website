@@ -209,4 +209,7 @@ async function loadEventData(store, { now = Date.now() } = {}) {
 
 const clearEventDataCache = () => { cache = { at: 0, data: null }; };
 
-module.exports = { loadEventData, parseEventData, clearEventDataCache, sharePointDay, parsePhoto, parseTime: time };
+/** The PhotoNotice row alone, from the Registration settings rows: { en, fr } or null. */
+const parsePhotoNotice = (rows) => parseSettings(rows || []).photoNotice;
+
+module.exports = { loadEventData, parseEventData, parsePhotoNotice, clearEventDataCache, sharePointDay, parsePhoto, parseTime: time };
