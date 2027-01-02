@@ -72,18 +72,25 @@ async function loadWebsiteContent(store, now) {
  * when registration is open.
  */
 async function getWebsiteStatus({ config, store, stripe, sendConfirmation, now = new Date(), log = () => {} }) {
-  const off = { status: 200, body: { registerButton: false, registration: 'soon', photoNotice: null } };
-  if (!store || missingSettings(config).length) return off;
+  const off = (photoNotice = null) => ({ status: 200, body: { registerButton: false, registration: 'soon', photoNotice } });
+  if (!store) return off();
+  let event;
   try {
-    const event = await loadEventData(store, { now: now.getTime() });
-    // The committee's "Photos and video" notice (PhotoNotice), for the Privacy page; null = the site's text.
-    const { photoNotice } = event;
-    if (!event.showRegisterButton) return { status: 200, body: { ...off.body, photoNotice } };
+    event = await loadEventData(store, { now: now.getTime() });
+  } catch (error) {
+    log(`website status: settings unavailable: ${error.message}`);
+    return off();
+  }
+  // The committee's "Photos and video" notice (PhotoNotice), for the Privacy page; null = the site's text.
+  // It doesn't depend on checkout, so it is given out even when registration can't take orders.
+  const { photoNotice } = event;
+  if (missingSettings(config).length || !event.showRegisterButton) return off(photoNotice);
+  try {
     const registration = await registrationState(event, store, now, { config, stripe, sendConfirmation, log });
     return { status: 200, body: { registerButton: registration === 'open', registration, photoNotice } };
   } catch (error) {
-    log(`website status: settings unavailable: ${error.message}`);
-    return off;
+    log(`website status: registration state unavailable: ${error.message}`);
+    return off(photoNotice);
   }
 }
 

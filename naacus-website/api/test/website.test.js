@@ -188,4 +188,14 @@ test('the Photos and video notice comes from the PhotoNotice row, in both langua
   assert.equal((await status(withNotice('We film.', ''))).photoNotice, null);
   assert.equal((await status(withNotice('', ''))).photoNotice, null);
   assert.equal((await status(sellable())).photoNotice, null);
+  // Checkout not set up (no Stripe or mail settings): the button stays off, the notice still comes.
+  const unconfigured = await getWebsiteStatus({ config: makeConfig({ STRIPE_SECRET_KEY: '' }), store: withNotice('We film.', 'Nous filmons.', { ShowRegisterButton: 'Yes' }), now: day('2027-03-01') });
+  assert.deepEqual(unconfigured.body, { registerButton: false, registration: 'soon', photoNotice: { en: 'We film.', fr: 'Nous filmons.' } });
+  // Counting places fails after the settings were read: the button goes off, the notice stays.
+  const store = withNotice('We film.', 'Nous filmons.', { ShowRegisterButton: 'Yes', TotalCapacity: '100' });
+  const down = async () => { throw new Error('down'); };
+  const broken = { ...store, countTakenPlaces: down, countSessionsTaken: down };
+  const failed = await getWebsiteStatus({ config: makeConfig(), store: broken, now: day('2027-03-01') });
+  assert.equal(failed.body.registerButton, false);
+  assert.deepEqual(failed.body.photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
 });
