@@ -203,4 +203,14 @@ test('the Photos and video notice comes from the PhotoNotice row, in both langua
   clearEventDataCache();
   const partial = await getWebsiteStatus({ config: makeConfig(), store: settingsOnly, now: day('2027-03-01') });
   assert.deepEqual(partial.body, { registerButton: false, registration: 'soon', photoNotice: { en: 'We film.', fr: 'Nous filmons.' } });
+  // Kept for a minute: the next page load doesn't read the settings again.
+  let reads = 0;
+  const counted = { ...settingsOnly, readSettings: async () => { reads += 1; return store.readSettings(); } };
+  clearWebsiteCache();
+  clearEventDataCache();
+  await getWebsiteStatus({ config: makeConfig(), store: counted, now: day('2027-03-01') });
+  clearEventDataCache();
+  const again = await getWebsiteStatus({ config: makeConfig(), store: counted, now: day('2027-03-01') });
+  assert.equal(reads, 1);
+  assert.deepEqual(again.body.photoNotice, { en: 'We film.', fr: 'Nous filmons.' });
 });

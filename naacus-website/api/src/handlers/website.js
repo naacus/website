@@ -54,7 +54,11 @@ function parseFaq(rows) {
 }
 
 let cache = { at: 0, data: null };
-const clearWebsiteCache = () => { cache = { at: 0, data: null }; };
+let noticeFallback = { at: -Infinity, photoNotice: null };
+const clearWebsiteCache = () => {
+  cache = { at: 0, data: null };
+  noticeFallback = { at: -Infinity, photoNotice: null };
+};
 
 async function loadWebsiteContent(store, now) {
   if (cache.data && now - cache.at < CACHE_MS) return cache.data;
@@ -79,9 +83,14 @@ async function getWebsiteStatus({ config, store, stripe, sendConfirmation, now =
     event = await loadEventData(store, { now: now.getTime() });
   } catch (error) {
     log(`website status: settings unavailable: ${error.message}`);
-    // The other registration lists may be missing or down: the notice needs only Registration settings.
-    const photoNotice = await Promise.resolve().then(() => store.readSettings()).then(parsePhotoNotice).catch(() => null);
-    return off(photoNotice);
+    // The other registration lists may be missing or down: the notice needs only Registration settings,
+    // kept for a minute so pages loaded meanwhile don't each ask SharePoint again.
+    const at = now.getTime();
+    if (at - noticeFallback.at >= CACHE_MS) {
+      const photoNotice = await Promise.resolve().then(() => store.readSettings()).then(parsePhotoNotice).catch(() => null);
+      noticeFallback = { at, photoNotice };
+    }
+    return off(noticeFallback.photoNotice);
   }
   // The committee's "Photos and video" notice (PhotoNotice), for the Privacy page; null = the site's text.
   // It doesn't depend on checkout, so it is given out even when registration can't take orders.
